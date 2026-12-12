@@ -438,7 +438,7 @@ final class KosmetikStudio extends JDialog {
 
 	private static JTextField feld(String text) {
 		JTextField f = new JTextField(text);
-		f.setBackground(NeonUI.KARTE);
+		f.setBackground(NeonUI.FELD);
 		f.setForeground(NeonUI.TEXT);
 		f.setCaretColor(NeonUI.NEON);
 		f.setFont(NeonUI.normal(14));

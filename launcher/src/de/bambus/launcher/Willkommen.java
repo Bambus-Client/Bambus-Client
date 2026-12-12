@@ -103,7 +103,7 @@ final class Willkommen extends JDialog {
 		p.addMouseListener(mausHoerer);
 		p.addMouseMotionListener(mausHoerer);
 
-		nameFeld.setBackground(NeonUI.KARTE);
+		nameFeld.setBackground(NeonUI.FELD);
 		nameFeld.setForeground(NeonUI.TEXT);
 		nameFeld.setCaretColor(NeonUI.NEON);
 		nameFeld.setFont(NeonUI.normal(16));
@@ -348,7 +348,7 @@ final class Willkommen extends JDialog {
 
 	private void look(Graphics2D g, int b) {
 		ueberschrift(g, b, "DEIN LOOK", "Hintergrund im Launcher und im Bambus-Hauptmenü", 130);
-		int n = Hintergründe.ARTEN.length, kb = 158, kh = 104, gap = 14;
+		int n = Hintergründe.ARTEN.length, gap = 14, kb = Math.min(158, (b - 80 - (n - 1) * gap) / n), kh = 104;
 		int x0 = b / 2 - (n * kb + (n - 1) * gap) / 2, y = 184;
 		for (int i = 0; i < n; i++) {
 			final String id = Hintergründe.ARTEN[i][0];

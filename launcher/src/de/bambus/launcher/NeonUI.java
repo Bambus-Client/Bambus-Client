@@ -24,9 +24,30 @@ final class NeonUI {
 
 	static final Color HG = new Color(0x05070D);
 	static final Color SEITENLEISTE = new Color(0x080C14);
-	static final Color KARTE = new Color(0x0B1322);
-	static final Color KARTE_HOVER = new Color(0x112038);
-	static final Color LINIE = new Color(0x1A2A40);
+	static Color KARTE = new Color(0x0B1322);
+	static Color KARTE_HOVER = new Color(0x112038);
+	static Color LINIE = new Color(0x1A2A40);
+	/** Deckender Grund für Eingabefelder (die zeichnen ihren Hintergrund selbst und brauchen volle Deckung). */
+	static Color FELD = new Color(0x0B1322);
+
+	// ================================================================ Design
+
+	/**
+	 * Neues Design (wie Hauptmenü, Pause-Menü und Mod-Menü im Spiel): Poppins statt Pixelschrift,
+	 * runde Ecken, durchscheinende Karten über dem Bambuswald, kein Neon-Leuchten. Gleiche Einstellung
+	 * wie im Spiel („neuesDesign“ in der bambus.json); wird beim Start gesetzt.
+	 */
+	static boolean neu;
+
+	static void setzeDesign(boolean neuesDesign) {
+		neu = neuesDesign;
+		if (neu) {
+			KARTE = new Color(12, 20, 30, 205);
+			KARTE_HOVER = new Color(22, 34, 48, 220);
+			LINIE = new Color(255, 255, 255, 30);
+			FELD = new Color(0x111B27);
+		}
+	}
 	static final Color TEXT = new Color(0xE6F1FF);
 	static final Color GRAU = new Color(0x7D8DA6);
 	static final Color DUNKEL = new Color(0x04110A);
@@ -135,7 +156,29 @@ final class NeonUI {
 		return g * f;
 	}
 
+	private static Font poppins;
+	private static boolean poppinsGeladen;
+
+	/** Poppins (SIL OFL, wie im Spiel) für das neue Design. */
+	private static Font poppins() {
+		if (!poppinsGeladen) {
+			poppinsGeladen = true;
+			try (java.io.InputStream in = NeonUI.class.getResourceAsStream("/poppins.ttf")) {
+				if (in != null) poppins = Font.createFont(Font.TRUETYPE_FONT, in);
+			} catch (Exception e) {
+				poppins = null;
+			}
+		}
+		return poppins;
+	}
+
 	private static Font schrift(int stil, int groesse) {
+		if (neu) {
+			Font p = poppins();
+			float g = groesse * (groesse >= 28 ? 1f + (textFaktor - 1f) * 0.45f : textFaktor) * 0.92f;
+			if (p == null) return new Font(Font.SANS_SERIF, stil, Math.round(g));
+			return p.deriveFont(stil, g);
+		}
 		Font p = pixelSchrift();
 		if (p == null) return new Font(Font.SANS_SERIF, stil, groesse);
 		return p.deriveFont(Font.PLAIN, pixelGroesse(groesse));
@@ -150,7 +193,7 @@ final class NeonUI {
 	}
 
 	static Font mono(int groesse) {
-		return schrift(Font.BOLD, groesse);
+		return schrift(neu ? Font.PLAIN : Font.BOLD, groesse);
 	}
 
 	/**
@@ -178,8 +221,10 @@ final class NeonUI {
 	/** Schatten unter Text – wie bei Minecraft eine dunkle Kopie der Farbe, um ein Schrift-Pixel versetzt. */
 	static void schattenText(Graphics2D g, String text, int x, int y, Color farbe) {
 		int d = Math.max(1, Math.round(g.getFont().getSize2D() / 9f));
-		g.setColor(new Color(farbe.getRed() / 4, farbe.getGreen() / 4, farbe.getBlue() / 4, farbe.getAlpha()));
-		g.drawString(text, x + d, y + d);
+		if (!neu) {
+			g.setColor(new Color(farbe.getRed() / 4, farbe.getGreen() / 4, farbe.getBlue() / 4, farbe.getAlpha()));
+			g.drawString(text, x + d, y + d);
+		}
 		g.setColor(farbe);
 		g.drawString(text, x, y);
 	}
@@ -202,14 +247,21 @@ final class NeonUI {
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		// Pixelschrift ohne Kantenglättung, damit die Pixel scharf bleiben
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-				pixelSchrift() != null ? RenderingHints.VALUE_TEXT_ANTIALIAS_OFF : RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-		g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
+				!neu && pixelSchrift() != null ? RenderingHints.VALUE_TEXT_ANTIALIAS_OFF : RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS,
+				neu ? RenderingHints.VALUE_FRACTIONALMETRICS_ON : RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
 		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 		return new ÜbersetzteGrafik(g);   // Sprache + eckige Kästen (Pixel-Look)
 	}
 
 	/** Neon-Leuchten um eine Form. */
 	static void leuchten(Graphics2D g, Shape form, Color farbe, int staerke) {
+		if (neu) {   // neues Design: feiner Rand statt Leuchten
+			g.setStroke(new BasicStroke(1.2f));
+			g.setColor(alpha(farbe, Math.min(farbe.getAlpha(), 190)));
+			g.draw(form);
+			return;
+		}
 		for (int i = staerke; i >= 1; i--) {
 			g.setColor(alpha(farbe, (int) (60.0 / (i + 1))));
 			g.setStroke(new BasicStroke(i * 2f, BasicStroke.CAP_SQUARE, BasicStroke.JOIN_MITER));
@@ -222,7 +274,7 @@ final class NeonUI {
 
 	/** Leuchtender Text. */
 	static void leuchtText(Graphics2D g, String text, int x, int y, Color farbe, int staerke) {
-		if (staerke > 1 && farbe != TEXT) {   // leichtes Leuchten nur bei farbigen Überschriften
+		if (staerke > 1 && farbe != TEXT && !neu) {   // leichtes Leuchten nur bei farbigen Überschriften
 			g.setColor(alpha(farbe, 26));
 			for (int dx = -2; dx <= 2; dx += 2) {
 				for (int dy = -2; dy <= 2; dy += 2) {
@@ -234,6 +286,7 @@ final class NeonUI {
 	}
 
 	static void gitter(Graphics2D g, int x, int y, int b, int h, int abstand, Color farbe) {
+		if (neu) return;
 		g.setColor(farbe);
 		g.setStroke(new BasicStroke(1f));
 		for (int gx = x; gx <= x + b; gx += abstand) {
@@ -246,6 +299,7 @@ final class NeonUI {
 
 	/** Futuristische Eckwinkel. */
 	static void ecken(Graphics2D g, int x, int y, int b, int h, int l, Color farbe) {
+		if (neu) return;
 		g.setColor(farbe);
 		g.setStroke(new BasicStroke(2f));
 		g.drawLine(x, y, x + l, y);
@@ -256,6 +310,35 @@ final class NeonUI {
 		g.drawLine(x, y + h, x, y + h - l);
 		g.drawLine(x + b, y + h, x + b - l, y + h);
 		g.drawLine(x + b, y + h, x + b, y + h - l);
+	}
+
+	private static final java.util.Map<String, java.awt.image.BufferedImage> SYMBOLE = new java.util.HashMap<>();
+
+	/** Glattes Symbol (Lucide, wie im Spiel; weiß, 64 × 64) in der gewünschten Farbe. */
+	static void icon(Graphics2D g, String name, int x, int y, int groesse, Color farbe) {
+		java.awt.image.BufferedImage weiss = SYMBOLE.computeIfAbsent(name, n -> {
+			try (java.io.InputStream in = NeonUI.class.getResourceAsStream("/icon/" + n + ".png")) {
+				return in == null ? null : javax.imageio.ImageIO.read(in);
+			} catch (Exception e) {
+				return null;
+			}
+		});
+		if (weiss == null) return;
+		java.awt.image.BufferedImage bunt = SYMBOLE.computeIfAbsent(name + "#" + Integer.toHexString(farbe.getRGB()), k -> {
+			java.awt.image.BufferedImage b = new java.awt.image.BufferedImage(weiss.getWidth(), weiss.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+			int rgb = farbe.getRGB() & 0xFFFFFF;
+			for (int yy = 0; yy < b.getHeight(); yy++) {
+				for (int xx = 0; xx < b.getWidth(); xx++) {
+					int a = (weiss.getRGB(xx, yy) >>> 24) * farbe.getAlpha() / 255;
+					b.setRGB(xx, yy, (a << 24) | rgb);
+				}
+			}
+			return b;
+		});
+		Object alt = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+		g.drawImage(bunt, x, y, groesse, groesse, null);
+		if (alt != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, alt);
 	}
 
 	static void zentriert(Graphics2D g, String text, int x, int y, int b, int h) {
@@ -387,6 +470,33 @@ final class NeonUI {
 			int b = getWidth();
 			int h = getHeight();
 			RoundRectangle2D form = new RoundRectangle2D.Float(8, 8, b - 17, h - 17, 14, 14);
+			if (neu) {   // neues Design: ruhige Akzentfläche mit Spielen-Symbol, sanft heller beim Drüberfahren
+				form = new RoundRectangle2D.Float(6, 6, b - 13, h - 13, 16, 16);
+				if (isEnabled()) {
+					g.setColor(new Color(0, 0, 0, 70));
+					g.fill(new RoundRectangle2D.Float(6, 9, b - 13, h - 13, 16, 16));
+					g.setColor(ueber ? mische(NEON, Color.WHITE, 0.18f) : NEON);
+					g.fill(form);
+					g.setFont(getFont());
+					FontMetrics fm = g.getFontMetrics();
+					String t = Sprache.t(getText());
+					int is = Math.max(14, fm.getAscent() - 2), gesamt = is + 10 + fm.stringWidth(t);
+					int sx = (b - gesamt) / 2;
+					icon(g, "spielen", sx, (h - is) / 2, is, DUNKEL);
+					g.setColor(DUNKEL);
+					g.drawString(t, sx + is + 10, (h - fm.getHeight()) / 2 + fm.getAscent());
+				} else {
+					g.setColor(KARTE);
+					g.fill(form);
+					g.setColor(LINIE);
+					g.draw(form);
+					g.setColor(GRAU);
+					g.setFont(mono(15));
+					zentriert(g, wartenText, 0, 0, b, h);
+				}
+				g.dispose();
+				return;
+			}
 			if (isEnabled()) {
 				float p = puls();
 				leuchten(g, form, ueber ? CYAN : NEON, ueber ? 6 : 3 + (int) (2 * p));
@@ -429,6 +539,19 @@ final class NeonUI {
 			Graphics2D g = glatt(graphics);
 			Color farbe = rolle == 1 ? NEON : rolle == 2 ? CYAN : rolle == 3 ? PINK : fest;
 			RoundRectangle2D form = new RoundRectangle2D.Float(2, 2, getWidth() - 5, getHeight() - 5, 10, 10);
+			if (neu) {   // neues Design: Glasknopf, die Farbe zeigt nur der Text und ein feiner Rand
+				boolean gewaehlt = farbe != GRAU;
+				g.setColor(ueber ? KARTE_HOVER : gewaehlt ? alpha(farbe, 34) : KARTE);
+				g.fill(form);
+				g.setStroke(new BasicStroke(1f));
+				g.setColor(gewaehlt ? alpha(farbe, ueber ? 220 : 150) : ueber ? new Color(255, 255, 255, 70) : LINIE);
+				g.draw(form);
+				g.setColor(gewaehlt ? (ueber ? TEXT : farbe) : ueber ? TEXT : new Color(0xB8C4D4));
+				g.setFont(passendeSchrift(g, getFont(), Sprache.t(getText()), getWidth() - 14));
+				zentriert(g, getText(), 0, 0, getWidth(), getHeight());
+				g.dispose();
+				return;
+			}
 			g.setColor(ueber ? alpha(farbe, 40) : KARTE);
 			g.fill(form);
 			if (ueber) {
@@ -506,7 +629,11 @@ final class NeonUI {
 			RoundRectangle2D form = new RoundRectangle2D.Float(3, 3, b - 7, h - 7, 12, 12);
 			g.setColor(ueber ? KARTE_HOVER : KARTE);
 			g.fill(form);
-			if (an) {
+			if (an && neu) {   // neues Design: nur ein zarter Akzentrand – den Rest sagt der Schalter
+				g.setStroke(new BasicStroke(1f));
+				g.setColor(alpha(akzent, ueber ? 150 : 80));
+				g.draw(form);
+			} else if (an) {
 				leuchten(g, form, alpha(akzent, ueber ? 255 : 170), ueber ? 3 : 2);
 				g.setColor(akzent);
 				g.fillRoundRect(3, 14, 3, h - 30, 3, 3);
@@ -540,14 +667,15 @@ final class NeonUI {
 			int sx = b - sb - 18;
 			int sy = 16;
 			RoundRectangle2D bahn = new RoundRectangle2D.Float(sx, sy, sb, sh, sh, sh);
-			g.setColor(an ? alpha(akzent, 70) : new Color(0x1E2A3C));
+			g.setColor(neu ? (an ? akzent : new Color(0x2E333B)) : an ? alpha(akzent, 70) : new Color(0x1E2A3C));
 			g.fill(bahn);
 			if (an) {
 				leuchten(g, bahn, alpha(akzent, 200), 2);
 			}
 			int kx = (int) (sx + 3 + animation * (sb - sh));
-			g.setColor(an ? akzent : GRAU);
-			g.fillRect(kx, sy + 3, sh - 6, sh - 6);
+			g.setColor(neu ? (an ? Color.WHITE : new Color(0xB8C0CA)) : an ? akzent : GRAU);
+			if (neu) g.fillOval(kx, sy + 3, sh - 6, sh - 6);
+			else g.fillRect(kx, sy + 3, sh - 6, sh - 6);
 			g.dispose();
 		}
 	}
@@ -587,13 +715,14 @@ final class NeonUI {
 			String t = beschriftung + (an ? " AN" : " AUS");
 			g.drawString(t, x - g.getFontMetrics().stringWidth(t) - 10, y + 14);
 			RoundRectangle2D bahn = new RoundRectangle2D.Float(x, y, b, h, h, h);
-			g.setColor(an ? alpha(NEON, 70) : new Color(0x1E2A3C));
+			g.setColor(neu ? (an ? NEON : new Color(0x2E333B)) : an ? alpha(NEON, 70) : new Color(0x1E2A3C));
 			g.fill(bahn);
-			if (an) {
+			if (an && !neu) {
 				leuchten(g, bahn, alpha(NEON, 200), 2);
 			}
-			g.setColor(an ? NEON : GRAU);
-			g.fillRect(an ? x + b - h + 3 : x + 3, y + 3, h - 6, h - 6);
+			g.setColor(neu ? (an ? Color.WHITE : new Color(0xB8C0CA)) : an ? NEON : GRAU);
+			if (neu) g.fillOval(an ? x + b - h + 3 : x + 3, y + 3, h - 6, h - 6);
+			else g.fillRect(an ? x + b - h + 3 : x + 3, y + 3, h - 6, h - 6);
 			g.dispose();
 		}
 	}

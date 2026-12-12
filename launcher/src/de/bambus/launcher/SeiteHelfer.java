@@ -67,7 +67,7 @@ final class SeiteHelfer extends JPanel {
 		add(scroll);
 
 		feld.setBounds(X, 522, B - 136, 38);
-		feld.setBackground(NeonUI.KARTE);
+		feld.setBackground(NeonUI.FELD);
 		feld.setForeground(NeonUI.TEXT);
 		feld.setCaretColor(NeonUI.NEON);
 		feld.setFont(NeonUI.normal(13));

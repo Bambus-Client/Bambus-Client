@@ -79,6 +79,17 @@ tasks.named('processLauncherResources', ProcessResources) {
 	from('src/main/resources/assets/bambus/textures/fluegel') {
 		into 'fluegel'
 	}
+	// neues Design: gleiche Schrift und gleiche Symbole wie im Spiel
+	from('src/main/resources/assets/bambus/font') {
+		include 'poppins.ttf'
+	}
+	from('src/main/resources/lizenzen') {
+		include 'OFL-Poppins.txt'
+	}
+	from('src/main/resources/assets/bambus/textures/gui/icon') {
+		include '*.png', 'LUCIDE-LICENSE.txt'
+		into 'icon'
+	}
 }
 
 tasks.register('launcherJar', Jar) {

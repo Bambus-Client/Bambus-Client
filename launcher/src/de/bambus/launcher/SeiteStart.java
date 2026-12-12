@@ -130,14 +130,14 @@ final class SeiteStart extends JPanel {
 			return;
 		}
 		auswahl = new JPopupMenu();
-		auswahl.setBackground(NeonUI.KARTE);
-		auswahl.setBorder(BorderFactory.createLineBorder(NeonUI.NEON, 1));
+		auswahl.setBackground(NeonUI.FELD);
+		auswahl.setBorder(BorderFactory.createLineBorder(NeonUI.neu ? new Color(0x2A3644) : NeonUI.NEON, 1));
 		auswahl.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
 			@Override public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) { repaint(); }
 			@Override public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) { spaeterNeuZeichnen(); }
 			@Override public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) { spaeterNeuZeichnen(); }
 		});
-		int breite = 256;
+		int breite = 300;
 		for (ModVerwaltung.Profil p : l.mods.profileSortiert()) {
 			auswahl.add(new AuswahlZeile(p, breite));
 		}
@@ -157,7 +157,7 @@ final class SeiteStart extends JPanel {
 
 		AuswahlZeile(ModVerwaltung.Profil p, int breite) {
 			this.p = p;
-			setPreferredSize(new java.awt.Dimension(breite, p == null ? 34 : 42));
+			setPreferredSize(new java.awt.Dimension(breite, p == null ? 34 : 50));
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			addMouseListener(new MouseAdapter() {
 				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
@@ -185,21 +185,27 @@ final class SeiteStart extends JPanel {
 				g.fillRect(0, 0, b, 1);
 				g.setFont(NeonUI.mono(11));
 				g.setColor(ueber ? NeonUI.CYAN : NeonUI.GRAU);
-				g.drawString(Sprache.t("PROFILE VERWALTEN →"), 14, h / 2 + 4);
+				g.drawString(Sprache.t(NeonUI.neu ? "Profile verwalten →" : "PROFILE VERWALTEN →"), 14, h / 2 + 4);
 				g.dispose();
 				return;
 			}
 			boolean aktiv = p.id.equals(l.mods.aktivesProfil());
 			if (aktiv) {
 				g.setColor(NeonUI.NEON);
-				g.fillRect(0, 6, 3, h - 12);
+				g.fillRect(0, 8, 3, h - 16);
 			}
+			// Bild der Minecraft-Version (Titelbild zum Release)
+			VersionsBild.zeichne(g, p.version, 10, 7, 58, h - 14, 8, this);
+			g.setColor(new Color(255, 255, 255, aktiv ? 90 : 36));
+			g.setStroke(new BasicStroke(1f));
+			g.draw(new RoundRectangle2D.Float(10.5f, 7.5f, 57, h - 15, 8, 8));
+			int tx = 78;
 			g.setFont(NeonUI.titel(14));
 			g.setColor(aktiv ? NeonUI.NEON : NeonUI.TEXT);
-			g.drawString(NeonUI.passend(g, p.name, b - 110), 14, 19);
+			g.drawString(NeonUI.passend(g, p.name, b - tx - 96), tx, 22);
 			g.setFont(NeonUI.normal(10));
 			g.setColor(NeonUI.GRAU);
-			g.drawString(Sprache.t(p.mods + (p.mods == 1 ? " Mod" : " Mods") + (p.mitBambus() ? " · mit Bambus" : " · ohne Bambus")), 14, 34);
+			g.drawString(Sprache.t(p.mods + (p.mods == 1 ? " Mod" : " Mods") + (p.mitBambus() ? " · mit Bambus" : " · ohne Bambus")), tx, 38);
 			Color farbe = p.mitBambus() ? NeonUI.NEON : NeonUI.CYAN;
 			g.setFont(NeonUI.mono(10));
 			int vb = g.getFontMetrics().stringWidth(p.version) + 12;
@@ -238,6 +244,21 @@ final class SeiteStart extends JPanel {
 			boolean offen = auswahlOffen();
 			Color farbe = !isEnabled() ? NeonUI.GRAU : ueber || offen ? NeonUI.CYAN : NeonUI.NEON;
 			RoundRectangle2D form = new RoundRectangle2D.Float(2, 2, b - 5, h - 5, 14, 14);
+			if (NeonUI.neu) {   // neues Design: Glasknopf mit Pfeil-Symbol
+				form = new RoundRectangle2D.Float(2, 6, b - 5, h - 13, 16, 16);
+				g.setColor(ueber || offen ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
+				g.fill(form);
+				g.setColor(ueber || offen ? new Color(255, 255, 255, 80) : NeonUI.LINIE);
+				g.setStroke(new BasicStroke(1f));
+				g.draw(form);
+				int s = 18;
+				java.awt.geom.AffineTransform alt = g.getTransform();
+				if (offen) g.rotate(Math.PI, b / 2.0, h / 2.0);
+				NeonUI.icon(g, "runter", (b - s) / 2, (h - s) / 2, s, isEnabled() ? NeonUI.TEXT : NeonUI.GRAU);
+				g.setTransform(alt);
+				g.dispose();
+				return;
+			}
 			g.setColor(ueber || offen ? NeonUI.alpha(farbe, 45) : NeonUI.alpha(NeonUI.KARTE, 230));
 			g.fill(form);
 			if (ueber || offen) {
@@ -269,6 +290,12 @@ final class SeiteStart extends JPanel {
 	protected void paintComponent(Graphics graphics) {
 		Graphics2D g = NeonUI.glatt(graphics);
 		int b = getWidth();
+
+		if (NeonUI.neu) {
+			zeichneNeu(g, b);
+			g.dispose();
+			return;
+		}
 
 		// --- Titel
 		g.setFont(NeonUI.mono(12));
@@ -379,6 +406,102 @@ final class SeiteStart extends JPanel {
 		g.setColor(NeonUI.GRAU);
 		g.drawString("◆  Anmeldung nur über dein Microsoft-Konto im offiziellen Minecraft Launcher – Bambus sieht nie dein Passwort.", 42, 540);
 		g.dispose();
+	}
+
+	/** Startseite im neuen Design: ruhiger Titel, Glaskarten mit glatten Symbolen, kein Neon-Leuchten. */
+	private void zeichneNeu(Graphics2D g, int b) {
+		g.setFont(NeonUI.normal(12));
+		g.setColor(NeonUI.alpha(NeonUI.TEXT, 170));
+		g.drawString("Minecraft " + l.installer.version() + "  ·  Fabric  ·  v" + BambusLauncher.VERSION, 42, 74);
+		g.setFont(NeonUI.titel(52));
+		g.setColor(NeonUI.NEON);
+		g.drawString("Bambus", 38, 132);
+		int tb = g.getFontMetrics().stringWidth("Bambus ");
+		g.setColor(NeonUI.TEXT);
+		g.drawString("Client", 38 + tb, 132);
+		g.setFont(NeonUI.normal(14));
+		g.setColor(NeonUI.alpha(NeonUI.TEXT, 190));
+		g.drawString("Dein PvP-Client – Module, Kosmetik und HUD,", 42, 168);
+		g.drawString("alles mit einem Klick an- und ausschaltbar.", 42, 190);
+
+		emblemNeu(g, b - 120, 150);
+		if (tippSichtbar()) taskleistenTipp(g);
+
+		ClientEinstellungen c = l.client;
+		String cape = c.cape();
+		String[][] werte = {
+				{"Module aktiv", c.anzahlAktiv() + " / " + ClientEinstellungen.anzahlGesamt(), "module"},
+				{"Garderobe", ClientEinstellungen.AUS.equals(cape) ? "Kein Cape" : ClientEinstellungen.name(ClientEinstellungen.CAPES, cape), "garderobe"},
+				{"Arbeitsspeicher", l.ramGb + " GB", "speicher"},
+		};
+		for (int i = 0; i < infoKarten.length; i++) {
+			Rectangle r = infoKarten[i];
+			boolean hover = i == hoverKarte;
+			RoundRectangle2D form = new RoundRectangle2D.Float(r.x, r.y, r.width, r.height, 16, 16);
+			g.setColor(hover ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
+			g.fill(form);
+			g.setColor(hover ? new Color(255, 255, 255, 70) : NeonUI.LINIE);
+			g.setStroke(new BasicStroke(1f));
+			g.draw(form);
+			int cy = r.y + (r.height - 40) / 2;
+			g.setColor(NeonUI.alpha(NeonUI.NEON, hover ? 60 : 34));
+			g.fillRoundRect(r.x + 18, cy, 40, 40, 12, 12);
+			NeonUI.icon(g, werte[i][2], r.x + 28, cy + 10, 20, NeonUI.NEON);
+			g.setFont(NeonUI.normal(12));
+			g.setColor(NeonUI.GRAU);
+			g.drawString(werte[i][0], r.x + 72, cy + 15);
+			g.setFont(NeonUI.titel(19));
+			g.setColor(NeonUI.TEXT);
+			g.drawString(NeonUI.passend(g, werte[i][1], r.width - 90), r.x + 72, cy + 38);
+			if (hover) NeonUI.icon(g, "rechts", r.x + r.width - 30, r.y + (r.height - 14) / 2, 14, NeonUI.GRAU);
+		}
+
+		// Status und Fortschritt
+		int sy = 420;
+		g.setFont(NeonUI.normal(12));
+		g.setColor(NeonUI.GRAU);
+		g.drawString("Status", 42, sy);
+		g.setFont(NeonUI.titel(15));
+		g.setColor(beschaeftigt ? NeonUI.CYAN : NeonUI.TEXT);
+		g.drawString(NeonUI.passend(g, Sprache.t(status), 420), 42, sy + 26);
+		int bx = 42, by = sy + 44, bb = 400;
+		g.setColor(new Color(255, 255, 255, 22));
+		g.fillRoundRect(bx, by, bb, 6, 6, 6);
+		if (prozent > 0) {
+			g.setColor(NeonUI.NEON);
+			g.fillRoundRect(bx, by, bb * prozent / 100, 6, 6, 6);
+			g.setFont(NeonUI.normal(11));
+			g.drawString(prozent + "%", bx + bb + 10, by + 7);
+		}
+
+		// aktives Profil über SPIELEN – mit dem Bild seiner Minecraft-Version
+		ModVerwaltung.Profil aktiv = l.mods.profil(l.mods.aktivesProfil());
+		VersionsBild.zeichne(g, aktiv.version, 486, 380, 34, 24, 6, this);
+		g.setFont(NeonUI.titel(13));
+		g.setColor(NeonUI.TEXT);
+		String pn = NeonUI.passend(g, aktiv.name, 140);
+		g.drawString(pn, 528, 397);
+		g.setFont(NeonUI.normal(11));
+		g.setColor(aktiv.mitBambus() ? NeonUI.NEON : NeonUI.CYAN);
+		g.drawString(aktiv.version, 528 + g.getFontMetrics(NeonUI.titel(13)).stringWidth(pn) + 8, 397);
+
+		g.setFont(NeonUI.normal(11));
+		g.setColor(NeonUI.alpha(NeonUI.TEXT, 140));
+		g.drawString("Anmeldung nur über dein Microsoft-Konto im offiziellen Minecraft Launcher – Bambus sieht nie dein Passwort.", 42, 540);
+	}
+
+	/** Ruhiges Emblem: Glaskreis mit dem Bambus-Zeichen und einem langsam kreisenden Bogen. */
+	private static void emblemNeu(Graphics2D g, int cx, int cy) {
+		double t = System.currentTimeMillis() / 1000.0;
+		g.setColor(new Color(255, 255, 255, 14));
+		g.fill(new Ellipse2D.Double(cx - 78, cy - 78, 156, 156));
+		g.setColor(new Color(255, 255, 255, 34));
+		g.setStroke(new BasicStroke(1f));
+		g.draw(new Ellipse2D.Double(cx - 78, cy - 78, 156, 156));
+		g.setColor(NeonUI.alpha(NeonUI.NEON, 200));
+		g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(new Arc2D.Double(cx - 92, cy - 92, 184, 184, t * 24, 70, Arc2D.OPEN));
+		NeonUI.logo(g, cx - NeonUI.logoBreite(72) / 2, cy - 36, 72);
 	}
 
 	private boolean tippSichtbar() {

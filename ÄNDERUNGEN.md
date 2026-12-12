@@ -1,4 +1,6 @@
 ## Neu in Version 3.4.0
+- Launcher im neuen Design (wie im Spiel): Bambuswald als Hintergrund, Poppins-Schrift, runde Glaskarten, glatte Symbole in der Navigation, ruhiger SPIELEN-Knopf. Umschaltbar in den Einstellungen (Design: Neu/Klassisch) – gleiche Einstellung wie im Spiel
+- Profilauswahl: Jede Minecraft-Version zeigt ihr Titelbild zum Release (z. B. Kirschblüten bei 26.1, Herbstwald bei 26.3) – in der Auswahl über SPIELEN, in der Profil-Liste und beim Wählen der Version. Die Bilder kommen beim ersten Mal von Mojang und werden zwischengespeichert
 - Mod-Menü im neuen Design: Glasfläche mit weichem Schatten über dem weichgezeichneten Spiel, Seitenleiste mit Symbolen, Modul-Karten mit Symbol-Chip, runden Schaltern, Zahnrad für Einstellungen und Stern für Favoriten, runde Suche und Kategorien, neues Einstellungsfenster. Das klassische Design bleibt wählbar
 - Rechts-Shift (neues Design): Das HUD ist sofort bearbeitbar wie in anderen PvP-Clients – in der Mitte ein großer Knopf zum Mod-Menü, unten eine Leiste mit Garderobe, Emotes, Quests und Helfer
 - Fullbright bleibt beim Serverwechsel an (wird jetzt jeden Tick gehalten, auch wenn Minecraft die Helligkeit zurücksetzt)
