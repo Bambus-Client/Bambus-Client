@@ -104,6 +104,8 @@ public final class Mods {
 	private static final Set<String> LIVE = new HashSet<>();
 	/** Datei (.jar) → warum sie erst nach einem Neustart läuft. */
 	private static final Map<String, List<String>> GRUND = new HashMap<>();
+	/** Mods mit neuen Inhalten, die auf das Hauptmenü warten: gewählte Datei → alle Dateien (samt Abhängigkeiten). */
+	private static final Map<String, List<String>> WARTET = new LinkedHashMap<>();
 	/** Neu hinzugefügt → Abhängigkeiten, die dafür mitgekommen sind. */
 	private static final Map<String, List<String>> MITGEBRACHT = new LinkedHashMap<>();
 	/** Gelesene Dateien: Schlüssel Name|Größe|Zeit. */
@@ -314,11 +316,42 @@ public final class Mods {
 	static synchronized void live(Collection<String> jars) {
 		LIVE.addAll(jars);
 		GRUND.keySet().removeAll(jars);
+		WARTET.keySet().removeAll(jars);
 	}
 
 	/** Merken, warum eine Datei erst nach einem Neustart läuft. */
 	static synchronized void neustartNoetig(String jar, List<String> gruende) {
 		GRUND.put(jar, List.copyOf(gruende));
+		WARTET.remove(jar);
+	}
+
+	/** Diese Dateien bringen neue Inhalte mit und laden, sobald das Hauptmenü offen ist. */
+	static synchronized void imMenue(List<String> dateien, List<String> gruende) {
+		GRUND.put(dateien.get(0), List.copyOf(gruende));
+		WARTET.put(dateien.get(0), List.copyOf(dateien));
+	}
+
+	/** Warten Mods auf das Hauptmenü? */
+	public static synchronized boolean wartetEtwas() {
+		return !WARTET.isEmpty();
+	}
+
+	/** Alle wartenden Gruppen (erste Datei = gewählte Mod); sie gelten danach nicht mehr als wartend. */
+	static synchronized List<List<String>> wartende() {
+		List<List<String>> l = new ArrayList<>(WARTET.values());
+		WARTET.clear();
+		return l;
+	}
+
+	/** Welche neuen Inhalte eine wartende Mod mitbringt (wie bei der Prüfung gemerkt). */
+	static synchronized List<String> inhalte(String jar) {
+		List<String> g = GRUND.get(jar);
+		return g == null || g.isEmpty() ? List.of("neue Inhalte") : g;
+	}
+
+	/** Lädt diese Datei, sobald das Hauptmenü offen ist (statt nach einem Neustart)? */
+	public static synchronized boolean wartetAufMenue(Datei d) {
+		return WARTET.containsKey(d.jarName());
 	}
 
 	/** Warum die Datei erst nach einem Neustart läuft (leer, wenn unbekannt). */

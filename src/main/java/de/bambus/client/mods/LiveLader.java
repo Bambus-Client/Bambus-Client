@@ -2,6 +2,7 @@ package de.bambus.client.mods;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import de.bambus.client.Hinweise;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
@@ -26,6 +27,7 @@ import net.fabricmc.loader.impl.metadata.NestedJarEntry;
 import net.fabricmc.loader.impl.metadata.VersionOverrides;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.world.effect.MobEffect;
@@ -73,19 +75,28 @@ import java.util.zip.ZipInputStream;
  * Lädt einfache Mods ohne Neustart ins laufende Spiel – und entscheidet vorher, ob das geht.
  *
  * <p>Live geht nur, was Minecraft nicht grundlegend verändert: eine Mod, die Bildschirme, HUD-Anzeigen,
- * Tastenkürzel oder Befehle mitbringt, lässt sich nachträglich starten. Wer dagegen neue Blöcke, Items,
- * Kreaturen oder andere Spielinhalte einträgt, Minecraft-Code beim Start umschreibt (Mixins) oder
- * Spieldaten mitbringt, braucht einen Neustart – diese Einträge kann das Spiel nur beim Start annehmen.
+ * Tastenkürzel oder Befehle mitbringt, lässt sich sofort starten. Neue Blöcke, Items, Kreaturen oder Spieldaten
+ * gehen auch ohne Neustart, aber nur im Hauptmenü – dort öffnet Bambus die Register kurz ({@link OffeneRegister}).
+ * Läuft gerade eine Welt, lädt die Mod, sobald man ins Hauptmenü zurückkehrt. Wer Minecraft-Code beim Start
+ * umschreibt (Mixins) oder eigene Register und Netzwerk-Pakete anlegt, braucht weiterhin einen Neustart.
  * Die Prüfung liest dafür die fabric.mod.json und die Klassen der Mod (ohne sie auszuführen).</p>
  */
 public final class LiveLader {
 
 	private LiveLader() {}
 
-	/** Ergebnis der Prüfung: leer = live möglich, sonst die Gründe für einen Neustart. */
-	public record Pruefung(List<String> gruende) {
+	/**
+	 * Ergebnis der Prüfung: {@code gruende} verlangen einen Neustart, {@code inhalte} nur das Hauptmenü
+	 * (neue Spielinhalte). Beides leer = sofort live.
+	 */
+	public record Pruefung(List<String> gruende, List<String> inhalte) {
 		public boolean live() {
-			return gruende.isEmpty();
+			return gruende.isEmpty() && inhalte.isEmpty();
+		}
+
+		/** Geht ohne Neustart, aber nur im Hauptmenü. */
+		public boolean imMenue() {
+			return gruende.isEmpty() && !inhalte.isEmpty();
 		}
 	}
 
@@ -101,18 +112,49 @@ public final class LiveLader {
 	 */
 	public static Pruefung pruefeDateien(List<String> namen) {
 		Pruefung p = pruefe(pfade(namen));
-		if (!p.live()) Mods.neustartNoetig(namen.get(0), p.gruende());
+		if (!p.gruende().isEmpty()) Mods.neustartNoetig(namen.get(0), p.gruende());
 		return p;
 	}
 
-	/** Lädt geprüfte Dateien live (Render-Thread). Gibt null zurück oder warum es doch einen Neustart braucht. */
-	public static String ladeDateien(List<String> namen) {
+	/**
+	 * Lädt geprüfte Dateien live (Render-Thread). Mods mit neuen Inhalten ({@link Pruefung#imMenue()}) nur im
+	 * Hauptmenü – sonst warten sie dort ({@link #tick}). Gibt null zurück, sonst warum es (noch) nicht ging.
+	 */
+	public static String ladeDateien(List<String> namen, Pruefung pruefung) {
+		if (pruefung.imMenue() && !imHauptmenue()) {
+			Mods.imMenue(namen, pruefung.inhalte());
+			return "lädt im Hauptmenü";
+		}
 		List<Path> pfade = pfade(namen);
 		for (Path p : pfade) if (!Files.isRegularFile(p)) return "nicht mehr im Mods-Ordner";   // inzwischen gelöscht oder ausgeschaltet
-		String fehler = lade(pfade);
+		String fehler = lade(pfade, pruefung.imMenue());
 		if (fehler == null) Mods.live(namen);
 		else Mods.neustartNoetig(namen.get(0), List.of(fehler));
 		return fehler;
+	}
+
+	/** Hauptmenü: keine Welt, kein Server, keine Verbindung – nichts hängt an den Registern. */
+	public static boolean imHauptmenue() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.level == null && mc.player == null && mc.getConnection() == null && mc.getSingleplayerServer() == null
+				&& !(mc.screen instanceof ConnectScreen) && mc.getOverlay() == null;
+	}
+
+	/** Jeden Tick: Mods, die auf das Hauptmenü gewartet haben, jetzt laden. */
+	public static void tick(Minecraft mc) {
+		if (!Mods.wartetEtwas() || !imHauptmenue()) return;
+		for (List<String> namen : Mods.wartende()) {
+			String name = namen.get(0);
+			try {
+				name = Jar.lies(Mods.ordner().resolve(namen.get(0))).meta.getName();
+			} catch (Throwable ignoriert) {
+				// dann der Dateiname
+			}
+			Pruefung inhalte = new Pruefung(List.of(), Mods.inhalte(namen.get(0)));   // schon geprüft: nur neue Inhalte
+			if (ladeDateien(namen, inhalte) == null) {
+				Hinweise.zeige("mods", "Ohne Neustart geladen", name, 0xFF4ADE80);
+			}
+		}
 	}
 
 	/** Pfade im Mods-Ordner, Abhängigkeiten zuerst. */
@@ -129,7 +171,7 @@ public final class LiveLader {
 	 * laufen. Live geht es nur, wenn keine einzige davon einen Neustart braucht.
 	 */
 	private static Pruefung pruefe(List<Path> jars) {
-		Set<String> gruende = new LinkedHashSet<>();
+		Set<String> gruende = new LinkedHashSet<>(), inhalte = new LinkedHashSet<>();
 		try {
 			List<Jar> gruppe = new ArrayList<>();
 			for (Path p : jars) gruppe.add(Jar.lies(p));
@@ -141,12 +183,12 @@ public final class LiveLader {
 			for (int i = 0; i < gruppe.size(); i++) {
 				Jar j = gruppe.get(i);
 				String vor = i == 0 ? "" : j.meta.getName() + ": ";
-				for (String g : j.gruende(mitgebracht)) gruende.add(vor + g);
+				for (String g : j.gruende(mitgebracht)) (Inhalte.IM_MENUE.contains(g) ? inhalte : gruende).add(vor + g);
 			}
 		} catch (Throwable t) {
 			gruende.add("ließ sich nicht prüfen");
 		}
-		return new Pruefung(new ArrayList<>(gruende));
+		return new Pruefung(new ArrayList<>(gruende), new ArrayList<>(inhalte));
 	}
 
 	/** Eine gelesene Mod-Datei: Metadaten, Klassen und was sonst drinliegt. */
@@ -282,6 +324,13 @@ public final class LiveLader {
 				"net/fabricmc/fabric/api/itemgroup/v1/FabricItemGroup", "fügt Kreativ-Tabs hinzu",
 				"net/fabricmc/fabric/api/networking/v1/PayloadTypeRegistry", "nutzt eigene Netzwerk-Pakete",
 				"net/fabricmc/fabric/api/biome/", "verändert die Welterzeugung");
+
+		/** Gründe, die nur das Hauptmenü brauchen statt eines Neustarts (siehe {@link OffeneRegister}). */
+		static final Set<String> IM_MENUE = Set.of(
+				"fügt neue Blöcke hinzu", "fügt neue Items hinzu", "fügt neue Kreaturen hinzu", "fügt Kreativ-Tabs hinzu",
+				"fügt neue Effekte hinzu", "fügt neue Flüssigkeiten hinzu", "fügt neue Tränke hinzu", "fügt neue Menüs hinzu",
+				"fügt neue Partikel hinzu", "fügt neue Rezeptarten hinzu", "fügt neue Spielinhalte hinzu",
+				"trägt neue Inhalte ins Spiel ein", "bringt Spieldaten mit (Rezepte, Beute, Welt)");
 
 		/** Art von Spielinhalt → Grund; zählt für die Klasse und alle Unterklassen (als Oberklasse oder per „new“). */
 		final Map<Class<?>, String> arten = new LinkedHashMap<>();
@@ -423,10 +472,11 @@ public final class LiveLader {
 	/**
 	 * Lädt geprüfte Mods ins laufende Spiel (Abhängigkeiten zuerst): Klassen bekannt machen, bei Fabric als
 	 * geladen eintragen, Einstiegspunkte ausführen, Texte und Texturen neu laden. Nur im Render-Thread.
+	 * Mit {@code register} stehen die Spiel-Register währenddessen offen (nur im Hauptmenü).
 	 *
 	 * @return null, wenn alles geklappt hat, sonst eine Fehlermeldung (die Mods gelten dann nach dem Neustart)
 	 */
-	public static String lade(List<Path> jars) {
+	private static String lade(List<Path> jars, boolean register) {
 		List<ModContainerImpl> neu = new ArrayList<>();
 		boolean assets = false;
 		// 1. Alles vorbereiten, ohne etwas zu verändern – schlägt hier etwas fehl, bleibt das Spiel unberührt
@@ -436,6 +486,7 @@ public final class LiveLader {
 		Map<String, ModContainerImpl> modMap;
 		Map<String, Object> adapter;
 		EntrypointStorage einstiege;
+		OffeneRegister offen = null;
 		try {
 			loader = FabricLoaderImpl.INSTANCE;
 			launcher = FabricLauncherBase.getLauncher();
@@ -451,6 +502,7 @@ public final class LiveLader {
 				neu.add(new ModContainerImpl(kandidat));
 				assets |= j.assets;
 			}
+			if (register) offen = OffeneRegister.oeffnen();
 		} catch (Throwable t) {
 			return "Live-Laden geht hier nicht (" + t.getClass().getSimpleName() + ")";
 		}
@@ -469,6 +521,7 @@ public final class LiveLader {
 				}
 			}
 		} catch (Throwable t) {
+			if (offen != null) offen.close();
 			return "Konnte nicht eingetragen werden: " + t.getMessage();
 		}
 
@@ -489,9 +542,10 @@ public final class LiveLader {
 			return "Startfehler: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
 		} finally {
 			laedt = false;
+			if (offen != null) offen.close();
 			KeyMapping.resetMapping();
 		}
-		if (assets) mc.reloadResourcePacks();
+		if (assets || register) mc.reloadResourcePacks();   // neue Blöcke und Items brauchen ihre Modelle
 		return null;
 	}
 

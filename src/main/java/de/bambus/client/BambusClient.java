@@ -304,6 +304,7 @@ public class BambusClient implements ClientModInitializer {
 	private static void tick(Minecraft mc) {
 		mc.getWindow().setTitle(FENSTERTITEL);
 		de.bambus.client.mods.Neustart.tick(mc);
+		de.bambus.client.mods.LiveLader.tick(mc);
 		// alle zwei Sekunden: Hat der Launcher bambus.json geändert (z. B. Kosmetik gekauft)? Dann übernehmen statt überschreiben
 		if (++takt % 40 == 0) {
 			BambusConfig neu = BambusConfig.vonAussenGeaendert();
