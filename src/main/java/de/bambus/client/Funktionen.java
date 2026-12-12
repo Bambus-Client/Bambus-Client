@@ -129,10 +129,15 @@ public final class Funktionen {
 
 	private static Double alteGamma = null;
 
+	/**
+	 * Jeden Tick: Ist Fullbright an, bleibt die Helligkeit auf 15 – auch wenn Minecraft sie beim Serverwechsel,
+	 * Ressourcenpaket-Laden oder Neuladen der Optionen zurückgesetzt hat. Der eigene Wert wird nur einmal gemerkt.
+	 */
 	public static void fullbrightTick(Minecraft mc) {
-		if (cfg().fullbright && alteGamma == null) {
-			alteGamma = mc.options.gamma().get();
-			setzeOhnePruefung(mc.options.gamma(), 15.0);
+		if (cfg().fullbright) {
+			double jetzt = mc.options.gamma().get();
+			if (alteGamma == null) alteGamma = jetzt >= 15.0 ? 1.0 : jetzt;
+			if (jetzt != 15.0) setzeOhnePruefung(mc.options.gamma(), 15.0);
 		} else if (!cfg().fullbright && alteGamma != null) {
 			setzeOhnePruefung(mc.options.gamma(), alteGamma);
 			alteGamma = null;

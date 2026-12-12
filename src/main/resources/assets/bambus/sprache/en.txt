@@ -1505,3 +1505,5 @@ Hauptmenü · Pause-Menü · HUD-Editor => Main menu · Pause menu · HUD editor
 Neu => New
 Design => Design
 Klick = ein/aus  ·  ziehen = ins HUD setzen => Click = on/off  ·  drag = place in HUD
+Module, Texturen, Funktionen und Design => Modules, textures, features and design
+Emotes => Emotes

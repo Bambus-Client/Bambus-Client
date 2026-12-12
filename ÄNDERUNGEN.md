@@ -1,4 +1,6 @@
 ## Neu in Version 3.4.0
+- Rechts-Shift (neues Design): Das HUD ist sofort bearbeitbar wie in anderen PvP-Clients – in der Mitte ein großer Knopf zum Mod-Menü, unten eine Leiste mit Garderobe, Emotes, Quests und Helfer
+- Fullbright bleibt beim Serverwechsel an (wird jetzt jeden Tick gehalten, auch wenn Minecraft die Helligkeit zurücksetzt)
 - Bambuswald neu aufgenommen: keine Löcher mehr im Boden, keine schwebenden Baumreste
 - Emotes: Hochgehobene Arme gehen jetzt nach außen statt quer vors Gesicht (Winken, Jubeln, Muskeln …), und die Rüstung macht die Bewegung mit
 - Neues Menü viel schneller: runde Flächen kommen jetzt aus kleinen, einmal berechneten Texturen statt aus Tausenden Einzelpixeln pro Bild – kein Ruckeln oder Standbild mehr. Das Hauptmenü erscheint sofort nach dem Ladebildschirm, der Bambuswald lädt im Hintergrund und blendet weich ein
