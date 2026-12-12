@@ -8,7 +8,7 @@ import de.bambus.client.Farben;
 import de.bambus.client.Hinweise;
 import de.bambus.client.hud.HudModul;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -22,6 +22,8 @@ import java.util.Deque;
  * Beim Ziehen rasten sie an Bildschirmrändern, der Mitte und an anderen Anzeigen ein
  * (Shift gedrückt halten = frei schieben). Größe: Ecke unten rechts ziehen oder Mausrad.
  * Ausblenden: ✕ neben dem Namen oder Entf – das Modul ist dann auch im Mod-Menü aus; Strg+Z holt es zurück.
+ * Oben schwebt eine Leiste: „+ HUD hinzufügen“ (Liste aller Anzeigen mit Suche), Rückgängig, Zurücksetzen,
+ * Mod-Menü und Fertig.
  */
 public class HudEditorScreen extends Screen {
 
@@ -43,6 +45,13 @@ public class HudEditorScreen extends Screen {
 	/** Ausgeblendete Module, neueste zuerst (für Strg+Z). */
 	private final Deque<HudModul> ausgeblendet = new ArrayDeque<>();
 
+	private final Ui.Ziele ziele = new Ui.Ziele();
+	/** Liste „HUD hinzufügen“ offen? */
+	private boolean listeOffen;
+	private long listeSeit;
+	private float listeScroll;
+	private EditBox suche;
+
 	public HudEditorScreen(Screen eltern) {
 		super(Component.literal(Sprache.t("HUD verschieben")));
 		this.eltern = eltern;
@@ -50,14 +59,35 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	protected void init() {
-		addRenderableWidget(Button.builder(Component.literal(Sprache.t("Zurücksetzen")), b -> {
-			for (HudModul m : BambusClient.MODULE) {
-				m.zuruecksetzen();
-			}
-			BambusClient.config.speichern();
-		}).bounds(width / 2 - 104, height - 28, 100, 20).build());
-		addRenderableWidget(Button.builder(Component.literal(Sprache.t("Fertig")), b -> onClose())
-				.bounds(width / 2 + 4, height - 28, 100, 20).build());
+		String alt = suche == null ? "" : suche.getValue();
+		suche = new EditBox(font, 0, 0, 150, 12, Component.literal(Sprache.t("Suche")));
+		suche.setHint(Component.literal(Sprache.t("Anzeige suchen …")).withColor(0xFF6B7380));
+		suche.setBordered(false);
+		suche.setTextColor(0xFFFFFFFF);
+		suche.setValue(alt);
+		suche.setResponder(t -> listeScroll = 0);
+		suche.visible = listeOffen;
+		addRenderableWidget(suche);
+	}
+
+	private void allesZuruecksetzen() {
+		for (HudModul m : BambusClient.MODULE) {
+			m.zuruecksetzen();
+		}
+		BambusClient.config.speichern();
+		Hinweise.zeige("hud", "HUD zurückgesetzt", "Alle Anzeigen an ihrem Standardplatz", Farben.NEON);
+	}
+
+	private void liste(boolean offen) {
+		listeOffen = offen;
+		listeSeit = System.currentTimeMillis();
+		suche.visible = offen;
+		if (offen) {
+			suche.setValue("");
+			setFocused(suche);
+		} else {
+			setFocused(null);
+		}
 	}
 
 	private boolean sichtbar(HudModul m) {
@@ -193,22 +223,161 @@ public class HudEditorScreen extends Screen {
 		}
 
 		String[] tipps = {"Ziehen = verschieben  ·  Ecke/Mausrad = Größe  ·  Shift = frei  ·  Rechtsklick = 100 %",
-				"✕ oder Entf = ausblenden  ·  Strg+Z = zurückholen"};
+				"Entf = ausblenden  ·  Strg+Z = zurückholen"};
 		String eineZeile = tipps[0] + "  ·  " + tipps[1];
 		if (font.width(Sprache.t(eineZeile)) * 0.75f <= width - 24) {
 			tipps = new String[]{eineZeile};
 		}
-		for (int i = 0; i < tipps.length; i++) {   // von unten nach oben über den Knöpfen
-			int tb = (int) (font.width(Sprache.t(tipps[i])) * 0.75f);
-			int ty = height - 42 - (tipps.length - 1 - i) * 11;
-			g.fill(width / 2 - tb / 2 - 6, ty - 2, width / 2 + tb / 2 + 6, ty + 9, 0xB005080C);
-			Neon.text(g, font, tipps[i], width / 2 - tb / 2, ty, 0.75f, Farben.WEISS, false);
+		MenüStil.anwenden();
+		Ui.deck = gezogen != null || groesseAendern != null ? 0.35f : 1f;   // beim Ziehen tritt alles zurück
+		for (int i = 0; i < tipps.length; i++) {   // unten, von unten nach oben
+			float tb = Ui.breite(font, tipps[i], 0.7f);
+			float ty = height - 16 - (tipps.length - 1 - i) * 13;
+			Ui.rund(g, width / 2f - tb / 2 - 7, ty - 3, tb + 14, 12, Ui.radiusKlein(), MenüStil.kompakt() ? 0xE6000000 : 0xC00B0F14);
+			Ui.text(g, font, tipps[i], width / 2f - tb / 2, ty, 0.7f, Ui.leise());
 		}
+		ziele.leeren();
+		leiste(g, mausX, mausY);
+		if (listeOffen) liste(g, mausX, mausY);
+		Ui.deck = 1f;
 		super.render(g, mausX, mausY, delta);
+	}
+
+	/** Die schwebende Leiste oben in der Mitte. */
+	private void leiste(GuiGraphics g, int mx, int my) {
+		float k = Ui.rein((System.currentTimeMillis() - offenSeit) / 1000f, 0, 0.3f);
+		float alt = Ui.deck;
+		Ui.deck *= k;
+		int h = 28, pad = 4, kb = 24;
+		String hinzu = "HUD hinzufügen";
+		float hinzuB = Ui.breite(font, Ui.label(hinzu), 0.85f) + 36;
+		float fertigB = Ui.breite(font, Ui.label("Fertig"), 0.85f) + 46;
+		float marke = 16 + 5 + Ui.breite(font, "HUD", 0.9f) + 10;
+		float b = pad + marke + 1 + 8 + hinzuB + 6 + 3 * (kb + 4) + 6 + fertigB + pad;
+		float x = (width - b) / 2f, y = 8 - (1 - k) * 8;
+		if (MenüStil.clean()) Ui.schatten(g, x, y + 2, b, h, Ui.radius(), 10, 0x80000000);
+		Ui.rund(g, x, y, b, h, Ui.radius(), MenüStil.clean() ? 0xEB1A1D22 : MenüStil.kompakt() ? 0xFA0B0C0E : 0xF00A111A);
+		Ui.rundRand(g, x, y, b, h, Ui.radius(), 1, Ui.rand(0));
+		float cx = x + pad + 4;
+		Neon.logo(g, Math.round(cx), Math.round(y + 6), 16);
+		Ui.text(g, font, "HUD", cx + Neon.logoBreite(16) + 5, y + 10, 0.9f, MenüStil.bambus() ? Farben.NEON : Ui.text());
+		cx = x + pad + marke;
+		Ui.rund(g, cx, y + 7, 1, h - 14, 0, Ui.rand(0));
+		cx += 8;
+		// + HUD hinzufügen
+		boolean ue = Neon.ueber(mx, my, Math.round(cx), Math.round(y + pad), Math.round(hinzuB), h - 2 * pad);
+		Ui.knopf(g, font, cx, y + pad, hinzuB, h - 2 * pad, hinzu, "plus", listeOffen ? Ui.Art.HAUPT : Ui.Art.NORMAL,
+				Ui.weich("hud:hinzu", ue), ziele.druck("hinzu"));
+		ziele.add("hinzu", cx, y + pad, hinzuB, h - 2 * pad, () -> liste(!listeOffen));
+		float listeX = cx;
+		cx += hinzuB + 6;
+		// Rückgängig, Zurücksetzen, Mod-Menü
+		String[][] symbole = {{"rueckgaengig", "Rückgängig (Strg+Z)"}, {"neu", "Alles zurücksetzen"}, {"werkzeug", "Mod-Menü"}};
+		Runnable[] aktionen = {this::zurueckholen, this::allesZuruecksetzen, () -> minecraft.setScreen(new BambusMenuScreen(this))};
+		String tipp = null;
+		for (int i = 0; i < 3; i++) {
+			float bx = cx + i * (kb + 4), by = y + (h - kb) / 2f;
+			boolean aktiv = i != 0 || !ausgeblendet.isEmpty();
+			boolean ueber = Neon.ueber(mx, my, Math.round(bx), Math.round(by), kb, kb);
+			float hv = Ui.weich("hud:knopf" + i, ueber && aktiv);
+			if (hv > 0.01f) Ui.rund(g, bx, by, kb, kb, Ui.radiusKlein(), Ui.mische(0x00FFFFFF, 0x1FFFFFFF, hv));
+			float is = 11;
+			Ui.icon(g, symbole[i][0], bx + (kb - is) / 2, by + (kb - is) / 2, is,
+					aktiv ? Anim.mische(Ui.leise(), Ui.text(), hv) : Farben.alpha(Ui.sehrLeise(), 140));
+			if (aktiv) ziele.add("knopf" + i, bx, by, kb, kb, aktionen[i]);
+			if (ueber) tipp = symbole[i][1];
+		}
+		cx += 3 * (kb + 4) + 6;
+		boolean ueF = Neon.ueber(mx, my, Math.round(cx), Math.round(y + pad), Math.round(fertigB), h - 2 * pad);
+		Ui.knopf(g, font, cx, y + pad, fertigB, h - 2 * pad, "Fertig", "haken", listeOffen ? Ui.Art.NORMAL : Ui.Art.HAUPT,
+				Ui.weich("hud:fertig", ueF), ziele.druck("fertig"));
+		ziele.add("fertig", cx, y + pad, fertigB, h - 2 * pad, this::onClose);
+		if (tipp != null && !listeOffen) {   // kleine Erklärung unter dem Symbol
+			float tb = Ui.breite(font, tipp, 0.7f) + 12;
+			float tx = Math.max(4, Math.min(width - tb - 4, mx - tb / 2));
+			Ui.rund(g, tx, y + h + 5, tb, 14, Ui.radiusKlein(), MenüStil.clean() ? 0xF22A2E35 : 0xF20B0F14);
+			Ui.text(g, font, tipp, tx + 6, y + h + 9, 0.7f, Ui.text());
+		}
+		this.listeX = listeX;
+		this.listeY = y + h + 6;
+		Ui.deck = alt;
+	}
+
+	private final long offenSeit = System.currentTimeMillis();
+	private float listeX, listeY;
+
+	/** Alle Anzeigen zum Ein- und Ausschalten, mit Suche. */
+	private void liste(GuiGraphics g, int mx, int my) {
+		String s = suche.getValue().trim().toLowerCase(java.util.Locale.ROOT);
+		java.util.List<HudModul> treffer = new java.util.ArrayList<>();
+		for (HudModul m : BambusClient.MODULE) {
+			if (s.isEmpty() || Sprache.t(m.name).toLowerCase(java.util.Locale.ROOT).contains(s)
+					|| m.name.toLowerCase(java.util.Locale.ROOT).contains(s)) treffer.add(m);
+		}
+		treffer.sort((a, b) -> Sprache.t(a.name).compareToIgnoreCase(Sprache.t(b.name)));
+		int b = 220, zh = 22, kopf = 26, pad = 4;
+		int max = Math.max(3, (int) ((height - listeY - 40 - kopf) / zh));
+		int sichtbar = Math.min(max, Math.max(1, treffer.size()));
+		int h = kopf + sichtbar * zh + 2 * pad;
+		float k = BambusClient.config.menueAnimation ? Anim.aus((System.currentTimeMillis() - listeSeit) / 140f) : 1f;
+		float alt = Ui.deck;
+		Ui.deck = k;
+		float x = Math.min(listeX, width - b - 6), y = listeY - (1 - k) * 6;
+		Ui.schatten(g, x, y + 3, b, h, Ui.radius(), 12, 0x99000000);
+		Ui.rund(g, x, y, b, h, Ui.radius(), MenüStil.clean() ? 0xF51C1F24 : MenüStil.kompakt() ? 0xFF0E0F12 : 0xF50B1520);
+		Ui.rundRand(g, x, y, b, h, Ui.radius(), 1, Ui.rand(0.3f));
+		// Suchfeld
+		Ui.rund(g, x + pad, y + pad, b - 2 * pad, kopf - 4, Ui.radiusKlein(), 0x14FFFFFF);
+		Ui.icon(g, "suche", x + pad + 6, y + pad + 6, 10, Ui.leise());
+		suche.setX(Math.round(x + pad + 22));
+		suche.setY(Math.round(y + pad + 7));
+		suche.setWidth(b - 2 * pad - 28);
+		ziele.add("liste-zu", 0, 0, width, height, () -> liste(false));
+		ziele.add("liste", x, y, b, h, () -> {});   // Klicks in die Liste schließen sie nicht
+
+		int scrollMax = Math.max(0, treffer.size() - sichtbar);
+		listeScroll = Math.max(0, Math.min(listeScroll, scrollMax));
+		int erste = Math.round(listeScroll);
+		if (treffer.isEmpty()) {
+			Ui.text(g, font, "Keine Anzeige gefunden", x + pad + 10, y + kopf + pad + 7, 0.8f, Ui.leise());
+		}
+		for (int i = 0; i < sichtbar && erste + i < treffer.size(); i++) {
+			HudModul m = treffer.get(erste + i);
+			float zy = y + kopf + pad + i * zh;
+			boolean ueber = Neon.ueber(mx, my, Math.round(x + pad), Math.round(zy), b - 2 * pad, zh);
+			float hv = Ui.weich("hud:zeile" + m.id, ueber);
+			if (hv > 0.02f) Ui.rund(g, x + pad, zy, b - 2 * pad, zh, Ui.radiusKlein(), Ui.mische(0x00FFFFFF, 0x1AFFFFFF, hv));
+			boolean an = m.pos().an;
+			Symbole.zeichne(g, Symbole.fuer(m.id), Math.round(x + pad + 7), Math.round(zy + 7), 1,
+					Farben.alpha(an ? Ui.akzentText() : Ui.leise(), Math.round(255 * Ui.deck)));
+			Ui.text(g, font, Ui.kuerzen(font, m.name, 0.8f, b - 80), x + pad + 22, zy + 7.5f, 0.8f, an ? Ui.text() : Ui.leise());
+			if (Ui.deck > 0.5f) Neon.schalter(g, Math.round(x + b - pad - 26), Math.round(zy + 6.5f), an, "hud:" + m.id);
+			ziele.add("zeile" + m.id, x + pad, zy, b - 2 * pad, zh, () -> {
+				m.pos().an = !m.pos().an;
+				ausgeblendet.remove(m);
+				BambusClient.config.speichern();
+			});
+		}
+		if (scrollMax > 0) {   // Bildlaufleiste
+			float bh = (h - kopf - 2 * pad) * sichtbar / (float) treffer.size();
+			float by = y + kopf + pad + (h - kopf - 2 * pad - bh) * (listeScroll / scrollMax);
+			Ui.rund(g, x + b - 3, by, 2, bh, 1, 0x40FFFFFF);
+		}
+		Ui.deck = alt;
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
+		if (listeOffen && suche.isMouseOver(e.x(), e.y())) {
+			return super.mouseClicked(e, doppelt);
+		}
+		if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && gezogen == null && ziele.klick(e.x(), e.y())) {
+			return true;
+		}
+		if (listeOffen) {
+			liste(false);
+			return true;
+		}
 		if (super.mouseClicked(e, doppelt)) {
 			return true;
 		}
@@ -301,6 +470,10 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+		if (listeOffen) {
+			listeScroll -= (float) sy;
+			return true;
+		}
 		HudModul m = oben(mx, my);
 		if (m != null && sy != 0) {
 			m.pos().groesse = Math.max(0.5f, Math.min(2.5f, Math.round((m.skala() + (sy > 0 ? 0.05f : -0.05f)) * 20) / 20f));
@@ -332,6 +505,13 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent e) {
+		if (listeOffen) {
+			if (e.key() == InputConstants.KEY_ESCAPE) {
+				liste(false);
+				return true;
+			}
+			return super.keyPressed(e);   // Tippen geht ins Suchfeld
+		}
 		if (e.key() == InputConstants.KEY_DELETE && markiert != null && gezogen == null && groesseAendern == null) {
 			ausblenden(markiert);
 			return true;

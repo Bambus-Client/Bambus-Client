@@ -1455,3 +1455,46 @@ Willkommens-Seite beim ersten Start – und der Launcher spricht jetzt auch Engl
 ~Adresse nicht gefunden => Address not found
 ~Nicht erreichbar => Not reachable
 ~Keine Antwort => No answer
+
+// Neues Design: Pause-Menü, Hauptmenü, HUD-Leiste
+Spiel => Game
+Spielen => Play
+Mod-Menü => Mod menu
+Quests => Quests
+Optionen => Options
+Fortschritte => Advancements
+Statistiken => Statistics
+Trennen => Disconnect
+Speichern & Beenden => Save & Quit
+Zurück zum Spiel => Back to Game
+ESC  Zurück zum Spiel => ESC  Back to game
+Klassisches Menü => Classic menu
+Du => You
+Entwickler => Developer
+FPS => FPS
+– ms pro Bild => – ms per frame
+Einzelspieler · im LAN geöffnet => Singleplayer · open to LAN
+Server hinzufügen => Add server
+Welt erstellen => Create world
+Alle Server => All servers
+Alle Welten => All worlds
+Noch kein Server => No server yet
+Noch keine Welt => No world yet
+Füge deinen ersten Server hinzu => Add your first server
+Erstelle deine erste Welt => Create your first world
+Andere Version => Other version
+Offline => Offline
+Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden. => Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+Client => Client
+HUD hinzufügen => Add HUD
+Anzeige suchen … => Search displays …
+Keine Anzeige gefunden => No display found
+Rückgängig (Strg+Z) => Undo (Ctrl+Z)
+Alles zurücksetzen => Reset everything
+HUD zurückgesetzt => HUD reset
+Alle Anzeigen an ihrem Standardplatz => All displays back in their default place
+Entf = ausblenden  ·  Strg+Z = zurückholen => Del = hide  ·  Ctrl+Z = bring back
+Bambus-Pause-Menü => Bambus pause menu
+Escape-Menü mit Karten, Garderobe und HUD statt Minecraft-Menü => Escape menu with cards, wardrobe and HUD instead of the Minecraft menu
+Bambuswald => Bamboo forest
+Gerade gespielt => Played just now

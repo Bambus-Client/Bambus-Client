@@ -9,7 +9,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.CubeMap;
+import net.minecraft.client.renderer.PanoramaRenderer;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.CubeMapTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -21,12 +24,14 @@ import java.nio.file.Path;
 /**
  * Die animierten Hintergründe aus dem Launcher auch im Bambus-Hauptmenü
  * (Partikel, Aurora, Datenregen, Gitter) sowie ein eigenes Bild aus dem config-Ordner.
+ * „bambuswald“ ist ein langsam drehendes 360°-Panorama eines Bambuswalds (im Spiel aufgenommen und mit
+ * Shader-Look nachbearbeitet), darüber wandernde Lichtstrahlen, Pollen und fallende Blätter.
  * „synthwave“ zeichnet BambusTitelScreen selbst.
  */
 public final class MenüHintergrund {
 
-	public static final String[] ARTEN = {"synthwave", "partikel", "aurora", "datenregen", "gitter", "bild"};
-	public static final String[] NAMEN = {"Synthwave", "Partikel", "Aurora", "Datenregen", "Gitter", "Eigenes Bild"};
+	public static final String[] ARTEN = {"bambuswald", "synthwave", "partikel", "aurora", "datenregen", "gitter", "bild"};
+	public static final String[] NAMEN = {"Bambuswald", "Synthwave", "Partikel", "Aurora", "Datenregen", "Gitter", "Eigenes Bild"};
 
 	/** Eigenes Hintergrundbild – dieselbe Datei, die der Launcher schreibt. */
 	public static final String BILD_DATEI = "bambus-hintergrund.png";
@@ -99,6 +104,10 @@ public final class MenüHintergrund {
 	/** true, wenn gezeichnet wurde (sonst bleibt Synthwave). */
 	public static boolean zeichne(GuiGraphics g, Font font, String art, int b, int h, float t) {
 		if (art == null || art.equals("synthwave")) return false;
+		if (art.equals("bambuswald")) {
+			wald(g, b, h, t);
+			return true;
+		}
 		g.fillGradient(0, 0, b, h, 0xFF03060C, 0xFF060A12);
 		switch (art) {
 			case "partikel" -> partikel(g, b, h, t);
@@ -110,6 +119,78 @@ public final class MenüHintergrund {
 			default -> Neon.gitter(g, 0, 0, b, h, 20, Farben.alpha(Farben.NEON, 14));
 		}
 		return true;
+	}
+
+	// ------------------------------------------------------------------ Bambuswald
+
+	private static final Identifier WALD = Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/gui/bambuswald/panorama");
+	private static PanoramaRenderer wald;
+
+	/** Pollen und Blätter: x, y (0..1), Tempo, Größe, Phase. */
+	private static final float[][] FLUG = new float[38][5];
+
+	static {
+		java.util.Random r = new java.util.Random(11);
+		for (float[] p : FLUG) {
+			p[0] = r.nextFloat();
+			p[1] = r.nextFloat();
+			p[2] = 0.006f + r.nextFloat() * 0.018f;
+			p[3] = r.nextFloat();
+			p[4] = r.nextFloat() * 6.28f;
+		}
+	}
+
+	private static void wald(GuiGraphics g, int b, int h, float t) {
+		if (wald == null) {
+			// sofort laden (registerTextures würde erst beim nächsten Ressourcen-Neuladen laden)
+			Minecraft.getInstance().getTextureManager().registerAndLoad(WALD, new CubeMapTexture(WALD));
+			wald = new PanoramaRenderer(new CubeMap(WALD));
+		}
+		wald.render(g, b, h, true);
+
+		// Lichtstrahlen von oben rechts – atmen langsam, wie Sonne durch die Blätter
+		boolean ruhig = !BambusClient.config.menueAnimation;
+		for (int i = 0; i < 6; i++) {
+			float puls = ruhig ? 0.6f : 0.5f + 0.5f * Mth.sin(t * (0.25f + i * 0.07f) + i * 1.7f);
+			int alpha = Math.round((9 + 14 * puls) * (i % 2 == 0 ? 1f : 0.6f));
+			float x = b * (0.45f + i * 0.11f) + (ruhig ? 0 : Mth.sin(t * 0.05f + i) * 12);
+			int breite = 18 + (i * 37) % 50;
+			g.pose().pushMatrix();
+			g.pose().translate(x, -20);
+			g.pose().rotate(0.42f);
+			g.fillGradient(-breite / 2, 0, breite / 2, Math.round(h * 1.5f), (alpha << 24) | 0xFFE2A8, 0x00FFE2A8);
+			g.pose().popMatrix();
+		}
+		// Pollen (warme Lichtpunkte) und fallende Bambusblätter
+		for (int i = 0; i < FLUG.length; i++) {
+			float[] p = FLUG[i];
+			boolean blatt = i % 4 == 0;
+			float lauf = ruhig ? p[1] : blatt ? (p[1] + t * p[2] * 1.6f) % 1f : (p[1] - t * p[2] + 10) % 1f;
+			float x = p[0] * b + Mth.sin(t * 0.6f + p[4]) * (blatt ? 18 : 7);
+			float y = lauf * (h + 20) - 10;
+			if (blatt) {
+				g.pose().pushMatrix();
+				g.pose().translate(x, y);
+				g.pose().rotate(Mth.sin(t * 1.3f + p[4]) * 0.9f);
+				int l = 4 + Math.round(p[3] * 3);
+				g.fill(-l, 0, l, 1, 0xB07FBF3F);
+				g.fill(-l + 1, 1, l - 2, 2, 0x904E8A2A);
+				g.pose().popMatrix();
+			} else {
+				float funkeln = 0.4f + 0.6f * (0.5f + 0.5f * Mth.sin(t * 2f + p[4] * 3));
+				int a = Math.round(170 * funkeln);
+				int x0 = Math.round(x), y0 = Math.round(y);
+				g.fill(x0 - 1, y0 - 1, x0 + 2, y0 + 2, (a / 6 << 24) | 0xFFE7B0);
+				g.fill(x0, y0, x0 + 1, y0 + 1, (a << 24) | 0xFFF3D6);
+			}
+		}
+		// Vignette: Ränder weich abdunkeln (Tiefe wie bei Shadern)
+		g.fillGradient(0, 0, b, h / 4, 0x66000000, 0x00000000);
+		for (int x = 0; x < b / 5; x += 2) {
+			int a = Math.round(70 * (1 - x / (b / 5f)) * (1 - x / (b / 5f)));
+			g.fill(x, 0, x + 2, h, a << 24);
+			g.fill(b - x - 2, 0, b - x, h, a << 24);
+		}
 	}
 
 	/** Eigenes Bild bildschirmfüllend (Überstand wird abgeschnitten) und abgedunkelt. */

@@ -46,6 +46,9 @@ public class BambusConfig {
 	public boolean fullbright = false;
 	public boolean capeAn = true;
 	public boolean bambusHauptmenue = true;
+	public boolean bambusPausenmenue = true;   // Bambus-Pause-Menü statt des Minecraft-Menüs
+	public String letzterServer = "";           // Hauptmenü: zuletzt besuchter Server (Adresse)
+	public boolean startMehrspieler = false;    // Hauptmenü: zuletzt gewählt – Welten oder Server
 
 	// Anzeigen anpassen (Scoreboard, Bossbar, Tabliste, Chat): an/aus und Größe in Prozent
 	public boolean scoreboardAn = true;
@@ -70,7 +73,8 @@ public class BambusConfig {
 	public boolean emoteMusik = true;      // eigener kleiner Beat bei Tanz-Emotes
 	public int musikWoerterTempo = 2;      // SongtextWelt.TEMPO: wie schnell die Wörter verschwinden (2 = Normal)
 	public int musikWoerterOrt = 0;        // SongtextWelt.ORTE: Seiten, Links, Rechts, Oben, Unten, Überall     // Aussehen der Menüs: bambus, clean, kompakt (screen.MenüStil)
-	public String menueHintergrund = "synthwave";   // Bambus-Hauptmenü: synthwave, partikel, aurora, datenregen, gitter
+	public String menueHintergrund = "bambuswald";   // Bambus-Hauptmenü: bambuswald, synthwave, partikel, aurora, datenregen, gitter, bild
+	public boolean waldEingefuehrt = false;          // einmalig: früherer Standard Synthwave → Bambuswald
 	public String letzteVersion = "";      // für „Bambus wurde aktualisiert“
 	/** Server-Favoriten aus dem Launcher, je „Name|Adresse“ – landen beim Start in der Mehrspieler-Liste. */
 	public java.util.List<String> serverFavoriten = new java.util.ArrayList<>();

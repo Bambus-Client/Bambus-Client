@@ -115,6 +115,11 @@ public class BambusClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		config = BambusConfig.laden();
+		if (!config.waldEingefuehrt) {   // der Bambuswald ist der neue Standard-Hintergrund (nur der alte Standard wird umgestellt)
+			config.waldEingefuehrt = true;
+			if ("synthwave".equals(config.menueHintergrund)) config.menueHintergrund = "bambuswald";
+			config.speichern();
+		}
 		ModulAufteilung.uebernehmen(config);
 
 		KeyMapping.Category kategorie = KeyMapping.Category.register(
@@ -135,6 +140,9 @@ public class BambusClient implements ClientModInitializer {
 		// Quests: Welt betreten und Nachrichten mitlesen (Siege erkennen)
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			Blätter.weltBetreten();
+			if (client.getCurrentServer() != null && !client.isLocalServer()) {   // fürs Hauptmenü: „zuletzt gespielt“
+				config.letzterServer = client.getCurrentServer().ip;
+			}
 			client.execute(() -> Profile.serverBetreten(client));   // Server-Profil laden (im Spiel-Faden)
 		});
 		ClientReceiveMessageEvents.GAME.register((nachricht, ueberlagerung) -> Blätter.nachricht(nachricht.getString()));
@@ -199,7 +207,7 @@ public class BambusClient implements ClientModInitializer {
 						(s, grafik, mausX, mausY, d) -> zeichneTitelLogo(grafik));
 			}
 			// Escape-Menü: Avatar-Karte „Garderobe“ an der linken Seite
-			if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
+			if (screen instanceof PauseScreen pause && pause.showsPauseMenu() && !(screen instanceof de.bambus.client.screen.BambusPauseScreen)) {
 				int h = Math.max(70, Math.min(140, hoehe - 40));
 				Screens.getButtons(screen).add(new NeonKarte(10, (hoehe - h) / 2, 96, h, "GARDEROBE", "KOSMETIK ANPASSEN",
 						NeonKarte.AVATAR, () -> client.setScreen(new GarderobeScreen(screen))));

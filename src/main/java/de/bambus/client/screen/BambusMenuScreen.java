@@ -449,6 +449,8 @@ public class BambusMenuScreen extends Screen {
 				() -> c.gegnerLebenZahl, () -> c.gegnerLebenZahl = !c.gegnerLebenZahl, Farben.NEON_PINK));
 		k.add(new Karte("Bambus-Hauptmenü", "Neon-Startbildschirm statt Minecraft-Menü",
 				() -> c.bambusHauptmenue, () -> c.bambusHauptmenue = !c.bambusHauptmenue, Farben.NEON_CYAN));
+		k.add(new Karte("Bambus-Pause-Menü", "Escape-Menü mit Karten, Garderobe und HUD statt Minecraft-Menü",
+				() -> c.bambusPausenmenue, () -> c.bambusPausenmenue = !c.bambusPausenmenue, Farben.NEON_CYAN));
 		return k;
 	}
 
