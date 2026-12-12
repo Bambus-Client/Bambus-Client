@@ -245,11 +245,11 @@ final class SeiteStart extends JPanel {
 			Color farbe = !isEnabled() ? NeonUI.GRAU : ueber || offen ? NeonUI.CYAN : NeonUI.NEON;
 			RoundRectangle2D form = new RoundRectangle2D.Float(2, 2, b - 5, h - 5, 14, 14);
 			if (NeonUI.neu) {   // neues Design: Glasknopf mit Pfeil-Symbol
-				form = new RoundRectangle2D.Float(2, 6, b - 5, h - 13, 16, 16);
-				g.setColor(ueber || offen ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
+				form = new RoundRectangle2D.Float(2, 6, b - 5, h - 13, 18, 18);
+				g.setColor(new Color(255, 255, 255, ueber || offen ? 36 : 22));
 				g.fill(form);
-				g.setColor(ueber || offen ? new Color(255, 255, 255, 80) : NeonUI.LINIE);
-				g.setStroke(new BasicStroke(1f));
+				g.setColor(new Color(255, 255, 255, ueber || offen ? 90 : 50));
+				g.setStroke(new BasicStroke(1.5f));
 				g.draw(form);
 				int s = 18;
 				java.awt.geom.AffineTransform alt = g.getTransform();

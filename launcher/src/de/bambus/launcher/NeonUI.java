@@ -437,6 +437,41 @@ final class NeonUI {
 
 	// =================================================================== Bauteile
 
+	/**
+	 * Hauptknopf im neuen Design: durchscheinende Fläche in der Farbe, oben ein heller Schimmer,
+	 * feiner farbiger Rand und weicher Schatten. Beim Drüberfahren kräftiger, beim Drücken sinkt er ein.
+	 */
+	static void glasKnopf(Graphics2D g, RoundRectangle2D form, Color farbe, boolean ueber, boolean druck) {
+		RoundRectangle2D f = druck ? new RoundRectangle2D.Double(form.getX() + 1, form.getY() + 1,
+				form.getWidth() - 2, form.getHeight() - 2, form.getArcWidth(), form.getArcHeight()) : form;
+		if (!druck) {   // weicher Schatten
+			for (int i = 6; i >= 1; i--) {
+				g.setColor(new Color(0, 0, 0, ueber ? 16 : 11));
+				g.fill(new RoundRectangle2D.Double(f.getX() - i, f.getY() - i + 4, f.getWidth() + 2 * i, f.getHeight() + 2 * i,
+						f.getArcWidth() + 2 * i, f.getArcHeight() + 2 * i));
+			}
+		}
+		g.setColor(alpha(farbe, ueber ? 96 : 66));
+		g.fill(f);
+		java.awt.Shape clip = g.getClip();
+		g.clip(f);
+		g.setPaint(new GradientPaint(0, (float) f.getY(), new Color(255, 255, 255, ueber ? 52 : 40),
+				0, (float) (f.getY() + f.getHeight() * 0.75), new Color(255, 255, 255, 0)));
+		g.fill(f);
+		g.setClip(clip);
+		g.setStroke(new BasicStroke(1.5f));
+		g.setColor(ueber ? mische(farbe, Color.WHITE, 0.3f) : mische(farbe, Color.WHITE, 0.12f));
+		g.draw(f);
+	}
+
+	/** Weiße Schrift mit leichtem, weichem Schatten (für Glasknöpfe). */
+	static void schattenTextWeich(Graphics2D g, String text, int x, int y, Color farbe) {
+		g.setColor(new Color(0, 0, 0, 80));
+		g.drawString(text, x, y + 1);
+		g.setColor(farbe);
+		g.drawString(text, x, y);
+	}
+
 	/** Basis: Knopf mit Hover-Erkennung und Handcursor. */
 	abstract static class Knopf extends JButton {
 		boolean ueber;
@@ -470,21 +505,19 @@ final class NeonUI {
 			int b = getWidth();
 			int h = getHeight();
 			RoundRectangle2D form = new RoundRectangle2D.Float(8, 8, b - 17, h - 17, 14, 14);
-			if (neu) {   // neues Design: ruhige Akzentfläche mit Spielen-Symbol, sanft heller beim Drüberfahren
-				form = new RoundRectangle2D.Float(6, 6, b - 13, h - 13, 16, 16);
+			if (neu) {   // neues Design: Glas mit Schimmer in der Themafarbe, weiße Schrift
+				form = new RoundRectangle2D.Float(6, 6, b - 13, h - 13, 18, 18);
 				if (isEnabled()) {
-					g.setColor(new Color(0, 0, 0, 70));
-					g.fill(new RoundRectangle2D.Float(6, 9, b - 13, h - 13, 16, 16));
-					g.setColor(ueber ? mische(NEON, Color.WHITE, 0.18f) : NEON);
-					g.fill(form);
+					boolean druck = getModel().isPressed();
+					glasKnopf(g, form, NEON, ueber, druck);
 					g.setFont(getFont());
 					FontMetrics fm = g.getFontMetrics();
 					String t = Sprache.t(getText());
 					int is = Math.max(14, fm.getAscent() - 2), gesamt = is + 10 + fm.stringWidth(t);
-					int sx = (b - gesamt) / 2;
-					icon(g, "spielen", sx, (h - is) / 2, is, DUNKEL);
-					g.setColor(DUNKEL);
-					g.drawString(t, sx + is + 10, (h - fm.getHeight()) / 2 + fm.getAscent());
+					int sx = (b - gesamt) / 2, dy = druck ? 1 : 0;
+					icon(g, "spielen", sx, (h - is) / 2 + 1 + dy, is, new Color(0, 0, 0, 80));
+					icon(g, "spielen", sx, (h - is) / 2 + dy, is, Color.WHITE);
+					schattenTextWeich(g, t, sx + is + 10, (h - fm.getHeight()) / 2 + fm.getAscent() + dy, Color.WHITE);
 				} else {
 					g.setColor(KARTE);
 					g.fill(form);

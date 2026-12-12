@@ -1,4 +1,5 @@
 ## Neu in Version 3.4.0
+- Hauptknöpfe (SPIELEN, Fertig, Erstellen …) im neuen Design als Glasknopf: durchscheinend in der Themafarbe mit hellem Schimmer, feinem Rand und weißer Schrift – im Launcher und im Spiel
 - Launcher im neuen Design (wie im Spiel): Bambuswald als Hintergrund, Poppins-Schrift, runde Glaskarten, glatte Symbole in der Navigation, ruhiger SPIELEN-Knopf. Umschaltbar in den Einstellungen (Design: Neu/Klassisch) – gleiche Einstellung wie im Spiel
 - Profilauswahl: Jede Minecraft-Version zeigt ihr Titelbild zum Release (z. B. Kirschblüten bei 26.1, Herbstwald bei 26.3) – in der Auswahl über SPIELEN, in der Profil-Liste und beim Wählen der Version. Die Bilder kommen beim ersten Mal von Mojang und werden zwischengespeichert
 - Mod-Menü im neuen Design: Glasfläche mit weichem Schatten über dem weichgezeichneten Spiel, Seitenleiste mit Symbolen, Modul-Karten mit Symbol-Chip, runden Schaltern, Zahnrad für Einstellungen und Stern für Favoriten, runde Suche und Kategorien, neues Einstellungsfenster. Das klassische Design bleibt wählbar

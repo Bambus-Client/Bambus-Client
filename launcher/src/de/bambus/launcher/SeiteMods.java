@@ -774,7 +774,10 @@ final class SeiteMods extends JPanel {
 			// SPIELEN: aktiviert das Profil und startet Minecraft
 			java.awt.Rectangle sp = spielenKnopf();
 			RoundRectangle2D sf = new RoundRectangle2D.Float(sp.x, sp.y, sp.width, sp.height, 8, 8);
-			if (ueberSpielen) {
+			if (NeonUI.neu) {
+				NeonUI.glasKnopf(g, new RoundRectangle2D.Float(sp.x, sp.y, sp.width, sp.height, 12, 12), NeonUI.NEON, ueberSpielen, false);
+				g.setColor(Color.WHITE);
+			} else if (ueberSpielen) {
 				g.setPaint(new java.awt.GradientPaint(sp.x, 0, NeonUI.NEON, sp.x + sp.width, 0, NeonUI.CYAN));
 				g.fill(sf);
 				g.setColor(NeonUI.DUNKEL);
