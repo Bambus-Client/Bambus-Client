@@ -309,6 +309,7 @@ final class ModVerwaltung {
 	void setzeVersion(String id, String version) {
 		Map<String, Object> p = Json.objekt(alleProfile().get(id));
 		if (p != null && Installer.kenntVersion(version)) {
+			if (!version.equals(version(p))) p.remove("versionen");   // feste Mod-Versionen waren für die alte Version
 			p.put("version", version);
 			speichern();
 			installer.nutzeVersion(versionOffen());
@@ -354,6 +355,15 @@ final class ModVerwaltung {
 		p.put("an", an);
 		p.put("extra", extra);
 		p.put("version", Installer.kenntVersion(version) ? version : Installer.MC_VERSION);
+		Map<String, Object> fest = vorlage == null ? null : Json.objekt(vorlage.get("versionen"));
+		if (fest != null && version(vorlage).equals(p.get("version"))) {   // feste Versionen gelten nur für dieselbe Minecraft-Version
+			Map<String, Object> kopie = new LinkedHashMap<>();
+			for (Map.Entry<String, Object> e : fest.entrySet()) {
+				Map<String, Object> eintrag = Json.objekt(e.getValue());
+				if (eintrag != null) kopie.put(e.getKey(), new LinkedHashMap<>(eintrag));
+			}
+			p.put("versionen", kopie);
+		}
 		p.put("erstellt", System.currentTimeMillis());
 		profile.put(id, p);
 		speichern();
@@ -417,7 +427,6 @@ final class ModVerwaltung {
 		}
 	}
 
-	/** „an“ und „extra“ gehören zum geöffneten Profil, alles andere (z. B. „installiert“) gilt für alle. */
 	/**
 	 * Merkliste der Dateien, die Bambus selbst in den Mods-Ordner gelegt hat – je Minecraft-Version
 	 * eine eigene, denn jede Version hat ihren eigenen Mods-Ordner.
@@ -437,8 +446,8 @@ final class ModVerwaltung {
 	}
 
 	private Map<String, Object> map(String profilId, String schluessel) {
-		Map<String, Object> ort = daten;
-		if ("an".equals(schluessel) || "extra".equals(schluessel)) {
+		Map<String, Object> ort = daten;   // „an“, „extra“ und „versionen“ gehören zum Profil, alles andere gilt für alle
+		if ("an".equals(schluessel) || "extra".equals(schluessel) || "versionen".equals(schluessel)) {
 			ort = Json.objekt(alleProfile().get(profilId));
 		}
 		Map<String, Object> m = Json.objekt(ort.get(schluessel));
@@ -524,7 +533,93 @@ final class ModVerwaltung {
 	void entferne(String slug) {
 		map("extra").remove(slug);
 		map("an").remove(slug);
+		map("versionen").remove(slug);
 		speichern();
+	}
+
+	// ================================================================ Feste Versionen je Mod
+
+	/** Eine Version einer Mod (Modrinth-Version bzw. CurseForge-Datei). */
+	static final class ModVersion {
+		final String id, nummer, typ, datum;
+		final List<String> minecraft;
+
+		ModVersion(String id, String nummer, String typ, String datum, List<String> minecraft) {
+			this.id = id;
+			this.nummer = nummer;
+			this.typ = typ;
+			this.datum = datum;
+			this.minecraft = minecraft;
+		}
+	}
+
+	/** Fest gewählte Version {id, nummer} einer Mod im geöffneten Profil – null = automatisch die neueste passende. */
+	String[] festeVersion(String slug) {
+		return festeVersion(offenesProfil(), slug);
+	}
+
+	private String[] festeVersion(String profilId, String slug) {
+		Map<String, Object> v = Json.objekt(map(profilId, "versionen").get(slug));
+		if (v == null || !(v.get("id") instanceof String)) return null;
+		return new String[]{(String) v.get("id"), str(v.get("nummer"), (String) v.get("id"))};
+	}
+
+	/** Version fest wählen (id = null: wieder automatisch). */
+	void setzeFesteVersion(String slug, String id, String nummer) {
+		if (id == null) {
+			map("versionen").remove(slug);
+		} else {
+			Map<String, Object> v = new LinkedHashMap<>();
+			v.put("id", id);
+			v.put("nummer", nummer);
+			map("versionen").put(slug, v);
+		}
+		speichern();
+	}
+
+	/**
+	 * Alle Fabric-Versionen einer Mod, neueste zuerst. alleMinecraft = false: nur die für die Version des
+	 * geöffneten Profils. Darf im Hintergrund laufen.
+	 */
+	List<ModVersion> versionen(String slug, boolean alleMinecraft) throws IOException {
+		List<ModVersion> l = new ArrayList<>();
+		String mc = versionOffen();
+		if (slug.startsWith(CF)) {
+			Map<String, Object> antwort = Json.objekt(cf("mods/" + enc(slug.substring(CF.length())) + "/files?modLoaderType=4&pageSize=50"
+					+ (alleMinecraft ? "" : "&gameVersion=" + enc(mc))));
+			List<Object> dateien = antwort == null ? null : Json.liste(antwort.get("data"));
+			if (dateien == null) return l;
+			for (Object o : dateien) {
+				Map<String, Object> d = Json.objekt(o);
+				if (d == null || !(d.get("id") instanceof Number)) continue;
+				int art = d.get("releaseType") instanceof Number ? ((Number) d.get("releaseType")).intValue() : 1;
+				List<String> mcs = new ArrayList<>();
+				List<Object> gv = Json.liste(d.get("gameVersions"));
+				if (gv != null) for (Object g : gv) if (g instanceof String && !((String) g).isEmpty() && Character.isDigit(((String) g).charAt(0))) mcs.add((String) g);
+				l.add(new ModVersion(String.valueOf(((Number) d.get("id")).longValue()), str(d.get("displayName"), str(d.get("fileName"), "?")),
+						art == 1 ? "release" : art == 2 ? "beta" : "alpha", datum(str(d.get("fileDate"), "")), mcs));
+			}
+			return l;
+		}
+		String url = API + "project/" + enc(slug) + "/version?loaders=" + enc("[\"fabric\"]")
+				+ (alleMinecraft ? "" : "&game_versions=" + enc("[\"" + mc + "\"]"));
+		List<Object> versionen = Json.liste(Json.parse(new String(Installer.lade(url), StandardCharsets.UTF_8)));
+		if (versionen == null) return l;
+		for (Object o : versionen) {
+			Map<String, Object> v = Json.objekt(o);
+			if (v == null || !(v.get("id") instanceof String)) continue;
+			List<String> mcs = new ArrayList<>();
+			List<Object> gv = Json.liste(v.get("game_versions"));
+			if (gv != null) for (Object g : gv) if (g instanceof String) mcs.add((String) g);
+			l.add(new ModVersion((String) v.get("id"), str(v.get("version_number"), "?"), str(v.get("version_type"), "release"),
+					datum(str(v.get("date_published"), "")), mcs));
+		}
+		return l;
+	}
+
+	/** „2025-12-09T…“ → „09.12.2025“. */
+	private static String datum(String iso) {
+		return iso.length() >= 10 ? iso.substring(8, 10) + "." + iso.substring(5, 7) + "." + iso.substring(0, 4) : "";
 	}
 
 	boolean istExtra(String slug) {
@@ -712,10 +807,13 @@ final class ModVerwaltung {
 	}
 
 	/** Lädt eine CurseForge-Mod; gibt den Dateinamen zurück und hängt benötigte Abhängigkeiten an die Warteschlange. */
-	private String installiereCurseforge(String schluessel, List<String> warteschlange, List<String> hinweise) throws IOException {
+	private String installiereCurseforge(String schluessel, String[] fest, List<String> warteschlange, List<String> hinweise)
+			throws IOException {
 		String nummer = schluessel.substring(CF.length());
 		String titel = titel(schluessel);
-		Map<String, Object> datei = passendeCurseforgeDatei(nummer);
+		Map<String, Object> datei = fest != null
+				? Json.objekt(Json.objekt(cf("mods/" + enc(nummer) + "/files/" + enc(fest[0]))).get("data"))
+				: passendeCurseforgeDatei(nummer);
 		if (datei == null) {
 			hinweise.add(titel + " gibt es noch nicht für Minecraft " + zielVersion);
 			return null;
@@ -781,11 +879,14 @@ final class ModVerwaltung {
 			f.melde("Mods: " + titel(projekt) + " …", von + (bis - von) * Math.min(nr, 10) / 10);
 			try {
 				if (projekt.startsWith(CF)) {
-					String name = installiereCurseforge(projekt, warteschlange, hinweise);
+					String name = installiereCurseforge(projekt, festeVersion(aktiv, projekt), warteschlange, hinweise);
 					if (name != null) neu.put(projekt, name);
 					continue;
 				}
-				Map<String, Object> version = passendeVersion(projekt);
+				String[] fest = festeVersion(aktiv, projekt);
+				Map<String, Object> version = fest != null
+						? Json.objekt(Json.parse(new String(Installer.lade(API + "version/" + enc(fest[0])), StandardCharsets.UTF_8)))
+						: passendeVersion(projekt);
 				if (version == null) {
 					hinweise.add(projekt + " gibt es noch nicht für Minecraft " + zielVersion);
 					continue;
@@ -832,6 +933,176 @@ final class ModVerwaltung {
 		installiert.putAll(neu);
 		speichern();
 		return hinweise;
+	}
+
+	// ================================================================ Für den Autofix (ModPruefung)
+
+	/** Gewählte Mod (Schlüssel im Profil), zu der Bambus diese Datei im Mods-Ordner gelegt hat – sonst null. */
+	String schluesselFuerDatei(String dateiname) {
+		for (Map.Entry<String, Object> e : installiertMap(installer.version()).entrySet()) {
+			if (dateiname.equals(e.getValue())) return e.getKey();
+		}
+		return null;
+	}
+
+	/** Steht die Mod im aktiven Profil (empfohlen oder zusätzlich gewählt)? */
+	boolean imAktivenProfil(String schluessel) {
+		return istEmpfohlen(schluessel) || map(aktivesProfil(), "extra").containsKey(schluessel);
+	}
+
+	/** Hat die Mod im aktiven Profil eine fest gewählte Version? */
+	boolean hatFesteVersion(String schluessel) {
+		return festeVersion(aktivesProfil(), schluessel) != null;
+	}
+
+	/** Feste Version im aktiven Profil lösen – beim nächsten Einrichten kommt wieder die neueste passende. */
+	void loeseFesteVersion(String schluessel) {
+		map(aktivesProfil(), "versionen").remove(schluessel);
+		speichern();
+	}
+
+	/** Mod im aktiven Profil abschalten. */
+	void schalteAusImAktiven(String schluessel) {
+		map(aktivesProfil(), "an").put(schluessel, false);
+		speichern();
+	}
+
+	/**
+	 * Fehlende Abhängigkeit dem aktiven Profil hinzufügen. Am genauesten über die Mod, die sie braucht: deren
+	 * Version bei Modrinth (per Prüfsumme) nennt die benötigten Projekte. Sonst: Modrinth-Projekt mit der Mod-Id
+	 * als Namen. Gibt die Namen der hinzugefügten Mods zurück, oder null, wenn nichts Passendes gefunden wurde.
+	 */
+	String fuegeAbhaengigkeitHinzu(String modId, Path brauchtDatei) throws IOException {
+		zielVersion = versionDesProfils(aktivesProfil());
+		List<String> kandidaten = new ArrayList<>();
+		try {
+			Map<String, Object> version = Json.objekt(Json.parse(new String(Installer.lade(API + "version_file/" + sha1(brauchtDatei)),
+					StandardCharsets.UTF_8)));
+			List<Object> abh = version == null ? null : Json.liste(version.get("dependencies"));
+			if (abh != null) {
+				for (Object o : abh) {
+					Map<String, Object> a = Json.objekt(o);
+					if (a != null && "required".equals(a.get("dependency_type")) && a.get("project_id") instanceof String
+							&& !FABRIC_API_ID.equals(a.get("project_id"))) {
+						kandidaten.add((String) a.get("project_id"));
+					}
+				}
+			}
+		} catch (IOException e) {
+			if (e.getMessage() == null || !e.getMessage().contains("(404)")) throw new IOException("„" + modId + "“: Modrinth nicht erreichbar");
+		}
+		if (kandidaten.isEmpty()) kandidaten.add(modId);
+		List<String> hinzu = new ArrayList<>();
+		for (String k : kandidaten) {
+			Map<String, Object> projekt;
+			try {
+				projekt = Json.objekt(Json.parse(new String(Installer.lade(API + "project/" + enc(k)), StandardCharsets.UTF_8)));
+			} catch (IOException e) {
+				if (e.getMessage() != null && e.getMessage().contains("(404)")) continue;   // gibt es bei Modrinth nicht
+				throw new IOException("„" + modId + "“: Modrinth nicht erreichbar");
+			}
+			if (projekt == null || !(projekt.get("slug") instanceof String)) continue;
+			String slug = (String) projekt.get("slug");
+			if (imAktivenProfil(slug) || imAktivenProfil(str(projekt.get("id"), "")) || passendeVersion(slug) == null) continue;
+			String titel = str(projekt.get("title"), slug);
+			Map<String, Object> eintrag = new LinkedHashMap<>();
+			eintrag.put("titel", titel);
+			eintrag.put("beschreibung", str(projekt.get("description"), ""));
+			if (projekt.get("icon_url") instanceof String) eintrag.put("icon", projekt.get("icon_url"));
+			map(aktivesProfil(), "extra").put(slug, eintrag);
+			map(aktivesProfil(), "an").put(slug, true);
+			hinzu.add(titel);
+		}
+		if (hinzu.isEmpty()) return null;
+		speichern();
+		return "„" + String.join("“, „", hinzu) + "“";
+	}
+
+	/**
+	 * Andere Version einer Mod suchen, deren fabric.mod.json die Bedingung erfüllt (z. B. „Sodium ≥ 0.6“), und sie
+	 * einsetzen: bei einer gewählten Mod als feste Version im Profil, bei einer eigenen .jar als neue Datei (die alte wird
+	 * abgeschaltet). Geprüft werden die neuesten Versionen für die Minecraft-Version des Profils. Nur Modrinth.
+	 * Gibt die neue Versionsnummer zurück, oder null, wenn keine passt.
+	 */
+	String tauscheVersion(Path datei, String schluessel, java.util.function.Predicate<Map<String, Object>> passt) throws IOException {
+		if (schluessel != null && schluessel.startsWith(CF)) return null;
+		String projekt = schluessel;
+		if (projekt == null) {   // eigene .jar: Projekt über die Prüfsumme finden
+			try {
+				Map<String, Object> v = Json.objekt(Json.parse(new String(Installer.lade(API + "version_file/" + sha1(datei)), StandardCharsets.UTF_8)));
+				projekt = v == null ? null : str(v.get("project_id"), null);
+			} catch (IOException e) {
+				if (e.getMessage() == null || !e.getMessage().contains("(404)")) throw e;
+			}
+			if (projekt == null) return null;   // nicht von Modrinth
+		}
+		zielVersion = versionDesProfils(aktivesProfil());
+		String url = API + "project/" + enc(projekt) + "/version?loaders=" + enc("[\"fabric\"]")
+				+ "&game_versions=" + enc("[\"" + zielVersion + "\"]");
+		List<Object> versionen = Json.liste(Json.parse(new String(Installer.lade(url), StandardCharsets.UTF_8)));
+		if (versionen == null) return null;
+		String jetzt = datei.getFileName().toString();
+		int geprueft = 0;
+		for (Object o : versionen) {
+			Map<String, Object> v = Json.objekt(o);
+			if (v == null || !(v.get("id") instanceof String)) continue;
+			Map<String, Object> d = primaerDatei(v);
+			String name = str(d.get("filename"), "");
+			if (name.equals(jetzt) || name.isEmpty()) continue;
+			if (++geprueft > 12) break;   // nicht ewig suchen
+			byte[] jar = Installer.lade(str(d.get("url"), ""));
+			Map<String, Object> json = ModPruefung.modJson(jar);
+			if (json == null || !passt.test(json)) continue;
+			String nummer = str(v.get("version_number"), name);
+			if (schluessel != null) {
+				Map<String, Object> fest = new LinkedHashMap<>();
+				fest.put("id", v.get("id"));
+				fest.put("nummer", nummer);
+				map(aktivesProfil(), "versionen").put(schluessel, fest);
+				speichern();
+			} else {
+				Path tmp = installer.modsOrdner.resolve(name + ".download");
+				Files.write(tmp, jar);
+				Files.move(tmp, installer.modsOrdner.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+				Files.move(datei, datei.resolveSibling(jetzt + ".disabled"), StandardCopyOption.REPLACE_EXISTING);
+			}
+			return nummer;
+		}
+		return null;
+	}
+
+	/**
+	 * Eigene .jar für eine andere Minecraft-Version: über ihre Prüfsumme bei Modrinth die passende Version
+	 * derselben Mod suchen und laden. Gibt den neuen Dateinamen zurück, sonst null.
+	 */
+	String passendeFuerEigene(Path jar) throws IOException {
+		String sha1 = sha1(jar);
+		String koerper = "{\"hashes\":[\"" + sha1 + "\"],\"algorithm\":\"sha1\",\"loaders\":[\"fabric\"],\"game_versions\":[\""
+				+ installer.version() + "\"]}";
+		Map<String, Object> antwort = Json.objekt(Json.parse(new String(Installer.sende(API + "version_files/update", koerper),
+				StandardCharsets.UTF_8)));
+		Map<String, Object> version = antwort == null ? null : Json.objekt(antwort.get(sha1));
+		if (version == null) return null;
+		Map<String, Object> datei = primaerDatei(version);
+		String name = str(datei.get("filename"), null);
+		if (name == null || name.equals(jar.getFileName().toString())) return null;
+		Path ziel = installer.modsOrdner.resolve(name);
+		Path tmp = installer.modsOrdner.resolve(name + ".download");
+		Files.write(tmp, Installer.lade(str(datei.get("url"), "")));
+		Files.move(tmp, ziel, StandardCopyOption.REPLACE_EXISTING);
+		return name;
+	}
+
+	private static String sha1(Path datei) throws IOException {
+		try {
+			java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
+			byte[] h = md.digest(Files.readAllBytes(datei));
+			StringBuilder sb = new StringBuilder();
+			for (byte b : h) sb.append(String.format("%02x", b));
+			return sb.toString();
+		} catch (java.security.NoSuchAlgorithmException e) {
+			throw new IOException(e);
+		}
 	}
 
 	/** Neueste stabile Version (sonst neueste Beta) für Fabric + MC_VERSION. */

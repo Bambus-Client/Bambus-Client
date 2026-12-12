@@ -80,7 +80,7 @@ final class SeiteMods extends JPanel {
 	private static final int LISTE = 0, PROFIL = 1, ENTDECKEN = 2;
 	private int ansicht = LISTE;
 	private final Map<String, NeonUI.UmrissKnopf> sortKnoepfe = new HashMap<>();
-	private NeonUI.UmrissKnopf ansichtKnopf, aktivierenKnopf;
+	private NeonUI.UmrissKnopf ansichtKnopf, aktivierenKnopf, pruefKnopf;
 	private boolean profilOffen;
 
 	SeiteMods(BambusLauncher l) {
@@ -144,6 +144,9 @@ final class SeiteMods extends JPanel {
 				JOptionPane.showMessageDialog(l, Sprache.t("Mods-Ordner: " + l.installer.modsOrdner));
 			}
 		});
+
+		pruefKnopf = knopf("MODS PRÜFEN", NeonUI.CYAN, X + 316, 540, 150, 32, this::modsPruefen);
+		pruefKnopf.setToolTipText("Profil aktivieren, Mods einrichten und auf Probleme prüfen (Autofix)");
 
 		NeonUI.SpielKnopf profilSpielen = new NeonUI.SpielKnopf("SPIELEN");
 		profilSpielen.setFont(NeonUI.titel(18));
@@ -445,13 +448,13 @@ final class SeiteMods extends JPanel {
 			if (p.icon == null) ohneIcon.add(p.slug);
 			y = zeile(y, new ModZeile(p.titel, p.beschreibung, cf ? "CURSEFORGE" : "MODRINTH", cf ? CF_FARBE : NeonUI.CYAN,
 					mods.istAn(p.slug), p.slug, p.icon, an -> { mods.setzeAn(p.slug, an); baueProfile(); },
-					() -> { mods.entferne(p.slug); baueInstalliert(); baueProfile(); }));
+					() -> { mods.entferne(p.slug); baueInstalliert(); baueProfile(); }).mitVersion(p.titel));
 		}
 		for (final String[] m : ModVerwaltung.EMPFOHLEN) {
 			boolean fps = "FPS".equals(m[3]);
 			ohneIcon.add(m[0]);
 			y = zeile(y, new ModZeile(m[1], m[2], fps ? "FPS" : "MENÜ", fps ? NeonUI.NEON : NeonUI.CYAN, mods.istAn(m[0]),
-					m[0], null, an -> { mods.setzeAn(m[0], an); boost.repaint(); baueProfile(); }, null));
+					m[0], null, an -> { mods.setzeAn(m[0], an); boost.repaint(); baueProfile(); }, null).mitVersion(m[1]));
 		}
 		for (ModVerwaltung.EigeneMod m : mods.eigeneMods()) {
 			y = zeile(y, new ModZeile(m.name(), m.datei.getFileName().toString(), "DATEI", NeonUI.PINK, m.an, null, null,
@@ -505,6 +508,33 @@ final class SeiteMods extends JPanel {
 		z.setBounds(0, y, VB - 10, ZEILE - 4);
 		installiert.add(z);
 		return y + ZEILE;
+	}
+
+	/** Profil aktivieren, Mods einrichten und prüfen – im Hintergrund, mit Autofix-Fenster. */
+	private void modsPruefen() {
+		if (!pruefKnopf.isEnabled()) return;
+		mods.setzeAktivesProfil(mods.offenesProfil());
+		pruefKnopf.setEnabled(false);
+		pruefKnopf.setText(Sprache.t("PRÜFE …"));
+		aktualisiere();
+		Thread t = new Thread(() -> {
+			try {
+				java.nio.file.Files.createDirectories(l.installer.modsOrdner);
+				Installer.Fortschritt f = (text, prozent) -> { };
+				l.installer.letzteHinweise = mods.installiere(f, 0, 100);
+				ModAutofix.ablauf(l, l.installer, mods, f, false);
+			} catch (Exception ex) {
+				SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(l, Sprache.t("Prüfen fehlgeschlagen: " + ex.getMessage())));
+			} finally {
+				SwingUtilities.invokeLater(() -> {
+					pruefKnopf.setEnabled(true);
+					pruefKnopf.setText(Sprache.t("MODS PRÜFEN"));
+					aktualisiere();
+				});
+			}
+		}, "Mods prüfen");
+		t.setDaemon(true);
+		t.start();
 	}
 
 	private void dateiHinzufuegen() {
@@ -890,12 +920,23 @@ final class SeiteMods extends JPanel {
 	}
 
 	/** Eine Mod-Zeile mit Schalter (und optional ✕ zum Entfernen). */
+	private static final int VERSION_B = 118;
+
+	/** „mc1.21.11-0.8.13-fabric“ → „0.8.13“: Minecraft-Version und Loader weglassen, sie stehen schon im Profil. */
+	static String kurzeVersion(String nummer, String mc) {
+		String v = nummer.replace("mc" + mc, "").replace(mc, "").replaceAll("(?i)[-+_]?fabric", "")
+				.replaceAll("[-+_]{2,}", "-").replaceAll("^[-+_.]+|[-+_.]+$", "");
+		return v.isEmpty() ? nummer : v;
+	}
+
 	private final class ModZeile extends JComponent {
 		private final String titel, text, marke, schluessel, iconAdresse;
 		private final Color farbe;
 		private final NeonUI.SchalterKarte.Aenderung aenderung;
 		private final Runnable entfernen;
-		private boolean an, ueber;
+		private boolean an, ueber, ueberVersion;
+		/** Mod-Name fürs Versionsfenster – null: keine Versionswahl (eigene .jar). */
+		private String versionTitel;
 
 		ModZeile(String titel, String text, String marke, Color farbe, boolean an, String schluessel, String iconAdresse,
 				 NeonUI.SchalterKarte.Aenderung aenderung, Runnable entfernen) {
@@ -910,10 +951,18 @@ final class SeiteMods extends JPanel {
 			this.entfernen = entfernen;
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			setToolTipText(text);
-			addMouseListener(new MouseAdapter() {
+			MouseAdapter maus = new MouseAdapter() {
 				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
-				@Override public void mouseExited(MouseEvent e) { ueber = false; repaint(); }
+				@Override public void mouseExited(MouseEvent e) { ueber = false; ueberVersion = false; repaint(); }
+				@Override public void mouseMoved(MouseEvent e) {
+					boolean v = versionKnopf().contains(e.getPoint());
+					if (v != ueberVersion) { ueberVersion = v; repaint(); }
+				}
 				@Override public void mouseClicked(MouseEvent e) {
+					if (versionKnopf().contains(e.getPoint())) {
+						ModVersionWahl.waehle(l, mods, ModZeile.this.schluessel, versionTitel, () -> baueInstalliert());
+						return;
+					}
 					if (ModZeile.this.entfernen != null && e.getX() > getWidth() - 88 && e.getX() < getWidth() - 62) {
 						ModZeile.this.entfernen.run();
 						return;
@@ -922,7 +971,20 @@ final class SeiteMods extends JPanel {
 					ModZeile.this.aenderung.neu(ModZeile.this.an);
 					repaint();
 				}
-			});
+			};
+			addMouseListener(maus);
+			addMouseMotionListener(maus);
+		}
+
+		/** Mit Knopf zur Versionswahl (für Mods von Modrinth und CurseForge). */
+		ModZeile mitVersion(String modName) {
+			versionTitel = modName;
+			return this;
+		}
+
+		private java.awt.Rectangle versionKnopf() {
+			if (versionTitel == null) return new java.awt.Rectangle();
+			return new java.awt.Rectangle(getWidth() - 96 - VERSION_B, (getHeight() - 24) / 2, VERSION_B, 24);
 		}
 
 		void setAn(boolean an) {
@@ -947,7 +1009,7 @@ final class SeiteMods extends JPanel {
 			// Icon, darunter nichts – Titel oben, Herkunft + Beschreibung unten
 			icon(g, schluessel, iconAdresse, titel, 10, (h - 28) / 2, 28, an ? farbe : NeonUI.GRAU);
 			int tx = 46;
-			int textB = b - tx - 64 - (entfernen != null ? 26 : 0);
+			int textB = b - tx - 64 - (entfernen != null ? 26 : 0) - (versionTitel != null ? VERSION_B + 12 : 0);
 			g.setFont(NeonUI.titel(13));
 			g.setColor(an ? NeonUI.TEXT : new Color(0x9AA8BC));
 			g.drawString(kuerze(g, titel, textB), tx, 17);
@@ -964,6 +1026,22 @@ final class SeiteMods extends JPanel {
 				g.setFont(NeonUI.mono(12));
 				g.setColor(NeonUI.GRAU);
 				g.drawString("✕", b - 80, h / 2 + 5);
+			}
+			// Version: „Automatisch“ oder die fest gewählte
+			if (versionTitel != null) {
+				java.awt.Rectangle r = versionKnopf();
+				String[] fest = mods.festeVersion(schluessel);
+				RoundRectangle2D pille = new RoundRectangle2D.Float(r.x, r.y, r.width, r.height, r.height, r.height);
+				g.setColor(ueberVersion ? NeonUI.KARTE_HOVER : fest != null ? NeonUI.alpha(NeonUI.CYAN, 30) : NeonUI.alpha(Color.WHITE, 8));
+				g.fill(pille);
+				g.setStroke(new BasicStroke(1f));
+				g.setColor(fest != null ? NeonUI.alpha(NeonUI.CYAN, ueberVersion ? 220 : 150) : ueberVersion ? NeonUI.alpha(Color.WHITE, 90) : NeonUI.LINIE);
+				g.draw(pille);
+				g.setFont(NeonUI.normal(11));
+				g.setColor(fest != null ? NeonUI.CYAN : ueberVersion ? NeonUI.TEXT : NeonUI.GRAU);
+				String v = kuerze(g, fest != null ? kurzeVersion(fest[1], mods.versionOffen()) : Sprache.t("Automatisch"), r.width - 30);
+				g.drawString(v, r.x + 11, r.y + 16);
+				g.drawString("▾", r.x + r.width - 16, r.y + 16);
 			}
 			// Schalter
 			int sb = 40, sh = 20, sx = b - sb - 12, sy = (h - sh) / 2;

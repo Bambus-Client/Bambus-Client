@@ -1,4 +1,6 @@
 ## Neu in Version 3.4.0
+- Launcher: Mod-Autofix – vor jedem Start (und mit „MODS PRÜFEN“ im Profil) werden die Mods geprüft wie von Fabric: falsche Mod-Version (z. B. „braucht Sodium 0.8.13“), fehlende Mods, Mods, die sich nicht vertragen, doppelte Dateien und Mods für eine andere Minecraft-Version. „Automatisch beheben“ lädt die passende Version von Modrinth, ergänzt fehlende Mods oder schaltet die störende ab
+- Launcher: Version je Mod wählbar – in jedem Profil neben jeder Mod („Automatisch ▾“): neueste passende oder eine bestimmte Version (stabil, Beta, Alpha), auf Wunsch auch für andere Minecraft-Versionen
 - Neues Modul Media Player: Karte mit großem Cover, Titel, Künstler, App (Spotify, Browser …), Fortschritt mit Zeiten und Knöpfen für Zurück, Pause und Weiter. Bei offenem Chat anklickbar – ein Klick auf den Balken springt an die Stelle im Lied. Läuft auch ohne die Musik-Insel
 - Hauptknöpfe (SPIELEN, Fertig, Erstellen …) im neuen Design als Glasknopf: durchscheinend in der Themafarbe mit hellem Schimmer, feinem Rand und weißer Schrift – im Launcher und im Spiel
 - Launcher im neuen Design (wie im Spiel): Bambuswald als Hintergrund, Poppins-Schrift, runde Glaskarten, glatte Symbole in der Navigation, ruhiger SPIELEN-Knopf. Umschaltbar in den Einstellungen (Design: Neu/Klassisch) – gleiche Einstellung wie im Spiel

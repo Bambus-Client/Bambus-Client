@@ -430,6 +430,10 @@ public final class BambusLauncher extends JFrame {
 			try {
 				Installer.Fortschritt f = (text, prozent) -> SwingUtilities.invokeLater(() -> start.fortschritt(text, prozent));
 				installer.installiere(ram, mod, f);
+				if (!ModAutofix.ablauf(this, installer, mods, f, true)) {   // Mods passen nicht zusammen: Autofix
+					SwingUtilities.invokeLater(this::abgebrochen);
+					return;
+				}
 				if (direkt) {
 					// Mit Microsoft angemeldet: Minecraft direkt aus Bambus starten
 					MicrosoftKonto.Sitzung s = konto.sitzung();
@@ -445,6 +449,12 @@ public final class BambusLauncher extends JFrame {
 		}, "Bambus-Installation");
 		arbeit.setDaemon(true);
 		arbeit.start();
+	}
+
+	private void abgebrochen() {
+		start.beschaeftigt(false);
+		start.aktualisiere();
+		start.fortschritt("Start abgebrochen – Mods unter PROFILE anpassen.", 0);
 	}
 
 	private void fertigDirekt() {
