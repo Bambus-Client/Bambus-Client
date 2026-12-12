@@ -1,6 +1,6 @@
 # Bambus Client – Musik-Anzeige: liest die Windows-Medienwiedergabe (Spotify, Browser, andere Player).
 # Gibt jede halbe Sekunde eine JSON-Zeile aus; bei einem neuen Lied zusätzlich das Cover als 64x64-PNG (Base64).
-# Befehle über die Eingabe (eine Zeile): pause, weiter, zurueck, modus spotify, modus alle.
+# Befehle über die Eingabe (eine Zeile): pause, weiter, zurueck, springe <sekunden>, modus spotify, modus alle.
 # Endet von selbst, sobald Minecraft die Eingabe schließt.
 $ErrorActionPreference = 'Stop'
 # Minecraft läuft ohne Konsolenfenster (javaw) – deshalb nicht über die Konsole, sondern direkt über
@@ -78,10 +78,11 @@ while ($true) {
 		}
 		if ($null -ne $s) {
 			try {
-				switch ($befehl) {
-					'pause' { $null = Warte ($s.TryTogglePlayPauseAsync()) ([bool]) }
-					'weiter' { $null = Warte ($s.TrySkipNextAsync()) ([bool]) }
-					'zurueck' { $null = Warte ($s.TrySkipPreviousAsync()) ([bool]) }
+				switch -regex ($befehl) {
+					'^pause$' { $null = Warte ($s.TryTogglePlayPauseAsync()) ([bool]) }
+					'^weiter$' { $null = Warte ($s.TrySkipNextAsync()) ([bool]) }
+					'^zurueck$' { $null = Warte ($s.TrySkipPreviousAsync()) ([bool]) }
+					'^springe ([0-9.]+)$' { $null = Warte ($s.TryChangePlaybackPositionAsync([long]([double]$Matches[1] * 10000000))) ([bool]) }
 				}
 			} catch { }
 		}

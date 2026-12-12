@@ -1,4 +1,5 @@
 ## Neu in Version 3.4.0
+- Neues Modul Media Player: Karte mit großem Cover, Titel, Künstler, App (Spotify, Browser …), Fortschritt mit Zeiten und Knöpfen für Zurück, Pause und Weiter. Bei offenem Chat anklickbar – ein Klick auf den Balken springt an die Stelle im Lied. Läuft auch ohne die Musik-Insel
 - Hauptknöpfe (SPIELEN, Fertig, Erstellen …) im neuen Design als Glasknopf: durchscheinend in der Themafarbe mit hellem Schimmer, feinem Rand und weißer Schrift – im Launcher und im Spiel
 - Launcher im neuen Design (wie im Spiel): Bambuswald als Hintergrund, Poppins-Schrift, runde Glaskarten, glatte Symbole in der Navigation, ruhiger SPIELEN-Knopf. Umschaltbar in den Einstellungen (Design: Neu/Klassisch) – gleiche Einstellung wie im Spiel
 - Profilauswahl: Jede Minecraft-Version zeigt ihr Titelbild zum Release (z. B. Kirschblüten bei 26.1, Herbstwald bei 26.3) – in der Auswahl über SPIELEN, in der Profil-Liste und beim Wählen der Version. Die Bilder kommen beim ersten Mal von Mojang und werden zwischengespeichert

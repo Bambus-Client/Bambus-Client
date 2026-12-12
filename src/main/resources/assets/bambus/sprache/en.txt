@@ -1511,3 +1511,7 @@ HUD bearbeiten => Edit HUD
 Hauptmenü · Pause-Menü · Mod-Menü · HUD => Main menu · Pause menu · Mod menu · HUD
 Standard => Default
 Einstellungen => Settings
+Cover, Fortschritt und Steuerung – im Chat anklickbar => Cover, progress and controls – clickable in chat
+Steuerung => Controls
+Auch ohne Musik zeigen => Show without music
+Keine Wiedergabe => Nothing playing

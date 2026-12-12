@@ -41,14 +41,17 @@ public class MusikModul extends HudModul {
 		super("musik", "Musik (Spotify)", MITTE, 3, false, "Song, Songtext und 3D-Wörter wie ein Musikvideo", "HUD");
 	}
 
-	/** Jeden Tick: Abfrage nur, solange das Modul an ist; Songtext zum aktuellen Lied laden. */
+	/** „Nur Spotify“, wenn das Modul an ist – sonst null (kein Wunsch). */
+	public Boolean spotifyWunsch() {
+		return pos().an ? nurSpotify.an() : null;
+	}
+
+	/** Jeden Tick: Songtext zum aktuellen Lied laden. Die Abfrage selbst startet {@link BambusClient}. */
 	public void tick() {
 		// früher ein Schalter „nur an den Seiten“ – aus hieß: frei in der Welt
 		if (pos().optionen != null && pos().optionen.containsKey("seiten")) {
 			if (Boolean.FALSE.equals(pos().optionen.remove("seiten"))) BambusClient.config.musikWoerterOrt = SongtextWelt.UEBERALL;
 		}
-		Musik.nurSpotify(nurSpotify.an());
-		Musik.tick(pos().an);
 		if (pos().an && (songtext.an() || woerter.an()) && Musik.laeuftEtwas) {
 			Songtext.fuerLied(Musik.titel, Musik.kuenstler, Musik.album, Musik.dauer);
 		}
