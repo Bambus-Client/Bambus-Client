@@ -327,13 +327,12 @@ public final class Ui {
 		h -= ein;
 		int fl, rd, tx;
 		switch (art) {
-			case HAUPT -> {
+			case HAUPT -> {   // Glas mit Schimmer in der Akzentfarbe, weiße Schrift
 				int ak = akzent();
-				fl = Anim.mische(ak, mische(ak, 0xFFFFFFFF, 0.18f), hover);
-				rd = 0;
-				tx = aufAkzent();
-				if (MenüStil.bambus()) schatten(g, x, y, b, h, r, 5 + 3 * hover, Farben.alpha(ak, Math.round(70 + 50 * hover)));
-				else if (MenüStil.clean()) schatten(g, x, y + 2, b, h, r, 8, 0x60000000);
+				fl = Farben.alpha(ak, Math.round(66 + 50 * hover));
+				rd = mische(ak, 0xFFFFFFFF, 0.12f + 0.3f * hover);
+				tx = 0xFFFFFFFF;
+				schatten(g, x, y + 3 * (1 - druck), b, h, r, 7, Farben.alpha(0xFF000000, Math.round((70 + 30 * hover) * (1 - druck))));
 			}
 			case GEFAHR -> {
 				fl = Anim.mische(MenüStil.kompakt() ? 0xF2140A0C : 0x26FF5A6E, Farben.alpha(ROT, 220), hover);
@@ -353,7 +352,11 @@ public final class Ui {
 			}
 		}
 		rund(g, x, y, b, h, r, fl);
-		if (rd != 0) rundRand(g, x, y, b, h, r, MenüStil.clean() ? 1f / skala() : 1, rd);
+		if (art == Art.HAUPT) {   // heller Schimmer oben, nach unten auslaufend
+			int a = Math.round((0x28 + 0x0C * hover) * Math.max(0, Math.min(1, deck)));
+			g.fillGradient(Math.round(x + r), Math.round(y + 1), Math.round(x + b - r), Math.round(y + h * 0.7f), a << 24 | 0xFFFFFF, 0x00FFFFFF);
+		}
+		if (rd != 0) rundRand(g, x, y, b, h, r, art == Art.HAUPT ? 1 : MenüStil.clean() ? 1f / skala() : 1, rd);
 		if (art == Art.NORMAL && MenüStil.kompakt() && hover > 0.01f) {
 			rund(g, x, y, 2, h, 0, Farben.alpha(akzent(), Math.round(255 * hover)));
 		}

@@ -3,7 +3,6 @@ package de.bambus.client.emote;
 import de.bambus.client.BambusClient;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.player.Player;
 
@@ -621,8 +620,8 @@ public final class Emotes {
 		return e.pose(t, POSE);
 	}
 
-	/** Aus dem Mixin in PlayerModel.setupAnim: Gelenke überschreiben. */
-	public static void anwenden(PlayerModel m, AvatarRenderState s) {
+	/** Aus den Mixins in HumanoidModel/PlayerModel.setupAnim: Gelenke überschreiben (Spieler und Rüstung). */
+	public static void anwenden(net.minecraft.client.model.HumanoidModel<?> m, AvatarRenderState s) {
 		Pose p = poseFuer(s);
 		if (p == null) return;
 		m.head.xRot = p.kopfX;
@@ -633,15 +632,26 @@ public final class Emotes {
 		m.body.zRot = p.koerperZ;
 		m.rightArm.xRot = p.rArmX;
 		m.rightArm.yRot = p.rArmY;
-		m.rightArm.zRot = p.rArmZ;
+		m.rightArm.zRot = seitlich(p.rArmZ, p.rArmX);
 		m.leftArm.xRot = p.lArmX;
 		m.leftArm.yRot = p.lArmY;
-		m.leftArm.zRot = p.lArmZ;
+		m.leftArm.zRot = seitlich(p.lArmZ, p.lArmX);
 		m.rightLeg.xRot = p.rBeinX;
 		m.rightLeg.yRot = p.rBeinY;
-		m.rightLeg.zRot = p.rBeinZ;
+		m.rightLeg.zRot = seitlich(p.rBeinZ, p.rBeinX);
 		m.leftLeg.xRot = p.lBeinX;
 		m.leftLeg.yRot = p.lBeinY;
-		m.leftLeg.zRot = p.lBeinZ;
+		m.leftLeg.zRot = seitlich(p.lBeinZ, p.lBeinX);
+	}
+
+	/**
+	 * Minecraft dreht ein Gelenk erst um X (heben), dann um Z (zur Seite). Bei einem hochgehobenen Arm kehrt sich
+	 * dadurch die Seite um – „nach außen“ würde den Arm über den Kopf nach innen kippen. Hier wird das so
+	 * ausgeglichen, dass positive Werte beim rechten Arm immer nach außen gehen (wie in {@link Pose} beschrieben);
+	 * waagerecht nach vorn wird die Seitendrehung weich auf 0 geblendet, damit nichts springt.
+	 */
+	private static float seitlich(float z, float x) {
+		float c = (float) Math.cos(x);
+		return z * c / Math.max(Math.abs(c), 0.3f);
 	}
 }

@@ -53,9 +53,17 @@ public class HudEditorScreen extends Screen {
 	private float listeScroll;
 	private EditBox suche;
 
+	/** Über Rechts-Shift geöffnet: HUD sofort bearbeitbar, in der Mitte das Mod-Menü, unten Garderobe & Co. */
+	private final boolean schnell;
+
 	public HudEditorScreen(Screen eltern) {
+		this(eltern, false);
+	}
+
+	public HudEditorScreen(Screen eltern, boolean schnell) {
 		super(Component.literal(Sprache.t("HUD verschieben")));
 		this.eltern = eltern;
+		this.schnell = schnell;
 	}
 
 	@Override
@@ -244,11 +252,12 @@ public class HudEditorScreen extends Screen {
 		Ui.deck = gezogen != null || groesseAendern != null ? 0.35f : 1f;   // beim Ziehen tritt alles zurück
 		for (int i = 0; i < tipps.length; i++) {   // unten, von unten nach oben
 			float tb = Ui.breite(font, tipps[i], 0.7f);
-			float ty = height - 16 - (tipps.length - 1 - i) * 13;
+			float ty = height - (schnell ? 58 : 16) - (tipps.length - 1 - i) * 13;
 			Ui.rund(g, width / 2f - tb / 2 - 7, ty - 3, tb + 14, 12, Ui.radiusKlein(), MenüStil.kompakt() ? 0xE6000000 : 0xC00B0F14);
 			Ui.text(g, font, tipps[i], width / 2f - tb / 2, ty, 0.7f, Ui.leise());
 		}
 		ziele.leeren();
+		if (schnell && !listeOffen) schnellmenue(g, mausX, mausY);
 		leiste(g, mausX, mausY);
 		if (listeOffen) liste(g, mausX, mausY);
 		Ui.deck = 1f;
@@ -263,6 +272,58 @@ public class HudEditorScreen extends Screen {
 			g.fill(width / 2 - tb / 2 - 6, ty - 2, width / 2 + tb / 2 + 6, ty + 9, 0xB005080C);
 			Neon.text(g, font, tipps[i], width / 2 - tb / 2, ty, 0.75f, Farben.WEISS, false);
 		}
+	}
+
+	/** Rechts-Shift: großer Mod-Menü-Knopf in der Mitte, darunter am Rand eine Leiste mit den anderen Bereichen. */
+	private void schnellmenue(GuiGraphics g, int mx, int my) {
+		float k = Ui.rein((System.currentTimeMillis() - offenSeit) / 1000f, 0.05f, 0.35f);
+		float alt = Ui.deck;
+		Ui.deck *= k;
+		// Mitte: Mod-Menü
+		float mb = Math.max(150, Ui.breite(font, Ui.label("Mod-Menü"), 1.1f) + 64), mh = 38;
+		float mxp = (width - mb) / 2f, myp = (height - mh) / 2f + (1 - k) * 8;
+		boolean ueM = Neon.ueber(mx, my, Math.round(mxp), Math.round(myp), Math.round(mb), Math.round(mh));
+		float hvM = Ui.weich("hud:mod", ueM);
+		if (MenüStil.clean()) Ui.schatten(g, mxp, myp + 3, mb, mh, Ui.radius(), 12, 0x90000000);
+		if (MenüStil.bambus() && hvM > 0.01f) Ui.schatten(g, mxp, myp, mb, mh, Ui.radius(), 10, Farben.alpha(Farben.NEON, (int) (90 * hvM)));
+		Ui.knopf(g, font, mxp, myp, mb, mh, "Mod-Menü", "werkzeug", Ui.Art.HAUPT, hvM, ziele.druck("mod"));
+		ziele.add("mod", mxp, myp, mb, mh, () -> minecraft.setScreen(new BambusMenuScreen(this)));
+		Ui.textMitte(g, font, "Module, Texturen, Funktionen und Design", width / 2f, myp + mh + 7, 0.6f, Farben.alpha(Ui.leise(), 220));
+
+		// unten: die anderen Bereiche
+		java.util.List<String[]> knoepfe = new java.util.ArrayList<>();
+		java.util.List<Runnable> aktionen = new java.util.ArrayList<>();
+		knoepfe.add(new String[]{"Garderobe", "garderobe"});
+		aktionen.add(() -> minecraft.setScreen(new GarderobeScreen(this)));
+		knoepfe.add(new String[]{"Emotes", "funkeln"});
+		aktionen.add(() -> minecraft.setScreen(new EmoteRadScreen()));
+		knoepfe.add(new String[]{"Quests", "pokal"});
+		aktionen.add(() -> minecraft.setScreen(new QuestScreen(this)));
+		if (BambusClient.config.helferAn) {
+			knoepfe.add(new String[]{"Helfer", "hilfe"});
+			aktionen.add(() -> minecraft.setScreen(new HelferScreen(this)));
+		}
+		float kh = 24, abstand = 4, pad = 4;
+		float[] kb = new float[knoepfe.size()];
+		float gesamt = 2 * pad - abstand;
+		for (int i = 0; i < kb.length; i++) {
+			kb[i] = Ui.breite(font, Ui.label(knoepfe.get(i)[0]), 0.85f) + 42;
+			gesamt += kb[i] + abstand;
+		}
+		float dh = kh + 2 * pad;
+		float dx = (width - gesamt) / 2f, dy = height - dh - 10 + (1 - k) * 8;
+		if (MenüStil.clean()) Ui.schatten(g, dx, dy + 2, gesamt, dh, Ui.radius(), 10, 0x80000000);
+		Ui.rund(g, dx, dy, gesamt, dh, Ui.radius(), MenüStil.clean() ? 0xEB1A1D22 : MenüStil.kompakt() ? 0xFA0B0C0E : 0xF00A111A);
+		Ui.rundRand(g, dx, dy, gesamt, dh, Ui.radius(), 1, Ui.rand(0));
+		float cx = dx + pad;
+		for (int i = 0; i < kb.length; i++) {
+			String name = knoepfe.get(i)[0];
+			boolean ue = Neon.ueber(mx, my, Math.round(cx), Math.round(dy + pad), Math.round(kb[i]), Math.round(kh));
+			Ui.knopf(g, font, cx, dy + pad, kb[i], kh, name, knoepfe.get(i)[1], Ui.Art.LEISE, Ui.weich("hud:dock" + i, ue), ziele.druck("dock" + i));
+			ziele.add("dock" + i, cx, dy + pad, kb[i], kh, aktionen.get(i));
+			cx += kb[i] + abstand;
+		}
+		Ui.deck = alt;
 	}
 
 	/** Die schwebende Leiste oben in der Mitte. */

@@ -58,7 +58,7 @@ final class SeiteServer extends JPanel {
 		setLayout(null);
 
 		feld.setBounds(X, 104, 380, 36);
-		feld.setBackground(NeonUI.KARTE);
+		feld.setBackground(NeonUI.FELD);
 		feld.setForeground(NeonUI.TEXT);
 		feld.setCaretColor(NeonUI.NEON);
 		feld.setFont(NeonUI.normal(13));

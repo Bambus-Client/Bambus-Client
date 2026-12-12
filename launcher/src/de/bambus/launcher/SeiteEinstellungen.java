@@ -96,7 +96,8 @@ final class SeiteEinstellungen extends JPanel {
 		for (int i = 0; i < Hintergründe.ARTEN.length; i++) {
 			final String id = Hintergründe.ARTEN[i][0];
 			NeonUI.UmrissKnopf k = new NeonUI.UmrissKnopf(Hintergründe.ARTEN[i][1], id.equals(l.hintergrund) ? NeonUI.NEON : NeonUI.GRAU);
-			k.setBounds(X + i * 117, 388, 109, 34);
+			int schritt = 702 / Hintergründe.ARTEN.length;
+			k.setBounds(X + i * schritt, 388, schritt - 8, 34);
 			if (id.equals("bild")) k.setToolTipText("Eigenes Bild als Hintergrund – gilt auch im Bambus-Hauptmenü im Spiel");
 			k.addActionListener(e -> {
 				if (id.equals("bild") && (!Hintergründe.hatBild() || id.equals(l.hintergrund)) && !waehleBild()) return;
@@ -119,6 +120,19 @@ final class SeiteEinstellungen extends JPanel {
 		zuruecksetzen.setBounds(X, 532, 330, 40);
 		zuruecksetzen.addActionListener(e -> zuruecksetzen());
 		add(zuruecksetzen);
+
+		// Design – dieselbe Einstellung wie im Spiel; der Launcher übernimmt sie beim nächsten Start
+		boolean neuGewaehlt = l.client.wert("neuesDesign", true);
+		NeonUI.UmrissKnopf neu = new NeonUI.UmrissKnopf("NEU", neuGewaehlt ? NeonUI.NEON : NeonUI.GRAU);
+		NeonUI.UmrissKnopf klassisch = new NeonUI.UmrissKnopf("KLASSISCH", neuGewaehlt ? NeonUI.GRAU : NeonUI.NEON);
+		neu.setBounds(X + 440, 536, 100, 34);
+		klassisch.setBounds(X + 548, 536, 120, 34);
+		neu.setToolTipText("Neues Design im Launcher und im Spiel (Launcher: nach Neustart)");
+		klassisch.setToolTipText("Klassischer Neon-Look im Launcher und im Spiel (Launcher: nach Neustart)");
+		neu.addActionListener(e -> { l.client.setze("neuesDesign", true); neu.setzeFarbe(NeonUI.NEON); klassisch.setzeFarbe(NeonUI.GRAU); repaint(); });
+		klassisch.addActionListener(e -> { l.client.setze("neuesDesign", false); klassisch.setzeFarbe(NeonUI.NEON); neu.setzeFarbe(NeonUI.GRAU); repaint(); });
+		add(neu);
+		add(klassisch);
 
 		// Updates
 		NeonUI.UmrissKnopf auto = new NeonUI.UmrissKnopf("", NeonUI.NEON);
@@ -176,6 +190,12 @@ final class SeiteEinstellungen extends JPanel {
 		g.setFont(NeonUI.mono(10));
 		g.setColor(NeonUI.NEON);
 		g.drawString(Sprache.t("SCHRIFTGRÖSSE"), X + 560, 126);
+		g.drawString(Sprache.t("DESIGN"), X + 368, 558);
+		if (l.client.wert("neuesDesign", true) != NeonUI.neu) {
+			g.setFont(NeonUI.normal(11));
+			g.setColor(NeonUI.GRAU);
+			g.drawString(Sprache.t("Wird beim nächsten Start des Launchers übernommen."), X + 440, 588);
+		}
 		g.setFont(NeonUI.normal(12));
 		g.setColor(NeonUI.GRAU);
 		g.drawString(NeonUI.passend(g, "4–6 GB reichen für die meisten Computer. Nicht mehr als die Hälfte deines RAMs wählen.", 696), X, 190);

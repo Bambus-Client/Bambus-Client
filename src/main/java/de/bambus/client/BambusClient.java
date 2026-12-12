@@ -323,7 +323,10 @@ public class BambusClient implements ClientModInitializer {
 
 		while (menuTaste.consumeClick()) {
 			if (mc.screen == null) {
-				mc.setScreen(new BambusAuswahlScreen());   // erst wählen: Garderobe oder Mod-Menü
+				// neues Design: HUD sofort bearbeiten, Mod-Menü in der Mitte (wie in anderen PvP-Clients);
+				// ohne Welt oder im klassischen Design die Auswahl mit Karten
+				mc.setScreen(config.neuesDesign && mc.player != null ? new de.bambus.client.screen.HudEditorScreen(null, true)
+						: new BambusAuswahlScreen());
 			}
 		}
 

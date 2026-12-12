@@ -1,4 +1,12 @@
 ## Neu in Version 3.4.0
+- Hauptknöpfe (SPIELEN, Fertig, Erstellen …) im neuen Design als Glasknopf: durchscheinend in der Themafarbe mit hellem Schimmer, feinem Rand und weißer Schrift – im Launcher und im Spiel
+- Launcher im neuen Design (wie im Spiel): Bambuswald als Hintergrund, Poppins-Schrift, runde Glaskarten, glatte Symbole in der Navigation, ruhiger SPIELEN-Knopf. Umschaltbar in den Einstellungen (Design: Neu/Klassisch) – gleiche Einstellung wie im Spiel
+- Profilauswahl: Jede Minecraft-Version zeigt ihr Titelbild zum Release (z. B. Kirschblüten bei 26.1, Herbstwald bei 26.3) – in der Auswahl über SPIELEN, in der Profil-Liste und beim Wählen der Version. Die Bilder kommen beim ersten Mal von Mojang und werden zwischengespeichert
+- Mod-Menü im neuen Design: Glasfläche mit weichem Schatten über dem weichgezeichneten Spiel, Seitenleiste mit Symbolen, Modul-Karten mit Symbol-Chip, runden Schaltern, Zahnrad für Einstellungen und Stern für Favoriten, runde Suche und Kategorien, neues Einstellungsfenster. Das klassische Design bleibt wählbar
+- Rechts-Shift (neues Design): Das HUD ist sofort bearbeitbar wie in anderen PvP-Clients – in der Mitte ein großer Knopf zum Mod-Menü, unten eine Leiste mit Garderobe, Emotes, Quests und Helfer
+- Fullbright bleibt beim Serverwechsel an (wird jetzt jeden Tick gehalten, auch wenn Minecraft die Helligkeit zurücksetzt)
+- Bambuswald neu aufgenommen: keine Löcher mehr im Boden, keine schwebenden Baumreste
+- Emotes: Hochgehobene Arme gehen jetzt nach außen statt quer vors Gesicht (Winken, Jubeln, Muskeln …), und die Rüstung macht die Bewegung mit
 - Neues Menü viel schneller: runde Flächen kommen jetzt aus kleinen, einmal berechneten Texturen statt aus Tausenden Einzelpixeln pro Bild – kein Ruckeln oder Standbild mehr. Das Hauptmenü erscheint sofort nach dem Ladebildschirm, der Bambuswald lädt im Hintergrund und blendet weich ein
 - Neues Design für alle drei Menü-Stile (Bambus, Clean, Kompakt): glatt gerundete, leicht durchsichtige Flächen, saubere Symbole, eigene Schrift je Stil und weiche Animationen überall (Einblenden, Hover, Klick, gleitende Markierungen)
 - Hauptmenü neu: Bambuswald als Hintergrund – ein im Spiel aufgenommenes 360°-Panorama mit Shader-Look (Sonnenstrahlen, goldener Dunst, Bloom), das sich langsam dreht, dazu Lichtstrahlen, Pollen und fallende Blätter. Oben Spielen · Garderobe · Mod-Menü · Quests, rechts unten Einzelspieler/Mehrspieler: Die zuletzt gespielte Welt bzw. der letzte Server (mit Ping und Spielerzahl) steht bereit – ein Klick auf „Spielen“ oder Enter startet

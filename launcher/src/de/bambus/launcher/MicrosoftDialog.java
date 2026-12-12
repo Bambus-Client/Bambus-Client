@@ -70,7 +70,7 @@ final class MicrosoftDialog extends JDialog {
 
 		appFeld.setText(konto.appId());
 		appFeld.setBounds(40, 392, 380, 34);
-		appFeld.setBackground(NeonUI.KARTE);
+		appFeld.setBackground(NeonUI.FELD);
 		appFeld.setForeground(NeonUI.TEXT);
 		appFeld.setCaretColor(NeonUI.NEON);
 		appFeld.setFont(NeonUI.mono(12));

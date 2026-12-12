@@ -101,7 +101,7 @@ final class SeiteKosmetik extends JPanel {
 
 		// Skin-Name eingeben
 		nameFeld.setBounds(V_X + 52, V_Y + V_H + 52, 168, 32);
-		nameFeld.setBackground(NeonUI.KARTE);
+		nameFeld.setBackground(NeonUI.FELD);
 		nameFeld.setForeground(NeonUI.TEXT);
 		nameFeld.setCaretColor(NeonUI.NEON);
 		nameFeld.setFont(NeonUI.normal(13));

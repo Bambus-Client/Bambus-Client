@@ -163,7 +163,7 @@ final class SeiteMods extends JPanel {
 		schluesselKnopf.setToolTipText("CurseForge-API-Schlüssel eintragen oder ändern");
 		schluesselKnopf.setVisible(false);
 		suchFeld.setBounds(X, 144, VB - 100, 36);
-		suchFeld.setBackground(NeonUI.KARTE);
+		suchFeld.setBackground(NeonUI.FELD);
 		suchFeld.setForeground(NeonUI.TEXT);
 		suchFeld.setCaretColor(NeonUI.NEON);
 		suchFeld.setFont(NeonUI.normal(14));
@@ -709,6 +709,14 @@ final class SeiteMods extends JPanel {
 			return p.id.equals(mods.aktivesProfil());
 		}
 
+		/** Bild der Minecraft-Version des Profils (Titelbild zum Release), mit feinem Rand. */
+		private void versionsBild(Graphics2D g, int x, int y, int b, int h) {
+			VersionsBild.zeichne(g, p.version, x, y, b, h, 10, this);
+			g.setColor(new Color(255, 255, 255, 36));
+			g.setStroke(new BasicStroke(1f));
+			g.draw(new RoundRectangle2D.Float(x + 0.5f, y + 0.5f, b - 1, h - 1, 10, 10));
+		}
+
 		/** Fläche des AKTIVIEREN-Knopfs bzw. des AKTIV-Abzeichens. */
 		private java.awt.Rectangle knopf() {
 			int halb = (getWidth() - 24 - 6) / 2;
@@ -734,14 +742,13 @@ final class SeiteMods extends JPanel {
 			g.setColor(aktiv ? NeonUI.NEON : ueber ? NeonUI.alpha(NeonUI.CYAN, 150) : NeonUI.LINIE);
 			g.setStroke(new BasicStroke(1.2f));
 			g.draw(form);
-			Color farbe = aktiv ? NeonUI.NEON : NeonUI.CYAN;
 			String info = p.mods + (p.mods == 1 ? " Mod" : " Mods");
 			boolean en = Sprache.englisch();
 			String wann = p.zuletzt > 0 ? (en ? "last used " : "zuletzt ") + vor(p.zuletzt) : en ? "not used yet" : "noch nicht benutzt";
 			java.awt.Rectangle k = knopf();
 
 			if (kachel) {
-				avatar(g, p.name, 12, 12, 36, farbe);
+				versionsBild(g, 12, 12, 36, 36);
 				g.setFont(NeonUI.titel(15));
 				g.setColor(NeonUI.TEXT);
 				g.drawString(NeonUI.passend(g, p.name, b - 70), 58, 28);
@@ -755,19 +762,22 @@ final class SeiteMods extends JPanel {
 					g.setColor(NeonUI.NEON);
 					g.fillRect(1, 10, 3, h - 21);
 				}
-				avatar(g, p.name, 14, (h - 36) / 2, 36, farbe);
+				versionsBild(g, 14, (h - 40) / 2, 64, 40);
 				g.setFont(NeonUI.titel(15));
 				g.setColor(NeonUI.TEXT);
-				g.drawString(NeonUI.passend(g, p.name, b - 400), 62, 26);
+				g.drawString(NeonUI.passend(g, p.name, b - 424), 90, 26);
 				g.setFont(NeonUI.normal(11));
 				g.setColor(NeonUI.GRAU);
-				g.drawString(info + "  ·  " + wann, 62, 44);
+				g.drawString(info + "  ·  " + wann, 90, 44);
 				schild(g, p, b - 246, h / 2 - 9);
 			}
 			// SPIELEN: aktiviert das Profil und startet Minecraft
 			java.awt.Rectangle sp = spielenKnopf();
 			RoundRectangle2D sf = new RoundRectangle2D.Float(sp.x, sp.y, sp.width, sp.height, 8, 8);
-			if (ueberSpielen) {
+			if (NeonUI.neu) {
+				NeonUI.glasKnopf(g, new RoundRectangle2D.Float(sp.x, sp.y, sp.width, sp.height, 12, 12), NeonUI.NEON, ueberSpielen, false);
+				g.setColor(Color.WHITE);
+			} else if (ueberSpielen) {
 				g.setPaint(new java.awt.GradientPaint(sp.x, 0, NeonUI.NEON, sp.x + sp.width, 0, NeonUI.CYAN));
 				g.fill(sf);
 				g.setColor(NeonUI.DUNKEL);

@@ -34,6 +34,7 @@ final class ÜbersetzteGrafik extends Graphics2D {
 
 	/** Abgerundete Rechtecke werden eckig (Pixel-Look). */
 	private static java.awt.Shape eckig(java.awt.Shape s) {
+		if (NeonUI.neu) return s;   // neues Design: runde Ecken bleiben rund
 		if (s instanceof java.awt.geom.RoundRectangle2D) {
 			java.awt.geom.RoundRectangle2D r = (java.awt.geom.RoundRectangle2D) s;
 			return new Rectangle2D.Double(Math.round(r.getX()), Math.round(r.getY()), Math.round(r.getWidth()), Math.round(r.getHeight()));
@@ -144,8 +145,14 @@ final class ÜbersetzteGrafik extends Graphics2D {
 	@Override public java.awt.Shape getClip() { return d.getClip(); }
 	@Override public void copyArea(int a0, int a1, int a2, int a3, int a4, int a5) { d.copyArea(a0, a1, a2, a3, a4, a5); }
 	@Override public void clearRect(int a0, int a1, int a2, int a3) { d.clearRect(a0, a1, a2, a3); }
-	@Override public void drawRoundRect(int a0, int a1, int a2, int a3, int a4, int a5) { d.drawRect(a0, a1, a2, a3); }
-	@Override public void fillRoundRect(int a0, int a1, int a2, int a3, int a4, int a5) { d.fillRect(a0, a1, a2, a3); }
+	@Override public void drawRoundRect(int a0, int a1, int a2, int a3, int a4, int a5) {
+		if (NeonUI.neu) d.drawRoundRect(a0, a1, a2, a3, a4, a5);
+		else d.drawRect(a0, a1, a2, a3);
+	}
+	@Override public void fillRoundRect(int a0, int a1, int a2, int a3, int a4, int a5) {
+		if (NeonUI.neu) d.fillRoundRect(a0, a1, a2, a3, a4, a5);
+		else d.fillRect(a0, a1, a2, a3);
+	}
 	@Override public void drawOval(int a0, int a1, int a2, int a3) { d.drawOval(a0, a1, a2, a3); }
 	@Override public void fillOval(int a0, int a1, int a2, int a3) { d.fillOval(a0, a1, a2, a3); }
 	@Override public void drawArc(int a0, int a1, int a2, int a3, int a4, int a5) { d.drawArc(a0, a1, a2, a3, a4, a5); }

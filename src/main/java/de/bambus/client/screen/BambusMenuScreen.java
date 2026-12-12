@@ -120,6 +120,7 @@ public class BambusMenuScreen extends Screen {
 
 	@Override
 	protected void init() {
+		if (neu() && minecraft.level == null && "bambuswald".equals(cfg().menueHintergrund)) WaldPanorama.vorladen();
 		suchFeld = new EditBox(font, 0, 0, 120, 14, Component.literal(Sprache.t("Suche")));
 		suchFeld.setHint(Component.literal(Sprache.t("Suchen …")));
 		suchFeld.setMaxLength(32);
@@ -177,8 +178,26 @@ public class BambusMenuScreen extends Screen {
 			return;   // freie Sicht aufs Spiel
 		}
 		MenüStil.anwenden();
+		if (neu()) {   // neues Design: Spiel weichgezeichnet, im Hauptmenü der gewählte Menü-Hintergrund
+			if (minecraft.level != null) {
+				super.renderBackground(g, mausX, mausY, delta);
+				g.fill(0, 0, width, height, 0x59000000);
+			} else {
+				float t = (System.currentTimeMillis() - offenSeit) / 1000f;
+				if (!MenüHintergrund.zeichne(g, font, cfg().menueHintergrund, width, height, t)) {
+					g.fillGradient(0, 0, width, height, 0xFF0B1A10, 0xFF050A08);
+				}
+				g.fill(0, 0, width, height, 0x80000000);
+			}
+			return;
+		}
 		g.fill(0, 0, width, height, MenüStil.bambus() ? 0xC0020407 : Farben.HINTERGRUND);
 		Neon.gitter(g, 0, 0, width, height, 24, Farben.alpha(Farben.NEON, 7));
+	}
+
+	/** Neues Design (wie Hauptmenü, Pause-Menü und HUD-Editor) oder das klassische. */
+	private static boolean neu() {
+		return cfg().neuesDesign;
 	}
 
 	@Override
@@ -233,7 +252,11 @@ public class BambusMenuScreen extends Screen {
 		}
 
 		// Grundfläche je nach Menü-Stil
-		if (MenüStil.clean()) {          // weich gerundet, feiner heller Rand
+		if (neu()) {                      // neues Design: gerundete Glasfläche mit weichem Schatten
+			Ui.schatten(g, px, py + 4, pb, ph, Ui.radius(), 16, 0x99000000);
+			Ui.rund(g, px, py, pb, ph, Ui.radius(), panelNeu());
+			Ui.rundRand(g, px, py, pb, ph, Ui.radius(), 1, Ui.rand(0.3f));
+		} else if (MenüStil.clean()) {          // weich gerundet, feiner heller Rand
 			Neon.flaeche(g, px, py, pb, ph, Farben.PANEL);
 			Neon.rahmen(g, px, py, pb, ph, 0x2EFFFFFF);
 		} else if (MenüStil.kompakt()) { // kantig, Akzentleiste oben
@@ -265,7 +288,7 @@ public class BambusMenuScreen extends Screen {
 			case MEHR -> mehr(g, mx, my, ix, y0, ib);
 		};
 		if (wechsel < 1f) {
-			g.fill(ix, iy, ix + ib, iy + ih, Farben.alpha(Farben.PANEL, (int) ((1 - wechsel) * 230)));
+			g.fill(ix, iy, ix + ib, iy + ih, Farben.alpha(neu() ? panelNeu() : Farben.PANEL, (int) ((1 - wechsel) * 230)));
 		}
 		g.disableScissor();
 
@@ -274,8 +297,13 @@ public class BambusMenuScreen extends Screen {
 		if (maxScroll > 0) {
 			int balkenH = Math.max(12, ih * ih / inhaltHoehe);
 			int balkenY = iy + (ih - balkenH) * scroll / maxScroll;
-			g.fill(px + pb - 5, iy, px + pb - 3, iy + ih, Farben.LINIE);
-			g.fill(px + pb - 5, balkenY, px + pb - 3, balkenY + balkenH, Farben.NEON);
+			if (neu()) {
+				Ui.rund(g, px + pb - 6, iy, 3, ih, 1.5f, 0x12FFFFFF);
+				Ui.rund(g, px + pb - 6, balkenY, 3, balkenH, 1.5f, Farben.alpha(Ui.akzent(), 190));
+			} else {
+				g.fill(px + pb - 5, iy, px + pb - 3, iy + ih, Farben.LINIE);
+				g.fill(px + pb - 5, balkenY, px + pb - 3, balkenY + balkenH, Farben.NEON);
+			}
 		}
 
 		fuss(g, mx, my);
@@ -284,13 +312,17 @@ public class BambusMenuScreen extends Screen {
 			bereiche.clear();   // nur das Fenster ist klickbar
 			einstellungsFenster(g, mausX, mausY, einstellungsZiel);
 		}
-		if (sichtbar < 1f) {   // ein- und ausblenden
+		if (sichtbar < 1f && !neu()) {   // ein- und ausblenden (neues Design: nur das Einschweben)
 			g.fill(px - 6, py - 6, px + pb + 6, py + ph + 6, Farben.alpha(0xFF020407, (int) ((1 - sichtbar) * 255)));
 		}
 	}
 
 	/** Kopf rechts: Titel der Seite und Schließen. */
 	private void kopfzeile(GuiGraphics g, int mx, int my) {
+		if (neu()) {
+			kopfzeileNeu(g, mx, my);
+			return;
+		}
 		int x = px + leiste + 10;
 		g.drawString(font, Sprache.t(tab.titel), x, py + 11, Farben.WEISS, false);
 		Neon.text(g, font, tab.untertitel, x + font.width(Sprache.t(tab.titel)) + 6, py + 12, 0.75f, Farben.GRAU, false);
@@ -307,6 +339,10 @@ public class BambusMenuScreen extends Screen {
 
 	/** Schlanke Seitenleiste links: Logo, die Bereiche mit gleitender Markierung, unten Tab-Hinweis und Version. */
 	private void seitenleiste(GuiGraphics g, int mx, int my) {
+		if (neu()) {
+			seitenleisteNeu(g, mx, my);
+			return;
+		}
 		int x = px, b = leiste;
 		boolean weich = cfg().menueAnimation;
 		if (MenüStil.clean()) {
@@ -362,6 +398,10 @@ public class BambusMenuScreen extends Screen {
 
 	/** Fuß rechts unter dem Inhalt: HUD BEARBEITEN und FERTIG. */
 	private void fuss(GuiGraphics g, int mx, int my) {
+		if (neu()) {
+			fussNeu(g, mx, my);
+			return;
+		}
 		int y = py + ph - 26;
 		g.fill(ix, y - 5, px + pb - 8, y - 4, Farben.LINIE);
 
@@ -369,6 +409,102 @@ public class BambusMenuScreen extends Screen {
 		knopf(g, mx, my, "HUD BEARBEITEN", ix, y, 100, 18, false, imSpiel,
 				() -> minecraft.setScreen(new HudEditorScreen(this)));
 		knopf(g, mx, my, "FERTIG", px + pb - 80, y, 70, 18, true, true, this::onClose);
+	}
+
+	// ------------------------------------------------- Rahmen im neuen Design
+
+	/** Grundfarbe der Glasfläche im neuen Design. */
+	private static int panelNeu() {
+		return MenüStil.clean() ? 0xEB1C1F24 : MenüStil.kompakt() ? 0xF50E0F12 : 0xEB0B1520;
+	}
+
+	/** Glattes Symbol (Lucide) für jeden Bereich. */
+	private static String tabSymbol(Tab t) {
+		return switch (t) {
+			case MODULE -> "module";
+			case FUNKTIONEN -> "blitz";
+			case FADENKREUZ -> "plus";
+			case FREUNDE -> "freunde";
+			case MEHR -> "mehr";
+		};
+	}
+
+	private void kopfzeileNeu(GuiGraphics g, int mx, int my) {
+		int x = px + leiste + 12;
+		Ui.text(g, font, tab.titel, x, py + 12, 1f, Ui.text());
+		Ui.text(g, font, tab.untertitel, x + Ui.breite(font, tab.titel, 1f) + 7, py + 13, 0.75f, Ui.leise());
+
+		int s = 16, sx = px + pb - s - 8, sy = py + 8;
+		float h = Ui.weich("menue-schliessen", Neon.ueber(mx, my, sx, sy, s, s));
+		if (h > 0.01f) Ui.rund(g, sx, sy, s, s, Ui.radiusKlein(), Farben.alpha(Ui.ROT, Math.round(60 * h)));
+		Ui.icon(g, "x", sx + 4, sy + 4, 8, Ui.mische(Ui.leise(), Ui.text(), h));
+		klick(sx, sy, s, s, this::onClose, false);
+
+		Ui.rund(g, x, py + 29, px + pb - 10 - x, 1, 0, Ui.rand(0));
+	}
+
+	private void seitenleisteNeu(GuiGraphics g, int mx, int my) {
+		int x = px, b = leiste;
+		boolean weich = cfg().menueAnimation;
+		Ui.rund(g, x + b - 1, py + 12, 1, ph - 24, 0, Ui.rand(0));
+
+		Neon.logo(g, x + 12, py + 11, 16);
+		Ui.text(g, font, "Bambus", x + 33, py + 11, 1f, Ui.text());
+		Ui.text(g, font, "Client", x + 33, py + 21, 0.7f, Ui.leise());
+
+		Tab[] alle = Tab.values();
+		int y0 = py + 42, eh = 24, abstand = 3;
+		float ziel = tab.ordinal() * (eh + abstand);
+		int markY = y0 + (weich ? Math.round(Anim.zu("menue-markierung", ziel, Anim.GLEITEN)) : (int) ziel);
+		Ui.rund(g, x + 6, markY, b - 13, eh, Ui.radiusKlein(),
+				MenüStil.clean() ? 0x1FFFFFFF : Farben.alpha(Ui.akzent(), 36));
+		if (!MenüStil.clean()) Ui.rund(g, x + 6, markY + 6, 2, eh - 12, 1, Ui.akzent());
+
+		for (int i = 0; i < alle.length; i++) {
+			Tab t = alle[i];
+			int y = y0 + i * (eh + abstand);
+			boolean aktiv = t == tab;
+			float h = Ui.weich("menue-hover:" + t, Neon.ueber(mx, my, x + 6, y, b - 13, eh));
+			if (!aktiv && h > 0.01f) Ui.rund(g, x + 6, y, b - 13, eh, Ui.radiusKlein(), Farben.alpha(0xFFFFFFFF, Math.round(18 * h)));
+			int farbe = aktiv ? Ui.text() : Ui.mische(Ui.leise(), Ui.text(), h);
+			Ui.icon(g, tabSymbol(t), x + 15, y + (eh - 11) / 2f, 11, aktiv ? Ui.akzentText() : farbe);
+			Ui.text(g, font, Ui.kuerzen(font, Sprache.t(t.titel), 1f, b - 44), x + 33, y + (eh - 8) / 2f, 1f, farbe);
+			klick(x + 6, y, b - 13, eh, () -> wechsle(t), false);
+		}
+
+		Ui.text(g, font, "[TAB] wechseln", x + 12, py + ph - 26, 0.6f, Ui.sehrLeise());
+		Ui.text(g, font, "v" + BambusClient.VERSION + " · " + BambusClient.MINECRAFT, x + 12, py + ph - 17, 0.6f, Ui.sehrLeise());
+	}
+
+	private void fussNeu(GuiGraphics g, int mx, int my) {
+		int y = py + ph - 27, h = 20;
+		Ui.rund(g, ix, y - 6, px + pb - 10 - ix, 1, 0, Ui.rand(0));
+		boolean imSpiel = minecraft.player != null;
+		int hb = Ui.breite(font, Ui.label("HUD bearbeiten"), 0.85f) + 42;
+		knopfNeu(g, mx, my, "HUD bearbeiten", "hud", Ui.Art.NORMAL, ix, y, hb, h, imSpiel,
+				() -> minecraft.setScreen(new HudEditorScreen(this)));
+		knopfNeu(g, mx, my, "Fertig", "haken", Ui.Art.HAUPT, px + pb - 90, y, 80, h, true, this::onClose);
+	}
+
+	/** Knopf im neuen Design; inaktiv halb durchsichtig und ohne Klick. */
+	private void knopfNeu(GuiGraphics g, int mx, int my, String text, String symbol, Ui.Art art,
+						  int x, int y, int b, int h, boolean aktiv, Runnable aktion) {
+		float hv = aktiv ? Ui.weich("menue-knopf:" + text + ":" + x, Neon.ueber(mx, my, x, y, b, h)) : 0f;
+		float alt = Ui.deck;
+		if (!aktiv) Ui.deck = 0.45f;
+		Ui.knopf(g, font, x, y, b, h, text, symbol, art, hv, 0f);
+		Ui.deck = alt;
+		if (aktiv) klick(x, y, b, h, aktion, false);
+	}
+
+	/** An/Aus-Schalter im neuen Design: runde Pille mit gleitendem Knopf. */
+	private void schalterNeu(GuiGraphics g, int x, int y, boolean an, String schluessel) {
+		float k = cfg().menueAnimation ? Anim.zu("schalter:" + schluessel, an ? 1f : 0f, Anim.HOVER) : (an ? 1f : 0f);
+		int b = 20, h = 11;
+		float r = MenüStil.kompakt() ? 0 : h / 2f;
+		Ui.rund(g, x, y, b, h, r, Ui.mische(0xFF2E333B, Ui.akzent(), k));
+		float kx = x + 1.5f + (b - h) * k;
+		Ui.rund(g, kx, y + 1.5f, h - 3, h - 3, MenüStil.kompakt() ? 0 : (h - 3) / 2f, Ui.mische(0xFFB8C0CA, 0xFFFFFFFF, k));
 	}
 
 	// ------------------------------------------------------------- Karten
@@ -459,7 +595,7 @@ public class BambusMenuScreen extends Screen {
 		BambusConfig c = cfg();
 		int h = karten(g, mx, my, funktionsKarten(), x, y, b);
 		int zy = y + h + 6;
-		Neon.text(g, font, "VISUALS & LEISTUNG", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "VISUALS & LEISTUNG", x, zy);
 		zy += 12;
 		List<Karte> vis = List.of(
 				new Karte("Treffer-Partikel", "Extra Funken, wenn du triffst", () -> c.trefferPartikel, () -> c.trefferPartikel = !c.trefferPartikel, Farben.NEON_CYAN),
@@ -473,7 +609,7 @@ public class BambusMenuScreen extends Screen {
 				() -> c.wetterModus = Math.floorMod(c.wetterModus - 1, Visuals.WETTER.length),
 				() -> c.wetterModus = Math.floorMod(c.wetterModus + 1, Visuals.WETTER.length));
 		zy += 28;
-		Neon.text(g, font, "ANZEIGEN ANPASSEN", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "ANZEIGEN ANPASSEN", x, zy);
 		zy += 12;
 		List<Karte> an = List.of(
 				new Karte("Scoreboard", "Rechte Seitenleiste ein/aus", () -> c.scoreboardAn, () -> c.scoreboardAn = !c.scoreboardAn, Farben.NEON_CYAN),
@@ -521,6 +657,10 @@ public class BambusMenuScreen extends Screen {
 			boolean hover = imInhalt(mx, my) && Neon.ueber(mx, my, kx, ky, kb, kh);
 
 			float hk = cfg().menueAnimation ? Anim.zu("karte:" + k.name(), hover ? 1f : 0f, Anim.HOVER) : (hover ? 1f : 0f);
+			if (neu()) {
+				karteNeu(g, mx, my, k, kx, ky, kb, kh, an, hover, hk);
+				continue;
+			}
 			Neon.flaeche(g, kx, ky, kb, kh, Anim.mische(Farben.KARTE, Farben.KARTE_HOVER, hk));
 			int randHover = MenüStil.clean() ? 0x55FFFFFF : MenüStil.kompakt() ? Farben.alpha(Farben.NEON, 150) : 0xFF2E4058;
 			Neon.rahmen(g, kx, ky, kb, kh, Anim.mische(Farben.LINIE, randHover, hk));
@@ -559,6 +699,46 @@ public class BambusMenuScreen extends Screen {
 		}
 		int zeilen = (karten.size() + spalten - 1) / spalten;
 		return zeilen * (kh + abstand);
+	}
+
+	/** Eine Modul-Karte im neuen Design: Glaskarte, Symbol im Chip, runder Schalter. */
+	private void karteNeu(GuiGraphics g, int mx, int my, Karte k, int kx, int ky, int kb, int kh,
+						  boolean an, boolean hover, float hk) {
+		Ui.karte(g, kx, ky, kb, kh, hk);
+		Ui.rund(g, kx + 6, ky + 6, 14, 14, Ui.radiusKlein(), an ? Farben.alpha(k.akzent(), 46) : 0x12FFFFFF);
+		Symbole.zeichne(g, Symbole.fuer(k.fav() != null ? k.fav() : k.name()), kx + 9, ky + 9, 1, an ? k.akzent() : Ui.sehrLeise());
+		String name = Ui.kuerzen(font, Sprache.t(k.name()), 1f, kb - (k.fav() != null ? 72 : 58));
+		Ui.text(g, font, name, kx + 25, ky + 9, 1f, an ? Ui.text() : Ui.leise());
+		String text = Ui.kuerzen(font, Sprache.t(k.text()), 0.75f, kb - (k.einstellungen() != null ? 30 : 14));
+		Ui.text(g, font, text, kx + 7, ky + 25, 0.75f, an ? Ui.leise() : Ui.sehrLeise());
+		schalterNeu(g, kx + kb - 27, ky + 7, an, k.name());
+
+		bereiche.add(new Bereich(kx, ky, kb, kh, () -> {
+			k.umschalten().run();
+			speichern();
+		}, true, k.einstellungen()));   // Rechtsklick öffnet die Einstellungen
+		if (k.einstellungen() != null) {
+			int sx = kx + kb - 17, sy = ky + kh - 16;
+			boolean sh = imInhalt(mx, my) && Neon.ueber(mx, my, sx, sy, 13, 13);
+			float h = Ui.weich("karte-einst:" + k.name(), sh);
+			if (h > 0.01f) Ui.rund(g, sx, sy, 13, 13, Ui.radiusKlein(), Farben.alpha(0xFFFFFFFF, Math.round(30 * h)));
+			Ui.icon(g, "einstellungen", sx + 2.5f, sy + 2.5f, 8, Ui.mische(Ui.sehrLeise(), Ui.text(), Math.max(h, hk * 0.5f)));
+			klick(sx, sy, 13, 13, k.einstellungen(), true);
+		}
+		if (k.fav() != null) {
+			boolean fav = cfg().favoriten.contains(k.fav());
+			int sx = kx + kb - 44, sy = ky + 6;
+			boolean sh = imInhalt(mx, my) && Neon.ueber(mx, my, sx, sy, 13, 13);
+			if (fav || hover) {   // leerer Stern nur, wenn man über der Karte ist
+				Ui.icon(g, "stern", sx + 2, sy + 2, 9, fav ? Farben.GELB : sh ? Ui.text() : Ui.sehrLeise());
+			}
+			klick(sx, sy, 13, 13, () -> {
+				if (!cfg().favoriten.remove(k.fav())) {
+					cfg().favoriten.add(k.fav());
+				}
+				speichern();
+			}, true);
+		}
 	}
 
 	/** Text auf eine Breite kürzen – mit „…“ statt mitten im Wort abzuschneiden. */
@@ -637,19 +817,35 @@ public class BambusMenuScreen extends Screen {
 		int fh = Math.min(ph - 16, 34 + Math.max(zeilen.size() * zeile, ziel == Texturen.MODUL ? 150 : 96) + 30);
 		int fx = px + (pb - fb) / 2;
 		int fy = py + (ph - fh) / 2;
-		Neon.flaeche(g, px, py, pb, ph, MenüStil.bambus() ? 0xB0020407 : 0xA0000000);
-		Neon.flaeche(g, fx, fy, fb, fh, MenüStil.bambus() ? 0xF20A0F17 : Farben.alpha(Farben.PANEL, MenüStil.clean() ? 225 : 250));
-		Neon.leuchtRahmen(g, fx, fy, fb, fh, Farben.NEON, 0.8f);
-		Neon.ecken(g, fx - 3, fy - 3, fb + 6, fh + 6, 8, Farben.NEON_CYAN);
+		if (neu()) {   // neues Design: Glasfenster über abgedunkeltem Menü
+			Ui.rund(g, px, py, pb, ph, Ui.radius(), 0x8C000000);
+			Ui.schatten(g, fx, fy + 4, fb, fh, Ui.radius(), 14, 0xA0000000);
+			Ui.rund(g, fx, fy, fb, fh, Ui.radius(), MenüStil.clean() ? 0xF7202329 : MenüStil.kompakt() ? 0xFF111215 : 0xF70D1824);
+			Ui.rundRand(g, fx, fy, fb, fh, Ui.radius(), 1, Ui.rand(0.5f));
+			Ui.rund(g, fx + 8, fy + 7, 16, 16, Ui.radiusKlein(), Farben.alpha(Ui.akzent(), 40));
+			Symbole.zeichne(g, Symbole.fuer(ziel.symbol()), fx + 12, fy + 11, 1, Ui.akzent());
+			Ui.text(g, font, ziel.titel(), fx + 30, fy + 8, 1f, Ui.text());
+			Ui.text(g, font, "Einstellungen", fx + 30, fy + 18, 0.6f, Ui.leise());
+			int s = 16, sx = fx + fb - s - 6, sy = fy + 6;
+			float h = Ui.weich("einst-schliessen", Neon.ueber(mx, my, sx, sy, s, s));
+			if (h > 0.01f) Ui.rund(g, sx, sy, s, s, Ui.radiusKlein(), Farben.alpha(Ui.ROT, Math.round(60 * h)));
+			Ui.icon(g, "x", sx + 4, sy + 4, 8, Ui.mische(Ui.leise(), Ui.text(), h));
+			klick(sx, sy, s, s, () -> einstellungsZiel = null, false);
+		} else {
+			Neon.flaeche(g, px, py, pb, ph, MenüStil.bambus() ? 0xB0020407 : 0xA0000000);
+			Neon.flaeche(g, fx, fy, fb, fh, MenüStil.bambus() ? 0xF20A0F17 : Farben.alpha(Farben.PANEL, MenüStil.clean() ? 225 : 250));
+			Neon.leuchtRahmen(g, fx, fy, fb, fh, Farben.NEON, 0.8f);
+			Neon.ecken(g, fx - 3, fy - 3, fb + 6, fh + 6, 8, Farben.NEON_CYAN);
 
-		// Kopf
-		Symbole.zeichne(g, Symbole.fuer(ziel.symbol()), fx + 10, fy + 10, 1, Farben.NEON);
-		Neon.leuchtText(g, font, ziel.titel(), fx + 24, fy + 9, 1f, Farben.NEON);
-		Neon.text(g, font, "EINSTELLUNGEN", fx + 24, fy + 20, 0.6f, Farben.GRAU, false);
-		int sx = fx + fb - 18, sy = fy + 7;
-		boolean zuHover = Neon.ueber(mx, my, sx, sy, 12, 12);
-		g.drawString(font, Sprache.t("✕"), sx + 2, sy + 2, zuHover ? Farben.ROT : Farben.GRAU, false);
-		klick(sx, sy, 12, 12, () -> einstellungsZiel = null, false);
+			// Kopf
+			Symbole.zeichne(g, Symbole.fuer(ziel.symbol()), fx + 10, fy + 10, 1, Farben.NEON);
+			Neon.leuchtText(g, font, ziel.titel(), fx + 24, fy + 9, 1f, Farben.NEON);
+			Neon.text(g, font, "EINSTELLUNGEN", fx + 24, fy + 20, 0.6f, Farben.GRAU, false);
+			int sx = fx + fb - 18, sy = fy + 7;
+			boolean zuHover = Neon.ueber(mx, my, sx, sy, 12, 12);
+			g.drawString(font, Sprache.t("✕"), sx + 2, sy + 2, zuHover ? Farben.ROT : Farben.GRAU, false);
+			klick(sx, sy, 12, 12, () -> einstellungsZiel = null, false);
+		}
 
 		int inhaltY = fy + 32;
 		int inhaltH = fh - 32 - 30;
@@ -688,12 +884,25 @@ public class BambusMenuScreen extends Screen {
 		if (maxScroll > 0) {   // Scrollbalken
 			int balkenH = Math.max(10, inhaltH * inhaltH / (zeilen.size() * zeile));
 			int balkenY = inhaltY + (inhaltH - balkenH) * einstellungsScroll / maxScroll;
-			g.fill(fx + fb - 5, inhaltY, fx + fb - 3, inhaltY + inhaltH, Farben.LINIE);
-			g.fill(fx + fb - 5, balkenY, fx + fb - 3, balkenY + balkenH, Farben.NEON);
+			if (neu()) {
+				Ui.rund(g, fx + fb - 6, inhaltY, 3, inhaltH, 1.5f, 0x12FFFFFF);
+				Ui.rund(g, fx + fb - 6, balkenY, 3, balkenH, 1.5f, Farben.alpha(Ui.akzent(), 190));
+			} else {
+				g.fill(fx + fb - 5, inhaltY, fx + fb - 3, inhaltY + inhaltH, Farben.LINIE);
+				g.fill(fx + fb - 5, balkenY, fx + fb - 3, balkenY + balkenH, Farben.NEON);
+			}
 		}
 
 		// Fuß
 		int knopfY = fy + fh - 24;
+		if (neu()) {
+			knopfNeu(g, mx, my, "Standard", "rueckgaengig", Ui.Art.NORMAL, fx + 8, knopfY - 1, 86, 18, true, () -> {
+				ziel.standard();
+				speichern();
+			});
+			knopfNeu(g, mx, my, "Fertig", "haken", Ui.Art.HAUPT, fx + fb - 84, knopfY - 1, 76, 18, true, () -> einstellungsZiel = null);
+			return;
+		}
 		knopf(g, mx, my, "STANDARD", fx + 8, knopfY, 80, 16, false, true, () -> {
 			ziel.standard();
 			speichern();
@@ -705,6 +914,19 @@ public class BambusMenuScreen extends Screen {
 							   int x, int y, int b, int h, boolean klickbar) {
 		boolean hover = klickbar && Neon.ueber(mx, my, x, y, b, h);
 		boolean an = sch.an().getAsBoolean();
+		if (neu()) {
+			float hv = Ui.weich("einst-zeile:" + ziel.symbol() + ":" + sch.name(), hover);
+			Ui.rund(g, x, y, b, h, Ui.radiusKlein(), Farben.alpha(0xFFFFFFFF, Math.round(10 + 14 * hv)));
+			Ui.text(g, font, Ui.kuerzen(font, Sprache.t(sch.name()), 1f, b - 40), x + 8, y + (h - 8) / 2f, 1f, an ? Ui.text() : Ui.leise());
+			schalterNeu(g, x + b - 27, y + (h - 11) / 2, an, ziel.symbol() + ":" + sch.name());
+			if (klickbar) {
+				klick(x, y, b, h, () -> {
+					sch.umschalten().run();
+					speichern();
+				}, false);
+			}
+			return;
+		}
 		g.fill(x, y, x + b, y + h, hover ? Farben.KARTE_HOVER : Farben.KARTE);
 		if (an) {
 			g.fill(x, y, x + 2, y + h, Farben.NEON);
@@ -722,6 +944,10 @@ public class BambusMenuScreen extends Screen {
 	/** Zeile „Name   ‹ Wert ›“ – ausgegraut, solange der zugehörige Schalter aus ist. */
 	private void stufenZeile(GuiGraphics g, int mx, int my, Einstellung.Stufe st, int x, int y, int b, int h, boolean klickbar) {
 		boolean aktiv = st.aktiv().getAsBoolean();
+		if (neu()) {
+			stufenZeileNeu(g, mx, my, st, x, y, b, h, klickbar, aktiv);
+			return;
+		}
 		g.fill(x + 8, y, x + b, y + h, Farben.alpha(Farben.KARTE, 200));
 		g.fill(x + 8, y, x + 9, y + h, Farben.LINIE);   // eingerückt: gehört zum Schalter darüber
 		Neon.text(g, font, st.name(), x + 14, y + 6, 0.75f, aktiv ? 0xFFC8D2DE : 0xFF4A5A6E, false);
@@ -742,6 +968,34 @@ public class BambusMenuScreen extends Screen {
 				speichern();
 			}, false);
 			klick(wx + wb - 14, y + 2, 14, h - 4, () -> {
+				st.aendern(1);
+				speichern();
+			}, false);
+		}
+	}
+
+	private void stufenZeileNeu(GuiGraphics g, int mx, int my, Einstellung.Stufe st, int x, int y, int b, int h,
+								boolean klickbar, boolean aktiv) {
+		float deck = Ui.deck;
+		if (!aktiv) Ui.deck = 0.45f;
+		Ui.rund(g, x + 8, y + h / 2f - 4, 1, 8, 0, Ui.rand(0));   // eingerückt: gehört zum Schalter darüber
+		Ui.text(g, font, st.name(), x + 14, y + (h - 6) / 2f, 0.75f, Ui.leise());
+		int wb = 74, wx = x + b - wb - 2, wy = y + 1, wh = h - 2;
+		Ui.rund(g, wx, wy, wb, wh, Ui.radiusKlein(), 0x14FFFFFF);
+		boolean hl = aktiv && klickbar && Neon.ueber(mx, my, wx, wy, 14, wh);
+		boolean hr = aktiv && klickbar && Neon.ueber(mx, my, wx + wb - 14, wy, 14, wh);
+		Ui.icon(g, "links", wx + 3, wy + (wh - 8) / 2f, 8, hl ? Ui.akzentText() : Ui.leise());
+		Ui.icon(g, "rechts", wx + wb - 11, wy + (wh - 8) / 2f, 8, hr ? Ui.akzentText() : Ui.leise());
+		String wert = Sprache.t(st.text());
+		float ws = Math.min(1f, (wb - 30) / (float) Math.max(1, Ui.breite(font, wert, 1f)));   // lange Namen kleiner
+		Ui.textMitte(g, font, wert, wx + wb / 2f, wy + (wh - 8 * ws) / 2f, ws, Ui.text());
+		Ui.deck = deck;
+		if (aktiv && klickbar) {
+			klick(wx, wy, 14, wh, () -> {
+				st.aendern(-1);
+				speichern();
+			}, false);
+			klick(wx + wb - 14, wy, 14, wh, () -> {
 				st.aendern(1);
 				speichern();
 			}, false);
@@ -793,9 +1047,21 @@ public class BambusMenuScreen extends Screen {
 			katGesamt += katBreite(kat) + 4;
 		}
 		int suchB = Math.max(60, Math.min(120, ib - katGesamt - 8));
-		suchFeld.setX(ix);
-		suchFeld.setY(y + 1);
-		suchFeld.setWidth(suchB);
+		boolean neu = neu();
+		suchFeld.setBordered(!neu);
+		if (neu) {   // eigenes rundes Feld mit Lupe, das Eingabefeld selbst ohne Rahmen
+			boolean fokus = suchFeld.isFocused();
+			Ui.rund(g, ix, y, suchB, 16, MenüStil.clean() ? 8 : Ui.radiusKlein(), fokus ? 0x26FFFFFF : 0x14FFFFFF);
+			Ui.rundRand(g, ix, y, suchB, 16, MenüStil.clean() ? 8 : Ui.radiusKlein(), 1, fokus ? Farben.alpha(Ui.akzent(), 170) : Ui.rand(0));
+			Ui.icon(g, "suche", ix + 5, y + 4, 8, Ui.leise());
+			suchFeld.setX(ix + 17);
+			suchFeld.setY(y + 4);
+			suchFeld.setWidth(suchB - 20);
+		} else {
+			suchFeld.setX(ix);
+			suchFeld.setY(y + 1);
+			suchFeld.setWidth(suchB);
+		}
 		int start = ix + suchB + 8;
 		int x = start;
 		int aktivX = x, aktivB = 0;
@@ -808,20 +1074,31 @@ public class BambusMenuScreen extends Screen {
 		for (String kat : KATEGORIEN) {
 			int b = katBreite(kat);
 			boolean hover = Neon.ueber(mx, my, x, y, b, 16);
-			g.fill(x, y, x + b, y + 16, hover ? Farben.KARTE_HOVER : Farben.KARTE);
-			g.renderOutline(x, y, b, 16, Farben.LINIE);
+			if (neu) {
+				float h = Ui.weich("kat:" + kat, hover);
+				Ui.rund(g, x, y, b, 16, MenüStil.clean() ? 8 : Ui.radiusKlein(), Farben.alpha(0xFFFFFFFF, Math.round(14 + 14 * h)));
+			} else {
+				g.fill(x, y, x + b, y + 16, hover ? Farben.KARTE_HOVER : Farben.KARTE);
+				g.renderOutline(x, y, b, 16, Farben.LINIE);
+			}
 			x += b + 4;
 		}
 		boolean weich = cfg().menueAnimation;
 		int mxk = weich ? Math.round(Anim.zu("kat-x", aktivX, Anim.GLEITEN)) : aktivX;
 		int mbk = weich ? Math.round(Anim.zu("kat-b", aktivB, Anim.GLEITEN)) : aktivB;
-		g.fill(mxk, y, mxk + mbk, y + 16, Farben.alpha(Farben.NEON, 40));
-		g.renderOutline(mxk, y, mbk, 16, Farben.NEON);
+		if (neu) {
+			float r = MenüStil.clean() ? 8 : Ui.radiusKlein();
+			Ui.rund(g, mxk, y, mbk, 16, r, MenüStil.clean() ? 0x33FFFFFF : Farben.alpha(Ui.akzent(), 50));
+			Ui.rundRand(g, mxk, y, mbk, 16, r, 1, MenüStil.clean() ? 0x40FFFFFF : Farben.alpha(Ui.akzent(), 200));
+		} else {
+			g.fill(mxk, y, mxk + mbk, y + 16, Farben.alpha(Farben.NEON, 40));
+			g.renderOutline(mxk, y, mbk, 16, Farben.NEON);
+		}
 		x = start;
 		for (String kat : KATEGORIEN) {
 			int b = katBreite(kat);
 			boolean aktiv = kategorie.equals(kat);
-			int farbe = aktiv ? Farben.NEON : kat.equals("★") ? Farben.GELB : Farben.GRAU;
+			int farbe = aktiv ? (neu ? Ui.akzentText() : Farben.NEON) : kat.equals("★") ? Farben.GELB : neu ? Ui.leise() : Farben.GRAU;
 			Symbole.zeichne(g, katSymbol(kat), x + 5, y + 4, 1, farbe);
 			if (!kat.equals("★")) g.drawString(font, Sprache.t(kat), x + 16, y + 4, farbe, false);
 			final String ziel = kat;
@@ -862,12 +1139,24 @@ public class BambusMenuScreen extends Screen {
 		ClientPacketListener verbindung = minecraft.getConnection();
 		int zy = y;
 
-		Neon.text(g, font, "FREUND HINZUFÜGEN", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "FREUND HINZUFÜGEN", x, zy);
 		zy += 12;
 		int feldB = Math.min(160, b - 90);
-		freundFeld.setX(x);
-		freundFeld.setY(zy);
-		freundFeld.setWidth(feldB);
+		freundFeld.setBordered(!neu());
+		if (neu()) {   // rundes Feld, das Eingabefeld selbst ohne Rahmen
+			float r = MenüStil.clean() ? 7 : Ui.radiusKlein();
+			boolean fokus = freundFeld.isFocused();
+			Ui.rund(g, x, zy - 1, feldB, 16, r, fokus ? 0x26FFFFFF : 0x14FFFFFF);
+			Ui.rundRand(g, x, zy - 1, feldB, 16, r, 1, fokus ? Farben.alpha(Ui.akzent(), 170) : Ui.rand(0));
+			Ui.icon(g, "person", x + 5, zy + 3, 8, Ui.leise());
+			freundFeld.setX(x + 17);
+			freundFeld.setY(zy + 3);
+			freundFeld.setWidth(feldB - 20);
+		} else {
+			freundFeld.setX(x);
+			freundFeld.setY(zy);
+			freundFeld.setWidth(feldB);
+		}
 		freundFeld.setVisible(zy >= iy && zy + 14 <= iy + ih);   // scrollt mit – nur ganz sichtbar zeigen
 		kleinKnopf(g, mx, my, "+ HINZUFÜGEN", x + feldB + 4, zy, 76, () -> freundHinzufuegen(freundFeld.getValue()));
 		zy += 24;
@@ -877,12 +1166,18 @@ public class BambusMenuScreen extends Screen {
 		liste.sort(java.util.Comparator.<String, Boolean>comparing(f -> verbindung == null || verbindung.getPlayerInfo(f) == null)
 				.thenComparing(String.CASE_INSENSITIVE_ORDER));
 		long online = liste.stream().filter(f -> verbindung != null && verbindung.getPlayerInfo(f) != null).count();
-		Neon.text(g, font, "MEINE FREUNDE", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "MEINE FREUNDE", x, zy);
 		String zahl = liste.size() + (liste.size() == 1 ? " Freund" : " Freunde") + (verbindung != null ? " · " + online + " online" : "");
 		Neon.text(g, font, zahl, x + (int) (font.width(Sprache.t("MEINE FREUNDE")) * 0.75f) + 8, zy, 0.75f, Farben.GRAU, false);
 		zy += 12;
 
-		if (liste.isEmpty()) {
+		if (liste.isEmpty() && neu()) {
+			Ui.karte(g, x, zy, b, 30, 0);
+			Ui.icon(g, "freunde", x + 9, zy + 9, 12, Ui.leise());
+			Ui.text(g, font, "Noch keine Freunde", x + 28, zy + 6, 1f, Ui.text());
+			Ui.text(g, font, "Namen oben eintippen oder unten einen Spieler vom Server übernehmen.", x + 28, zy + 18, 0.6f, Ui.leise());
+			zy += 36;
+		} else if (liste.isEmpty()) {
 			Neon.flaeche(g, x, zy, b, 30, Farben.KARTE);
 			Neon.rahmen(g, x, zy, b, 30, Farben.LINIE);
 			Symbole.zeichne(g, "person", x + 8, zy + 11, 1, Farben.GRAU);
@@ -909,7 +1204,7 @@ public class BambusMenuScreen extends Screen {
 				if (n != null && n.matches("[A-Za-z0-9_]{2,16}") && !n.equalsIgnoreCase(ich) && !istFreund(n)) andere.add(n);
 			}
 			andere.sort(String.CASE_INSENSITIVE_ORDER);
-			Neon.text(g, font, "SPIELER AUF DIESEM SERVER", x, zy, 0.75f, Farben.NEON, false);
+			abschnitt(g, "SPIELER AUF DIESEM SERVER", x, zy);
 			zy += 12;
 			if (andere.isEmpty()) {
 				Neon.text(g, font, "Gerade niemand sonst hier.", x, zy + 2, 0.75f, Farben.GRAU, false);
@@ -938,7 +1233,7 @@ public class BambusMenuScreen extends Screen {
 			zy += 8;
 		}
 
-		Neon.text(g, font, "EINSTELLUNGEN", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "EINSTELLUNGEN", x, zy);
 		zy += 12;
 		zy += karten(g, mx, my, List.of(
 				new Karte("Online-Hinweis", "Meldung, wenn ein Freund auf deinen Server kommt", () -> c.freundHinweis,
@@ -1024,7 +1319,7 @@ public class BambusMenuScreen extends Screen {
 		int zy = y;
 		int hb = (b - 6) / 2;
 
-		Neon.text(g, font, "DESIGN", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "DESIGN", x, zy);
 		zy += 12;
 		auswahl(g, mx, my, "THEMA", Farben.THEMEN[Math.floorMod(c.thema, Farben.THEMEN.length)], x, zy, hb,
 				() -> c.thema = Math.floorMod(c.thema - 1, Farben.THEMEN.length),
@@ -1038,7 +1333,7 @@ public class BambusMenuScreen extends Screen {
 		zy += 22;
 		Runnable designWechsel = () -> c.neuesDesign = !c.neuesDesign;
 		auswahl(g, mx, my, "DESIGN", c.neuesDesign ? "Neu" : "Klassisch", x, zy, hb, designWechsel, designWechsel);
-		Neon.text(g, font, "Hauptmenü · Pause-Menü · HUD-Editor", x + hb + 8, zy + 6, 0.6f, Farben.GRAU, false);
+		Neon.text(g, font, "Hauptmenü · Pause-Menü · Mod-Menü · HUD", x + hb + 8, zy + 6, 0.6f, Farben.GRAU, false);
 		zy += 22;
 		auswahl(g, mx, my, "SPRACHE", de.bambus.client.Sprache.name(c.sprache), x, zy, hb,
 				() -> sprache(c, -1), () -> sprache(c, 1));
@@ -1086,7 +1381,7 @@ public class BambusMenuScreen extends Screen {
 			zy += 16;
 		}
 
-		Neon.text(g, font, "TEILEN & STEUERUNG", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "TEILEN & STEUERUNG", x, zy);
 		zy += 12;
 		kleinKnopf(g, mx, my, "EINSTELLUNGS-CODE", x, zy, 124, () -> minecraft.setScreen(new EinstellungsCodeScreen(this)));
 		kleinKnopf(g, mx, my, "TASTENBELEGUNG", x + 128, zy, 84, () ->
@@ -1097,7 +1392,7 @@ public class BambusMenuScreen extends Screen {
 		}
 		zy += 12;
 
-		Neon.text(g, font, "STATISTIK", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "STATISTIK", x, zy);
 		zy += 12;
 		Statistik.Daten d = Statistik.daten;
 		String[][] werte = {
@@ -1125,7 +1420,7 @@ public class BambusMenuScreen extends Screen {
 	/** Extras (Screenshots, Auto-Screenshot, Discord) und empfohlene Server. */
 	private int extras(GuiGraphics g, int mx, int my, int x, int zy, int b) {
 		BambusConfig c = cfg();
-		Neon.text(g, font, "EXTRAS", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "EXTRAS", x, zy);
 		zy += 12;
 		String discordText = DiscordStatus.moeglich() ? "Zeigt in Discord „Spielt Bambus Client“" : "Braucht eine Discord-App-ID (siehe Anleitung)";
 		zy += karten(g, mx, my, List.of(
@@ -1138,7 +1433,7 @@ public class BambusMenuScreen extends Screen {
 				minecraft.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(this, minecraft.options)));
 		zy += 24;
 
-		Neon.text(g, font, "EMPFOHLENE SERVER", x, zy, 0.75f, Farben.NEON, false);
+		abschnitt(g, "EMPFOHLENE SERVER", x, zy);
 		zy += 12;
 		for (String[] sv : SERVER) {
 			g.fill(x, zy, x + b - 6, zy + 18, Farben.KARTE);
@@ -1211,9 +1506,13 @@ public class BambusMenuScreen extends Screen {
 	/** Zeile „NAME   ‹ Wert ›“ mit zwei Pfeilen. */
 	private void auswahl(GuiGraphics g, int mx, int my, String name, String wert, int x, int y, int b,
 						 Runnable links, Runnable rechts) {
-		Neon.text(g, font, name, x, y + 5, 0.75f, Farben.GRAU, false);
 		int wx = x + 44;
 		int wb = Math.min(b - 44, 150);
+		if (neu()) {
+			auswahlNeu(g, mx, my, name, wert, x, y, wx, wb, links, rechts);
+			return;
+		}
+		Neon.text(g, font, name, x, y + 5, 0.75f, Farben.GRAU, false);
 		g.fill(wx, y, wx + wb, y + 16, Farben.KARTE);
 		g.renderOutline(wx, y, wb, 16, Farben.LINIE);
 
@@ -1234,8 +1533,50 @@ public class BambusMenuScreen extends Screen {
 		}, true);
 	}
 
+	private void auswahlNeu(GuiGraphics g, int mx, int my, String name, String wert, int x, int y, int wx, int wb,
+							Runnable links, Runnable rechts) {
+		Ui.text(g, font, name, x, y + 5, 0.75f, Ui.leise());
+		float r = Ui.radiusKlein();
+		Ui.rund(g, wx, y, wb, 16, r, 0x14FFFFFF);
+		Ui.rundRand(g, wx, y, wb, 16, r, 1, Ui.rand(0));
+		boolean hl = imInhalt(mx, my) && Neon.ueber(mx, my, wx, y, 16, 16);
+		boolean hr = imInhalt(mx, my) && Neon.ueber(mx, my, wx + wb - 16, y, 16, 16);
+		float l = Ui.weich("auswahl-l:" + name, hl), rr = Ui.weich("auswahl-r:" + name, hr);
+		if (l > 0.01f) Ui.rund(g, wx, y, 16, 16, r, Farben.alpha(0xFFFFFFFF, Math.round(26 * l)));
+		if (rr > 0.01f) Ui.rund(g, wx + wb - 16, y, 16, 16, r, Farben.alpha(0xFFFFFFFF, Math.round(26 * rr)));
+		Ui.icon(g, "links", wx + 4, y + 4, 8, Ui.mische(Ui.leise(), Ui.akzentText(), l));
+		Ui.icon(g, "rechts", wx + wb - 12, y + 4, 8, Ui.mische(Ui.leise(), Ui.akzentText(), rr));
+		String w = Ui.kuerzen(font, Sprache.t(wert), 1f, wb - 36);
+		Ui.textMitte(g, font, w, wx + wb / 2f, y + 4.5f, 1f, Ui.text());
+		klick(wx, y, 16, 16, () -> {
+			links.run();
+			speichern();
+		}, true);
+		klick(wx + wb - 16, y, 16, 16, () -> {
+			rechts.run();
+			speichern();
+		}, true);
+	}
+
+	/** Überschrift eines Abschnitts im Inhalt. */
+	private void abschnitt(GuiGraphics g, String text, int x, int y) {
+		if (neu()) {
+			Ui.text(g, font, text, x, y, 0.75f, MenüStil.clean() ? Ui.leise() : Ui.akzent());
+		} else {
+			Neon.text(g, font, text, x, y, 0.75f, Farben.NEON, false);
+		}
+	}
+
 	private void kleinKnopf(GuiGraphics g, int mx, int my, String text, int x, int y, int b, Runnable aktion) {
 		boolean hover = imInhalt(mx, my) && Neon.ueber(mx, my, x, y, b, 15);
+		if (neu()) {
+			float h = Ui.weich("klein:" + text + ":" + x + ":" + y, hover);
+			Ui.rund(g, x, y, b, 15, Ui.radiusKlein(), Ui.karte(h));
+			Ui.rundRand(g, x, y, b, 15, Ui.radiusKlein(), 1, Ui.rand(h));
+			Ui.textMitte(g, font, Ui.kuerzen(font, Sprache.t(text), 0.6f, b - 6), x + b / 2f, y + 5, 0.6f, Ui.mische(Ui.leise(), Ui.text(), h));
+			klick(x, y, b, 15, aktion, true);
+			return;
+		}
 		Neon.flaeche(g, x, y, b, 15, hover ? Farben.KARTE_HOVER : Farben.KARTE);
 		Neon.rahmen(g, x, y, b, 15, hover ? Farben.NEON_PINK : Farben.LINIE);
 		int tb = (int) (font.width(Sprache.t(text)) * 0.6f);
@@ -1244,6 +1585,11 @@ public class BambusMenuScreen extends Screen {
 	}
 
 	private void vorschauBox(GuiGraphics g, int x, int y, int b, int h) {
+		if (neu()) {
+			Ui.rund(g, x, y, b, h, Ui.radiusKlein(), 0x40000000);
+			Ui.rundRand(g, x, y, b, h, Ui.radiusKlein(), 1, Ui.rand(0));
+			return;
+		}
 		if (MenüStil.bambus()) {
 			g.fillGradient(x, y, x + b, y + h, 0xFF0B1626, 0xFF050A10);
 		} else {
@@ -1257,6 +1603,10 @@ public class BambusMenuScreen extends Screen {
 
 	private void knopf(GuiGraphics g, int mx, int my, String text, int x, int y, int b, int h,
 					   boolean voll, boolean aktiv, Runnable aktion) {
+		if (neu()) {
+			knopfNeu(g, mx, my, text, null, voll ? Ui.Art.HAUPT : Ui.Art.NORMAL, x, y, b, h, aktiv, aktion);
+			return;
+		}
 		boolean hover = aktiv && Neon.ueber(mx, my, x, y, b, h);
 		if (!aktiv) {
 			Neon.flaeche(g, x, y, b, h, Farben.KARTE);

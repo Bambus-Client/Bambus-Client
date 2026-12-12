@@ -282,6 +282,16 @@ final class Sprache {
 		g("Musik (Spotify)", "Music (Spotify)"); g("Song, Songtext und 3D-Wörter wie ein Musikvideo", "Song, lyrics and 3D words like a music video");
 		g("MODS HINZUFÜGEN", "ADD MODS"); g("+  MODS HINZUFÜGEN", "+  ADD MODS"); g("← ZUM PROFIL", "← TO PROFILE");
 		g("INSTALLIERTE MODS", "INSTALLED MODS"); g("PROFIL", "PROFILE"); g("PROFILE VERWALTEN →", "MANAGE PROFILES →");
+		// neues Design
+		g("DESIGN", "DESIGN"); g("KLASSISCH", "CLASSIC");
+		g("Wird beim nächsten Start des Launchers übernommen.", "Applied the next time the launcher starts.");
+		g("Neues Design im Launcher und im Spiel (Launcher: nach Neustart)", "New design in the launcher and in game (launcher: after restart)");
+		g("Klassischer Neon-Look im Launcher und im Spiel (Launcher: nach Neustart)", "Classic neon look in the launcher and in game (launcher: after restart)");
+		g("Profile verwalten →", "Manage profiles →"); g("Module aktiv", "Active modules"); g("Garderobe", "Wardrobe");
+		g("Status", "Status"); g("Bambuswald", "Bamboo forest"); g("Loader", "Loader"); g("Version", "Version");
+		g("Dein PvP-Client – Module, Kosmetik und HUD,", "Your PvP client – modules, cosmetics and HUD,");
+		g("Anmeldung nur über dein Microsoft-Konto im offiziellen Minecraft Launcher – Bambus sieht nie dein Passwort.",
+				"Sign-in only via your Microsoft account in the official Minecraft Launcher – Bambus never sees your password.");
 		g("▶ SPIELEN", "▶ PLAY"); g("+ DAZU", "+ ADD"); g("✓ DRIN", "✓ ADDED");
 		g("Mods suchen – z. B. Sodium, Iris, Zoom …", "Search mods – e.g. Sodium, Iris, Zoom …");
 		g("Profil zum Spielen auswählen", "Choose the profile to play");

@@ -68,7 +68,7 @@ public final class BambusLauncher extends JFrame {
 
 	int ramGb = 4;
 	boolean autoUpdate = true;
-	String hintergrund = "partikel";
+	String hintergrund = "bambuswald";
 	boolean eingerichtet = false;
 	volatile Updater.Release update;
 	volatile String updateStatus = "";
@@ -150,7 +150,9 @@ public final class BambusLauncher extends JFrame {
 		dockSymbol();
 		Startbild.melde("Einstellungen werden geladen …", 15);
 		ladeLauncherEinstellungen();
-		Hintergründe.ladeBild(installer.spielOrdner);   // eigenes Hintergrundbild, falls vorhanden
+		NeonUI.setzeDesign(client.wert("neuesDesign", true));   // gleiches Design wie im Spiel
+		Hintergründe.ladeBild(installer.spielOrdner);
+		VersionsBild.ordner(installer.mcOrdner, installer.spielOrdner);   // Bilder der Minecraft-Versionen   // eigenes Hintergrundbild, falls vorhanden
 		ladeEigeneFarben();
 		NeonUI.themaAnwenden(client.zahl("thema", 0));   // gleiche Farben wie im Spiel
 
@@ -504,7 +506,9 @@ public final class BambusLauncher extends JFrame {
 			ramGb = Math.max(2, Math.min(16, Integer.parseInt(p.getProperty("ram", "4"))));
 			taskleisteTippGesehen = Boolean.parseBoolean(p.getProperty("taskleisteTipp", "false"));
 			autoUpdate = Boolean.parseBoolean(p.getProperty("autoUpdate", "true"));
-			hintergrund = p.getProperty("hintergrund", "partikel");
+			hintergrund = p.getProperty("hintergrund", "bambuswald");
+			// mit dem neuen Design (3.4) einmalig auf den Bambuswald umstellen – danach gilt wieder die eigene Wahl
+			if (p.getProperty("hintergrundBambuswald") == null) hintergrund = "bambuswald";
 			eingerichtet = Boolean.parseBoolean(p.getProperty("eingerichtet", "false"));
 			if (p.getProperty("sprache") != null) Sprache.setze(p.getProperty("sprache"));
 			NeonUI.setzeTextFaktor(Float.parseFloat(p.getProperty("schriftgroesse", "1.0")));
@@ -537,6 +541,7 @@ public final class BambusLauncher extends JFrame {
 				p.setProperty("taskleisteTipp", String.valueOf(taskleisteTippGesehen));
 				p.setProperty("autoUpdate", String.valueOf(autoUpdate));
 				p.setProperty("hintergrund", hintergrund);
+				p.setProperty("hintergrundBambuswald", "true");
 				p.setProperty("eingerichtet", String.valueOf(eingerichtet));
 				p.setProperty("sprache", Sprache.code());
 				p.setProperty("schriftgroesse", String.valueOf(NeonUI.textFaktor()));
@@ -691,6 +696,11 @@ public final class BambusLauncher extends JFrame {
 			Graphics2D g = NeonUI.glatt(graphics);
 			int b = getWidth();
 			int h = getHeight();
+			if (NeonUI.neu) {
+				zeichneNeu(g, b, h);
+				g.dispose();
+				return;
+			}
 
 			g.setColor(NeonUI.HG);
 			g.fillRect(0, 0, b, h);
@@ -762,6 +772,85 @@ public final class BambusLauncher extends JFrame {
 			g.setStroke(new BasicStroke(1.5f));
 			g.draw(new RoundRectangle2D.Float(0.75f, 0.75f, b - 1.5f, h - 1.5f, 22, 22));
 			g.dispose();
+		}
+	}
+
+	/** Hintergrund im neuen Design: Bambuswald (oder gewählte Art) über das ganze Fenster, Seitenleiste als Glas. */
+	private void zeichneNeu(Graphics2D g, int b, int h) {
+		g.setColor(NeonUI.HG);
+		g.fillRect(0, 0, b, h);
+		Hintergründe.zeichne(g, hintergrund, 0, 0, b, h);
+
+		// Seitenleiste: dunkles Glas mit feiner Kante
+		g.setColor(new Color(6, 12, 16, 175));
+		g.fillRect(0, 0, LEISTE, h);
+		g.setColor(new Color(255, 255, 255, 22));
+		g.fillRect(LEISTE - 1, 0, 1, h);
+
+		NeonUI.logo(g, 22, 30, 40);
+		g.setFont(NeonUI.titel(24));
+		g.setColor(NeonUI.TEXT);
+		g.drawString("Bambus", 66, 54);
+		g.setFont(NeonUI.normal(13));
+		g.setColor(NeonUI.GRAU);
+		g.drawString("Client", 67, 72);
+
+		// unten: Versionsinfo
+		g.setColor(new Color(255, 255, 255, 18));
+		g.fillRect(20, h - 128, LEISTE - 40, 1);
+		g.setFont(NeonUI.normal(11));
+		String[][] info = {{"Version", VERSION}, {"Minecraft", installer.version()}, {"Loader", "Fabric " + Installer.LOADER_VERSION}};
+		for (int i = 0; i < info.length; i++) {
+			g.setColor(NeonUI.GRAU);
+			g.drawString(info[i][0], 24, h - 104 + i * 18);
+			g.setColor(NeonUI.TEXT);
+			g.drawString(info[i][1], 110, h - 104 + i * 18);
+		}
+		// Pflichthinweis nach den Minecraft-Markenrichtlinien von Mojang
+		g.setFont(NeonUI.normal(9));
+		g.setColor(new Color(0x6A7888));
+		g.drawString("Kein offizielles Minecraft-Produkt.", 24, h - 44);
+		g.drawString("Nicht von Mojang oder Microsoft genehmigt", 24, h - 32);
+		g.drawString("oder mit ihnen verbunden.", 24, h - 20);
+
+		// Kopfzeile: Seitentitel
+		g.setFont(NeonUI.titel(14));
+		g.setColor(NeonUI.TEXT);
+		for (String[] s : SEITEN) {
+			if (s[0].equals(seite)) g.drawString(ersterGross(Sprache.t(s[1])), LEISTE + 28, 30);
+		}
+		g.setColor(new Color(255, 255, 255, 18));
+		g.fillRect(LEISTE, KOPF - 1, b - LEISTE, 1);
+
+		g.setColor(new Color(255, 255, 255, 34));
+		g.setStroke(new BasicStroke(1f));
+		g.draw(new RoundRectangle2D.Float(0.5f, 0.5f, b - 1f, h - 1f, 22, 22));
+	}
+
+	/** „MOD-MENÜ“ → „Mod-Menü“ (Navigation im neuen Design). */
+	static String ersterGross(String t) {
+		StringBuilder s = new StringBuilder(t.length());
+		boolean anfang = true;
+		for (char c : t.toCharArray()) {
+			s.append(anfang ? Character.toUpperCase(c) : Character.toLowerCase(c));
+			anfang = c == ' ' || c == '-';
+		}
+		return s.toString();
+	}
+
+	/** Glattes Symbol je Seite (neues Design). */
+	private static String navSymbol(String id) {
+		switch (id) {
+			case "start": return "spielen";
+			case "module": return "module";
+			case "kosmetik": return "garderobe";
+			case "mods": return "ebenen";
+			case "server": return "server";
+			case "neu": return "neu";
+			case "quests": return "pokal";
+			case "meinspiel": return "kamera";
+			case "helfer": return "hilfe";
+			default: return "einstellungen";
 		}
 	}
 
@@ -861,6 +950,24 @@ public final class BambusLauncher extends JFrame {
 			int h = getHeight();
 			boolean aktiv = id.equals(seite);
 			RoundRectangle2D form = new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 12, 12);
+			if (NeonUI.neu) {   // neues Design: helle Glasfläche mit Akzentstrich, glatte Symbole
+				if (aktiv) {
+					g.setColor(NeonUI.alpha(NeonUI.NEON, 38));
+					g.fill(form);
+					g.setColor(NeonUI.NEON);
+					g.fillRoundRect(1, 10, 3, h - 20, 3, 3);
+				} else if (ueber) {
+					g.setColor(new Color(255, 255, 255, 16));
+					g.fill(form);
+				}
+				Color farbe = aktiv ? NeonUI.TEXT : ueber ? NeonUI.TEXT : new Color(0xA6B2C2);
+				NeonUI.icon(g, navSymbol(id), 18, h / 2 - 8, 16, aktiv ? NeonUI.NEON : farbe);
+				g.setFont(NeonUI.normal(14));
+				g.setColor(farbe);
+				g.drawString(ersterGross(Sprache.t(titel)), 46, h / 2 + 5);
+				g.dispose();
+				return;
+			}
 			if (aktiv) {
 				g.setPaint(new GradientPaint(0, 0, NeonUI.alpha(NeonUI.NEON, 50), b, 0, NeonUI.alpha(NeonUI.NEON, 0)));
 				g.fill(form);

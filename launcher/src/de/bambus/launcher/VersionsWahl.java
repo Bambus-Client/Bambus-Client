@@ -76,7 +76,7 @@ final class VersionsWahl extends JDialog {
 			name.setFont(NeonUI.normal(15));
 			name.setForeground(NeonUI.TEXT);
 			name.setCaretColor(NeonUI.NEON);
-			name.setBackground(NeonUI.KARTE);
+			name.setBackground(NeonUI.FELD);
 			name.setSelectionColor(NeonUI.alpha(NeonUI.NEON, 90));
 			name.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(NeonUI.LINIE),
 					BorderFactory.createEmptyBorder(0, 12, 0, 12)));
@@ -209,8 +209,20 @@ final class VersionsWahl extends JDialog {
 			boolean aktiv = versionen.contains(gewaehlt);
 			boolean bambus = Installer.bambusFuer(versionen.get(0));
 			Color farbe = bambus ? NeonUI.NEON : NeonUI.CYAN;
-			g.setColor(aktiv ? NeonUI.alpha(farbe, 28) : ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
+			g.setColor(NeonUI.FELD);
 			g.fillRoundRect(0, 0, b - 1, h - 1, 14, 14);
+			// Hintergrund: das Titelbild, mit dem Mojang die Version veröffentlicht hat – unten abgedunkelt für die Schrift
+			VersionsBild.zeichne(g, versionen.get(versionen.size() - 1), 0, 0, b - 1, h - 1, 14, this);
+			java.awt.Shape clip = g.getClip();
+			g.clip(new RoundRectangle2D.Float(0, 0, b - 1, h - 1, 14, 14));
+			g.setPaint(new java.awt.GradientPaint(0, 0, new Color(5, 9, 14, aktiv ? 25 : ueber ? 40 : 75),
+					0, h, new Color(5, 9, 14, aktiv ? 215 : 235)));
+			g.fillRect(0, 0, b, h);
+			if (aktiv) {
+				g.setColor(NeonUI.alpha(farbe, 26));
+				g.fillRect(0, 0, b, h);
+			}
+			g.setClip(clip);
 			if (aktiv) {
 				g.setStroke(new BasicStroke(2f));
 				g.setColor(farbe);

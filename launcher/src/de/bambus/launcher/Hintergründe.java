@@ -14,6 +14,7 @@ import java.awt.image.BufferedImage;
 final class Hintergründe {
 
 	static final String[][] ARTEN = {   // {id, Name}
+			{"bambuswald", "BAMBUSWALD"},
 			{"gitter", "GITTER"},
 			{"partikel", "PARTIKEL"},
 			{"synthwave", "SYNTHWAVE"},
@@ -66,6 +67,7 @@ final class Hintergründe {
 			case "synthwave": synthwave(g, x, y, b, h, t); break;
 			case "aurora": aurora(g, x, y, b, h, t); break;
 			case "datenregen": datenregen(g, x, y, b, h, t); break;
+			case "bambuswald": if (wald(g, x, y, b, h)) break; NeonUI.gitter(g, x, y, b, h, 28, new Color(255, 255, 255, 6)); break;
 			case "bild": if (bild(g, x, y, b, h)) break; NeonUI.gitter(g, x, y, b, h, 28, new Color(255, 255, 255, 6)); break;
 			default: NeonUI.gitter(g, x, y, b, h, 28, new Color(255, 255, 255, 6));
 		}
@@ -75,6 +77,48 @@ final class Hintergründe {
 	 * Eigenes Bild: füllt die Fläche ganz aus (Seitenverhältnis bleibt, Überstand wird abgeschnitten)
 	 * und wird abgedunkelt, damit die Schrift darüber gut lesbar bleibt.
 	 */
+	private static BufferedImage waldQuelle;
+	private static boolean waldGeladen;
+	/** Fertig skalierte Fassungen je Größe (Fenster und kleine Vorschauen). */
+	private static final java.util.Map<Long, BufferedImage> WALD = new java.util.HashMap<>();
+
+	/**
+	 * Bambuswald: dieselbe Aufnahme wie im Hauptmenü im Spiel (zwei Seiten des Panoramas nebeneinander).
+	 * Wird einmal pro Fenstergröße fertig skaliert und abgedunkelt, danach nur noch kopiert.
+	 */
+	private static boolean wald(Graphics2D g, int x, int y, int b, int h) {
+		if (!waldGeladen) {
+			waldGeladen = true;
+			try (java.io.InputStream in = Hintergründe.class.getResourceAsStream("/bambuswald.jpg")) {
+				if (in != null) waldQuelle = javax.imageio.ImageIO.read(in);
+			} catch (Exception e) {
+				waldQuelle = null;
+			}
+		}
+		BufferedImage i = waldQuelle;
+		if (i == null || b <= 0 || h <= 0) return false;
+		long groesse = ((long) b << 32) | h;
+		BufferedImage fertig = WALD.get(groesse);
+		if (fertig == null) {
+			if (WALD.size() > 8) WALD.clear();
+			BufferedImage f = new BufferedImage(b, h, BufferedImage.TYPE_INT_RGB);
+			Graphics2D w = f.createGraphics();
+			w.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+			w.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+			double s = Math.max(b / (double) i.getWidth(), h / (double) i.getHeight());
+			int zb = (int) Math.ceil(i.getWidth() * s), zh = (int) Math.ceil(i.getHeight() * s);
+			w.drawImage(i, (b - zb) / 2, (h - zh) / 2, zb, zh, null);
+			w.setColor(new Color(4, 10, 8, 120));     // abdunkeln, damit Karten und Schrift lesbar bleiben
+			w.fillRect(0, 0, b, h);
+			w.setPaint(new GradientPaint(0, 0, new Color(3, 8, 6, 60), 0, h, new Color(3, 8, 6, 175)));
+			w.fillRect(0, 0, b, h);
+			w.dispose();
+			WALD.put(groesse, fertig = f);
+		}
+		g.drawImage(fertig, x, y, null);
+		return true;
+	}
+
 	private static boolean bild(Graphics2D g, int x, int y, int b, int h) {
 		BufferedImage i = eigenes;
 		if (i == null || i.getWidth() <= 0 || i.getHeight() <= 0) return false;
