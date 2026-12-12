@@ -1,4 +1,6 @@
 ## Neu in Version 3.4.0
+- Bambuswald neu aufgenommen: keine Löcher mehr im Boden, keine schwebenden Baumreste
+- Emotes: Hochgehobene Arme gehen jetzt nach außen statt quer vors Gesicht (Winken, Jubeln, Muskeln …), und die Rüstung macht die Bewegung mit
 - Neues Menü viel schneller: runde Flächen kommen jetzt aus kleinen, einmal berechneten Texturen statt aus Tausenden Einzelpixeln pro Bild – kein Ruckeln oder Standbild mehr. Das Hauptmenü erscheint sofort nach dem Ladebildschirm, der Bambuswald lädt im Hintergrund und blendet weich ein
 - Neues Design für alle drei Menü-Stile (Bambus, Clean, Kompakt): glatt gerundete, leicht durchsichtige Flächen, saubere Symbole, eigene Schrift je Stil und weiche Animationen überall (Einblenden, Hover, Klick, gleitende Markierungen)
 - Hauptmenü neu: Bambuswald als Hintergrund – ein im Spiel aufgenommenes 360°-Panorama mit Shader-Look (Sonnenstrahlen, goldener Dunst, Bloom), das sich langsam dreht, dazu Lichtstrahlen, Pollen und fallende Blätter. Oben Spielen · Garderobe · Mod-Menü · Quests, rechts unten Einzelspieler/Mehrspieler: Die zuletzt gespielte Welt bzw. der letzte Server (mit Ping und Spielerzahl) steht bereit – ein Klick auf „Spielen“ oder Enter startet

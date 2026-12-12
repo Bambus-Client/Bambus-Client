@@ -17,6 +17,7 @@
 		"MinecraftMixin",
 		"MouseHandlerMixin",
 		"OptionInstanceAccessor",
+		"HumanoidModelMixin",
 		"PlayerModelMixin",
 		"ScreenEffectRendererMixin"
 	],
