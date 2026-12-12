@@ -1,4 +1,5 @@
 ## Neu in Version 3.4.0
+- Mod-Menü im neuen Design: Glasfläche mit weichem Schatten über dem weichgezeichneten Spiel, Seitenleiste mit Symbolen, Modul-Karten mit Symbol-Chip, runden Schaltern, Zahnrad für Einstellungen und Stern für Favoriten, runde Suche und Kategorien, neues Einstellungsfenster. Das klassische Design bleibt wählbar
 - Rechts-Shift (neues Design): Das HUD ist sofort bearbeitbar wie in anderen PvP-Clients – in der Mitte ein großer Knopf zum Mod-Menü, unten eine Leiste mit Garderobe, Emotes, Quests und Helfer
 - Fullbright bleibt beim Serverwechsel an (wird jetzt jeden Tick gehalten, auch wenn Minecraft die Helligkeit zurücksetzt)
 - Bambuswald neu aufgenommen: keine Löcher mehr im Boden, keine schwebenden Baumreste
