@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import de.bambus.client.hud.*;
 import de.bambus.client.screen.BambusMenuScreen;
 import de.bambus.client.screen.BambusTitelScreen;
+import de.bambus.client.screen.KlassischerTitelScreen;
 import de.bambus.client.screen.BambusAuswahlScreen;
 import de.bambus.client.screen.GarderobeScreen;
 import de.bambus.client.screen.NeonKarte;
@@ -298,8 +299,11 @@ public class BambusClient implements ClientModInitializer {
 		}
 
 		// Eigenes Bambus-Hauptmenü statt des Minecraft-Titelbildschirms – erst wenn fertig geladen ist
-		if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && config.bambusHauptmenue && !BambusTitelScreen.vanillaGewuenscht) {
-			mc.setScreen(new BambusTitelScreen());
+		// Design-Schalter: das Hauptmenü im gewählten Design zeigen (auch nach dem Umschalten im Mod-Menü)
+		if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && config.bambusHauptmenue && !BambusTitelScreen.vanillaGewuenscht
+				|| mc.screen instanceof BambusTitelScreen && !config.neuesDesign
+				|| mc.screen instanceof KlassischerTitelScreen && config.neuesDesign) {
+			mc.setScreen(config.neuesDesign ? new BambusTitelScreen() : new KlassischerTitelScreen());
 		}
 
 		if (ersterTick) {

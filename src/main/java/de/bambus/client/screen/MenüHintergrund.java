@@ -9,10 +9,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.CubeMap;
-import net.minecraft.client.renderer.PanoramaRenderer;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.CubeMapTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -123,9 +120,6 @@ public final class MenüHintergrund {
 
 	// ------------------------------------------------------------------ Bambuswald
 
-	private static final Identifier WALD = Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/gui/bambuswald/panorama");
-	private static PanoramaRenderer wald;
-
 	/** Pollen und Blätter: x, y (0..1), Tempo, Größe, Phase. */
 	private static final float[][] FLUG = new float[38][5];
 
@@ -141,12 +135,7 @@ public final class MenüHintergrund {
 	}
 
 	private static void wald(GuiGraphics g, int b, int h, float t) {
-		if (wald == null) {
-			// sofort laden (registerTextures würde erst beim nächsten Ressourcen-Neuladen laden)
-			Minecraft.getInstance().getTextureManager().registerAndLoad(WALD, new CubeMapTexture(WALD));
-			wald = new PanoramaRenderer(new CubeMap(WALD));
-		}
-		wald.render(g, b, h, true);
+		WaldPanorama.zeichne(g, b, h);
 
 		// Lichtstrahlen von oben rechts – atmen langsam, wie Sonne durch die Blätter
 		boolean ruhig = !BambusClient.config.menueAnimation;

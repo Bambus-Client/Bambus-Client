@@ -8,6 +8,7 @@ import de.bambus.client.Farben;
 import de.bambus.client.Hinweise;
 import de.bambus.client.hud.HudModul;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -68,6 +69,12 @@ public class HudEditorScreen extends Screen {
 		suche.setResponder(t -> listeScroll = 0);
 		suche.visible = listeOffen;
 		addRenderableWidget(suche);
+		if (!BambusClient.config.neuesDesign) {   // klassisches Design: zwei Knöpfe unten statt der Leiste
+			addRenderableWidget(Button.builder(Component.literal(Sprache.t("Zurücksetzen")), b -> allesZuruecksetzen())
+					.bounds(width / 2 - 104, height - 28, 100, 20).build());
+			addRenderableWidget(Button.builder(Component.literal(Sprache.t("Fertig")), b -> onClose())
+					.bounds(width / 2 + 4, height - 28, 100, 20).build());
+		}
 	}
 
 	private void allesZuruecksetzen() {
@@ -228,6 +235,11 @@ public class HudEditorScreen extends Screen {
 		if (font.width(Sprache.t(eineZeile)) * 0.75f <= width - 24) {
 			tipps = new String[]{eineZeile};
 		}
+		if (!BambusClient.config.neuesDesign) {
+			klassischeTipps(g, tipps);
+			super.render(g, mausX, mausY, delta);
+			return;
+		}
 		MenüStil.anwenden();
 		Ui.deck = gezogen != null || groesseAendern != null ? 0.35f : 1f;   // beim Ziehen tritt alles zurück
 		for (int i = 0; i < tipps.length; i++) {   // unten, von unten nach oben
@@ -241,6 +253,16 @@ public class HudEditorScreen extends Screen {
 		if (listeOffen) liste(g, mausX, mausY);
 		Ui.deck = 1f;
 		super.render(g, mausX, mausY, delta);
+	}
+
+	/** Klassisches Design: Tipps als schlichte Zeilen über den Knöpfen. */
+	private void klassischeTipps(GuiGraphics g, String[] tipps) {
+		for (int i = 0; i < tipps.length; i++) {   // von unten nach oben über den Knöpfen
+			int tb = (int) (font.width(Sprache.t(tipps[i])) * 0.75f);
+			int ty = height - 42 - (tipps.length - 1 - i) * 11;
+			g.fill(width / 2 - tb / 2 - 6, ty - 2, width / 2 + tb / 2 + 6, ty + 9, 0xB005080C);
+			Neon.text(g, font, tipps[i], width / 2 - tb / 2, ty, 0.75f, Farben.WEISS, false);
+		}
 	}
 
 	/** Die schwebende Leiste oben in der Mitte. */

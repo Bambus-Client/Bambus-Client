@@ -1495,6 +1495,12 @@ HUD zurückgesetzt => HUD reset
 Alle Anzeigen an ihrem Standardplatz => All displays back in their default place
 Entf = ausblenden  ·  Strg+Z = zurückholen => Del = hide  ·  Ctrl+Z = bring back
 Bambus-Pause-Menü => Bambus pause menu
-Escape-Menü mit Karten, Garderobe und HUD statt Minecraft-Menü => Escape menu with cards, wardrobe and HUD instead of the Minecraft menu
+Escape-Menü mit Karten, Garderobe und HUD (neues Design) => Escape menu with cards, wardrobe and HUD (new design)
 Bambuswald => Bamboo forest
 Gerade gespielt => Played just now
+// Design-Schalter
+Neues Design => New design
+Klassisch => Classic
+Hauptmenü · Pause-Menü · HUD-Editor => Main menu · Pause menu · HUD editor
+Neu => New
+Design => Design

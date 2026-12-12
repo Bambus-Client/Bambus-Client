@@ -5,6 +5,7 @@ import de.bambus.client.Blätter;
 import de.bambus.client.Farben;
 import de.bambus.client.Musik;
 import de.bambus.client.Sprache;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -37,6 +38,13 @@ public class BambusTitelScreen extends Screen {
 
 	/** Wenn true, ersetzt der Client den normalen Titelbildschirm in dieser Sitzung nicht mehr. */
 	public static boolean vanillaGewuenscht = false;
+
+	/** Design-Schalter: neues oder klassisches Design wählen, speichern und das passende Hauptmenü zeigen. */
+	public static void designWechseln(boolean neu) {
+		BambusClient.config.neuesDesign = neu;
+		BambusClient.config.speichern();
+		Minecraft.getInstance().setScreen(neu ? new BambusTitelScreen() : new KlassischerTitelScreen());
+	}
 
 	private record Segment(float x, float y, float tempo, float groesse, int farbe) {}
 
@@ -476,9 +484,31 @@ public class BambusTitelScreen extends Screen {
 			vanillaGewuenscht = true;
 			minecraft.setScreen(new TitleScreen());
 		});
+		float sx = designSchalter(g, mx, my, vx - 12, vy - 3);
 		String version = "v" + BambusClient.VERSION + " · " + BambusClient.MINECRAFT;
 		float versB = Ui.breite(font, version, 0.55f);
-		Ui.text(g, font, version, vx - 10 - versB, vy + 1, 0.55f, Ui.sehrLeise());
+		Ui.text(g, font, version, sx - 10 - versB, vy + 1, 0.55f, Ui.sehrLeise());
+	}
+
+	/** Kleiner Umschalter „Neu | Klassisch“, rechtsbündig bis {@code rechts}. Gibt die linke Kante zurück. */
+	private float designSchalter(GuiGraphics g, int mx, int my, float rechts, float y) {
+		String[] namen = {"Neu", "Klassisch"};
+		float s = 0.6f, h = 12, pad = 6;
+		float[] b = {Ui.breite(font, namen[0], s) + 2 * pad, Ui.breite(font, namen[1], s) + 2 * pad};
+		float gesamt = b[0] + b[1] + 2;
+		float x = rechts - gesamt;
+		Ui.rund(g, x, y, gesamt, h, Ui.radiusKlein(), MenüStil.kompakt() ? 0x99000000 : 0x660B0F14);
+		Ui.rundRand(g, x, y, gesamt, h, Ui.radiusKlein(), 1, Ui.rand(0));
+		Ui.rund(g, x + 1, y + 1, b[0], h - 2, Math.max(0, Ui.radiusKlein() - 1), Ui.akzent());   // „Neu“ ist hier gewählt
+		Ui.text(g, font, namen[0], x + 1 + pad, y + 3, s, Ui.aufAkzent());
+		float kx = x + 1 + b[0];
+		boolean ueber = Neon.ueber(mx, my, Math.round(kx), Math.round(y), Math.round(b[1]), Math.round(h));
+		Ui.text(g, font, namen[1], kx + pad, y + 3, s, Anim.mische(Ui.leise(), Ui.text(), Ui.weich("titel:design", ueber)));
+		ziele.add("design", kx, y, b[1], h, () -> designWechseln(false));
+		String titel = "Design";
+		float tb = Ui.breite(font, titel, 0.55f);
+		Ui.text(g, font, titel, x - 5 - tb, y + 3, 0.55f, Ui.sehrLeise());
+		return x - 5 - tb;
 	}
 
 	private static int mischen(int a, int b, float t) {

@@ -31,7 +31,7 @@ public abstract class MinecraftMixin {
 				BambusPauseScreen.vanillaEinmal = false;
 				return screen;
 			}
-			if (BambusClient.config != null && BambusClient.config.bambusPausenmenue) {
+			if (BambusClient.config != null && BambusClient.config.neuesDesign && BambusClient.config.bambusPausenmenue) {
 				return new BambusPauseScreen();
 			}
 		}

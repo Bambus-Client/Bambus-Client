@@ -46,6 +46,7 @@ public class BambusConfig {
 	public boolean fullbright = false;
 	public boolean capeAn = true;
 	public boolean bambusHauptmenue = true;
+	public boolean neuesDesign = true;          // false = klassisches Design (Hauptmenü, Pause-Menü, HUD-Editor wie vor 3.4)
 	public boolean bambusPausenmenue = true;   // Bambus-Pause-Menü statt des Minecraft-Menüs
 	public String letzterServer = "";           // Hauptmenü: zuletzt besuchter Server (Adresse)
 	public boolean startMehrspieler = false;    // Hauptmenü: zuletzt gewählt – Welten oder Server
