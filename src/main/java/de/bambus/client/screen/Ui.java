@@ -117,10 +117,15 @@ public final class Ui {
 
 	private static final int FUELLEN = 0, RAND = 1, SCHATTEN = 2;
 
-	/** Fertig berechnete Rundung: Läufe der Ecke {zeile, von, bis, alpha}, Kanten-Alpha je Pixel, Alpha innen. */
-	private record Muster(int[] ecke, int[] kante, int innen) {}
+	/**
+	 * Fertig berechnete Rundung als kleine Textur (2R+1)²: vier Viertelkreise, dazwischen je eine Pixelreihe
+	 * für die geraden Kanten. Weiß, die Deckung steckt im Alpha – eingefärbt wird beim Zeichnen.
+	 * So kostet jede Form nur neun Zeichenaufrufe statt Tausender Einzelpixel-Rechtecke.
+	 */
+	private record Muster(Identifier id, int groesse, int innen) {}
 
 	private static final Map<Long, Muster> MUSTER = new HashMap<>();
+	private static int musterNr;
 
 	private static void form(GuiGraphics g, float x, float y, float b, float h, float r, int art, float wert, int farbe) {
 		int a0 = Math.round((farbe >>> 24) * Math.max(0, Math.min(1, deck)));
@@ -132,48 +137,42 @@ public final class Ui {
 		int R = Math.max(0, Math.min(Math.round(r * s), Math.min(B, H) / 2));
 		int W = Math.max(1, Math.round(wert * s));
 		int rgb = farbe & 0xFFFFFF;
+		int c = (a0 << 24) | rgb;
 
 		g.pose().pushMatrix();
 		g.pose().scale(1f / s, 1f / s);
 		if (R == 0) {
 			if (art == RAND) {
-				g.fill(X, Y, X + B, Y + W, (a0 << 24) | rgb);
-				g.fill(X, Y + H - W, X + B, Y + H, (a0 << 24) | rgb);
-				g.fill(X, Y + W, X + W, Y + H - W, (a0 << 24) | rgb);
-				g.fill(X + B - W, Y + W, X + B, Y + H - W, (a0 << 24) | rgb);
+				g.fill(X, Y, X + B, Y + W, c);
+				g.fill(X, Y + H - W, X + B, Y + H, c);
+				g.fill(X, Y + W, X + W, Y + H - W, c);
+				g.fill(X + B - W, Y + W, X + B, Y + H - W, c);
 			} else {
-				g.fill(X, Y, X + B, Y + H, (a0 << 24) | rgb);
+				g.fill(X, Y, X + B, Y + H, c);
 			}
 			g.pose().popMatrix();
 			return;
 		}
 		Muster m = muster(R, art, art == FUELLEN ? 1 : W);
-		// Ecken (gespiegelt)
-		int[] e = m.ecke();
-		for (int i = 0; i < e.length; i += 4) {
-			int j = e[i], i0 = e[i + 1], i1 = e[i + 2];
-			int c = ((a0 * e[i + 3] / 255) << 24) | rgb;
-			g.fill(X + i0, Y + j, X + i1, Y + j + 1, c);
-			g.fill(X + B - i1, Y + j, X + B - i0, Y + j + 1, c);
-			g.fill(X + i0, Y + H - 1 - j, X + i1, Y + H - j, c);
-			g.fill(X + B - i1, Y + H - 1 - j, X + B - i0, Y + H - j, c);
+		Identifier id = m.id();
+		int n = m.groesse();
+		int mb = B - 2 * R, mh = H - 2 * R;
+		var p = RenderPipelines.GUI_TEXTURED;
+		// Ecken
+		g.blit(p, id, X, Y, 0f, 0f, R, R, R, R, n, n, c);
+		g.blit(p, id, X + B - R, Y, R + 1, 0f, R, R, R, R, n, n, c);
+		g.blit(p, id, X, Y + H - R, 0f, R + 1, R, R, R, R, n, n, c);
+		g.blit(p, id, X + B - R, Y + H - R, R + 1, R + 1, R, R, R, R, n, n, c);
+		// gerade Kanten: die mittlere Pixelreihe gestreckt
+		if (mb > 0) {
+			g.blit(p, id, X + R, Y, R, 0f, mb, R, 1, R, n, n, c);
+			g.blit(p, id, X + R, Y + H - R, R, R + 1, mb, R, 1, R, n, n, c);
 		}
-		// gerade Kanten in Bändern gleicher Deckkraft
-		int[] k = m.kante();
-		int k0 = 0;
-		while (k0 < R) {
-			int k1 = k0 + 1;
-			while (k1 < R && k[k1] == k[k0]) k1++;
-			if (k[k0] > 0) {
-				int c = ((a0 * k[k0] / 255) << 24) | rgb;
-				g.fill(X + R, Y + k0, X + B - R, Y + k1, c);
-				g.fill(X + R, Y + H - k1, X + B - R, Y + H - k0, c);
-				g.fill(X + k0, Y + R, X + k1, Y + H - R, c);
-				g.fill(X + B - k1, Y + R, X + B - k0, Y + H - R, c);
-			}
-			k0 = k1;
+		if (mh > 0) {
+			g.blit(p, id, X, Y + R, 0f, R, R, mh, R, 1, n, n, c);
+			g.blit(p, id, X + B - R, Y + R, R + 1, R, R, mh, R, 1, n, n, c);
 		}
-		if (m.innen() > 0) {
+		if (m.innen() > 0 && mb > 0 && mh > 0) {
 			g.fill(X + R, Y + R, X + B - R, Y + H - R, ((a0 * m.innen() / 255) << 24) | rgb);
 		}
 		g.pose().popMatrix();
@@ -199,35 +198,34 @@ public final class Ui {
 		long schluessel = ((long) R << 32) | ((long) art << 24) | w;
 		Muster m = MUSTER.get(schluessel);
 		if (m != null) return m;
-		if (MUSTER.size() > 512) MUSTER.clear();
-		java.util.ArrayList<Integer> laeufe = new java.util.ArrayList<>();
-		for (int j = 0; j < R; j++) {
-			int start = -1, alpha = -1;
-			for (int i = 0; i <= R; i++) {
-				int a = -1;
-				if (i < R) {
-					float dx = R - i - 0.5f, dy = R - j - 0.5f;
-					float u = R - (float) Math.sqrt(dx * dx + dy * dy);
-					a = Math.round(deckung(u, art, w) * 63) * 255 / 63;
+		var texturen = Minecraft.getInstance().getTextureManager();
+		if (MUSTER.size() > 256) {   // sehr viele Größen (z. B. GUI-Größe oft gewechselt): aufräumen
+			for (Muster alt : MUSTER.values()) texturen.release(alt.id());
+			MUSTER.clear();
+		}
+		int n = 2 * R + 1;
+		com.mojang.blaze3d.platform.NativeImage bild = new com.mojang.blaze3d.platform.NativeImage(n, n, true);
+		for (int j = 0; j < n; j++) {
+			int qj = j <= R ? j : n - 1 - j;   // in den oberen linken Viertelkreis spiegeln
+			for (int i = 0; i < n; i++) {
+				int qi = i <= R ? i : n - 1 - i;
+				float d;
+				if (qi < R && qj < R) {
+					float dx = R - qi - 0.5f, dy = R - qj - 0.5f;
+					d = deckung(R - (float) Math.sqrt(dx * dx + dy * dy), art, w);
+				} else if (qi < R) {
+					d = deckung(qi + 0.5f, art, w);
+				} else if (qj < R) {
+					d = deckung(qj + 0.5f, art, w);
+				} else {
+					d = deckung(R + 0.5f, art, w);
 				}
-				if (a != alpha) {
-					if (start >= 0 && alpha > 0) {
-						laeufe.add(j);
-						laeufe.add(start);
-						laeufe.add(i);
-						laeufe.add(alpha);
-					}
-					start = i;
-					alpha = a;
-				}
+				bild.setPixel(i, j, (Math.round(d * 255) << 24) | 0xFFFFFF);
 			}
 		}
-		int[] ecke = new int[laeufe.size()];
-		for (int i = 0; i < ecke.length; i++) ecke[i] = laeufe.get(i);
-		int[] kante = new int[R];
-		for (int i = 0; i < R; i++) kante[i] = Math.round(deckung(i + 0.5f, art, w) * 63) * 255 / 63;
-		int innen = Math.round(deckung(R + 0.5f, art, w) * 63) * 255 / 63;
-		m = new Muster(ecke, kante, innen);
+		Identifier id = Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "ui/form_" + (musterNr++));
+		texturen.register(id, new net.minecraft.client.renderer.texture.DynamicTexture(() -> "bambus form", bild));
+		m = new Muster(id, n, Math.round(deckung(R + 0.5f, art, w) * 255));
 		MUSTER.put(schluessel, m);
 		return m;
 	}
