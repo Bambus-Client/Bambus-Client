@@ -51,6 +51,7 @@ public class BambusMenuScreen extends Screen {
 		FUNKTIONEN("Funktionen", "Zoom & Visuals", "blitz"),
 		FADENKREUZ("Fadenkreuz", "Form & Farbe", "fadenkreuz"),
 		FREUNDE("Freunde", "Liste & Online", "person"),
+		MODS("Mods", "Modrinth & Neustart", "mods"),
 		MEHR("Mehr", "Design & Extras", "mehr");
 
 		final String titel;
@@ -161,6 +162,10 @@ public class BambusMenuScreen extends Screen {
 	}
 
 	private void wechsle(Tab neu) {
+		if (neu == Tab.MODS) {   // eigener Bildschirm mit mehr Platz für Suche und Liste
+			minecraft.setScreen(new ModBrowserScreen(this));
+			return;
+		}
 		einstellungsZiel = null;
 		if (tab != neu) {
 			tab = neu;
@@ -285,6 +290,7 @@ public class BambusMenuScreen extends Screen {
 			case FUNKTIONEN -> funktionen(g, mx, my, ix, y0, ib);
 			case FADENKREUZ -> fadenkreuz(g, mx, my, ix, y0, ib);
 			case FREUNDE -> freunde(g, mx, my, ix, y0, ib);
+			case MODS -> 0;   // öffnet den ModBrowserScreen
 			case MEHR -> mehr(g, mx, my, ix, y0, ib);
 		};
 		if (wechsel < 1f) {
@@ -392,6 +398,7 @@ public class BambusMenuScreen extends Screen {
 			klick(x + 4, y, b - 9, eh, () -> wechsle(t), false);
 		}
 
+		if (y0 + alle.length * (eh + abstand) > py + ph - 28) return;   // kleines Fenster: kein Platz für den Fuß
 		Neon.text(g, font, "[TAB] wechseln", x + 10, py + ph - 26, 0.6f, Farben.GRAU, false);
 		Neon.text(g, font, "v" + BambusClient.VERSION + " · " + BambusClient.MINECRAFT, x + 10, py + ph - 16, 0.6f, 0xFF4A5A6E, false);
 	}
@@ -425,6 +432,7 @@ public class BambusMenuScreen extends Screen {
 			case FUNKTIONEN -> "blitz";
 			case FADENKREUZ -> "plus";
 			case FREUNDE -> "freunde";
+			case MODS -> "mods";
 			case MEHR -> "mehr";
 		};
 	}
@@ -472,6 +480,7 @@ public class BambusMenuScreen extends Screen {
 			klick(x + 6, y, b - 13, eh, () -> wechsle(t), false);
 		}
 
+		if (y0 + alle.length * (eh + abstand) > py + ph - 28) return;   // kleines Fenster: kein Platz für den Fuß
 		Ui.text(g, font, "[TAB] wechseln", x + 12, py + ph - 26, 0.6f, Ui.sehrLeise());
 		Ui.text(g, font, "v" + BambusClient.VERSION + " · " + BambusClient.MINECRAFT, x + 12, py + ph - 17, 0.6f, Ui.sehrLeise());
 	}
@@ -1697,7 +1706,9 @@ public class BambusMenuScreen extends Screen {
 		if (e.key() == InputConstants.KEY_TAB) {
 			Tab[] alle = Tab.values();
 			int richtung = (e.modifiers() & 1) != 0 ? -1 : 1; // Shift+Tab = zurück
-			wechsle(alle[Math.floorMod(tab.ordinal() + richtung, alle.length)]);
+			Tab neu = alle[Math.floorMod(tab.ordinal() + richtung, alle.length)];
+			if (neu == Tab.MODS) neu = alle[Math.floorMod(neu.ordinal() + richtung, alle.length)];   // öffnet einen eigenen Bildschirm
+			wechsle(neu);
 			klickGeraeusch();
 			return true;
 		}

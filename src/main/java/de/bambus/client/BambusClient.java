@@ -119,6 +119,9 @@ public class BambusClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		config = BambusConfig.laden();
+		de.bambus.client.mods.Mods.beimStart();
+		// falls Minecraft ohne CLIENT_STOPPING endet: vorgemerkte Abschaltungen trotzdem erledigen
+		Runtime.getRuntime().addShutdownHook(new Thread(de.bambus.client.mods.Neustart::beimBeenden, "Bambus Mods"));
 		if (!config.waldEingefuehrt) {   // der Bambuswald ist der neue Standard-Hintergrund (nur der alte Standard wird umgestellt)
 			config.waldEingefuehrt = true;
 			if ("synthwave".equals(config.menueHintergrund)) config.menueHintergrund = "bambuswald";
@@ -175,6 +178,7 @@ public class BambusClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			Musik.stoppe();
 			DiscordStatus.trennen();
+			de.bambus.client.mods.Neustart.beimBeenden();   // abgeschaltete Mods umbenennen, sobald Minecraft weg ist
 		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			EigeneKosmetik.neuLaden();
@@ -299,6 +303,7 @@ public class BambusClient implements ClientModInitializer {
 
 	private static void tick(Minecraft mc) {
 		mc.getWindow().setTitle(FENSTERTITEL);
+		de.bambus.client.mods.Neustart.tick(mc);
 		// alle zwei Sekunden: Hat der Launcher bambus.json geändert (z. B. Kosmetik gekauft)? Dann übernehmen statt überschreiben
 		if (++takt % 40 == 0) {
 			BambusConfig neu = BambusConfig.vonAussenGeaendert();

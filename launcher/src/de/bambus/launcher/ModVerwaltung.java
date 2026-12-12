@@ -863,6 +863,7 @@ final class ModVerwaltung {
 		List<String> gewuenscht = new ArrayList<>();
 		String aktiv = aktivesProfil();   // gespielt wird immer das aktive Profil, egal welches gerade offen ist
 		zielVersion = versionDesProfils(aktiv);
+		uebernehmeWuensche();
 		for (String[] m : EMPFOHLEN) if (istAn(aktiv, m[0])) gewuenscht.add(m[0]);
 		for (Projekt p : extras(aktiv)) if (istAn(aktiv, p.slug)) gewuenscht.add(p.slug);
 		merkeZuletzt(aktiv);
@@ -933,6 +934,32 @@ final class ModVerwaltung {
 		installiert.putAll(neu);
 		speichern();
 		return hinweise;
+	}
+
+	/**
+	 * Im Spiel (Mod-Browser) abgeschaltete Mods, die Bambus verwaltet, auch im aktiven Profil abschalten – sonst
+	 * würde sie das Einrichten wieder herunterladen. Das Spiel hat sie in „.jar.disabled“ umbenannt; die Datei
+	 * räumt Bambus weg, denn er verwaltet sie selbst.
+	 */
+	private void uebernehmeWuensche() {
+		Path wunsch = datei.resolveSibling("bambus-mod-wuensche.json");
+		if (!Files.isRegularFile(wunsch)) return;
+		try {
+			Map<String, Object> o = Json.objekt(Json.parse(new String(Files.readAllBytes(wunsch), StandardCharsets.UTF_8)));
+			List<Object> aus = o == null ? null : Json.liste(o.get("aus"));
+			if (aus != null) {
+				for (Object n : aus) {
+					if (!(n instanceof String)) continue;
+					String schluessel = schluesselFuerDatei((String) n);
+					if (schluessel == null) continue;
+					if (imAktivenProfil(schluessel)) schalteAusImAktiven(schluessel);
+					Files.deleteIfExists(installer.modsOrdner.resolve(n + ".disabled"));
+				}
+			}
+			Files.deleteIfExists(wunsch);
+		} catch (Exception e) {
+			System.err.println("[Bambus] Mod-Wünsche aus dem Spiel nicht lesbar: " + e);
+		}
 	}
 
 	// ================================================================ Für den Autofix (ModPruefung)
