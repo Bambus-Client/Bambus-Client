@@ -34,6 +34,8 @@ InventoryScreen\.renderEntityInInventoryFollowsMouse\( => InventoryScreen.extrac
 # ---- Fabric API: neue Namen
 keybinding\.v1\.KeyBindingHelper => keymapping.v1.KeyMappingHelper
 KeyBindingHelper\.registerKeyBinding\( => KeyMappingHelper.registerKeyMapping(
+impl\.client\.keybinding\.KeyBindingRegistryImpl => impl.client.keymapping.KeyMappingRegistryImpl
+"registerKeyBinding" => "registerKeyMapping"
 LivingEntityFeatureRendererRegistrationCallback => LivingEntityRenderLayerRegistrationCallback
 ScreenEvents\.afterRender\( => ScreenEvents.afterExtract(
 Screens\.getButtons\( => Screens.getWidgets(

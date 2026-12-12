@@ -35,10 +35,10 @@ import java.util.zip.ZipInputStream;
  * Der Mods-Ordner aus Sicht des laufenden Spiels: welche .jar-Dateien es gibt, was seit dem Start
  * dazukam oder ab- bzw. angeschaltet wurde, und was beim nächsten Start gilt.
  *
- * <p>Fabric kann Mods nicht im laufenden Spiel laden – Änderungen gelten erst nach einem Neustart.
- * Neue Mods liegen deshalb sofort als .jar im Ordner (geladen werden sie beim nächsten Start).
- * Abschalten heißt umbenennen in „.jar.disabled“; bei geladenen Mods geht das unter Windows erst,
- * wenn Minecraft beendet ist – das erledigt der {@link Neustarter}.</p>
+ * <p>Neue Mods liegen sofort als .jar im Ordner. Einfache Mods lädt der {@link LiveLader} gleich ins laufende
+ * Spiel, alle anderen werden beim nächsten Start geladen. Abschalten heißt umbenennen in „.jar.disabled“;
+ * bei geladenen Mods geht das unter Windows erst, wenn Minecraft beendet ist – das erledigt der
+ * {@link Neustarter}.</p>
  */
 public final class Mods {
 
@@ -84,6 +84,8 @@ public final class Mods {
 	public enum Zustand {
 		/** Geladen und bleibt an. */
 		AKTIV,
+		/** Seit dem Start dazugekommen und ohne Neustart geladen. */
+		LIVE,
 		/** Seit dem Start dazugekommen – wird beim nächsten Start geladen. */
 		NEU,
 		/** War schon beim Start aus. */
@@ -98,6 +100,10 @@ public final class Mods {
 	private static final Set<String> START_AN = new HashSet<>(), START_AUS = new HashSet<>();
 	/** Geladene Mods, die beim Beenden abgeschaltet werden (Dateinamen .jar). */
 	private static final Set<String> AUS = new LinkedHashSet<>();
+	/** Ohne Neustart geladene Dateien (.jar). */
+	private static final Set<String> LIVE = new HashSet<>();
+	/** Datei (.jar) → warum sie erst nach einem Neustart läuft. */
+	private static final Map<String, List<String>> GRUND = new HashMap<>();
 	/** Neu hinzugefügt → Abhängigkeiten, die dafür mitgekommen sind. */
 	private static final Map<String, List<String>> MITGEBRACHT = new LinkedHashMap<>();
 	/** Gelesene Dateien: Schlüssel Name|Größe|Zeit. */
@@ -238,6 +244,7 @@ public final class Mods {
 
 	public static synchronized Zustand zustand(Datei d) {
 		String jar = d.jarName();
+		if (LIVE.contains(jar)) return d.an && !AUS.contains(jar) ? Zustand.LIVE : Zustand.WIRD_AUS;
 		boolean warAn = START_AN.contains(jar);
 		if (d.an) {
 			if (!warAn) return START_AUS.contains(jar) ? Zustand.WIRD_AN : Zustand.NEU;
@@ -256,7 +263,7 @@ public final class Mods {
 		int n = 0;
 		for (Datei d : dateien()) {
 			Zustand z = zustand(d);
-			if (z != Zustand.AKTIV && z != Zustand.AUS) n++;
+			if (z != Zustand.AKTIV && z != Zustand.LIVE && z != Zustand.AUS) n++;
 		}
 		return n;
 	}
@@ -267,7 +274,7 @@ public final class Mods {
 		String jar = d.jarName();
 		try {
 			switch (zustand(d)) {
-				case AKTIV -> AUS.add(jar);
+				case AKTIV, LIVE -> AUS.add(jar);
 				case WIRD_AUS -> {
 					AUS.remove(jar);
 					if (!d.an) Files.move(d.pfad, d.pfad.resolveSibling(jar), StandardCopyOption.REPLACE_EXISTING);
@@ -301,6 +308,22 @@ public final class Mods {
 		if (dateien.isEmpty()) return;
 		MITGEBRACHT.put(dateien.get(0), new ArrayList<>(dateien.subList(1, dateien.size())));
 		uebergeben = false;
+	}
+
+	/** Diese Dateien laufen jetzt – ohne Neustart geladen. */
+	static synchronized void live(Collection<String> jars) {
+		LIVE.addAll(jars);
+		GRUND.keySet().removeAll(jars);
+	}
+
+	/** Merken, warum eine Datei erst nach einem Neustart läuft. */
+	static synchronized void neustartNoetig(String jar, List<String> gruende) {
+		GRUND.put(jar, List.copyOf(gruende));
+	}
+
+	/** Warum die Datei erst nach einem Neustart läuft (leer, wenn unbekannt). */
+	public static synchronized List<String> neustartGrund(Datei d) {
+		return GRUND.getOrDefault(d.jarName(), List.of());
 	}
 
 	// ================================================================ Vorab-Prüfung
