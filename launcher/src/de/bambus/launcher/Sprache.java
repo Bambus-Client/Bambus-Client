@@ -145,6 +145,28 @@ final class Sprache {
 		g("TASTEN", "KEYS");
 		g("PROBLEME", "PROBLEMS");
 		g("ORDNER ÖFFNEN", "OPEN FOLDER");
+		// Autofix und Versionswahl der Mods
+		g("MODS PRÜFEN", "CHECK MODS"); g("PRÜFE …", "CHECKING …"); g("AUTOFIX", "AUTOFIX");
+		g("AUTOMATISCH BEHEBEN", "FIX AUTOMATICALLY"); g("TROTZDEM STARTEN", "START ANYWAY"); g("SCHLIESSEN", "CLOSE"); g("STARTEN", "START");
+		g("ALLES IN ORDNUNG", "ALL GOOD"); g("AUTOFIX FERTIG", "AUTOFIX DONE"); g("1 PROBLEM MIT DEN MODS", "1 PROBLEM WITH THE MODS");
+		teil(" PROBLEME MIT DEN MODS", " PROBLEMS WITH THE MODS");
+		g("Keine Probleme gefunden – alle Mods passen zusammen und zur Minecraft-Version.", "No problems found – all mods work together and fit the Minecraft version.");
+		g("Alles behoben – die Mods passen jetzt zusammen.", "All fixed – the mods work together now.");
+		g("So würde Minecraft nicht starten. Der Autofix kann das meiste selbst lösen.", "Minecraft would not start like this. The autofix can solve most of it.");
+		g("Der Autofix kann das meiste selbst lösen.", "The autofix can solve most of it.");
+		g("Start abgebrochen – Mods unter PROFILE anpassen.", "Start cancelled – adjust the mods under PROFILES.");
+		g("Mods werden geprüft …", "Checking mods …"); g("Mods werden neu eingerichtet …", "Setting up mods again …");
+		g("VERSION WÄHLEN", "CHOOSE VERSION"); g("ALLE MINECRAFT-VERSIONEN", "ALL MINECRAFT VERSIONS"); g("Automatisch", "Automatic");
+		g("STABIL", "STABLE"); g("Versionen werden geladen …", "Loading versions …");
+		g("Auch Versionen für andere Minecraft-Versionen zeigen", "Also show versions for other Minecraft versions");
+		g("Profil aktivieren, Mods einrichten und auf Probleme prüfen (Autofix)", "Activate profile, set up mods and check for problems (autofix)");
+		teil("Immer die neueste Version für Minecraft ", "Always the newest version for Minecraft ");
+		teil("Profil spielt Minecraft ", "Profile plays Minecraft "); teil(" (empfohlen)", " (recommended)");
+		teil(" ist doppelt da", " is installed twice"); teil(" vertragen sich nicht", " don't work together");
+		teil(" braucht eine andere Version von ", " needs another version of "); teil(" hat die falsche Version", " has the wrong version");
+		teil(" abgeschaltet", " turned off"); teil(" zum Profil hinzugefügt", " added to the profile");
+		teil("Verlangt: ", "Required: "); teil(" · installiert ist ", " · installed is "); teil("Von Hand: ", "Manually: ");
+		teil("Modrinth nicht erreichbar", "Modrinth not reachable");
 		g("⟳ NEU LADEN", "⟳ RELOAD");
 		g("BERICHT ANSEHEN", "SHOW REPORT");
 		g("HEUTE", "TODAY");

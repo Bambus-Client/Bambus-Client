@@ -106,6 +106,10 @@ final class Installer {
 		return version;
 	}
 
+	String loader() {
+		return loader;
+	}
+
 	/** Läuft die Bambus-Mod auf der gewählten Version? */
 	boolean bambusPasst() {
 		return bambusFuer(version);
@@ -570,6 +574,25 @@ final class Installer {
 			}
 		}
 		throw new IOException("Zu viele Weiterleitungen: " + adresse);
+	}
+
+	/** JSON per POST senden und die Antwort lesen (Modrinth: Versionen über Prüfsummen suchen). */
+	static byte[] sende(String adresse, String json) throws IOException {
+		HttpURLConnection c = (HttpURLConnection) new URL(adresse).openConnection();
+		c.setRequestMethod("POST");
+		c.setRequestProperty("User-Agent", USER_AGENT);
+		c.setRequestProperty("Content-Type", "application/json");
+		c.setConnectTimeout(15000);
+		c.setReadTimeout(60000);
+		c.setDoOutput(true);
+		try (java.io.OutputStream out = c.getOutputStream()) {
+			out.write(json.getBytes(StandardCharsets.UTF_8));
+		}
+		int code = c.getResponseCode();
+		if (code != 200) throw new IOException("Anfrage fehlgeschlagen (" + code + "): " + adresse);
+		try (InputStream in = c.getInputStream()) {
+			return liesAlles(in);
+		}
 	}
 
 	static byte[] liesAlles(InputStream in) throws IOException {

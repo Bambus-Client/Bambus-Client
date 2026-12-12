@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.world.InteractionResult;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
@@ -30,6 +31,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -94,7 +96,8 @@ public class BambusClient implements ClientModInitializer {
 			new KoordinatenModul(),
 			new SpielzeitModul(),
 			new IngameTagModul(),
-			new MusikModul()
+			new MusikModul(),
+			new MediaPlayerModul()
 	);
 
 	private static KeyMapping menuTaste;
@@ -116,6 +119,9 @@ public class BambusClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		config = BambusConfig.laden();
+		de.bambus.client.mods.Mods.beimStart();
+		// falls Minecraft ohne CLIENT_STOPPING endet: vorgemerkte Abschaltungen trotzdem erledigen
+		Runtime.getRuntime().addShutdownHook(new Thread(de.bambus.client.mods.Neustart::beimBeenden, "Bambus Mods"));
 		if (!config.waldEingefuehrt) {   // der Bambuswald ist der neue Standard-Hintergrund (nur der alte Standard wird umgestellt)
 			config.waldEingefuehrt = true;
 			if ("synthwave".equals(config.menueHintergrund)) config.menueHintergrund = "bambuswald";
@@ -172,6 +178,7 @@ public class BambusClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			Musik.stoppe();
 			DiscordStatus.trennen();
+			de.bambus.client.mods.Neustart.beimBeenden();   // abgeschaltete Mods umbenennen, sobald Minecraft weg ist
 		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			EigeneKosmetik.neuLaden();
@@ -197,6 +204,18 @@ public class BambusClient implements ClientModInitializer {
 
 		ScreenEvents.AFTER_INIT.register((client, screen, breite, hoehe) ->
 				ScreenEvents.afterRender(screen).register((s, grafik, mausX, mausY, d) -> Hinweise.zeichne(grafik, client)));
+		// Chat offen: Media-Player-Knöpfe anklickbar
+		ScreenEvents.AFTER_INIT.register((client, screen, breite, hoehe) -> {
+			if (screen instanceof ChatScreen) {
+				ScreenMouseEvents.allowMouseClick(screen).register((s, klick) -> {
+					if (klick.button() != 0 || !config.hudAn) return true;
+					for (HudModul m : MODULE) {
+						if (m instanceof MediaPlayerModul player && player.klick(client, klick.x(), klick.y())) return false;
+					}
+					return true;
+				});
+			}
+		});
 		// Inventar, Truhe, Shulkerkiste: Sortier-Knopf an die Seite
 		ScreenEvents.AFTER_INIT.register((client, screen, breite, hoehe) -> Sortieren.knopfAnbringen(client, screen, breite, hoehe));
 		ScreenEvents.AFTER_INIT.register((client, screen, breite, hoehe) -> {
@@ -284,6 +303,7 @@ public class BambusClient implements ClientModInitializer {
 
 	private static void tick(Minecraft mc) {
 		mc.getWindow().setTitle(FENSTERTITEL);
+		de.bambus.client.mods.Neustart.tick(mc);
 		// alle zwei Sekunden: Hat der Launcher bambus.json geändert (z. B. Kosmetik gekauft)? Dann übernehmen statt überschreiben
 		if (++takt % 40 == 0) {
 			BambusConfig neu = BambusConfig.vonAussenGeaendert();
@@ -349,9 +369,24 @@ public class BambusClient implements ClientModInitializer {
 		WeltModul.tick(mc);
 		SpielzeitModul.tick(mc);
 		PingModul.tick(mc);
+		// Musik-Abfrage, solange die Insel oder der Media Player an ist; „Nur Spotify“ der Insel geht vor
+		boolean musikGebraucht = false;
+		Boolean nurSpotify = null;
 		for (HudModul m : MODULE) {
-			if (m instanceof MusikModul musik) musik.tick();
+			Boolean wunsch = null;
+			if (m instanceof MusikModul musik) {
+				musik.tick();
+				wunsch = musik.spotifyWunsch();
+			} else if (m instanceof MediaPlayerModul player) {
+				wunsch = player.spotifyWunsch();
+			}
+			if (wunsch != null) {
+				musikGebraucht = true;
+				if (nurSpotify == null) nurSpotify = wunsch;
+			}
 		}
+		if (nurSpotify != null) Musik.nurSpotify(nurSpotify);
+		Musik.tick(musikGebraucht);
 		while (musikPause.consumeClick()) Musik.pause();
 		while (musikWeiter.consumeClick()) Musik.weiter();
 		while (musikZurueck.consumeClick()) Musik.zurueck();

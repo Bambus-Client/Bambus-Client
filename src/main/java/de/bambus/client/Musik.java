@@ -80,6 +80,13 @@ public final class Musik {
 	public static void weiter() { befehl("weiter"); }
 	public static void zurueck() { befehl("zurueck"); }
 
+	/** An eine Stelle im Lied springen (Sekunden). */
+	public static void springe(double sekunden) {
+		befehl(String.format(Locale.ROOT, "springe %.1f", sekunden));
+		position = sekunden;   // sofort anzeigen, das Skript bestätigt mit der nächsten Meldung
+		stand = System.currentTimeMillis();
+	}
+
 	/** Nur Spotify anzeigen (sonst, was Windows gerade als aktive Wiedergabe meldet). */
 	public static void nurSpotify(boolean an) {
 		if (an != nurSpotify) {
