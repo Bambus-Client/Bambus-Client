@@ -1504,3 +1504,4 @@ Klassisch => Classic
 Hauptmenü · Pause-Menü · HUD-Editor => Main menu · Pause menu · HUD editor
 Neu => New
 Design => Design
+Klick = ein/aus  ·  ziehen = ins HUD setzen => Click = on/off  ·  drag = place in HUD

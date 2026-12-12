@@ -328,6 +328,38 @@ public class HudEditorScreen extends Screen {
 	private final long offenSeit = System.currentTimeMillis();
 	private float listeX, listeY;
 
+	/** Zeilen der offenen Liste (für Klick und Drag and Drop): x, y, Breite, Höhe + Modul. */
+	private record Zeile(int x, int y, int b, int h, HudModul modul) {}
+	private final java.util.List<Zeile> zeilen = new java.util.ArrayList<>();
+	/** Modul, auf dem in der Liste die Maus gedrückt wurde – wird zum Ziehen, sobald die Maus sich bewegt. */
+	private HudModul kandidat;
+	private double kandidatX, kandidatY;
+
+	private HudModul zeileBei(double mx, double my) {
+		for (Zeile z : zeilen) {
+			if (Neon.ueber(mx, my, z.x(), z.y(), z.b(), z.h())) return z.modul();
+		}
+		return null;
+	}
+
+	private void umschalten(HudModul m) {
+		m.pos().an = !m.pos().an;
+		ausgeblendet.remove(m);
+		BambusClient.config.speichern();
+	}
+
+	/** Zieht ein Modul aus der Liste ins HUD: einschalten, Liste zu, Modul hängt an der Maus. */
+	private void ausListeZiehen(HudModul m, double mx, double my) {
+		m.pos().an = true;
+		ausgeblendet.remove(m);
+		liste(false);
+		gezogen = m;
+		versatzX = bb(m) / 2;
+		versatzY = Math.min(8, bh(m) / 2);
+		markiert = m;
+		minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.2f));
+	}
+
 	/** Alle Anzeigen zum Ein- und Ausschalten, mit Suche. */
 	private void liste(GuiGraphics g, int mx, int my) {
 		String s = suche.getValue().trim().toLowerCase(java.util.Locale.ROOT);
@@ -337,10 +369,11 @@ public class HudEditorScreen extends Screen {
 					|| m.name.toLowerCase(java.util.Locale.ROOT).contains(s)) treffer.add(m);
 		}
 		treffer.sort((a, b) -> Sprache.t(a.name).compareToIgnoreCase(Sprache.t(b.name)));
-		int b = 220, zh = 22, kopf = 26, pad = 4;
+		zeilen.clear();
+		int b = 220, zh = 22, kopf = 26, pad = 4, fuss = 14;
 		int max = Math.max(3, (int) ((height - listeY - 40 - kopf) / zh));
 		int sichtbar = Math.min(max, Math.max(1, treffer.size()));
-		int h = kopf + sichtbar * zh + 2 * pad;
+		int h = kopf + sichtbar * zh + 2 * pad + fuss;
 		float k = BambusClient.config.menueAnimation ? Anim.aus((System.currentTimeMillis() - listeSeit) / 140f) : 1f;
 		float alt = Ui.deck;
 		Ui.deck = k;
@@ -374,15 +407,12 @@ public class HudEditorScreen extends Screen {
 					Farben.alpha(an ? Ui.akzentText() : Ui.leise(), Math.round(255 * Ui.deck)));
 			Ui.text(g, font, Ui.kuerzen(font, m.name, 0.8f, b - 80), x + pad + 22, zy + 7.5f, 0.8f, an ? Ui.text() : Ui.leise());
 			if (Ui.deck > 0.5f) Neon.schalter(g, Math.round(x + b - pad - 26), Math.round(zy + 6.5f), an, "hud:" + m.id);
-			ziele.add("zeile" + m.id, x + pad, zy, b - 2 * pad, zh, () -> {
-				m.pos().an = !m.pos().an;
-				ausgeblendet.remove(m);
-				BambusClient.config.speichern();
-			});
+			zeilen.add(new Zeile(Math.round(x + pad), Math.round(zy), b - 2 * pad, zh, m));
 		}
+		Ui.text(g, font, "Klick = ein/aus  ·  ziehen = ins HUD setzen", x + pad + 6, y + h - fuss + 1, 0.6f, Ui.sehrLeise());
 		if (scrollMax > 0) {   // Bildlaufleiste
-			float bh = (h - kopf - 2 * pad) * sichtbar / (float) treffer.size();
-			float by = y + kopf + pad + (h - kopf - 2 * pad - bh) * (listeScroll / scrollMax);
+			float bh = (h - kopf - 2 * pad - fuss) * sichtbar / (float) treffer.size();
+			float by = y + kopf + pad + (h - kopf - 2 * pad - fuss - bh) * (listeScroll / scrollMax);
 			Ui.rund(g, x + b - 3, by, 2, bh, 1, 0x40FFFFFF);
 		}
 		Ui.deck = alt;
@@ -392,6 +422,15 @@ public class HudEditorScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
 		if (listeOffen && suche.isMouseOver(e.x(), e.y())) {
 			return super.mouseClicked(e, doppelt);
+		}
+		if (listeOffen && e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
+			HudModul z = zeileBei(e.x(), e.y());
+			if (z != null) {   // erst beim Loslassen oder Ziehen entscheiden: Umschalten oder ins HUD setzen
+				kandidat = z;
+				kandidatX = e.x();
+				kandidatY = e.y();
+				return true;
+			}
 		}
 		if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && gezogen == null && ziele.klick(e.x(), e.y())) {
 			return true;
@@ -429,6 +468,12 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+		if (kandidat != null) {
+			if (Math.hypot(e.x() - kandidatX, e.y() - kandidatY) < 4) return true;   // noch ein Klick
+			HudModul m = kandidat;
+			kandidat = null;
+			ausListeZiehen(m, e.x(), e.y());
+		}
 		if (groesseAendern != null) {
 			HudModul m = groesseAendern;
 			float roh = (float) ((e.x() - bx(m)) / Math.max(1, m.breite(minecraft, true)));
@@ -513,6 +558,12 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent e) {
+		if (kandidat != null) {   // nur geklickt: ein/aus
+			HudModul m = kandidat;
+			kandidat = null;
+			if (zeileBei(e.x(), e.y()) == m) umschalten(m);
+			return true;
+		}
 		if (gezogen != null || groesseAendern != null) {
 			if (groesseAendern != null) zeigeGroesse(groesseAendern);
 			gezogen = null;
