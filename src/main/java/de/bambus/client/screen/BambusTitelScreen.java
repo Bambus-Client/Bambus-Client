@@ -1,22 +1,24 @@
 package de.bambus.client.screen;
 
-import de.bambus.client.Sprache;
-
 import de.bambus.client.BambusClient;
+import de.bambus.client.Blätter;
 import de.bambus.client.Farben;
-import net.fabricmc.loader.api.FabricLoader;
+import de.bambus.client.Musik;
+import de.bambus.client.Sprache;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,24 +26,34 @@ import java.util.Random;
 
 /**
  * Das Bambus-Hauptmenü: ersetzt den Minecraft-Titelbildschirm.
- * Synthwave-Gitter, fliegende Bambus-Segmente, Pixel-Logo; Einzelspieler und Mehrspieler als zwei große Karten
- * mit echten Minecraft-Gegenständen, darunter kleinere Knöpfe, rechts oben dein Profil.
- * Über "Minecraft-Menü" kommt man jederzeit zum normalen Titelbildschirm.
+ *
+ * <p>Oben Logo, Bereiche (Spielen · Garderobe · Mod-Menü · Quests) und Einstellungen/Beenden.
+ * Rechts unten das Spielen-Feld: Einzelspieler oder Mehrspieler wählen, die zuletzt gespielte Welt bzw. der
+ * zuletzt besuchte Server steht schon bereit – ein Klick auf „Spielen“ (oder Enter) startet.
+ * Links unten dein Profil und – wenn Musik läuft – der aktuelle Song.</p>
+ *
+ * <p>Über „Minecraft-Menü“ kommt man jederzeit zum normalen Titelbildschirm.</p>
  */
 public class BambusTitelScreen extends Screen {
 
 	/** Wenn true, ersetzt der Client den normalen Titelbildschirm in dieser Sitzung nicht mehr. */
 	public static boolean vanillaGewuenscht = false;
 
-	private record Knopf(String text, String unter, int akzent, net.minecraft.world.item.Item symbol, Runnable aktion) {}
+	/** Design-Schalter: neues oder klassisches Design wählen, speichern und das passende Hauptmenü zeigen. */
+	public static void designWechseln(boolean neu) {
+		BambusClient.config.neuesDesign = neu;
+		BambusClient.config.speichern();
+		Minecraft.getInstance().setScreen(neu ? new BambusTitelScreen() : new KlassischerTitelScreen());
+	}
 
 	private record Segment(float x, float y, float tempo, float groesse, int farbe) {}
 
-	private final List<Knopf> knoepfe = new ArrayList<>();
-	private final List<int[]> flaechen = new ArrayList<>(); // x, y, b, h, index
 	private final List<Segment> segmente = new ArrayList<>();
 	private final long start = System.currentTimeMillis();
-	private final float[] hoverAnim = new float[10];
+	private final Ui.Ziele ziele = new Ui.Ziele();
+	private final Schnellstart schnell = new Schnellstart();
+	/** Gewählter Eintrag je Modus (Index in der Liste). */
+	private int wahlWelt, wahlServer;
 
 	public BambusTitelScreen() {
 		super(Component.literal(Sprache.t("Bambus Client")));
@@ -54,21 +66,17 @@ public class BambusTitelScreen extends Screen {
 
 	@Override
 	protected void init() {
-		knoepfe.clear();
-		// die zwei großen Karten
-		knoepfe.add(new Knopf("EINZELSPIELER", "Deine Welten", Farben.NEON, Items.GRASS_BLOCK,
-				() -> minecraft.setScreen(new SelectWorldScreen(this))));
-		knoepfe.add(new Knopf("MEHRSPIELER", "Server & LAN", Farben.NEON_CYAN, Items.DIAMOND_SWORD,
-				() -> minecraft.setScreen(new JoinMultiplayerScreen(this))));
-		// kleinere Knöpfe darunter
-		knoepfe.add(new Knopf("BAMBUS-MENÜ", "Module · Texturen", Farben.NEON_PINK, Items.BAMBOO,
-				() -> minecraft.setScreen(new BambusMenuScreen(this))));
-		if (FabricLoader.getInstance().isModLoaded("modmenu")) {
-			knoepfe.add(new Knopf("MODS", "Alle Mods", 0xFFFFC846, Items.BOOK, this::oeffneModMenu));
-		}
-		knoepfe.add(new Knopf("OPTIONEN", "Grafik · Ton", 0xFFB0C4DE, Items.COMPARATOR,
-				() -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))));
-		knoepfe.add(new Knopf("BEENDEN", "Bis bald!", Farben.ROT, Items.OAK_DOOR, () -> minecraft.stop()));
+		schnell.laden();
+	}
+
+	@Override
+	public void tick() {
+		schnell.tick();
+	}
+
+	@Override
+	public void removed() {
+		schnell.schliessen();
 	}
 
 	/** Öffnet die Mod-Liste von Mod Menu (über dessen öffentliche API, ohne feste Abhängigkeit). */
@@ -84,6 +92,45 @@ public class BambusTitelScreen extends Screen {
 
 	private float zeit() {
 		return (System.currentTimeMillis() - start) / 1000f;
+	}
+
+	private boolean mehrspieler() {
+		return BambusClient.config.startMehrspieler;
+	}
+
+	private List<Schnellstart.Eintrag> eintraege() {
+		return mehrspieler() ? schnell.server() : schnell.welten();
+	}
+
+	private Schnellstart.Eintrag gewaehlt() {
+		List<Schnellstart.Eintrag> l = eintraege();
+		if (l.isEmpty()) return null;
+		int i = mehrspieler() ? wahlServer : wahlWelt;
+		return l.get(Math.max(0, Math.min(i, l.size() - 1)));
+	}
+
+	private void waehle(int i) {
+		if (mehrspieler()) wahlServer = i;
+		else wahlWelt = i;
+	}
+
+	private void modus(boolean mehr) {
+		if (mehr == mehrspieler()) return;
+		BambusClient.config.startMehrspieler = mehr;
+		BambusClient.config.speichern();
+	}
+
+	private void spielen() {
+		Schnellstart.Eintrag e = gewaehlt();
+		if (e != null) {
+			schnell.starten(e, this);
+		} else {
+			alle();
+		}
+	}
+
+	private void alle() {
+		minecraft.setScreen(mehrspieler() ? new JoinMultiplayerScreen(this) : new SelectWorldScreen(this));
 	}
 
 	// ============================================================ Zeichnen
@@ -159,155 +206,309 @@ public class BambusTitelScreen extends Screen {
 	@Override
 	public void render(GuiGraphics g, int mx, int my, float delta) {
 		super.render(g, mx, my, delta);
-		flaechen.clear();
+		ziele.leeren();
 		float t = zeit();
-		float einblenden = Mth.clamp(t / 0.8f, 0, 1);
-		boolean eng = height < 280;
+		// unten etwas dunkler, damit Karten und Text auf jedem Hintergrund lesbar sind
+		g.fillGradient(0, height / 2, width, height, 0x00000000, Math.round(160 * Ui.rein(t, 0, 0.6f)) << 24);
 
-		// dunkler Verlauf links, damit Logo und Karten gut lesbar sind
-		int schatten = Math.min(width, 420);
-		for (int x = 0; x < schatten; x += 4) {
-			int a = (int) (150 * (1 - x / (float) schatten));
-			g.fill(x, 0, x + 4, height, Farben.alpha(0xFF02040A, a));
-		}
-
-		// ---- Logo und Titel
-		int lx = Math.max(16, width / 14);
-		int ly = eng ? 12 : Math.max(16, height / 10);
-		int lh = eng ? 36 : 54;
-		Neon.logo(g, lx, ly, lh);
-		int tx = lx + Neon.logoBreite(lh) + 8;
-		float gross = eng ? 2.6f : 3.6f;
-		int glanz = Farben.alpha(Farben.NEON, (int) (60 + 50 * Farben.puls()));
-		Neon.text(g, font, "BAMBUS", tx + 2, ly + 3, gross, glanz, false);
-		Neon.text(g, font, "BAMBUS", tx, ly + 1, gross, Farben.NEON, false);
-		int unterY = ly + 1 + (int) (gross * 9) + 2;
-		Neon.text(g, font, "C L I E N T", tx + 2, unterY, eng ? 0.85f : 1f, Farben.NEON_CYAN, false);
-		Neon.text(g, font, "v" + BambusClient.VERSION + "  ·  Minecraft " + BambusClient.MINECRAFT, tx + 2, unterY + (eng ? 10 : 12), 0.6f, Farben.GRAU, false);
-
-		// ---- zwei große Karten: Einzelspieler und Mehrspieler
-		int ky = ly + lh + (eng ? 10 : 18);
-		int abstand = 8;
-		int kb = Math.min(170, (Math.min(width - 2 * lx, 440) - abstand) / 2);
-		int kh = eng ? 52 : 72;
-		for (int i = 0; i < 2 && i < knoepfe.size(); i++) {
-			int x = lx + i * (kb + abstand);
-			karte(g, knoepfe.get(i), i, x, ky, kb, kh, mx, my, t, einblenden);
-		}
-
-		// ---- kleinere Knöpfe darunter
-		int ry = ky + kh + 8;
-		int rest = knoepfe.size() - 2;
-		int gesamt = 2 * kb + abstand;
-		int rb = (gesamt - (rest - 1) * 6) / Math.max(1, rest);
-		int rh = eng ? 20 : 24;
-		for (int i = 2; i < knoepfe.size(); i++) {
-			int x = lx + (i - 2) * (rb + 6);
-			kleinerKnopf(g, knoepfe.get(i), i, x, ry, rb, rh, mx, my, t, einblenden);
-		}
-
-		// ---- Profil rechts oben
-		int pb = 128, ph = 40;
-		int px = width - pb - 12, py = 12;
-		int titelEnde = tx + (int) (font.width(Sprache.t("BAMBUS")) * gross) + 16;
-		if (px > titelEnde && py + ph < ky - 4) {   // neben dem Titel, über den Karten
-			profil(g, px, py, pb, ph);
-		}
-
-		// ---- unten: Tasten, Minecraft-Menü, Pflichthinweis
-		String tasten = "RECHTS-SHIFT  Menü    C  Zoom    ALT  Freelook    H  HUD";
-		Neon.text(g, font, tasten, lx, ry + rh + 8, 0.6f, Farben.alpha(Farben.GRAU, (int) (200 * einblenden)), false);
-		String vanilla = "Minecraft-Menü";
-		int vb = (int) (font.width(Sprache.t(vanilla)) * 0.75f);
-		int vx = width - vb - 10;
-		int vy = height - 14;
-		boolean vh = Neon.ueber(mx, my, vx - 4, vy - 3, vb + 8, 13);
-		g.fill(vx - 4, vy - 3, vx + vb + 4, vy + 10, vh ? 0xC0152233 : 0x80080D16);
-		g.renderOutline(vx - 4, vy - 3, vb + 8, 13, vh ? Farben.NEON : Farben.LINIE);
-		Neon.text(g, font, vanilla, vx, vy, 0.75f, vh ? Farben.WEISS : Farben.GRAU, false);
-		flaechen.add(new int[]{vx - 4, vy - 3, vb + 8, 13, 101});
-		// Pflichthinweis nach den Minecraft-Markenrichtlinien von Mojang
-		Neon.text(g, font, "Kein offizielles Minecraft-Produkt.", 8, height - 18, 0.6f, 0xFF4A5A6E, false);
-		Neon.text(g, font, "Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.", 8, height - 11, 0.6f, 0xFF4A5A6E, false);
+		oberleiste(g, mx, my, t);
+		spielenFeld(g, mx, my, t);
+		linksUnten(g, mx, my, t);
+		fuss(g, mx, my, t);
+		Ui.deck = 1f;
 	}
 
-	/** Große Karte mit Gegenstand, Titel und Untertitel; hebt sich beim Drüberfahren und leuchtet. */
-	private void karte(GuiGraphics g, Knopf k, int i, int x, int y0, int b, int h, int mx, int my, float t, float einblenden) {
-		float rein = Mth.clamp((t - 0.15f - i * 0.1f) / 0.45f, 0, 1);
-		int y = y0 + (int) ((1 - rein) * 14);
-		int al = (int) (255 * rein * einblenden);
-		if (al < 8) return;
-		boolean hover = Neon.ueber(mx, my, x, y0, b, h);
-		hoverAnim[i] += ((hover ? 1f : 0f) - hoverAnim[i]) * 0.25f;
-		float hv = hoverAnim[i];
-		y -= (int) (hv * 2);   // leicht anheben
+	/** Oben: Logo, Bereiche, Einstellungen und Beenden. */
+	private void oberleiste(GuiGraphics g, int mx, int my, float t) {
+		float k = Ui.rein(t, 0.05f, 0.4f);
+		Ui.deck = k;
+		float y = 12 - (1 - k) * 10;
+		int rand = width < 480 ? 10 : 16;
 
-		g.fillGradient(x, y, x + b, y + h, Farben.alpha(0xFF0B1626, (int) (al * 0.92f)), Farben.alpha(0xFF050A10, (int) (al * 0.92f)));
-		Neon.gitter(g, x, y, b, h, 12, Farben.alpha(k.akzent(), (int) ((10 + 14 * hv) * rein)));
-		g.fillGradient(x, y + h - h / 2, x + b, y + h, Farben.alpha(k.akzent(), 0), Farben.alpha(k.akzent(), (int) ((18 + 30 * hv) * rein)));
-		if (hv > 0.05f) {
-			Neon.leuchtRahmen(g, x, y, b, h, Farben.alpha(k.akzent(), (int) (255 * hv * rein)), hv);
-		} else {
-			g.renderOutline(x, y, b, h, Farben.alpha(Farben.LINIE, al));
+		// Logo und Schriftzug
+		Neon.logo(g, rand, Math.round(y), 22);
+		float wx = rand + Neon.logoBreite(22) + 7;
+		int farbe = MenüStil.bambus() ? Farben.NEON : Ui.text();
+		String marke = MenüStil.kompakt() ? "BAMBUS" : "Bambus";
+		Ui.text(g, font, marke, wx, y + 3, 1.45f, farbe);
+		float markeB = Ui.breite(font, marke, 1.45f);
+		Ui.text(g, font, MenüStil.kompakt() ? "CLIENT" : "Client", wx + markeB + 4, y + 9, 0.75f, Ui.leise());
+		float logoEnde = wx + markeB + 4 + Ui.breite(font, "Client", 0.75f);
+
+		// Bereiche in der Mitte
+		String[][] tabs = {{"Spielen", "spiel"}, {"Garderobe", "garderobe"}, {"Mod-Menü", "werkzeug"}, {"Quests", "pokal"}};
+		Runnable[] aktionen = {
+				null,
+				() -> minecraft.setScreen(new GarderobeScreen(this)),
+				() -> minecraft.setScreen(new BambusMenuScreen(this)),
+				() -> minecraft.setScreen(new QuestScreen(this)),
+		};
+		int knoepfeB = 2 * 24 + 6;
+		boolean schmal = Ui.tabBreite(font, tabs, false) > width - 2 * Math.max(logoEnde, knoepfeB + rand) - 16;
+		int tb = Ui.tabBreite(font, tabs, schmal);
+		float tx = (width - tb) / 2f;
+		if (tx < logoEnde + 8) tx = logoEnde + 8;   // auf sehr schmalen Fenstern rechts vom Logo
+		Ui.tabLeiste(g, font, ziele, mx, my, tx, y + 1, tabs, 0, aktionen, "titel:tab", schmal);
+
+		// rechts: Einstellungen und Beenden
+		float bx = width - rand - 24;
+		Ui.symbolKnopf(g, ziele, mx, my, bx, y, 24, "beenden", Ui.ROT, "titel:beenden", () -> minecraft.stop());
+		Ui.symbolKnopf(g, ziele, mx, my, bx - 30, y, 24, "einstellungen", Ui.akzentText(), "titel:optionen",
+				() -> minecraft.setScreen(new OptionsScreen(this, minecraft.options)));
+		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu")) {
+			Ui.symbolKnopf(g, ziele, mx, my, bx - 60, y, 24, "mods", Ui.akzentText(), "titel:mods", this::oeffneModMenu);
 		}
-		Neon.ecken(g, x, y, b, h, 8, Farben.alpha(k.akzent(), al));
-		g.fill(x, y + 6, x + 2, y + h - 6, Farben.alpha(k.akzent(), al));
-
-		// Gegenstand groß (pixelig wie im Inventar), wippt leicht beim Drüberfahren
-		float s = h >= 64 ? 2.5f : 2f;
-		int is = (int) (16 * s);
-		int ix = x + 12, iy = y + (h - is) / 2 - (int) (Mth.sin(t * 6) * 1.5f * hv);
-		g.fill(ix - 3, iy - 3, ix + is + 3, iy + is + 3, Farben.alpha(k.akzent(), (int) ((20 + 25 * hv) * rein)));
-		g.pose().pushMatrix();
-		g.pose().translate(ix, iy);
-		g.pose().scale(s, s);
-		de.bambus.client.Kompat.item(g, k.symbol(), 0, 0);
-		g.pose().popMatrix();
-
-		int textX = ix + is + 10;
-		float ts = b >= 160 ? 1.25f : 1f;
-		Neon.text(g, font, k.text(), textX + 1, y + h / 2 - 9 + 1, ts, Farben.alpha(0xFF000000, al / 2), false);
-		Neon.text(g, font, k.text(), textX, y + h / 2 - 9, ts, Farben.alpha(hover ? Farben.WEISS : k.akzent(), al), false);
-		Neon.text(g, font, k.unter(), textX, y + h / 2 + 5, 0.75f, Farben.alpha(Farben.GRAU, al), false);
-		Neon.text(g, font, "›", x + b - 12 + (int) (hv * 3), y + h / 2 - 4, 1f, Farben.alpha(k.akzent(), (int) (al * (0.35f + 0.65f * hv))), false);
-		flaechen.add(new int[]{x, y0, b, h, i});
 	}
 
-	/** Kleiner Knopf mit Gegenstand und Text. */
-	private void kleinerKnopf(GuiGraphics g, Knopf k, int i, int x, int y0, int b, int h, int mx, int my, float t, float einblenden) {
-		float rein = Mth.clamp((t - 0.35f - i * 0.06f) / 0.4f, 0, 1);
-		int y = y0 + (int) ((1 - rein) * 10);
-		int al = (int) (255 * rein * einblenden);
-		if (al < 8) return;
-		boolean hover = Neon.ueber(mx, my, x, y0, b, h);
-		hoverAnim[i] += ((hover ? 1f : 0f) - hoverAnim[i]) * 0.25f;
-		float hv = hoverAnim[i];
-		g.fill(x, y, x + b, y + h, Farben.alpha(0xFF0A1220, (int) (al * 0.88f)));
-		g.fill(x, y, x + (int) (b * hv), y + h, Farben.alpha(k.akzent(), (int) (34 * hv)));
-		if (hover) {
-			Neon.leuchtRahmen(g, x, y, b, h, k.akzent(), 0.5f + 0.4f * Farben.puls());
-		} else {
-			g.renderOutline(x, y, b, h, Farben.alpha(Farben.LINIE, al));
+	/** Rechts unten: Modus, Auswahl, Spielen, zuletzt gespielt. */
+	private void spielenFeld(GuiGraphics g, int mx, int my, float t) {
+		int rand = width < 480 ? 10 : 16;
+		int b = Math.max(170, Math.min(224, Math.round(width * 0.36f)));
+		float x = width - rand - b;
+		int hModus = 22, hKarte = 48, hSpielen = 32, hZuletzt = 24, abst = 6;
+		float unten = height - 26;
+		float y = unten - (hModus + hKarte + hSpielen + hZuletzt + 3 * abst);
+
+		// Modus: Einzelspieler | Mehrspieler
+		float k = Ui.rein(t, 0.12f, 0.4f);
+		Ui.deck = k;
+		float yy = y + (1 - k) * 16;
+		Ui.karte(g, x, yy, b, hModus, 0);
+		float halb = (b - 6) / 2f;
+		float m = Anim.zu("titel:modus", mehrspieler() ? 1f : 0f, Anim.GLEITEN * 0.8f);
+		int markierung = MenüStil.clean() ? 0x2EFFFFFF : MenüStil.kompakt() ? 0xFF1C1E22 : Farben.alpha(Ui.akzent(), 46);
+		Ui.rund(g, x + 3 + m * halb, yy + 3, halb, hModus - 6, Ui.radiusKlein() - 1, markierung);
+		String[][] modi = {{"Einzelspieler", "welt"}, {"Mehrspieler", "server"}};
+		for (int i = 0; i < 2; i++) {
+			boolean an = (i == 1) == mehrspieler();
+			float hx = x + 3 + i * halb;
+			boolean ueber = Neon.ueber(mx, my, Math.round(hx), Math.round(yy), Math.round(halb), hModus);
+			float hv = Ui.weich("titel:modus" + i, ueber);
+			int farbe = an ? Ui.text() : Anim.mische(Ui.leise(), Ui.text(), hv);
+			String text = Ui.label(modi[i][0]);
+			float gr = 0.8f;
+			float inhalt = 9 + 5 + Ui.breite(font, text, gr);
+			float sx = hx + (halb - inhalt) / 2f;
+			Ui.icon(g, modi[i][1], sx, yy + (hModus - 9) / 2f, 9, an ? Ui.akzentText() : farbe);
+			Ui.text(g, font, text, sx + 14, yy + (hModus - 6) / 2f, gr, farbe);
+			boolean mehr = i == 1;
+			ziele.add("modus" + i, hx, yy, halb, hModus, () -> modus(mehr));
 		}
-		g.fill(x, y + h - 2, x + b, y + h, Farben.alpha(k.akzent(), (int) (al * (0.45f + 0.55f * hv))));
-		int iy = y + (h - 16) / 2 - 1;
-		de.bambus.client.Kompat.item(g, k.symbol(), x + 4, iy);
-		float ts = font.width(Sprache.t(k.text())) > b - 26 ? 0.6f : 0.75f;
-		Neon.text(g, font, k.text(), x + 23, y + (h - (int) (8 * ts)) / 2 - 1, ts, Farben.alpha(hover ? Farben.WEISS : k.akzent(), al), false);
-		flaechen.add(new int[]{x, y0, b, h, i});
+		y += hModus + abst;
+
+		// Auswahl-Karte
+		k = Ui.rein(t, 0.18f, 0.4f);
+		float wechsel = 1 - Math.min(1, Math.abs(m - (mehrspieler() ? 1 : 0)) * 3);   // Inhalt blendet beim Wechsel neu ein
+		Ui.deck = k;
+		yy = y + (1 - k) * 16;
+		Schnellstart.Eintrag e = gewaehlt();
+		boolean ueberKarte = Neon.ueber(mx, my, Math.round(x), Math.round(yy), b, hKarte);
+		Ui.karte(g, x, yy, b, hKarte, Ui.weich("titel:karte", ueberKarte && e != null));
+		Ui.deck = k * wechsel;
+		auswahl(g, e, x, yy, b, hKarte);
+		if (e != null) ziele.add("karte", x, yy, b, hKarte, this::spielen);
+		y += hKarte + abst;
+
+		// Spielen
+		k = Ui.rein(t, 0.24f, 0.4f);
+		Ui.deck = k;
+		yy = y + (1 - k) * 16;
+		boolean ueber = Neon.ueber(mx, my, Math.round(x), Math.round(yy), b, hSpielen);
+		String text = e != null ? "Spielen" : mehrspieler() ? "Server hinzufügen" : "Welt erstellen";
+		if (MenüStil.bambus() && e != null) {   // ruhiges Atmen, damit der wichtigste Knopf auffällt
+			float puls = 0.5f + 0.5f * Mth.sin(t * 2.2f);
+			Ui.schatten(g, x, yy, b, hSpielen, Ui.radiusKlein(), 8, Farben.alpha(Ui.akzent(), Math.round(30 * puls)));
+		}
+		Ui.knopf(g, font, x, yy, b, hSpielen, text, e != null ? "spielen" : "plus", Ui.Art.HAUPT,
+				Ui.weich("titel:spielen", ueber), ziele.druck("spielen"));
+		ziele.add("spielen", x, yy, b, hSpielen, this::spielen);
+		y += hSpielen + abst;
+
+		// Zuletzt gespielt + „Alle …“
+		k = Ui.rein(t, 0.3f, 0.4f);
+		Ui.deck = k * wechsel;
+		yy = y + (1 - k) * 16;
+		List<Schnellstart.Eintrag> l = eintraege();
+		int n = Math.min(4, l.size());
+		int s = hZuletzt;
+		Schnellstart.Eintrag hover = null;
+		for (int i = 0; i < n; i++) {
+			float kx = x + i * (s + 5);
+			Schnellstart.Eintrag ei = l.get(i);
+			boolean ue = Neon.ueber(mx, my, Math.round(kx), Math.round(yy), s, s);
+			float hv = Ui.weich("titel:zuletzt" + i, ue);
+			boolean an = ei == e;
+			Ui.karte(g, kx, yy, s, s, hv);
+			symbol(g, ei, kx + 3, yy + 3, s - 6);
+			if (an) Ui.rundRand(g, kx - 1.5f, yy - 1.5f, s + 3, s + 3, Ui.radiusKlein() + 1.5f, 1.2f, Ui.akzent());
+			if (ue) hover = ei;
+			int fi = i;
+			ziele.add("zuletzt" + i, kx, yy, s, s, () -> waehle(fi));
+		}
+		float ax = x + n * (s + 5);
+		float ab = x + b - ax;
+		boolean ueAlle = Neon.ueber(mx, my, Math.round(ax), Math.round(yy), Math.round(ab), s);
+		Ui.knopf(g, font, ax, yy, ab, s, mehrspieler() ? "Alle Server" : "Alle Welten", "ordner", Ui.Art.NORMAL,
+				Ui.weich("titel:alle", ueAlle), ziele.druck("alle"));
+		ziele.add("alle", ax, yy, ab, s, this::alle);
+		if (hover != null) {   // Name als kleine Blase über dem Kästchen
+			String name = Ui.kuerzen(font, hover.name(), 0.75f, 160);
+			float nb = Ui.breite(font, name, 0.75f) + 12;
+			float nx = Math.min(x + b - nb, Math.max(x, mx - nb / 2));
+			Ui.deck = 1f;
+			Ui.rund(g, nx, yy - 18, nb, 14, Ui.radiusKlein(), MenüStil.clean() ? 0xF22A2E35 : 0xF20B0F14);
+			Ui.text(g, font, name, nx + 6, yy - 14, 0.75f, Ui.text());
+		}
+		Ui.deck = 1f;
 	}
 
-	/** Profil-Karte: Spielername, Rang und Blätter. */
-	private void profil(GuiGraphics g, int x, int y, int b, int h) {
-		g.fill(x, y, x + b, y + h, 0xC0080D16);
-		Neon.ecken(g, x - 2, y - 2, b + 4, h + 4, 6, Farben.alpha(de.bambus.client.Blätter.rangFarbe(), 200));
-		de.bambus.client.Kompat.item(g, Items.PLAYER_HEAD, x + 6, y + (h - 16) / 2);
+	/** Inhalt der Auswahl-Karte. */
+	private void auswahl(GuiGraphics g, Schnellstart.Eintrag e, float x, float y, int b, int h) {
+		float is = 32;
+		float ix = x + 8, iy = y + (h - is) / 2f;
+		if (e == null) {
+			Ui.rund(g, ix, iy, is, is, Ui.radiusKlein(), 0x1AFFFFFF);
+			Ui.icon(g, "plus", ix + 9, iy + 9, 14, Ui.leise());
+			Ui.text(g, font, mehrspieler() ? "Noch kein Server" : "Noch keine Welt", ix + is + 9, y + 13, 0.9f, Ui.text());
+			Ui.text(g, font, mehrspieler() ? "Füge deinen ersten Server hinzu" : "Erstelle deine erste Welt", ix + is + 9, y + 26, 0.7f, Ui.leise());
+			return;
+		}
+		symbol(g, e, ix, iy, Math.round(is));
+		float tx = ix + is + 9;
+		float rechts = x + b - 9;
+		String status = null;
+		int statusFarbe = Ui.leise();
+		String spieler = null;
+		if (e.server() != null) {
+			ServerData d = e.server();
+			if (d.state() == ServerData.State.PINGING) {
+				status = "…";
+			} else if (d.state() == ServerData.State.SUCCESSFUL && d.ping >= 0) {
+				status = d.ping + " ms";
+				statusFarbe = d.ping < 80 ? 0xFF5BE38A : d.ping < 180 ? 0xFFFFC857 : Ui.ROT;
+			} else if (d.state() == ServerData.State.INCOMPATIBLE) {
+				status = "Andere Version";
+				statusFarbe = 0xFFFFC857;
+			} else {
+				status = "Offline";
+				statusFarbe = Ui.ROT;
+			}
+			if (d.players != null) spieler = d.players.online() + " / " + d.players.max();
+		}
+		float platz = rechts - tx;
+		if (status != null) {
+			float sb = Ui.breite(font, status, 0.7f);
+			Ui.kreis(g, rechts - sb - 6, y + 15.5f, 2, statusFarbe);
+			Ui.text(g, font, status, rechts - sb, y + 13, 0.7f, statusFarbe);
+			platz -= sb + 14;
+		}
+		if (spieler != null) {
+			float sb = Ui.breite(font, spieler, 0.65f);
+			Ui.icon(g, "freunde", rechts - sb - 11, y + 25, 8, Ui.leise());
+			Ui.text(g, font, spieler, rechts - sb, y + 26, 0.65f, Ui.leise());
+		}
+		Ui.text(g, font, Ui.kuerzen(font, e.name(), 0.95f, Math.round(platz)), tx, y + 12, 0.95f, Ui.text());
+		Ui.text(g, font, Ui.kuerzen(font, e.unter(), 0.7f, Math.round(rechts - tx - (spieler != null ? 50 : 0))), tx, y + 26, 0.7f, Ui.leise());
+	}
+
+	/** Server-Favicon / Welt-Vorschau – oder ein ruhiges Ersatz-Symbol. */
+	private void symbol(GuiGraphics g, Schnellstart.Eintrag e, float x, float y, int groesse) {
+		Identifier bild = schnell.symbol(e);
+		if (bild != null) {
+			g.blit(RenderPipelines.GUI_TEXTURED, bild, Math.round(x), Math.round(y), 0f, 0f, groesse, groesse, groesse, groesse,
+					(Math.round(255 * Math.max(0, Math.min(1, Ui.deck))) << 24) | 0xFFFFFF);
+			return;
+		}
+		Ui.rund(g, x, y, groesse, groesse, Ui.radiusKlein(), 0x1AFFFFFF);
+		float is = groesse * 0.5f;
+		Ui.icon(g, e.server() != null ? "server" : "welt", x + (groesse - is) / 2, y + (groesse - is) / 2, is, Ui.akzentText());
+	}
+
+	/** Links unten: Musik (wenn etwas läuft) und dein Profil. */
+	private void linksUnten(GuiGraphics g, int mx, int my, float t) {
+		int rand = width < 480 ? 10 : 16;
+		int b = Math.min(190, width - 224 - 3 * rand);
+		if (b < 120) return;   // zu schmal: das Spielen-Feld hat Vorrang
+		float k = Ui.rein(t, 0.2f, 0.45f);
+		Ui.deck = k;
+		float x = rand - (1 - k) * 16;
+		int h = 40;
+		float y = height - 26 - h;
+		boolean ueber = Neon.ueber(mx, my, Math.round(x), Math.round(y), b, h);
+		float hv = Ui.weich("titel:profil", ueber);
+		Ui.karte(g, x, y, b, h, hv);
+		Ui.kopf(g, Math.round(x + 9), Math.round(y + 9), 22);
 		String name = minecraft.getUser() == null ? "Spieler" : minecraft.getUser().getName();
-		boolean dev = de.bambus.client.Blätter.istEntwickler();
-		Neon.text(g, font, font.plainSubstrByWidth(Sprache.t(name), (int) ((b - 34) / 0.85f)), x + 27, y + 7, 0.85f, Farben.WEISS, false);
-		Neon.text(g, font, dev ? "ENTWICKLER" : de.bambus.client.Blätter.rangName().toUpperCase(), x + 27, y + 18, 0.6f,
-				dev ? Farben.NEON_PINK : de.bambus.client.Blätter.rangFarbe(), false);
-		Neon.text(g, font, de.bambus.client.Blätter.blaetter() + " Blätter", x + 27, y + 27, 0.6f, Farben.GRAU, false);
+		float tx = x + 40;
+		Ui.text(g, font, Ui.kuerzen(font, name, 0.85f, Math.round(b - 70)), tx, y + 11, 0.85f, Ui.text());
+		boolean dev = Blätter.istEntwickler();
+		String unter = Sprache.t(dev ? "Entwickler" : Blätter.rangName()) + "  ·  " + Blätter.blaetter() + " " + Sprache.t("Blätter");
+		Ui.text(g, font, Ui.kuerzen(font, unter, 0.65f, Math.round(b - 50)), tx, y + 23, 0.65f, Ui.leise());
+		Ui.icon(g, "garderobe", x + b - 22 - hv * 2, y + (h - 12) / 2f, 12, Anim.mische(Ui.leise(), Ui.akzentText(), hv));
+		ziele.add("profil", x, y, b, h, () -> minecraft.setScreen(new GarderobeScreen(this)));
+
+		if (Musik.laeuftEtwas && !Musik.titel.isEmpty()) {
+			float my2 = y - 6 - 40;
+			Ui.karte(g, x, my2, b, 40, 0);
+			int cs = 26;
+			if (Musik.coverDa()) {
+				g.blit(RenderPipelines.GUI_TEXTURED, Musik.COVER, Math.round(x + 7), Math.round(my2 + 7), 0f, 0f, cs, cs, cs, cs,
+						(Math.round(255 * Ui.deck) << 24) | 0xFFFFFF);
+			} else {
+				Ui.rund(g, x + 7, my2 + 7, cs, cs, Ui.radiusKlein(), 0x1AFFFFFF);
+				Ui.icon(g, "musik", x + 13, my2 + 13, 14, Ui.leise());
+			}
+			float mtx = x + 7 + cs + 8;
+			Ui.text(g, font, Ui.kuerzen(font, Musik.titel, 0.8f, Math.round(x + b - mtx - 26)), mtx, my2 + 10, 0.8f, Ui.text());
+			Ui.text(g, font, Ui.kuerzen(font, Musik.kuenstler, 0.65f, Math.round(x + b - mtx - 26)), mtx, my2 + 22, 0.65f, Ui.leise());
+			float px = x + b - 22, py = my2 + 13;
+			boolean ue = Neon.ueber(mx, my, Math.round(px), Math.round(py), 14, 14);
+			Ui.icon(g, Musik.spielt ? "pause" : "spielen", px + 2, py + 2, 10, Anim.mische(Ui.leise(), Ui.text(), Ui.weich("titel:musik", ue)));
+			ziele.add("musik", px, py, 14, 14, () -> { if (Musik.spielt) Musik.pause(); else Musik.weiter(); });
+		}
+	}
+
+	/** Ganz unten: Pflichthinweis, Version und der Weg zum normalen Minecraft-Menü. */
+	private void fuss(GuiGraphics g, int mx, int my, float t) {
+		Ui.deck = Ui.rein(t, 0.35f, 0.5f);
+		int rand = width < 480 ? 10 : 16;
+		// Pflichthinweis nach den Minecraft-Markenrichtlinien von Mojang
+		Ui.text(g, font, "Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.",
+				rand, height - 13, 0.55f, Ui.sehrLeise());
+		String vanilla = "Minecraft-Menü";
+		float vb = Ui.breite(font, vanilla, 0.65f);
+		float vx = width - rand - vb, vy = height - 14;
+		boolean ueber = Neon.ueber(mx, my, Math.round(vx - 4), Math.round(vy - 3), Math.round(vb + 8), 12);
+		Ui.text(g, font, vanilla, vx, vy, 0.65f, Anim.mische(Ui.leise(), Ui.text(), Ui.weich("titel:vanilla", ueber)));
+		ziele.add("vanilla", vx - 4, vy - 3, vb + 8, 12, () -> {
+			vanillaGewuenscht = true;
+			minecraft.setScreen(new TitleScreen());
+		});
+		float sx = designSchalter(g, mx, my, vx - 12, vy - 3);
+		String version = "v" + BambusClient.VERSION + " · " + BambusClient.MINECRAFT;
+		float versB = Ui.breite(font, version, 0.55f);
+		Ui.text(g, font, version, sx - 10 - versB, vy + 1, 0.55f, Ui.sehrLeise());
+	}
+
+	/** Kleiner Umschalter „Neu | Klassisch“, rechtsbündig bis {@code rechts}. Gibt die linke Kante zurück. */
+	private float designSchalter(GuiGraphics g, int mx, int my, float rechts, float y) {
+		String[] namen = {"Neu", "Klassisch"};
+		float s = 0.6f, h = 12, pad = 6;
+		float[] b = {Ui.breite(font, namen[0], s) + 2 * pad, Ui.breite(font, namen[1], s) + 2 * pad};
+		float gesamt = b[0] + b[1] + 2;
+		float x = rechts - gesamt;
+		Ui.rund(g, x, y, gesamt, h, Ui.radiusKlein(), MenüStil.kompakt() ? 0x99000000 : 0x660B0F14);
+		Ui.rundRand(g, x, y, gesamt, h, Ui.radiusKlein(), 1, Ui.rand(0));
+		Ui.rund(g, x + 1, y + 1, b[0], h - 2, Math.max(0, Ui.radiusKlein() - 1), Ui.akzent());   // „Neu“ ist hier gewählt
+		Ui.text(g, font, namen[0], x + 1 + pad, y + 3, s, Ui.aufAkzent());
+		float kx = x + 1 + b[0];
+		boolean ueber = Neon.ueber(mx, my, Math.round(kx), Math.round(y), Math.round(b[1]), Math.round(h));
+		Ui.text(g, font, namen[1], kx + pad, y + 3, s, Anim.mische(Ui.leise(), Ui.text(), Ui.weich("titel:design", ueber)));
+		ziele.add("design", kx, y, b[1], h, () -> designWechseln(false));
+		String titel = "Design";
+		float tb = Ui.breite(font, titel, 0.55f);
+		Ui.text(g, font, titel, x - 5 - tb, y + 3, 0.55f, Ui.sehrLeise());
+		return x - 5 - tb;
 	}
 
 	private static int mischen(int a, int b, float t) {
@@ -322,21 +523,32 @@ public class BambusTitelScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
-		if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
-			for (int[] f : flaechen) {
-				if (Neon.ueber(e.x(), e.y(), f[0], f[1], f[2], f[3])) {
-					minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-					if (f[4] == 101) {
-						vanillaGewuenscht = true;
-						minecraft.setScreen(new TitleScreen());
-					} else {
-						knoepfe.get(f[4]).aktion().run();
-					}
-					return true;
-				}
-			}
+		if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && ziele.klick(e.x(), e.y())) {
+			return true;
 		}
 		return super.mouseClicked(e, doppelt);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent e) {
+		int k = e.key();
+		if (k == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || k == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
+			spielen();
+			return true;
+		}
+		if (k == com.mojang.blaze3d.platform.InputConstants.KEY_TAB) {   // Tab: Einzelspieler ⇄ Mehrspieler
+			modus(!mehrspieler());
+			return true;
+		}
+		if (k == com.mojang.blaze3d.platform.InputConstants.KEY_LEFT || k == com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT) {
+			int n = Math.min(4, eintraege().size());
+			if (n > 0) {
+				int i = mehrspieler() ? wahlServer : wahlWelt;
+				waehle(Math.floorMod(i + (k == com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT ? 1 : -1), n));
+			}
+			return true;
+		}
+		return super.keyPressed(e);
 	}
 
 	@Override

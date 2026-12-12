@@ -449,6 +449,8 @@ public class BambusMenuScreen extends Screen {
 				() -> c.gegnerLebenZahl, () -> c.gegnerLebenZahl = !c.gegnerLebenZahl, Farben.NEON_PINK));
 		k.add(new Karte("Bambus-Hauptmenü", "Neon-Startbildschirm statt Minecraft-Menü",
 				() -> c.bambusHauptmenue, () -> c.bambusHauptmenue = !c.bambusHauptmenue, Farben.NEON_CYAN));
+		k.add(new Karte("Bambus-Pause-Menü", "Escape-Menü mit Karten, Garderobe und HUD (neues Design)",
+				() -> c.bambusPausenmenue, () -> c.bambusPausenmenue = !c.bambusPausenmenue, Farben.NEON_CYAN));
 		return k;
 	}
 
@@ -1033,6 +1035,10 @@ public class BambusMenuScreen extends Screen {
 				() -> c.menueStil = stil.naechster(-1).id,
 				() -> c.menueStil = stil.naechster(1).id);
 		Neon.text(g, font, stil.beschreibung, x + hb + 8, zy + 6, 0.6f, Farben.GRAU, false);
+		zy += 22;
+		Runnable designWechsel = () -> c.neuesDesign = !c.neuesDesign;
+		auswahl(g, mx, my, "DESIGN", c.neuesDesign ? "Neu" : "Klassisch", x, zy, hb, designWechsel, designWechsel);
+		Neon.text(g, font, "Hauptmenü · Pause-Menü · HUD-Editor", x + hb + 8, zy + 6, 0.6f, Farben.GRAU, false);
 		zy += 22;
 		auswahl(g, mx, my, "SPRACHE", de.bambus.client.Sprache.name(c.sprache), x, zy, hb,
 				() -> sprache(c, -1), () -> sprache(c, 1));

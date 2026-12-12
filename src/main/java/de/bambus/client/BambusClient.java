@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import de.bambus.client.hud.*;
 import de.bambus.client.screen.BambusMenuScreen;
 import de.bambus.client.screen.BambusTitelScreen;
+import de.bambus.client.screen.KlassischerTitelScreen;
 import de.bambus.client.screen.BambusAuswahlScreen;
 import de.bambus.client.screen.GarderobeScreen;
 import de.bambus.client.screen.NeonKarte;
@@ -115,6 +116,11 @@ public class BambusClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		config = BambusConfig.laden();
+		if (!config.waldEingefuehrt) {   // der Bambuswald ist der neue Standard-Hintergrund (nur der alte Standard wird umgestellt)
+			config.waldEingefuehrt = true;
+			if ("synthwave".equals(config.menueHintergrund)) config.menueHintergrund = "bambuswald";
+			config.speichern();
+		}
 		ModulAufteilung.uebernehmen(config);
 
 		KeyMapping.Category kategorie = KeyMapping.Category.register(
@@ -135,6 +141,9 @@ public class BambusClient implements ClientModInitializer {
 		// Quests: Welt betreten und Nachrichten mitlesen (Siege erkennen)
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			Blätter.weltBetreten();
+			if (client.getCurrentServer() != null && !client.isLocalServer()) {   // fürs Hauptmenü: „zuletzt gespielt“
+				config.letzterServer = client.getCurrentServer().ip;
+			}
 			client.execute(() -> Profile.serverBetreten(client));   // Server-Profil laden (im Spiel-Faden)
 		});
 		ClientReceiveMessageEvents.GAME.register((nachricht, ueberlagerung) -> Blätter.nachricht(nachricht.getString()));
@@ -199,7 +208,7 @@ public class BambusClient implements ClientModInitializer {
 						(s, grafik, mausX, mausY, d) -> zeichneTitelLogo(grafik));
 			}
 			// Escape-Menü: Avatar-Karte „Garderobe“ an der linken Seite
-			if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
+			if (screen instanceof PauseScreen pause && pause.showsPauseMenu() && !(screen instanceof de.bambus.client.screen.BambusPauseScreen)) {
 				int h = Math.max(70, Math.min(140, hoehe - 40));
 				Screens.getButtons(screen).add(new NeonKarte(10, (hoehe - h) / 2, 96, h, "GARDEROBE", "KOSMETIK ANPASSEN",
 						NeonKarte.AVATAR, () -> client.setScreen(new GarderobeScreen(screen))));
@@ -290,8 +299,11 @@ public class BambusClient implements ClientModInitializer {
 		}
 
 		// Eigenes Bambus-Hauptmenü statt des Minecraft-Titelbildschirms – erst wenn fertig geladen ist
-		if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && config.bambusHauptmenue && !BambusTitelScreen.vanillaGewuenscht) {
-			mc.setScreen(new BambusTitelScreen());
+		// Design-Schalter: das Hauptmenü im gewählten Design zeigen (auch nach dem Umschalten im Mod-Menü)
+		if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && config.bambusHauptmenue && !BambusTitelScreen.vanillaGewuenscht
+				|| mc.screen instanceof BambusTitelScreen && !config.neuesDesign
+				|| mc.screen instanceof KlassischerTitelScreen && config.neuesDesign) {
+			mc.setScreen(config.neuesDesign ? new BambusTitelScreen() : new KlassischerTitelScreen());
 		}
 
 		if (ersterTick) {
