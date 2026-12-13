@@ -335,7 +335,7 @@ public class BambusClient implements ClientModInitializer {
 			toggleSprint().ausConfigUebernehmen(config);
 			pingVerlaufUebernehmen();
 			// Low-End-Modus kann auch im Launcher geschaltet werden
-			if (config.lowEnd != (config.lowEndAlt != null)) {
+			if (config.lowEnd != (config.lowEndAlt != null) || config.lowEnd) {
 				Visuals.lowEnd(mc, config.lowEnd);
 			}
 		}

@@ -332,6 +332,9 @@ final class Sprache {
 		g("SAISON", "SEASON"); g("Saison-Set", "Season set"); g("Set", "Set"); g("Einzeln", "Separately"); g("du sparst", "you save");
 		g("Frühling", "Spring"); g("Sommer", "Summer"); g("Herbst", "Autumn"); g("Winter", "Winter");
 		g("SET HOLEN →", "GET SET →"); g("✓ KOMPLETT", "✓ COMPLETE"); g("Serie", "Streak"); g("Tage", "days"); g("Stufe", "Level");
+		g("Vollbild", "Full screen"); g("Vollbild beenden", "Exit full screen");
+		g("Dein Bildschirm ist kaum größer als der Launcher – Vollbild bringt hier nichts.", "Your screen is barely larger than the launcher – full screen doesn't help here.");
+		g("Gilt, sobald du den Launcher das nächste Mal öffnest.", "Takes effect the next time you open the launcher.");
 		g("Serie gerissen", "Streak lost"); g("Du warst einen Tag nicht da – die Serie ist gerissen.", "You missed a day – your streak is gone.");
 		g("Dein Rang fällt von", "Your rank drops from"); g("eine Stufe zurück.", "down one step.");
 		g("Deine freigeschaltete Kosmetik behältst du.", "You keep the cosmetics you have unlocked.");
