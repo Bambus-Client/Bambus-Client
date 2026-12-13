@@ -111,7 +111,8 @@ final class DirektStart {
 		String assetIndex = assets(vanilla, f);
 
 		f.melde("Java für Minecraft wird geprüft …", 80);
-		Path java = java(vanilla, f);
+		Path bambusJava = BambusJava.passtZu(installer.version()) ? BambusJava.sorge(installer.spielOrdner, f, 80) : null;
+		Path java = bambusJava != null ? bambusJava : java(vanilla, f);
 
 		Path natives = mc.resolve("bin").resolve("bambus-" + installer.version());
 		Files.createDirectories(natives);
@@ -148,6 +149,7 @@ final class DirektStart {
 		befehl.add("-Xms1G");
 		for (String a : new String[]{"-XX:+UseG1GC", "-XX:+UnlockExperimentalVMOptions", "-XX:G1NewSizePercent=20",
 				"-XX:G1ReservePercent=20", "-XX:MaxGCPauseMillis=50", "-XX:G1HeapRegionSize=32M"}) befehl.add(a);
+		if (bambusJava != null) befehl.addAll(BambusJava.SCHALTER);
 		Map<String, Object> logging = Json.objekt(Json.objekt(vanilla.get("logging")) == null ? null
 				: Json.objekt(vanilla.get("logging")).get("client"));
 		if (logging != null) {
