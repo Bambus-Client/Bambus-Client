@@ -66,7 +66,7 @@ public class BambusTitelScreen extends Screen {
 
 	@Override
 	protected void init() {
-		if ("bambuswald".equals(BambusClient.config.menueHintergrund)) WaldPanorama.vorladen();
+		WaldPanorama.vorladen(BambusClient.config.menueHintergrund);
 		schnell.laden();
 	}
 

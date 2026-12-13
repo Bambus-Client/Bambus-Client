@@ -2,7 +2,9 @@ package de.bambus.client.hud;
 
 import de.bambus.client.Sprache;
 
+import de.bambus.client.BambusClient;
 import de.bambus.client.Farben;
+import de.bambus.client.screen.Ui;
 import de.bambus.client.Funktionen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -76,12 +78,17 @@ public class TastenModul extends HudModul {
 		if (leertaste.an()) {
 			boolean springen = mc.options.keyJump.isDown();
 			flaeche(g, x, ky, BREITE, LEERTASTE_H, springen);
-			g.fill(x + BREITE / 2 - 12, ky + 5, x + BREITE / 2 + 12, ky + 7, springen ? Farben.SCHWARZ : Farben.WEISS);
+			if (BambusClient.config.neuesDesign) Ui.rund(g, x + BREITE / 2f - 12, ky + 5, 24, 2, 1, springen ? Farben.SCHWARZ : Farben.WEISS);
+			else g.fill(x + BREITE / 2 - 12, ky + 5, x + BREITE / 2 + 12, ky + 7, springen ? Farben.SCHWARZ : Farben.WEISS);
 		}
 	}
 
 	/** Fläche einer Taste: gedrückt immer sichtbar, sonst nur mit Hintergrund. */
 	private void flaeche(GuiGraphics g, int x, int y, int b, int h, boolean gedrueckt) {
+		if (BambusClient.config.neuesDesign) {
+			Ui.hudTaste(g, x, y, b, h, gedrueckt, hintergrund.an());
+			return;
+		}
 		if (gedrueckt) {
 			g.fill(x, y, x + b, y + h, Farben.GRUEN_GEDRUECKT);
 		} else if (hintergrund.an()) {

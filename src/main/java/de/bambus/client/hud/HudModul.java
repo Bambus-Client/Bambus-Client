@@ -5,6 +5,7 @@ import de.bambus.client.BambusConfig;
 import de.bambus.client.Einstellbar;
 import de.bambus.client.Einstellung;
 import de.bambus.client.Farben;
+import de.bambus.client.screen.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -186,6 +187,10 @@ public abstract class HudModul implements Einstellbar {
 	/** Kasten hinter dem Modul – entfällt, wenn „Hintergrund“ ausgeschaltet ist. */
 	protected void panel(GuiGraphics g, int x, int y, int b, int h) {
 		if (!hintergrund.an()) {
+			return;
+		}
+		if (BambusClient.config.neuesDesign) {   // neues Design: Karte wie im Menü
+			Ui.hudKarte(g, x, y, b, h);
 			return;
 		}
 		g.fill(x, y, x + b, y + h, Farben.HINTERGRUND);

@@ -51,7 +51,7 @@ public class KlassischerTitelScreen extends Screen {
 
 	@Override
 	protected void init() {
-		if ("bambuswald".equals(BambusClient.config.menueHintergrund)) WaldPanorama.vorladen();
+		WaldPanorama.vorladen(BambusClient.config.menueHintergrund);
 		knoepfe.clear();
 		// die zwei großen Karten
 		knoepfe.add(new Knopf("EINZELSPIELER", "Deine Welten", Farben.NEON, Items.GRASS_BLOCK,
