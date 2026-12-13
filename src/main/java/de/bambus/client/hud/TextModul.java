@@ -2,6 +2,7 @@ package de.bambus.client.hud;
 
 import de.bambus.client.Sprache;
 
+import de.bambus.client.BambusClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -32,7 +33,7 @@ public abstract class TextModul extends HudModul {
 		for (Zeile zeile : z) {
 			b = Math.max(b, mc.font.width(Sprache.t(zeile.text())));
 		}
-		return b + 10;
+		return b + (BambusClient.config.neuesDesign ? 12 : 10);   // neues Design: rechts so viel Rand wie links
 	}
 
 	@Override

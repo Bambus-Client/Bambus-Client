@@ -2,7 +2,9 @@ package de.bambus.client.hud;
 
 import de.bambus.client.Sprache;
 
+import de.bambus.client.BambusClient;
 import de.bambus.client.Farben;
+import de.bambus.client.screen.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Inventory;
@@ -70,8 +72,11 @@ public class CooldownModul extends HudModul {
 			g.renderItem(s, x + 4, zy);
 			float rest = mc.player.getCooldowns().getCooldownPercent(s, 0f);
 			int bb = 80;
-			g.fill(x + 24, zy + 7, x + 24 + bb, zy + 11, 0xFF1E2C3D);
-			g.fill(x + 24, zy + 7, x + 24 + (int) (bb * rest), zy + 11, !farbig.an() ? Farben.NEON : rest > 0.5f ? Farben.ROT : rest > 0.2f ? Farben.GELB : Farben.NEON);
+			if (BambusClient.config.neuesDesign) Ui.balken(g, x + 24, zy + 7, bb, 4, rest, !farbig.an() ? Farben.NEON : rest > 0.5f ? Farben.ROT : rest > 0.2f ? Farben.GELB : Farben.NEON);
+			else {
+				g.fill(x + 24, zy + 7, x + 24 + bb, zy + 11, 0xFF1E2C3D);
+				g.fill(x + 24, zy + 7, x + 24 + (int) (bb * rest), zy + 11, !farbig.an() ? Farben.NEON : rest > 0.5f ? Farben.ROT : rest > 0.2f ? Farben.GELB : Farben.NEON);
+			}
 		}
 	}
 }

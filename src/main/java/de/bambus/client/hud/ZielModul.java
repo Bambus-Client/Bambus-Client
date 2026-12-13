@@ -5,6 +5,7 @@ import de.bambus.client.Sprache;
 import de.bambus.client.BambusClient;
 import de.bambus.client.Farben;
 import de.bambus.client.Kampf;
+import de.bambus.client.screen.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
@@ -50,7 +51,7 @@ public class ZielModul extends HudModul {
 			freund |= f.equalsIgnoreCase(name);
 		}
 		if (freund) {
-			g.fill(x + 2, y, x + B, y + 1, Farben.NEON_PINK);
+			g.fill(x + (BambusClient.config.neuesDesign ? 5 : 2), y, x + B - (BambusClient.config.neuesDesign ? 5 : 0), y + 1, Farben.NEON_PINK);
 			name = "♥ " + name;
 		}
 		g.drawString(mc.font, Sprache.t(mc.font.plainSubstrByWidth(Sprache.t(name), B - 50)), x + 6, y + 4, Farben.WEISS, true);
@@ -63,8 +64,12 @@ public class ZielModul extends HudModul {
 		if (balken.an()) {
 			int bx = x + 6, by = y + 16, bb = B - 12;
 			int farbe = anteil > 0.5f ? Farben.NEON : anteil > 0.25f ? Farben.GELB : Farben.ROT;
-			g.fill(bx, by, bx + bb, by + 6, 0xFF1E2C3D);
-			g.fill(bx, by, bx + (int) (bb * anteil), by + 6, farbe);
+			if (BambusClient.config.neuesDesign) {
+				Ui.balken(g, bx, by, bb, 6, anteil, farbe);
+			} else {
+				g.fill(bx, by, bx + bb, by + 6, 0xFF1E2C3D);
+				g.fill(bx, by, bx + (int) (bb * anteil), by + 6, farbe);
+			}
 		}
 
 		String unten;

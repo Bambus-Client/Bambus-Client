@@ -309,6 +309,37 @@ public final class Ui {
 		rundRand(g, x, y, b, h, r, 1, rand(hover));
 	}
 
+	// ================================================================== HUD (neues Design)
+
+	/**
+	 * Kasten für HUD-Anzeigen im neuen Design: dieselbe Fläche und derselbe feine Rand wie eine Karte im Menü
+	 * (folgt dem Menü-Stil), links ein kleiner Akzentstrich. Der Text sitzt ab x + 6.
+	 */
+	public static void hudKarte(GuiGraphics g, float x, float y, float b, float h) {
+		float r = Math.min(radius(), h / 2f);
+		rund(g, x, y, b, h, r, karte(0));
+		rundRand(g, x, y, b, h, r, 1f / skala(), rand(0));
+		if (h < 9) return;
+		float sh = h - 6;
+		if (BambusClient.config.verlauf) {   // oben Neon, unten Cyan
+			rund(g, x + 2f, y + 3, 1.5f, sh, 0.75f, Farben.NEON);
+			rund(g, x + 2f, y + 3 + sh / 2f, 1.5f, sh / 2f, 0.75f, Farben.NEON_CYAN);
+		} else {
+			rund(g, x + 2f, y + 3, 1.5f, sh, 0.75f, Farben.NEON);
+		}
+	}
+
+	/** Eine Taste im HUD (Tastenanzeige): gedrückt grün gefüllt, sonst Karte oder gar nichts (ohne Hintergrund). */
+	public static void hudTaste(GuiGraphics g, float x, float y, float b, float h, boolean gedrueckt, boolean hintergrund) {
+		float r = Math.min(Math.max(radiusKlein(), 0f), h / 2f);
+		if (gedrueckt) {
+			rund(g, x, y, b, h, r, Farben.GRUEN_GEDRUECKT);
+		} else if (hintergrund) {
+			rund(g, x, y, b, h, r, karte(0));
+			rundRand(g, x, y, b, h, r, 1f / skala(), rand(0));
+		}
+	}
+
 	/** Arten von Knöpfen. */
 	public enum Art { HAUPT, NORMAL, GEFAHR, LEISE }
 
