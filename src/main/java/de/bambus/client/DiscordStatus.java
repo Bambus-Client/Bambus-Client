@@ -27,7 +27,7 @@ public final class DiscordStatus {
 	private DiscordStatus() {}
 
 	/** Fest eingebaute Discord-App-ID (leer = keine). Eine ID in der Konfiguration hat Vorrang. */
-	public static final String STANDARD_APP_ID = "";
+	public static final String STANDARD_APP_ID = "1581739242533429480";
 
 	/** Ein einziger Hintergrund-Thread für alles, was mit Discord spricht. */
 	private static final ExecutorService ARBEITER = Executors.newSingleThreadExecutor(r -> {
