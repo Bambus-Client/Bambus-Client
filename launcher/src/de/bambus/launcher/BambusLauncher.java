@@ -70,9 +70,11 @@ public final class BambusLauncher extends JFrame {
 	boolean autoUpdate = true;
 	String hintergrund = "bambuswald";
 	boolean eingerichtet = false;
-	/** Vollbild beim nächsten Start und die dafür gemerkte Vergrößerung (siehe {@link Vollbild}). */
+	/** Launcher im Vollbild (siehe {@link Vollbild}) – gilt sofort und beim nächsten Start. */
 	boolean vollbild = false;
-	double vollbildFaktor = 0;
+	/** Die ganze Oberfläche; im Vollbild liegt sie in einer {@link Vollbild.Lupe}. */
+	private Hintergrund wurzel;
+	private FensterKnopf vollKnopf;
 	volatile Updater.Release update;
 	volatile String updateStatus = "";
 	private UpdateChip updateChip;
@@ -96,7 +98,13 @@ public final class BambusLauncher extends JFrame {
 	final Fortschritt fortschritt = new Fortschritt(client);
 
 	public static void main(String[] args) {
-		Vollbild.vorbereiten();   // muss vor dem ersten Fenster passieren
+		// Ältere Versionen stellten fürs Vollbild Javas Vergrößerung ein, bevor sie an eine geladene neuere
+		// übergaben – das macht jetzt die Lupe selbst, sonst wäre alles doppelt so groß
+		if (System.getProperty("bambus.vollbild") != null) {
+			System.clearProperty("bambus.vollbild");
+			System.clearProperty("sun.java2d.uiScale");
+			System.clearProperty("sun.java2d.uiScale.enabled");
+		}
 		// Selbst-Update: Ist schon eine neuere Version geladen, startet sie hier statt dieser
 		if (Selbststart.uebergeben(args)) {
 			return;
@@ -161,23 +169,10 @@ public final class BambusLauncher extends JFrame {
 		NeonUI.themaAnwenden(client.zahl("thema", 0));   // gleiche Farben wie im Spiel
 
 		Startbild.melde("Oberfläche wird aufgebaut …", 35);
-		Hintergrund wurzel = new Hintergrund();
+		wurzel = new Hintergrund();
 		wurzel.setLayout(null);
 		wurzel.setPreferredSize(new Dimension(BREITE, HOEHE));
-		if (Vollbild.an()) {
-			// Vollbild: die vergrößerte Oberfläche mittig, der Rest des Bildschirms in der Hintergrundfarbe
-			JPanel rahmen = new JPanel(null) {
-				@Override
-				protected void paintComponent(Graphics g) {
-					g.setColor(NeonUI.HG);
-					g.fillRect(0, 0, getWidth(), getHeight());
-				}
-			};
-			rahmen.add(wurzel);
-			setContentPane(rahmen);
-		} else {
-			setContentPane(wurzel);
-		}
+		setContentPane(wurzel);
 
 		// Seitenleiste
 		for (int i = 0; i < SEITEN.length; i++) {
@@ -189,7 +184,7 @@ public final class BambusLauncher extends JFrame {
 
 		// Fensterknöpfe
 		KontoChip chip = new KontoChip();
-		int platz = Vollbild.moeglich() ? 44 : 0;   // Platz für den Vollbild-Knopf
+		int platz = 44;   // Platz für den Vollbild-Knopf
 		chip.setBounds(BREITE - 330 - platz, 8, 226, 30);
 		wurzel.add(chip);
 		blaetterChip = new BlaetterChip();
@@ -203,12 +198,9 @@ public final class BambusLauncher extends JFrame {
 		FensterKnopf min = new FensterKnopf("—", () -> setState(ICONIFIED));
 		min.setBounds(BREITE - 92 - platz, 8, 40, 30);
 		wurzel.add(min);
-		if (Vollbild.moeglich()) {
-			FensterKnopf voll = new FensterKnopf(VOLLBILD, this::vollbildUmschalten);
-			voll.setToolTipText(Sprache.t(Vollbild.an() ? "Vollbild beenden" : "Vollbild"));
-			voll.setBounds(BREITE - 92, 8, 40, 30);
-			wurzel.add(voll);
-		}
+		vollKnopf = new FensterKnopf(VOLLBILD, this::vollbildUmschalten);
+		vollKnopf.setBounds(BREITE - 92, 8, 40, 30);
+		wurzel.add(vollKnopf);
 		FensterKnopf zu = new FensterKnopf("✕", () -> System.exit(0));
 		zu.setBounds(BREITE - 48, 8, 40, 30);
 		wurzel.add(zu);
@@ -250,7 +242,7 @@ public final class BambusLauncher extends JFrame {
 
 			@Override
 			public void mouseDragged(MouseEvent e) {
-				if (Vollbild.an() || start == null) return;   // im Vollbild bleibt das Fenster, wo es ist
+				if (vollbild || start == null) return;   // im Vollbild bleibt das Fenster, wo es ist
 				Point p = getLocation();
 				setLocation(p.x + e.getX() - start.x, p.y + e.getY() - start.y);
 			}
@@ -258,15 +250,9 @@ public final class BambusLauncher extends JFrame {
 		wurzel.addMouseListener(ziehen);
 		wurzel.addMouseMotionListener(ziehen);
 
-		if (Vollbild.an()) {
-			java.awt.Rectangle f = Vollbild.flaeche(this);
-			setBounds(f);
-			wurzel.setBounds(Math.max(0, (f.width - BREITE) / 2), Math.max(0, (f.height - HOEHE) / 2), BREITE, HOEHE);
-		} else {
-			pack();
-			setLocationRelativeTo(null);
-			runderRahmen();
-		}
+		pack();
+		setLocationRelativeTo(null);
+		vollbildAnwenden(vollbild && Vollbild.faktor(this) >= 1.1);
 
 		// Animationen (Leuchten, Partikel) – Bildrate passt sich an, siehe animationsSchritt()
 		animation = new Timer(BILD_MS, e -> animationsSchritt());
@@ -338,26 +324,36 @@ public final class BambusLauncher extends JFrame {
 	/** Text des Vollbild-Knopfs – gezeichnet wird ein Symbol. */
 	private static final String VOLLBILD = "vollbild";
 
-	/**
-	 * Vollbild an oder aus: Vergrößerung für diesen Bildschirm merken und den Launcher neu starten, denn Java
-	 * legt die Vergrößerung beim Start fest. Geht der Neustart nicht, gilt es beim nächsten Öffnen.
-	 */
+	/** Vollbild an oder aus – wirkt sofort, ohne Neustart. */
 	private void vollbildUmschalten() {
-		boolean neu = !Vollbild.an();
-		double faktor = Vollbild.passenderFaktor(this);
-		if (neu && faktor < 1.1) {
+		if (!vollbild && Vollbild.faktor(this) < 1.1) {
 			JOptionPane.showMessageDialog(this, Sprache.t("Dein Bildschirm ist kaum größer als der Launcher – Vollbild bringt hier nichts."),
 					Sprache.t("Vollbild"), JOptionPane.INFORMATION_MESSAGE);
 			return;
 		}
-		vollbild = neu;
-		if (neu) vollbildFaktor = faktor;
+		vollbild = !vollbild;
 		speichereLauncherEinstellungen();
-		if (Updater.neuStarten()) {
-			System.exit(0);
+		vollbildAnwenden(vollbild);
+	}
+
+	/** Vollbild: Oberfläche vergrößert über den ganzen Bildschirm. Sonst: das gewohnte runde Fenster. */
+	private void vollbildAnwenden(boolean an) {
+		Vollbild.setze(an);
+		// der Knopf liegt danach woanders – Hervorhebung lösen, sonst leuchtet er weiter
+		vollKnopf.dispatchEvent(new MouseEvent(vollKnopf, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, 0, 0, 0, false));
+		if (an) {
+			setShape(null);
+			setContentPane(new Vollbild.Lupe(wurzel));
+			setBounds(Vollbild.flaeche(this));
+		} else {
+			setContentPane(wurzel);
+			setSize(BREITE, HOEHE);
+			setLocationRelativeTo(null);
+			runderRahmen();
 		}
-		JOptionPane.showMessageDialog(this, Sprache.t("Gilt, sobald du den Launcher das nächste Mal öffnest."),
-				Sprache.t("Vollbild"), JOptionPane.INFORMATION_MESSAGE);
+		vollKnopf.setToolTipText(Sprache.t(an ? "Vollbild beenden" : "Vollbild"));
+		validate();
+		repaint();
 	}
 
 	private void runderRahmen() {
@@ -580,7 +576,6 @@ public final class BambusLauncher extends JFrame {
 			if (p.getProperty("sprache") != null) Sprache.setze(p.getProperty("sprache"));
 			NeonUI.setzeTextFaktor(Float.parseFloat(p.getProperty("schriftgroesse", "1.0")));
 			vollbild = Boolean.parseBoolean(p.getProperty("vollbild", "false"));
-			vollbildFaktor = Double.parseDouble(p.getProperty("vollbildFaktor", "0"));
 		} catch (Exception ignoriert) {
 			ramGb = 4;
 		}
@@ -615,7 +610,6 @@ public final class BambusLauncher extends JFrame {
 				p.setProperty("sprache", Sprache.code());
 				p.setProperty("schriftgroesse", String.valueOf(NeonUI.textFaktor()));
 				p.setProperty("vollbild", String.valueOf(vollbild));
-				p.setProperty("vollbildFaktor", String.valueOf(vollbildFaktor));
 				p.store(w, "Bambus Launcher");
 			}
 			Installer.schreibeSicher(launcherDatei, w.toString().getBytes(StandardCharsets.UTF_8));

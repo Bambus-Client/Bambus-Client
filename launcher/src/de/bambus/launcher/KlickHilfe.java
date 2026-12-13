@@ -48,7 +48,8 @@ final class KlickHilfe implements AWTEventListener {
 		MouseEvent e = (MouseEvent) ereignis;
 		Component c = e.getComponent();
 		if (!(c instanceof JComponent)) return;   // nur die eigentlichen Bauteile, nicht das Fenster darum
-		if (c instanceof javax.swing.text.JTextComponent) return;   // Textfelder: Markieren mit der Maus ist kein Klick
+		if (c instanceof javax.swing.text.JTextComponent) return;
+		if (c instanceof Vollbild.Fang) return;   // Vollbild: der Fang reicht Klicks selbst weiter, die Bauteile darunter zählen   // Textfelder: Markieren mit der Maus ist kein Klick
 		switch (e.getID()) {
 			case MouseEvent.MOUSE_PRESSED:
 				gedrueckt = c;
