@@ -257,8 +257,11 @@ final class Installer {
 					+ " noch nicht. Dieses Profil startet mit Fabric und deinen Mods.");
 		}
 
+		// Bambus-Java: Mixin-Mods ohne Neustart. Klappt der Download nicht, startet Minecraft mit Mojangs Java.
+		Path java = BambusJava.passtZu(version) ? BambusJava.sorge(spielOrdner, f, 85) : null;
+
 		f.melde("Profil „" + profilName() + "“ wird angelegt …", 90);
-		launcherProfil(ramGb);
+		launcherProfil(ramGb, java);
 
 		f.melde("Fertig! Viel Spaß mit dem Bambus Client.", 100);
 	}
@@ -371,22 +374,22 @@ final class Installer {
 		}
 	}
 
-	void launcherProfil(int ramGb) throws IOException {
+	void launcherProfil(int ramGb, Path java) throws IOException {
 		String[] namen = {"launcher_profiles.json", "launcher_profiles_microsoft_store.json"};
 		boolean geschrieben = false;
 		for (String n : namen) {
 			Path p = mcOrdner.resolve(n);
 			if (Files.isRegularFile(p)) {
-				schreibeProfil(p, ramGb);
+				schreibeProfil(p, ramGb, java);
 				geschrieben = true;
 			}
 		}
 		if (!geschrieben) {
-			schreibeProfil(mcOrdner.resolve(namen[0]), ramGb);
+			schreibeProfil(mcOrdner.resolve(namen[0]), ramGb, java);
 		}
 	}
 
-	private void schreibeProfil(Path datei, int ramGb) throws IOException {
+	private void schreibeProfil(Path datei, int ramGb, Path java) throws IOException {
 		Map<String, Object> wurzel;
 		if (Files.isRegularFile(datei) && Files.size(datei) > 0) {
 			String text = new String(Files.readAllBytes(datei), StandardCharsets.UTF_8);
@@ -424,8 +427,13 @@ final class Installer {
 		if (icon != null) {
 			profil.put("icon", icon);
 		}
-		profil.put("javaArgs", "-Xmx" + ramGb + "G -Xms1G -XX:+UseG1GC -XX:+UnlockExperimentalVMOptions"
-				+ " -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M");
+		String argumente = "-Xmx" + ramGb + "G -Xms1G -XX:+UseG1GC -XX:+UnlockExperimentalVMOptions"
+				+ " -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M";
+		if (java != null) {
+			profil.put("javaDir", java.toAbsolutePath().toString());
+			for (String a : BambusJava.SCHALTER) argumente += " " + a;
+		}
+		profil.put("javaArgs", argumente);
 		profil.put("lastUsed", jetzt);
 		profil.put("lastVersionId", versionId());
 		profil.put("name", profilName());

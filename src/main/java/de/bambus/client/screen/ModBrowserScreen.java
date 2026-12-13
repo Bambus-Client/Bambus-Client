@@ -37,8 +37,8 @@ import java.util.concurrent.Executors;
  * MODS: Fabric-Mods von Modrinth im Spiel suchen und hinzufügen, installierte an- und ausschalten.
  *
  * <p>Jede neue Mod wird geprüft: Einfache Mods laufen sofort ({@link LiveLader}). Mods mit neuen Spielinhalten
- * laden im Hauptmenü ohne Neustart – läuft gerade eine Welt, warten sie dort. Mods mit Mixins & Co.
- * sammelt der Bildschirm samt Grund und bietet „Jetzt neu starten“ an: Minecraft startet
+ * laden im Hauptmenü ohne Neustart – läuft gerade eine Welt, warten sie dort. Mixin-Mods baut {@link de.bambus.client.mods.MixinLive}
+ * live ein, wenn das gefahrlos geht. Was übrig bleibt (Access Widener, unsichere Mixins & Co.), sammelt der Bildschirm samt Grund und bietet „Jetzt neu starten“ an: Minecraft startet
  * in etwa einer halben Minute neu und verbindet sich wieder mit der Welt oder dem Server ({@link Neustart}).
  * Wer weiterspielt, bekommt die Änderungen beim nächsten Start.</p>
  */
@@ -525,7 +525,7 @@ public class ModBrowserScreen extends Screen {
 		} else {
 			String zurueck = Neustart.zurueckgenommen();
 			String hinweis = meldungAktiv() ? meldung : zurueck != null ? zurueck : seite == Seite.ENTDECKEN
-					? "Einfache Mods laufen sofort, neue Inhalte im Hauptmenü, Mixin-Mods nach einem Neustart."
+					? "Einfache und viele Mixin-Mods laufen sofort, neue Inhalte im Hauptmenü, der Rest nach einem Neustart."
 					: "Bambus und die Fabric API bleiben immer an.";
 			Ui.text(g, font, Ui.kuerzen(font, Sprache.t(hinweis), 0.75f, pb - 130), px + 14, y + 6, 0.75f, meldungAktiv() ? Ui.akzentText() : zurueck != null ? Ui.ROT : Ui.leise());
 			knopf(g, mx, my, "Fertig", "haken", Ui.Art.HAUPT, rechts - 80, y, 80, h, true, this::onClose, false);

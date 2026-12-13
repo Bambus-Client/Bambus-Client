@@ -194,19 +194,21 @@ public final class LiveLader {
 	/** Eine gelesene Mod-Datei: Metadaten, Klassen und was sonst drinliegt. */
 	private static final class Jar {
 		final LoaderModMetadata meta;
+		final Path pfad;
 		final Map<String, Klasse> klassen = new HashMap<>();
 		final Map<String, String> eingebettet = new LinkedHashMap<>();
 		boolean daten, assets;
 
-		private Jar(LoaderModMetadata meta) {
+		private Jar(LoaderModMetadata meta, Path pfad) {
 			this.meta = meta;
+			this.pfad = pfad;
 		}
 
 		static Jar lies(Path pfad) throws Exception {
 			try (ZipFile zip = new ZipFile(pfad.toFile())) {
 				ZipEntry json = zip.getEntry("fabric.mod.json");
 				if (json == null) throw new IOException("keine Fabric-Mod");
-				Jar j = new Jar(metadaten(zip.getInputStream(json), pfad));
+				Jar j = new Jar(metadaten(zip.getInputStream(json), pfad), pfad);
 				Set<String> innen = new HashSet<>();
 				for (NestedJarEntry n : j.meta.getJars()) innen.add(n.getFile());
 				for (ZipEntry e : Collections.list(zip.entries())) {
@@ -244,12 +246,16 @@ public final class LiveLader {
 		}
 
 		/** Warum diese Mod nicht live laden kann (leer = sie kann). */
-		List<String> gruende(Map<String, Version> mitgebracht) {
+		List<String> gruende(Map<String, Version> mitgebracht) throws IOException {
 			List<String> g = new ArrayList<>();
 			FabricLoader fl = FabricLoader.getInstance();
 			if (!meta.loadsInEnvironment(EnvType.CLIENT)) g.add("läuft nur auf Servern");
 			if (fl.isModLoaded(meta.getId())) g.add("ist schon in einer anderen Version geladen");
-			if (!meta.getMixinConfigs(EnvType.CLIENT).isEmpty()) g.add("verändert Minecraft-Code beim Start (Mixins)");
+			if (!meta.getMixinConfigs(EnvType.CLIENT).isEmpty()) {
+				String gegen = MixinLive.grundGegen();
+				if (gegen == null) gegen = MixinLive.bedenken(pfad, meta.getMixinConfigs(EnvType.CLIENT));
+				if (gegen != null) g.add("verändert Minecraft-Code beim Start (Mixins) – " + gegen);
+			}
 			if (meta.getClassTweaker() != null) g.add("öffnet Minecraft-Klassen beim Start (Access Widener)");
 			if (!meta.getLanguageAdapterDefinitions().isEmpty()) g.add("bringt eine eigene Programmiersprache mit");
 			if (!meta.getEntrypoints("preLaunch").isEmpty()) g.add("muss vor dem Spielstart laden");
@@ -330,7 +336,9 @@ public final class LiveLader {
 				"fügt neue Blöcke hinzu", "fügt neue Items hinzu", "fügt neue Kreaturen hinzu", "fügt Kreativ-Tabs hinzu",
 				"fügt neue Effekte hinzu", "fügt neue Flüssigkeiten hinzu", "fügt neue Tränke hinzu", "fügt neue Menüs hinzu",
 				"fügt neue Partikel hinzu", "fügt neue Rezeptarten hinzu", "fügt neue Spielinhalte hinzu",
-				"trägt neue Inhalte ins Spiel ein", "bringt Spieldaten mit (Rezepte, Beute, Welt)");
+				"trägt neue Inhalte ins Spiel ein", "bringt Spieldaten mit (Rezepte, Beute, Welt)",
+				// ohne Verbindung sicher: die nächste Verbindung kennt die neuen Pakete von Anfang an
+				"nutzt eigene Netzwerk-Pakete");
 
 		/** Art von Spielinhalt → Grund; zählt für die Klasse und alle Unterklassen (als Oberklasse oder per „new“). */
 		final Map<Class<?>, String> arten = new LinkedHashMap<>();
@@ -512,6 +520,24 @@ public final class LiveLader {
 		try {
 			for (ModContainerImpl c : neu) {
 				for (Path p : c.getCodeSourcePaths()) launcher.addToClassPath(p);
+			}
+		} catch (Throwable t) {
+			if (offen != null) offen.close();
+			return "Konnte nicht eingetragen werden: " + t.getMessage();
+		}
+		// Mixins: Minecraft-Klassen im laufenden Spiel umbauen – geht das nicht, ist noch nichts verändert
+		try {
+			MixinLive.anwenden(neu);
+		} catch (MixinLive.Bedenken b) {
+			if (offen != null) offen.close();
+			return "verändert Minecraft-Code beim Start (Mixins) – " + b.getMessage();
+		} catch (Throwable t) {
+			if (offen != null) offen.close();
+			de.bambus.client.BambusClient.LOGGER.warn("[Bambus] Mixins konnten nicht live geladen werden", t);
+			return "Mixins ließen sich nicht live einbauen";
+		}
+		try {
+			for (ModContainerImpl c : neu) {
 				mods.add(c);
 				modMap.put(c.getMetadata().getId(), c);
 				for (String id : c.getMetadata().getProvides()) modMap.putIfAbsent(id, c);
