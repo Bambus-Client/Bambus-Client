@@ -1,0 +1,10 @@
+# Das steht im Update-Fenster des Launchers (eine Zeile = ein Punkt, Zeilen mit # werden ignoriert).
+# Das Fenster zeigt etwa 10 Zeilen – jeder Punkt sollte in eine Zeile passen.
+# Ohne diese Datei zeigt das Fenster die letzten Commit-Titel.
+Mods ohne Neustart: AppleSkin, Zoomify, 3D Skin Layers u. v. m. laufen sofort
+Auch Mods mit Kotlin, Access Widener oder mitgelieferten Mods laden live
+Minecraft startet mit der Bambus-Java (einmalig ca. 60 MB)
+Mod-Browser wählt automatisch die Version, die zum Fabric Loader passt
+Discord-Status „Spielt Bambus Client“ mit Logo (unter EXTRAS einschalten)
+Low-End-Modus spart mehr: Partikel, Schatten, Licht, Laub, Transparenz
+Launcher: Vollbild-Knopf, Update-Suche läuft weiter, Design-Auswahl repariert

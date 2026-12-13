@@ -54,7 +54,12 @@ jobs:
           cp build/libs/BambusLauncher.jar verteilen/BambusLauncher.jar
           mod=$(ls build/libs/bambus-client-*.jar | grep -v -e sources -e '-dev' | head -n 1)
           cp "$mod" verteilen/bambus-client.jar
-          git log -12 --no-merges --format=%s > aenderungen.txt
+          # Update-Fenster: erst die Spieler-Texte aus UPDATE-TEXT.txt, ohne die Datei die letzten Commit-Titel
+          if [ -s UPDATE-TEXT.txt ]; then
+            grep -v '^[[:space:]]*#' UPDATE-TEXT.txt > aenderungen.txt
+          else
+            git log -12 --no-merges --format=%s > aenderungen.txt
+          fi
           python3 - <<'PY'
           import hashlib, json, os, re
           def info(datei):
