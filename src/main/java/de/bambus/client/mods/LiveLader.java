@@ -1,0 +1,618 @@
+package de.bambus.client.mods;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import de.bambus.client.Hinweise;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.LanguageAdapter;
+import net.fabricmc.loader.api.ModContainer;
+import net.fabricmc.loader.api.Version;
+import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
+import net.fabricmc.loader.api.metadata.ModDependency;
+import net.fabricmc.loader.impl.FabricLoaderImpl;
+import net.fabricmc.loader.impl.ModContainerImpl;
+import net.fabricmc.loader.impl.discovery.ModCandidateImpl;
+import net.fabricmc.loader.impl.entrypoint.EntrypointStorage;
+import net.fabricmc.loader.impl.launch.FabricLauncher;
+import net.fabricmc.loader.impl.launch.FabricLauncherBase;
+import net.fabricmc.loader.impl.metadata.DependencyOverrides;
+import net.fabricmc.loader.impl.metadata.EntrypointMetadata;
+import net.fabricmc.loader.impl.metadata.LoaderModMetadata;
+import net.fabricmc.loader.impl.metadata.ModMetadataParser;
+import net.fabricmc.loader.impl.metadata.NestedJarEntry;
+import net.fabricmc.loader.impl.metadata.VersionOverrides;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.Fluid;
+
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipInputStream;
+
+/**
+ * Lädt einfache Mods ohne Neustart ins laufende Spiel – und entscheidet vorher, ob das geht.
+ *
+ * <p>Live geht nur, was Minecraft nicht grundlegend verändert: eine Mod, die Bildschirme, HUD-Anzeigen,
+ * Tastenkürzel oder Befehle mitbringt, lässt sich sofort starten. Neue Blöcke, Items, Kreaturen oder Spieldaten
+ * gehen auch ohne Neustart, aber nur im Hauptmenü – dort öffnet Bambus die Register kurz ({@link OffeneRegister}).
+ * Läuft gerade eine Welt, lädt die Mod, sobald man ins Hauptmenü zurückkehrt. Wer Minecraft-Code beim Start
+ * umschreibt (Mixins) oder eigene Register und Netzwerk-Pakete anlegt, braucht weiterhin einen Neustart.
+ * Die Prüfung liest dafür die fabric.mod.json und die Klassen der Mod (ohne sie auszuführen).</p>
+ */
+public final class LiveLader {
+
+	private LiveLader() {}
+
+	/**
+	 * Ergebnis der Prüfung: {@code gruende} verlangen einen Neustart, {@code inhalte} nur das Hauptmenü
+	 * (neue Spielinhalte). Beides leer = sofort live.
+	 */
+	public record Pruefung(List<String> gruende, List<String> inhalte) {
+		public boolean live() {
+			return gruende.isEmpty() && inhalte.isEmpty();
+		}
+
+		/** Geht ohne Neustart, aber nur im Hauptmenü. */
+		public boolean imMenue() {
+			return gruende.isEmpty() && !inhalte.isEmpty();
+		}
+	}
+
+	/** Gerade laufen die Einstiegspunkte einer live geladenen Mod (für Tastenkürzel, siehe Mixin). */
+	private static volatile boolean laedt;
+	private static final Pattern ZWISCHENNAME = Pattern.compile("net/minecraft/class_\\d+");
+
+	// ================================================================ Für den Mods-Ordner
+
+	/**
+	 * Prüft Dateien, die gerade in den Mods-Ordner kamen oder wieder eingeschaltet wurden (erste = gewählte Mod,
+	 * Rest = mitgekommene Abhängigkeiten). Darf im Hintergrund laufen; die Gründe merkt sich {@link Mods}.
+	 */
+	public static Pruefung pruefeDateien(List<String> namen) {
+		Pruefung p = pruefe(pfade(namen));
+		if (!p.gruende().isEmpty()) Mods.neustartNoetig(namen.get(0), p.gruende());
+		return p;
+	}
+
+	/**
+	 * Lädt geprüfte Dateien live (Render-Thread). Mods mit neuen Inhalten ({@link Pruefung#imMenue()}) nur im
+	 * Hauptmenü – sonst warten sie dort ({@link #tick}). Gibt null zurück, sonst warum es (noch) nicht ging.
+	 */
+	public static String ladeDateien(List<String> namen, Pruefung pruefung) {
+		if (pruefung.imMenue() && !imHauptmenue()) {
+			Mods.imMenue(namen, pruefung.inhalte());
+			return "lädt im Hauptmenü";
+		}
+		List<Path> pfade = pfade(namen);
+		for (Path p : pfade) if (!Files.isRegularFile(p)) return "nicht mehr im Mods-Ordner";   // inzwischen gelöscht oder ausgeschaltet
+		String fehler = lade(pfade, pruefung.imMenue());
+		if (fehler == null) Mods.live(namen);
+		else Mods.neustartNoetig(namen.get(0), List.of(fehler));
+		return fehler;
+	}
+
+	/** Hauptmenü: keine Welt, kein Server, keine Verbindung – nichts hängt an den Registern. */
+	public static boolean imHauptmenue() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.level == null && mc.player == null && mc.getConnection() == null && mc.getSingleplayerServer() == null
+				&& !(mc.screen instanceof ConnectScreen) && mc.getOverlay() == null;
+	}
+
+	/** Jeden Tick: Mods, die auf das Hauptmenü gewartet haben, jetzt laden. */
+	public static void tick(Minecraft mc) {
+		if (!Mods.wartetEtwas() || !imHauptmenue()) return;
+		for (List<String> namen : Mods.wartende()) {
+			String name = namen.get(0);
+			try {
+				name = Jar.lies(Mods.ordner().resolve(namen.get(0))).meta.getName();
+			} catch (Throwable ignoriert) {
+				// dann der Dateiname
+			}
+			Pruefung inhalte = new Pruefung(List.of(), Mods.inhalte(namen.get(0)));   // schon geprüft: nur neue Inhalte
+			if (ladeDateien(namen, inhalte) == null) {
+				Hinweise.zeige("mods", "Ohne Neustart geladen", name, 0xFF4ADE80);
+			}
+		}
+	}
+
+	/** Pfade im Mods-Ordner, Abhängigkeiten zuerst. */
+	private static List<Path> pfade(List<String> namen) {
+		List<Path> l = new ArrayList<>();
+		for (String n : namen) l.add(0, Mods.ordner().resolve(n));
+		return l;
+	}
+
+	// ================================================================ Prüfen
+
+	/**
+	 * Prüft Mods, die zusammen dazukommen (Mod samt Abhängigkeiten). Darf außerhalb des Render-Threads
+	 * laufen. Live geht es nur, wenn keine einzige davon einen Neustart braucht.
+	 */
+	private static Pruefung pruefe(List<Path> jars) {
+		Set<String> gruende = new LinkedHashSet<>(), inhalte = new LinkedHashSet<>();
+		try {
+			List<Jar> gruppe = new ArrayList<>();
+			for (Path p : jars) gruppe.add(Jar.lies(p));
+			Map<String, Version> mitgebracht = new HashMap<>();
+			for (Jar j : gruppe) {
+				mitgebracht.put(j.meta.getId(), j.meta.getVersion());
+				for (String id : j.meta.getProvides()) mitgebracht.put(id, j.meta.getVersion());
+			}
+			for (int i = 0; i < gruppe.size(); i++) {
+				Jar j = gruppe.get(i);
+				String vor = i == 0 ? "" : j.meta.getName() + ": ";
+				for (String g : j.gruende(mitgebracht)) (Inhalte.IM_MENUE.contains(g) ? inhalte : gruende).add(vor + g);
+			}
+		} catch (Throwable t) {
+			gruende.add("ließ sich nicht prüfen");
+		}
+		return new Pruefung(new ArrayList<>(gruende), new ArrayList<>(inhalte));
+	}
+
+	/** Eine gelesene Mod-Datei: Metadaten, Klassen und was sonst drinliegt. */
+	private static final class Jar {
+		final LoaderModMetadata meta;
+		final Map<String, Klasse> klassen = new HashMap<>();
+		final Map<String, String> eingebettet = new LinkedHashMap<>();
+		boolean daten, assets;
+
+		private Jar(LoaderModMetadata meta) {
+			this.meta = meta;
+		}
+
+		static Jar lies(Path pfad) throws Exception {
+			try (ZipFile zip = new ZipFile(pfad.toFile())) {
+				ZipEntry json = zip.getEntry("fabric.mod.json");
+				if (json == null) throw new IOException("keine Fabric-Mod");
+				Jar j = new Jar(metadaten(zip.getInputStream(json), pfad));
+				Set<String> innen = new HashSet<>();
+				for (NestedJarEntry n : j.meta.getJars()) innen.add(n.getFile());
+				for (ZipEntry e : Collections.list(zip.entries())) {
+					String n = e.getName();
+					if (e.isDirectory()) continue;
+					if (n.endsWith(".class") && !n.startsWith("META-INF/")) {
+						try (InputStream in = zip.getInputStream(e)) {
+							Klasse k = Klasse.lies(in.readAllBytes());
+							if (k != null) j.klassen.put(k.name, k);
+						}
+					} else if (n.startsWith("data/")) {
+						j.daten = true;
+					} else if (n.startsWith("assets/")) {
+						j.assets = true;
+					} else if (innen.contains(n)) {
+						try (InputStream in = zip.getInputStream(e)) {
+							j.eingebettet(in.readAllBytes());
+						}
+					}
+				}
+				return j;
+			}
+		}
+
+		private void eingebettet(byte[] jar) throws IOException {
+			try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(jar))) {
+				ZipEntry e;
+				while ((e = zip.getNextEntry()) != null) {
+					if (!e.getName().equals("fabric.mod.json")) continue;
+					JsonObject o = JsonParser.parseString(new String(zip.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+					if (o.has("id")) eingebettet.put(o.get("id").getAsString(), o.has("name") ? o.get("name").getAsString() : o.get("id").getAsString());
+					return;
+				}
+			}
+		}
+
+		/** Warum diese Mod nicht live laden kann (leer = sie kann). */
+		List<String> gruende(Map<String, Version> mitgebracht) {
+			List<String> g = new ArrayList<>();
+			FabricLoader fl = FabricLoader.getInstance();
+			if (!meta.loadsInEnvironment(EnvType.CLIENT)) g.add("läuft nur auf Servern");
+			if (fl.isModLoaded(meta.getId())) g.add("ist schon in einer anderen Version geladen");
+			if (!meta.getMixinConfigs(EnvType.CLIENT).isEmpty()) g.add("verändert Minecraft-Code beim Start (Mixins)");
+			if (meta.getClassTweaker() != null) g.add("öffnet Minecraft-Klassen beim Start (Access Widener)");
+			if (!meta.getLanguageAdapterDefinitions().isEmpty()) g.add("bringt eine eigene Programmiersprache mit");
+			if (!meta.getEntrypoints("preLaunch").isEmpty()) g.add("muss vor dem Spielstart laden");
+			for (Map.Entry<String, String> e : eingebettet.entrySet()) {
+				if (!fl.isModLoaded(e.getKey())) g.add("bringt " + e.getValue() + " eingebaut mit");
+			}
+			for (ModDependency d : meta.getDependencies()) {
+				Version da = mitgebracht.containsKey(d.getModId()) ? mitgebracht.get(d.getModId())
+						: fl.getModContainer(d.getModId()).map(c -> c.getMetadata().getVersion()).orElse(null);
+				if (d.getKind() == ModDependency.Kind.DEPENDS && (da == null || !d.matches(da))) g.add("braucht " + d.getModId() + ", das noch nicht läuft");
+				if (d.getKind() == ModDependency.Kind.BREAKS && da != null && d.matches(da)) g.add("verträgt sich nicht mit " + d.getModId());
+			}
+			if (daten) g.add("bringt Spieldaten mit (Rezepte, Beute, Welt)");
+			g.addAll(inhalte());
+			return g;
+		}
+
+		/** Was die Klassen der Mod ins Spiel eintragen würden. */
+		private Set<String> inhalte() {
+			Set<String> g = new LinkedHashSet<>();
+			Inhalte bekannt = Inhalte.get();
+			boolean zwischennamen = false;
+			for (Klasse k : klassen.values()) {
+				for (String c : k.klassen) {
+					if (!zwischennamen && ZWISCHENNAME.matcher(c).matches()) zwischennamen = true;
+					String grund = bekannt.direkt.get(c);
+					if (grund != null) g.add(grund);
+					for (Map.Entry<String, String> e : Inhalte.FABRIC.entrySet()) if (c.startsWith(e.getKey())) g.add(e.getValue());
+				}
+				String oben = inhalt(k.oben, 0);
+				if (oben != null) g.add(oben);
+				for (String[] m : k.methoden) {
+					if (m[1].equals("<init>")) {
+						String neu = inhalt(m[0], 0);
+						if (neu != null) g.add(neu);
+					} else {
+						String r = bekannt.register.get(m[0] + "." + m[1]);
+						if (r != null) g.add(r);
+					}
+				}
+			}
+			if (zwischennamen && !"intermediary".equals(FabricLoader.getInstance().getMappingResolver().getCurrentRuntimeNamespace())) {
+				g.add("passt erst nach einem Neustart zu dieser Spielumgebung");
+			}
+			return g;
+		}
+
+		private final Map<String, String> inhaltCache = new HashMap<>();
+
+		/** Ist diese Klasse (oder eine ihrer Oberklassen) ein Spielinhalt wie Block oder Item? Dann der Grund. */
+		private String inhalt(String name, int tiefe) {
+			if (name == null || tiefe > 24) return null;
+			if (inhaltCache.containsKey(name)) return inhaltCache.get(name);
+			String grund;
+			Klasse eigen = klassen.get(name);
+			if (eigen != null) grund = inhalt(eigen.oben, tiefe + 1);
+			else grund = Inhalte.get().oberklasse(name);
+			inhaltCache.put(name, grund);
+			return grund;
+		}
+	}
+
+	/** Die Arten von Spielinhalten, die nur beim Start eingetragen werden können. */
+	private static final class Inhalte {
+		private static Inhalte instanz;
+
+		/** Fabric-APIs, die Inhalte oder Netzwerk-Pakete anmelden. */
+		static final Map<String, String> FABRIC = Map.of(
+				"net/fabricmc/fabric/api/object/builder/", "fügt neue Spielinhalte hinzu",
+				"net/fabricmc/fabric/api/event/registry/FabricRegistryBuilder", "legt neue Spiel-Register an",
+				"net/fabricmc/fabric/api/event/registry/DynamicRegistries", "legt neue Spiel-Register an",
+				"net/fabricmc/fabric/api/itemgroup/v1/FabricItemGroup", "fügt Kreativ-Tabs hinzu",
+				"net/fabricmc/fabric/api/networking/v1/PayloadTypeRegistry", "nutzt eigene Netzwerk-Pakete",
+				"net/fabricmc/fabric/api/biome/", "verändert die Welterzeugung");
+
+		/** Gründe, die nur das Hauptmenü brauchen statt eines Neustarts (siehe {@link OffeneRegister}). */
+		static final Set<String> IM_MENUE = Set.of(
+				"fügt neue Blöcke hinzu", "fügt neue Items hinzu", "fügt neue Kreaturen hinzu", "fügt Kreativ-Tabs hinzu",
+				"fügt neue Effekte hinzu", "fügt neue Flüssigkeiten hinzu", "fügt neue Tränke hinzu", "fügt neue Menüs hinzu",
+				"fügt neue Partikel hinzu", "fügt neue Rezeptarten hinzu", "fügt neue Spielinhalte hinzu",
+				"trägt neue Inhalte ins Spiel ein", "bringt Spieldaten mit (Rezepte, Beute, Welt)");
+
+		/** Art von Spielinhalt → Grund; zählt für die Klasse und alle Unterklassen (als Oberklasse oder per „new“). */
+		final Map<Class<?>, String> arten = new LinkedHashMap<>();
+		/** Klassen, deren bloße Erwähnung schon reicht (Bauhelfer für Inhalte). */
+		final Map<String, String> direkt = new HashMap<>();
+		/** „Besitzer.methode“ → Grund, für die Eintrage-Methoden von Registry, Items und Blocks. */
+		final Map<String, String> register = new HashMap<>();
+		private final Map<String, String> geprueft = new HashMap<>();
+
+		private Inhalte() {
+			arten.put(Block.class, "fügt neue Blöcke hinzu");
+			arten.put(BlockEntityType.class, "fügt neue Blöcke hinzu");
+			arten.put(Item.class, "fügt neue Items hinzu");
+			arten.put(EntityType.class, "fügt neue Kreaturen hinzu");
+			arten.put(CreativeModeTab.class, "fügt Kreativ-Tabs hinzu");
+			arten.put(MobEffect.class, "fügt neue Effekte hinzu");
+			arten.put(Fluid.class, "fügt neue Flüssigkeiten hinzu");
+			arten.put(Potion.class, "fügt neue Tränke hinzu");
+			arten.put(MenuType.class, "fügt neue Menüs hinzu");
+			arten.put(ParticleType.class, "fügt neue Partikel hinzu");
+			arten.put(RecipeSerializer.class, "fügt neue Rezeptarten hinzu");
+			direkt.put(intern(Item.Properties.class), "fügt neue Items hinzu");
+			direkt.put(intern(BlockBehaviour.Properties.class), "fügt neue Blöcke hinzu");
+			direkt.put(intern(EntityType.Builder.class), "fügt neue Kreaturen hinzu");
+			direkt.put(intern(CreativeModeTab.Builder.class), "fügt Kreativ-Tabs hinzu");
+			eintragen(Registry.class, null, "trägt neue Inhalte ins Spiel ein");
+			eintragen(Items.class, Item.class, "fügt neue Items hinzu");
+			eintragen(Blocks.class, Block.class, "fügt neue Blöcke hinzu");
+		}
+
+		static synchronized Inhalte get() {
+			if (instanz == null) instanz = new Inhalte();
+			return instanz;
+		}
+
+		/**
+		 * Statische Eintrage-Methoden: bei Registry alle mit einem Register als erstem Parameter, bei Items und
+		 * Blocks alle mit Parametern, die ein Item bzw. einen Block liefern. Die Namen kommen zur Laufzeit aus
+		 * den Klassen selbst – so passen sie zu den Namen, mit denen die Mods übersetzt sind.
+		 */
+		private void eintragen(Class<?> besitzer, Class<?> liefert, String grund) {
+			for (Method m : besitzer.getDeclaredMethods()) {
+				if (!Modifier.isStatic(m.getModifiers()) || m.getParameterCount() == 0) continue;
+				boolean passt = liefert == null ? m.getParameterTypes()[0] == Registry.class : liefert.isAssignableFrom(m.getReturnType());
+				if (passt) register.put(intern(besitzer) + "." + m.getName(), grund);
+			}
+		}
+
+		/** Grund, falls die Klasse (aus Minecraft oder einer anderen Mod) ein Spielinhalt ist. */
+		synchronized String oberklasse(String name) {
+			if (geprueft.containsKey(name)) return geprueft.get(name);
+			String grund = null;
+			if (!name.startsWith("java/") && !name.startsWith("javax/") && !name.startsWith("jdk/") && !name.startsWith("sun/")
+					&& !name.startsWith("kotlin/") && !name.startsWith("com/google/") && !name.startsWith("com/mojang/")
+					&& !name.startsWith("it/unimi/") && !name.startsWith("org/")) {
+				try {
+					Class<?> c = Class.forName(name.replace('/', '.'), false, Block.class.getClassLoader());
+					for (Map.Entry<Class<?>, String> e : arten.entrySet()) {
+						if (e.getKey().isAssignableFrom(c)) {
+							grund = e.getValue();
+							break;
+						}
+					}
+				} catch (Throwable unbekannt) {
+					// Klasse aus einer Mod, die nicht läuft – zählt nicht
+				}
+			}
+			geprueft.put(name, grund);
+			return grund;
+		}
+
+		private static String intern(Class<?> c) {
+			return c.getName().replace('.', '/');
+		}
+	}
+
+	/** Die für die Prüfung nötigen Teile einer .class-Datei: Name, Oberklasse, erwähnte Klassen und Methoden. */
+	private record Klasse(String name, String oben, Set<String> klassen, List<String[]> methoden) {
+
+		static Klasse lies(byte[] b) throws IOException {
+			DataInputStream in = new DataInputStream(new ByteArrayInputStream(b));
+			if (in.readInt() != 0xCAFEBABE) return null;
+			in.readUnsignedShort();
+			in.readUnsignedShort();
+			int n = in.readUnsignedShort();
+			String[] utf = new String[n];
+			int[] klasse = new int[n], a = new int[n], c = new int[n];
+			byte[] art = new byte[n];
+			for (int i = 1; i < n; i++) {
+				int tag = in.readUnsignedByte();
+				art[i] = (byte) tag;
+				switch (tag) {
+					case 1 -> utf[i] = in.readUTF();
+					case 7 -> klasse[i] = in.readUnsignedShort();
+					case 9, 10, 11, 12 -> {
+						a[i] = in.readUnsignedShort();
+						c[i] = in.readUnsignedShort();
+					}
+					case 3, 4 -> in.readInt();
+					case 5, 6 -> {
+						in.readLong();
+						i++;
+					}
+					case 8, 16, 19, 20 -> in.readUnsignedShort();
+					case 15 -> {
+						in.readUnsignedByte();
+						in.readUnsignedShort();
+					}
+					case 17, 18 -> in.readInt();
+					default -> throw new IOException("unbekannter Eintrag " + tag);
+				}
+			}
+			in.readUnsignedShort();
+			String name = utf[klasse[in.readUnsignedShort()]];
+			int oben = in.readUnsignedShort();
+			Set<String> klassen = new HashSet<>();
+			List<String[]> methoden = new ArrayList<>();
+			for (int i = 1; i < n; i++) {
+				if (art[i] == 7 && utf[klasse[i]] != null) klassen.add(utf[klasse[i]]);
+				if (art[i] == 10 || art[i] == 11) {
+					String besitzer = utf[klasse[a[i]]];
+					String methode = utf[a[c[i]]];
+					if (besitzer != null && methode != null) methoden.add(new String[]{besitzer, methode});
+				}
+			}
+			return new Klasse(name, oben == 0 ? null : utf[klasse[oben]], klassen, methoden);
+		}
+	}
+
+	private static LoaderModMetadata metadaten(InputStream in, Path pfad) throws Exception {
+		try (in) {
+			return ModMetadataParser.parseMetadata(in, pfad.toString(), List.of(), new VersionOverrides(),
+					new DependencyOverrides(FabricLoader.getInstance().getConfigDir()), FabricLauncherBase.getLauncher().isDevelopment());
+		}
+	}
+
+	// ================================================================ Laden
+
+	/**
+	 * Lädt geprüfte Mods ins laufende Spiel (Abhängigkeiten zuerst): Klassen bekannt machen, bei Fabric als
+	 * geladen eintragen, Einstiegspunkte ausführen, Texte und Texturen neu laden. Nur im Render-Thread.
+	 * Mit {@code register} stehen die Spiel-Register währenddessen offen (nur im Hauptmenü).
+	 *
+	 * @return null, wenn alles geklappt hat, sonst eine Fehlermeldung (die Mods gelten dann nach dem Neustart)
+	 */
+	private static String lade(List<Path> jars, boolean register) {
+		List<ModContainerImpl> neu = new ArrayList<>();
+		boolean assets = false;
+		// 1. Alles vorbereiten, ohne etwas zu verändern – schlägt hier etwas fehl, bleibt das Spiel unberührt
+		FabricLoaderImpl loader;
+		FabricLauncher launcher;
+		List<ModContainerImpl> mods;
+		Map<String, ModContainerImpl> modMap;
+		Map<String, Object> adapter;
+		EntrypointStorage einstiege;
+		OffeneRegister offen = null;
+		try {
+			loader = FabricLoaderImpl.INSTANCE;
+			launcher = FabricLauncherBase.getLauncher();
+			mods = feld(loader, "mods");
+			modMap = feld(loader, "modMap");
+			adapter = feld(loader, "adapterMap");
+			einstiege = feld(loader, "entrypointStorage");
+			Method plain = ModCandidateImpl.class.getDeclaredMethod("createPlain", List.class, LoaderModMetadata.class, boolean.class, Collection.class);
+			plain.setAccessible(true);
+			for (Path p : jars) {
+				Jar j = Jar.lies(p);
+				ModCandidateImpl kandidat = (ModCandidateImpl) plain.invoke(null, List.of(p), j.meta, false, List.of());
+				neu.add(new ModContainerImpl(kandidat));
+				assets |= j.assets;
+			}
+			if (register) offen = OffeneRegister.oeffnen();
+		} catch (Throwable t) {
+			return "Live-Laden geht hier nicht (" + t.getClass().getSimpleName() + ")";
+		}
+
+		// 2. Eintragen: ab hier gehört die Mod zum laufenden Spiel
+		Set<ModContainer> eigene = new HashSet<>(neu);
+		try {
+			for (ModContainerImpl c : neu) {
+				for (Path p : c.getCodeSourcePaths()) launcher.addToClassPath(p);
+				mods.add(c);
+				modMap.put(c.getMetadata().getId(), c);
+				for (String id : c.getMetadata().getProvides()) modMap.putIfAbsent(id, c);
+				LoaderModMetadata meta = c.getInfo();
+				for (String key : meta.getEntrypointKeys()) {
+					for (EntrypointMetadata e : meta.getEntrypoints(key)) einstiegHinzu(einstiege, c, key, e, adapter);
+				}
+			}
+		} catch (Throwable t) {
+			if (offen != null) offen.close();
+			return "Konnte nicht eingetragen werden: " + t.getMessage();
+		}
+
+		// 3. Starten wie beim Spielstart: erst „main“, dann „client“
+		Minecraft mc = Minecraft.getInstance();
+		Object[] vorher = handler(ClientLifecycleEvents.CLIENT_STARTED);
+		laedt = true;
+		try {
+			for (EntrypointContainer<ModInitializer> e : loader.getEntrypointContainers("main", ModInitializer.class)) {
+				if (eigene.contains(e.getProvider())) e.getEntrypoint().onInitialize();
+			}
+			for (EntrypointContainer<ClientModInitializer> e : loader.getEntrypointContainers("client", ClientModInitializer.class)) {
+				if (eigene.contains(e.getProvider())) e.getEntrypoint().onInitializeClient();
+			}
+			// Was sich für „Spiel ist gestartet“ angemeldet hat, verpasst diesen Moment sonst
+			for (Object h : neueHandler(ClientLifecycleEvents.CLIENT_STARTED, vorher)) ((ClientLifecycleEvents.ClientStarted) h).onClientStarted(mc);
+		} catch (Throwable t) {
+			return "Startfehler: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
+		} finally {
+			laedt = false;
+			if (offen != null) offen.close();
+			KeyMapping.resetMapping();
+		}
+		if (assets || register) mc.reloadResourcePacks();   // neue Blöcke und Items brauchen ihre Modelle
+		return null;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static void einstiegHinzu(EntrypointStorage s, ModContainerImpl c, String key, EntrypointMetadata e, Map<String, ?> adapter) throws Exception {
+		s.add(c, key, e, (Map<String, LanguageAdapter>) adapter);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> T feld(Object o, String name) throws ReflectiveOperationException {
+		Field f = o.getClass().getDeclaredField(name);
+		f.setAccessible(true);
+		return (T) f.get(o);
+	}
+
+	// ================================================================ Tastenkürzel
+
+	/** Läuft gerade der Start einer live geladenen Mod? */
+	public static boolean laedtGerade() {
+		return laedt;
+	}
+
+	/**
+	 * Fabric nimmt Tastenkürzel nur vor dem Laden der Optionen an. Für live geladene Mods hängt Bambus sie
+	 * selbst an die Liste der Optionen – dann stehen sie unter „Steuerung“ und werden mit gespeichert.
+	 */
+	public static KeyMapping neueTaste(KeyMapping taste) {
+		try {
+			var optionen = Minecraft.getInstance().options;
+			for (Field f : optionen.getClass().getDeclaredFields()) {
+				if (f.getType() != KeyMapping[].class || Modifier.isStatic(f.getModifiers())) continue;
+				f.setAccessible(true);
+				KeyMapping[] alt = (KeyMapping[]) f.get(optionen);
+				List<KeyMapping> liste = Arrays.asList(alt);
+				if (!liste.contains(optionen.keyJump)) continue;   // die Liste aller Tasten, nicht die Schnellzugriffstasten
+				if (liste.contains(taste)) return taste;
+				KeyMapping[] neu = Arrays.copyOf(alt, alt.length + 1);
+				neu[alt.length] = taste;
+				f.set(optionen, neu);
+				break;
+			}
+		} catch (Throwable ignoriert) {
+			// die Taste funktioniert trotzdem, steht nur nicht in der Liste
+		}
+		return taste;
+	}
+
+	// ================================================================ Ereignisse
+
+	/** Die angemeldeten Handler eines Fabric-Ereignisses (leer, wenn sich das nicht lesen lässt). */
+	private static Object[] handler(Object ereignis) {
+		try {
+			Field f = ereignis.getClass().getDeclaredField("handlers");
+			f.setAccessible(true);
+			Object a = f.get(ereignis);
+			Object[] l = new Object[Array.getLength(a)];
+			for (int i = 0; i < l.length; i++) l[i] = Array.get(a, i);
+			return l;
+		} catch (Throwable ignoriert) {
+			// dann eben ohne
+		}
+		return new Object[0];
+	}
+
+	private static List<Object> neueHandler(Object ereignis, Object[] vorher) {
+		List<Object> l = new ArrayList<>(Arrays.asList(handler(ereignis)));
+		l.removeAll(Arrays.asList(vorher));
+		return l;
+	}
+}

@@ -4,7 +4,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import de.bambus.client.BambusClient;
 import de.bambus.client.Farben;
+import de.bambus.client.Hinweise;
 import de.bambus.client.Sprache;
+import de.bambus.client.mods.LiveLader;
 import de.bambus.client.mods.Modrinth;
 import de.bambus.client.mods.Mods;
 import de.bambus.client.mods.Neustart;
@@ -34,15 +36,20 @@ import java.util.concurrent.Executors;
 /**
  * MODS: Fabric-Mods von Modrinth im Spiel suchen und hinzufügen, installierte an- und ausschalten.
  *
- * <p>Fabric kann Mods nicht im laufenden Spiel nachladen. Darum sammelt der Bildschirm die Änderungen und
- * bietet „Jetzt neu starten“ an: Minecraft startet in etwa einer halben Minute neu und verbindet sich
- * wieder mit der Welt oder dem Server ({@link Neustart}). Wer weiterspielt, bekommt die Änderungen beim
- * nächsten Start.</p>
+ * <p>Jede neue Mod wird geprüft: Einfache Mods laufen sofort ({@link LiveLader}). Mods mit neuen Spielinhalten
+ * laden im Hauptmenü ohne Neustart – läuft gerade eine Welt, warten sie dort. Mods mit Mixins & Co.
+ * sammelt der Bildschirm samt Grund und bietet „Jetzt neu starten“ an: Minecraft startet
+ * in etwa einer halben Minute neu und verbindet sich wieder mit der Welt oder dem Server ({@link Neustart}).
+ * Wer weiterspielt, bekommt die Änderungen beim nächsten Start.</p>
  */
 public class ModBrowserScreen extends Screen {
 
 	private static final int ZEILE = 40;
 	private static final int GRUEN = 0xFF4ADE80;
+	/** Hinweis „braucht einen Neustart“ – warm, damit er sich von „läuft schon“ abhebt. */
+	private static final int BERNSTEIN = 0xFFFFC857;
+	/** Hinweis „lädt im Hauptmenü“ – kühl, liegt zwischen „läuft schon“ und „braucht einen Neustart“. */
+	private static final int HIMMEL = 0xFF7DD3FC;
 	private static final ExecutorService ARBEIT = Executors.newFixedThreadPool(3, r -> {
 		Thread t = new Thread(r, "Bambus Mods");
 		t.setDaemon(true);
@@ -75,6 +82,9 @@ public class ModBrowserScreen extends Screen {
 	private final Set<String> hinzugefuegt = new HashSet<>();
 	/** Projekt-Id → Stand beim Hinzufügen (Text) bzw. Fehler (mit „!“ davor). */
 	private final Map<String, String> stand = new HashMap<>();
+	/** Projekt-Id → wie die hinzugefügte Mod läuft: sofort (true) oder nach dem Neustart, mit Grund. */
+	private final Map<String, String> ergebnis = new HashMap<>();
+	private final Set<String> liveGeladen = new HashSet<>(), imMenue = new HashSet<>();
 
 	// Installiert
 	private List<Mods.Datei> dateien = List.of();
@@ -170,18 +180,34 @@ public class ModBrowserScreen extends Screen {
 		ARBEIT.execute(() -> {
 			try {
 				List<String> neu = Modrinth.hinzufuegen(t, schon, text -> minecraft.execute(() -> stand.put(t.id(), text)));
+				minecraft.execute(() -> stand.put(t.id(), "Prüft, ob es ohne Neustart geht …"));
+				LiveLader.Pruefung pruefung = LiveLader.pruefeDateien(neu);
 				minecraft.execute(() -> {
+					String name = neu.size() > 1 ? t.titel() + " + " + (neu.size() - 1) + " Abhängigkeit" + (neu.size() > 2 ? "en" : "") : t.titel();
+					boolean wartet = pruefung.imMenue() && !LiveLader.imHauptmenue();
+					String grund = pruefung.gruende().isEmpty() ? LiveLader.ladeDateien(neu, pruefung) : pruefung.gruende().get(0);
 					stand.remove(t.id());
 					vorhanden.add(t.id());
 					hinzugefuegt.add(t.id());
+					ergebnis.put(t.id(), grund == null ? "Läuft schon – ohne Neustart"
+							: wartet ? "Lädt im Hauptmenü – ohne Neustart · " + pruefung.inhalte().get(0) : "Nach Neustart · " + grund);
+					if (grund == null) liveGeladen.add(t.id());
+					else if (wartet) imMenue.add(t.id());
 					dateienLaden();
-					melde(neu.size() > 1 ? t.titel() + " + " + (neu.size() - 1) + " Abhängigkeit" + (neu.size() > 2 ? "en" : "") + " geladen"
-							: t.titel() + " geladen");
+					if (grund == null) live(name);
+					else if (wartet) melde(name + " lädt, sobald du im Hauptmenü bist");
+					else melde(name + " geladen – gilt nach einem Neustart");
 				});
 			} catch (Exception e) {
 				minecraft.execute(() -> stand.put(t.id(), "!" + e.getMessage()));
 			}
 		});
+	}
+
+	/** Hinweis oben rechts – bleibt auch stehen, während Minecraft Texte und Texturen neu lädt. */
+	private void live(String name) {
+		Hinweise.zeige("mods", "Ohne Neustart geladen", name, GRUEN);
+		melde(name + " läuft – ohne Neustart");
 	}
 
 	private void melde(String text) {
@@ -339,7 +365,13 @@ public class ModBrowserScreen extends Screen {
 		Ui.text(g, font, titel, tx, y + 7, 1f, Ui.text());
 		Ui.text(g, font, Ui.kuerzen(font, (Sprache.englisch() ? "by " : "von ") + t.autor(), 0.7f, kx - tx - Ui.breite(font, titel, 1f) - 14),
 				tx + Ui.breite(font, titel, 1f) + 6, y + 8, 0.7f, Ui.sehrLeise());
-		Ui.text(g, font, Ui.kuerzen(font, t.text(), 0.75f, kx - tx - 12), tx, y + 21, 0.75f, Ui.leise());
+		String info = ergebnis.get(t.id());
+		if (info != null) {
+			int farbe = liveGeladen.contains(t.id()) ? GRUEN : imMenue.contains(t.id()) ? HIMMEL : BERNSTEIN;
+			Ui.text(g, font, Ui.kuerzen(font, Sprache.t(info), 0.75f, kx - tx - 12), tx, y + 21, 0.75f, farbe);
+		} else {
+			Ui.text(g, font, Ui.kuerzen(font, t.text(), 0.75f, kx - tx - 12), tx, y + 21, 0.75f, Ui.leise());
+		}
 		String dl = zahl(t.downloads());
 		Ui.icon(g, "runter", kx - Ui.breite(font, dl, 0.7f) - 20, y + 14, 8, Ui.sehrLeise());
 		Ui.text(g, font, dl, kx - Ui.breite(font, dl, 0.7f) - 9, y + 15, 0.7f, Ui.sehrLeise());
@@ -392,19 +424,27 @@ public class ModBrowserScreen extends Screen {
 		String titel = Ui.kuerzen(font, d.name, 1f, b - 230);
 		Ui.text(g, font, titel, tx, y + 7, 1f, Ui.text());
 		Ui.text(g, font, d.version, tx + Ui.breite(font, titel, 1f) + 6, y + 8, 0.7f, Ui.sehrLeise());
-		Ui.text(g, font, Ui.kuerzen(font, d.beschreibung.isEmpty() ? d.pfad.getFileName().toString() : d.beschreibung, 0.75f, b - 200),
-				tx, y + 21, 0.75f, Ui.leise());
+		List<String> grund = z == Mods.Zustand.NEU || z == Mods.Zustand.WIRD_AN ? Mods.neustartGrund(d) : List.of();
+		if (!grund.isEmpty()) {
+			boolean menue = Mods.wartetAufMenue(d);
+			String text = (menue ? "Lädt im Hauptmenü: " : "Braucht Neustart: ") + String.join(", ", grund);
+			Ui.text(g, font, Ui.kuerzen(font, Sprache.t(text), 0.75f, b - 200), tx, y + 21, 0.75f, menue ? HIMMEL : BERNSTEIN);
+		} else {
+			Ui.text(g, font, Ui.kuerzen(font, d.beschreibung.isEmpty() ? d.pfad.getFileName().toString() : d.beschreibung, 0.75f, b - 200),
+					tx, y + 21, 0.75f, Ui.leise());
+		}
 		Ui.deck = alt;
 
 		// Zustand als Pille
 		String[] p = switch (z) {
 			case AKTIV -> new String[]{"Aktiv", null};
-			case NEU -> new String[]{"Neu · nach Neustart", "a"};
-			case WIRD_AN -> new String[]{"An · nach Neustart", "a"};
+			case LIVE -> new String[]{"Live · ohne Neustart", "g"};
+			case NEU -> Mods.wartetAufMenue(d) ? new String[]{"Neu · im Hauptmenü", "h"} : new String[]{"Neu · nach Neustart", "a"};
+			case WIRD_AN -> Mods.wartetAufMenue(d) ? new String[]{"An · im Hauptmenü", "h"} : new String[]{"An · nach Neustart", "a"};
 			case WIRD_AUS -> new String[]{"Aus · nach Neustart", "r"};
 			case AUS -> new String[]{"Aus", null};
 		};
-		int farbe = p[1] == null ? (z == Mods.Zustand.AKTIV ? GRUEN : Ui.sehrLeise()) : p[1].equals("a") ? Ui.akzentText() : Ui.ROT;
+		int farbe = p[1] == null ? (z == Mods.Zustand.AKTIV ? GRUEN : Ui.sehrLeise()) : p[1].equals("g") ? GRUEN : p[1].equals("h") ? HIMMEL : p[1].equals("a") ? Ui.akzentText() : Ui.ROT;
 		int pw = Ui.breite(font, p[0], 0.7f) + 12;
 		int sx = x + b - 34;
 		int pxl = sx - pw - 10, pyl = y + (h - 12) / 2;
@@ -419,16 +459,31 @@ public class ModBrowserScreen extends Screen {
 			Ui.icon(g, "muell", sx + 6, y + 13, 10, Ui.mische(Ui.leise(), Ui.ROT, hv));
 			bereich("weg:" + d.jarName(), sx, y + 8, 22, 20, () -> umschalten(d));
 		} else {
-			boolean an = z == Mods.Zustand.AKTIV || z == Mods.Zustand.WIRD_AN;
+			boolean an = z == Mods.Zustand.AKTIV || z == Mods.Zustand.LIVE || z == Mods.Zustand.WIRD_AN;
 			schalter(g, sx + 1, y + (h - 11) / 2, an, d.jarName());
 			bereich("an:" + d.jarName(), sx - 2, y + 6, 28, h - 12, () -> umschalten(d));
 		}
 	}
 
 	private void umschalten(Mods.Datei d) {
+		boolean wirdAn = Mods.zustand(d) == Mods.Zustand.AUS;
 		String fehler = Mods.umschalten(d);
 		if (fehler != null) melde(fehler);
+		else if (wirdAn) einschalten(d);
 		dateienLaden();
+	}
+
+	/** Wieder eingeschaltete Mod: läuft sie auch ohne Neustart? */
+	private void einschalten(Mods.Datei d) {
+		List<String> jar = List.of(d.jarName());
+		ARBEIT.execute(() -> {
+			LiveLader.Pruefung pruefung = LiveLader.pruefeDateien(jar);
+			if (!pruefung.gruende().isEmpty()) return;
+			minecraft.execute(() -> {
+				if (LiveLader.ladeDateien(jar, pruefung) == null) live(d.name);
+				dateienLaden();
+			});
+		});
 	}
 
 	private void schalter(GuiGraphics g, int x, int y, boolean an, String schluessel) {
@@ -451,7 +506,8 @@ public class ModBrowserScreen extends Screen {
 			Ui.rund(g, px + 14, y + 6, 8, 8, 4, Ui.akzent());
 			String text = aenderungen == 1 ? "1 Änderung – gilt nach einem Neustart" : aenderungen + " Änderungen – gelten nach einem Neustart";
 			Ui.text(g, font, text, px + 28, y + 3, 0.8f, Ui.text());
-			Ui.text(g, font, grund != null ? grund + " – sie gelten beim nächsten Start" : "Oder einfach weiterspielen: dann beim nächsten Start",
+			String danach = Mods.wartetEtwas() ? "Oder ins Hauptmenü gehen: neue Inhalte laden dort ohne Neustart" : "Oder einfach weiterspielen: dann beim nächsten Start";
+			Ui.text(g, font, grund != null ? grund + " – sie gelten beim nächsten Start" : danach,
 					px + 28, y + 13, 0.65f, Ui.leise());
 			if (grund == null) {
 				int nb = Ui.breite(font, Ui.label("Jetzt neu starten"), 0.85f) + 40;
@@ -462,9 +518,9 @@ public class ModBrowserScreen extends Screen {
 		} else {
 			String zurueck = Neustart.zurueckgenommen();
 			String hinweis = meldungAktiv() ? meldung : zurueck != null ? zurueck : seite == Seite.ENTDECKEN
-					? "Neue Mods lädt Minecraft nach einem kurzen Neustart – Welt und Server bleiben."
+					? "Einfache Mods laufen sofort, neue Inhalte im Hauptmenü, Mixin-Mods nach einem Neustart."
 					: "Bambus und die Fabric API bleiben immer an.";
-			Ui.text(g, font, Ui.kuerzen(font, hinweis, 0.75f, pb - 130), px + 14, y + 6, 0.75f, meldungAktiv() ? Ui.akzentText() : zurueck != null ? Ui.ROT : Ui.leise());
+			Ui.text(g, font, Ui.kuerzen(font, Sprache.t(hinweis), 0.75f, pb - 130), px + 14, y + 6, 0.75f, meldungAktiv() ? Ui.akzentText() : zurueck != null ? Ui.ROT : Ui.leise());
 			knopf(g, mx, my, "Fertig", "haken", Ui.Art.HAUPT, rechts - 80, y, 80, h, true, this::onClose, false);
 		}
 		if (aenderungen > 0 && meldungAktiv()) {

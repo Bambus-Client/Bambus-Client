@@ -19,7 +19,8 @@
 		"OptionInstanceAccessor",
 		"HumanoidModelMixin",
 		"PlayerModelMixin",
-		"ScreenEffectRendererMixin"
+		"ScreenEffectRendererMixin",
+		"TastenRegistryMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

@@ -4,7 +4,9 @@ import de.bambus.client.mixin.LevelWetterAccessor;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.world.entity.LivingEntity;
 
 /** Eigene Zeit, eigenes Wetter, Treffer-Partikel und Low-End-Modus. Alles nur auf deinem Bildschirm. */
@@ -51,7 +53,17 @@ public final class Visuals {
 
 	// ---------------------------------------------------------------- Low-End-Modus
 
-	/** Schaltet sparsame Grafik an (alte Werte werden gemerkt und beim Ausschalten zurückgesetzt). */
+	/**
+	 * Länge der gemerkten Werte: Sichtweite, Simulation, Biom-Übergang, Mipmaps, Wolken, Kreaturen-Sichtweite (seit
+	 * jeher, 6 Werte), dann Partikel, Schatten, weiches Licht, durchsichtiges Laub, Transparenz, Wetter-Radius, Texturfilter.
+	 */
+	private static final int ALT_ALLES = 13;
+
+	/**
+	 * Schaltet sparsame Grafik an (alte Werte werden gemerkt und beim Ausschalten zurückgesetzt). Weg fällt,
+	 * was viel Leistung kostet und beim Spielen kaum auffällt: Sichtweite und Wolken, aber auch Partikel,
+	 * Schatten unter Kreaturen, weiches Licht, durchsichtiges Laub, teure Transparenz und Texturfilter.
+	 */
 	public static void lowEnd(Minecraft mc, boolean an) {
 		BambusConfig c = BambusClient.config;
 		Options o = mc.options;
@@ -64,17 +76,54 @@ public final class Visuals {
 			o.mipmapLevels().set(0);
 			o.cloudStatus().set(CloudStatus.OFF);
 			o.entityDistanceScaling().set(0.75);
+			erweitern(o, c);
+		} else if (an && c.lowEndAlt.length < ALT_ALLES) {
+			erweitern(o, c);   // mit einer älteren Version eingeschaltet: die neuen Sparwerte nachziehen
 		} else if (!an && c.lowEndAlt != null) {
 			int[] a = c.lowEndAlt;
 			o.renderDistance().set(a[0]);
 			o.simulationDistance().set(a[1]);
 			o.biomeBlendRadius().set(a[2]);
 			o.mipmapLevels().set(a[3]);
-			o.cloudStatus().set(CloudStatus.values()[Math.max(0, Math.min(CloudStatus.values().length - 1, a[4]))]);
+			o.cloudStatus().set(wert(CloudStatus.values(), a[4]));
 			o.entityDistanceScaling().set(a[5] / 100.0);
+			if (a.length >= ALT_ALLES) {
+				o.particles().set(wert(ParticleStatus.values(), a[6]));
+				o.entityShadows().set(a[7] != 0);
+				o.ambientOcclusion().set(a[8] != 0);
+				o.cutoutLeaves().set(a[9] != 0);
+				o.improvedTransparency().set(a[10] != 0);
+				o.weatherRadius().set(a[11]);
+				o.textureFiltering().set(wert(TextureFilteringMethod.values(), a[12]));
+			}
 			c.lowEndAlt = null;
 		}
 		c.lowEnd = an;
 		o.save();
+		c.speichern();   // die gemerkten Werte sofort sichern – sonst gingen sie bei einem Absturz verloren
+	}
+
+	/** Merkt die übrigen Grafikwerte und schaltet sie sparsam. */
+	private static void erweitern(Options o, BambusConfig c) {
+		int[] a = java.util.Arrays.copyOf(c.lowEndAlt, ALT_ALLES);
+		a[6] = o.particles().get().ordinal();
+		a[7] = o.entityShadows().get() ? 1 : 0;
+		a[8] = o.ambientOcclusion().get() ? 1 : 0;
+		a[9] = o.cutoutLeaves().get() ? 1 : 0;
+		a[10] = o.improvedTransparency().get() ? 1 : 0;
+		a[11] = o.weatherRadius().get();
+		a[12] = o.textureFiltering().get().ordinal();
+		c.lowEndAlt = a;
+		o.particles().set(ParticleStatus.MINIMAL);
+		o.entityShadows().set(false);
+		o.ambientOcclusion().set(false);
+		o.cutoutLeaves().set(false);
+		o.improvedTransparency().set(false);
+		o.weatherRadius().set(3);
+		o.textureFiltering().set(TextureFilteringMethod.NONE);
+	}
+
+	private static <T> T wert(T[] werte, int i) {
+		return werte[Math.max(0, Math.min(werte.length - 1, i))];
 	}
 }
