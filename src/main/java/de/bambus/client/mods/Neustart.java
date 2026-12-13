@@ -176,9 +176,11 @@ public final class Neustart {
 		Path arbeit = Mods.arbeitsOrdner();
 		Files.createDirectories(arbeit);
 		List<String> b = new ArrayList<>();
-		b.add(javaProgramm());
+		Path bambusJava = MixinLive.bambusJava();   // läuft noch ohne Bambus-Java: jetzt auf sie wechseln (Mixin-Mods live)
+		b.add(bambusJava != null ? bambusJava.toString() : javaProgramm());
 
 		List<String> jvm = new ArrayList<>(ManagementFactory.getRuntimeMXBean().getInputArguments());
+		if (bambusJava != null) for (String s : MixinLive.SCHALTER) if (!jvm.contains(s)) jvm.add(s);
 		jvm.removeIf(a -> a.startsWith("-D" + MARKER + "=") || a.startsWith("-D" + MIT_ZIEL + "=") || a.startsWith("-Djava.awt.headless="));
 		// Minecraft schaltet AWT ohnehin ab; so zeigt Fabric bei Mod-Fehlern kein Fenster, das den Rückfall blockiert
 		jvm.add("-Djava.awt.headless=true");

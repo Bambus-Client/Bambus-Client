@@ -9,6 +9,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.metadata.ModDependency;
 import net.fabricmc.loader.api.SemanticVersion;
 import net.fabricmc.loader.api.Version;
+import net.fabricmc.loader.impl.lib.classtweaker.api.ClassTweaker;
+import net.fabricmc.loader.impl.lib.classtweaker.api.ClassTweakerReader;
+import net.fabricmc.loader.impl.FabricLoaderImpl;
 import net.fabricmc.loader.impl.ModContainerImpl;
 import net.fabricmc.loader.impl.launch.FabricLauncher;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
@@ -76,9 +79,16 @@ public final class MixinLive {
 
 	private MixinLive() {}
 
+	/** Schalter, mit denen Minecraft auf der Bambus-Java startet (dieselben wie im Launcher). */
+	static final List<String> SCHALTER = List.of("-XX:+AllowEnhancedClassRedefinition", "-Djdk.attach.allowAttachSelf=true",
+			"-XX:+EnableDynamicAgentLoading");
+
 	/** Kann dieses Spiel überhaupt Mixins nachladen? null = ja, sonst warum nicht. */
 	public static String grundGegen() {
-		if (!erweiterbar()) return "Minecraft läuft ohne die Bambus-Java (JetBrains Runtime)";
+		if (!erweiterbar()) {
+			return bambusJava() != null ? "Minecraft läuft noch ohne die Bambus-Java – nach einem Neustart klappt es"
+					: "Minecraft läuft ohne die Bambus-Java – starte es einmal über SPIELEN im Bambus Launcher";
+		}
 		if (!"intermediary".equals(net.fabricmc.loader.api.FabricLoader.getInstance().getMappingResolver().getCurrentRuntimeNamespace())) {
 			return "geht nur im normalen Spiel, nicht in der Entwicklungsumgebung";
 		}
@@ -93,6 +103,30 @@ public final class MixinLive {
 		} catch (Throwable t) {
 			return false;   // Option gibt es in diesem Java nicht
 		}
+	}
+
+	/**
+	 * Die Bambus-Java, die der Launcher geladen hat – falls dieses Spiel noch ohne sie läuft (z. B. aus einem alten
+	 * Profil gestartet). Der Schnell-Neustart wechselt dann auf sie. Sonst null.
+	 */
+	static Path bambusJava() {
+		if (erweiterbar()) return null;
+		Path spiel = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir();
+		String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+		String programm = os.contains("win") ? "bin/javaw.exe" : os.contains("mac") ? "Contents/Home/bin/java" : "bin/java";
+		for (Path wurzel : new Path[]{spiel, spiel.resolveSibling("bambus-client")}) {
+			Path runtime = wurzel.resolve("runtime");
+			if (!Files.isDirectory(runtime)) continue;
+			try (var ordner = Files.newDirectoryStream(runtime, "bambus-java-*")) {
+				for (Path o : ordner) {
+					Path java = o.resolve(programm);
+					if (Files.isRegularFile(o.resolve(".bambus-fertig")) && Files.isRegularFile(java)) return java;
+				}
+			} catch (IOException ignoriert) {
+				// dann eben nicht
+			}
+		}
+		return null;
 	}
 
 	// ================================================================ Instrumentation
@@ -136,10 +170,15 @@ public final class MixinLive {
 	 */
 	static void anwenden(List<ModContainerImpl> mods) throws Exception {
 		Map<String, ModContainerImpl> configs = new LinkedHashMap<>();
+		List<byte[]> tweaker = new ArrayList<>();
 		for (ModContainerImpl c : mods) {
 			for (String name : c.getMetadata().getMixinConfigs(EnvType.CLIENT)) configs.put(name, c);
+			String datei = c.getInfo().getClassTweaker();
+			if (datei == null) continue;
+			Path pfad = c.findPath(datei).orElseThrow(() -> new IOException("Access Widener " + datei + " fehlt in " + c.getMetadata().getId()));
+			tweaker.add(Files.readAllBytes(pfad));
 		}
-		if (configs.isEmpty()) return;
+		if (configs.isEmpty() && tweaker.isEmpty()) return;
 		FabricLauncher launcher = FabricLauncherBase.getLauncher();
 
 		// 1. Welche Klassen wollen die neuen Mixins umbauen – und geht das bei den schon geladenen gefahrlos?
@@ -151,11 +190,16 @@ public final class MixinLive {
 				if (grund != null) throw new Bedenken(grund);
 			}
 		}
+		for (byte[] t : tweaker) ziele.addAll(tweakerZiele(t));   // wirft, wenn er nicht zu diesem Spiel passt
 		Set<String> geladen = new LinkedHashSet<>();
 		for (String z : ziele) if (launcher.isClassLoaded(z)) geladen.add(z);
 		Instrumentation inst = instrumentation();
 
-		// 2. Bei Mixin anmelden – wie Fabric beim Start, samt Mod-ID und Kompatibilitätsstufe
+		// 2. Access Widener eintragen. Er lockert nur Zugriffe (privat → öffentlich, final → änderbar) und gilt
+		//    ab jetzt für jede Klasse, die gebaut wird – auch für die schon geladenen, die gleich ausgetauscht werden.
+		for (byte[] t : tweaker) ClassTweakerReader.create(FabricLoaderImpl.INSTANCE.getClassTweaker()).read(t, laufzeitNamen());
+
+		// 3. Bei Mixin anmelden – wie Fabric beim Start, samt Mod-ID und Kompatibilitätsstufe
 		Set<Config> vorher = new HashSet<>(Mixins.getConfigs());
 		for (String name : configs.keySet()) Mixins.addConfiguration(name);
 		List<Config> neu = new ArrayList<>();
@@ -170,8 +214,8 @@ public final class MixinLive {
 		Object prozessor = feld(MixinEnvironment.getCurrentEnvironment().getActiveTransformer(), "processor");
 		List<?> aktiv = feld(prozessor, "configs");
 		try {
-			// 3. Auswählen lassen. Mixin verweigert Ziele, die schon geladen sind – genau die tauschen wir ja aus.
-			mitUngeladenen(geladen, () -> {
+			// 4. Auswählen lassen. Mixin verweigert Ziele, die schon geladen sind – genau die tauschen wir ja aus.
+			if (!neu.isEmpty()) mitUngeladenen(geladen, () -> {
 				Method select = prozessor.getClass().getDeclaredMethod("select", MixinEnvironment.class);
 				select.setAccessible(true);
 				synchronized (prozessor) {
@@ -180,7 +224,7 @@ public final class MixinLive {
 				return null;
 			});
 
-			// 4. Alle Zielklassen neu bauen (auch die noch nicht geladenen – so fällt ein Fehler jetzt auf und nicht später)
+			// 5. Alle Zielklassen neu bauen (auch die noch nicht geladenen – so fällt ein Fehler jetzt auf und nicht später)
 			ClassLoader knot = MixinLive.class.getClassLoader();
 			Bauer bauer = Bauer.von(knot);
 			List<ClassDefinition> tausch = new ArrayList<>();
@@ -190,7 +234,7 @@ public final class MixinLive {
 				if (geladen.contains(z)) tausch.add(new ClassDefinition(Class.forName(z, false, knot), bytes));
 			}
 
-			// 5. Austauschen – alles auf einmal
+			// 6. Austauschen – alles auf einmal
 			if (!tausch.isEmpty()) inst.redefineClasses(tausch.toArray(new ClassDefinition[0]));
 		} catch (Throwable t) {
 			// zurücknehmen: die neuen Configs wirken nicht mehr auf künftig geladene Klassen
@@ -257,6 +301,33 @@ public final class MixinLive {
 			}
 		}
 		return fertig;
+	}
+
+	// ================================================================ Access Widener
+
+	/** Passt der Access Widener dieser Mod zum laufenden Spiel? null = ja, sonst warum nicht. */
+	static String tweakerBedenken(Path jar, String datei) {
+		try (FileSystem fs = FileSystems.newFileSystem(jar)) {
+			Path p = fs.getPath(datei);
+			if (!Files.isRegularFile(p)) return "die Datei dazu fehlt";
+			tweakerZiele(Files.readAllBytes(p));
+			return null;
+		} catch (Throwable t) {   // auch, wenn ein künftiger Loader den Class Tweaker anders nennt
+			return "passt nicht zu diesem Spiel";
+		}
+	}
+
+	/** Die Klassen, die ein Access Widener verändert – in einen eigenen Class Tweaker gelesen, nicht in Fabrics. */
+	private static Set<String> tweakerZiele(byte[] datei) {
+		ClassTweaker eigener = ClassTweaker.newInstance();
+		ClassTweakerReader.create(eigener).read(datei, laufzeitNamen());
+		Set<String> ziele = new LinkedHashSet<>();
+		for (String z : eigener.getTargets()) ziele.add(z.replace('/', '.'));
+		return ziele;
+	}
+
+	private static String laufzeitNamen() {
+		return FabricLauncherBase.getLauncher().getMappingConfiguration().getRuntimeNamespace();
 	}
 
 	/** Eine Mixin-Klasse samt der Klassen, die sie umbaut (Laufzeit-Namen). */

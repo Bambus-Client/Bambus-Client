@@ -1,7 +1,5 @@
 package de.bambus.client.mods;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import de.bambus.client.Hinweise;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
@@ -52,7 +50,6 @@ import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -69,7 +66,6 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-import java.util.zip.ZipInputStream;
 
 /**
  * Lädt einfache Mods ohne Neustart ins laufende Spiel – und entscheidet vorher, ob das geht.
@@ -174,7 +170,7 @@ public final class LiveLader {
 		Set<String> gruende = new LinkedHashSet<>(), inhalte = new LinkedHashSet<>();
 		try {
 			List<Jar> gruppe = new ArrayList<>();
-			for (Path p : jars) gruppe.add(Jar.lies(p));
+			for (Path p : mitEingebetteten(jars)) gruppe.add(Jar.lies(p));
 			Map<String, Version> mitgebracht = new HashMap<>();
 			for (Jar j : gruppe) {
 				mitgebracht.put(j.meta.getId(), j.meta.getVersion());
@@ -182,7 +178,7 @@ public final class LiveLader {
 			}
 			for (int i = 0; i < gruppe.size(); i++) {
 				Jar j = gruppe.get(i);
-				String vor = i == 0 ? "" : j.meta.getName() + ": ";
+				String vor = j.pfad.equals(jars.get(0)) ? "" : j.meta.getName() + ": ";
 				for (String g : j.gruende(mitgebracht)) (Inhalte.IM_MENUE.contains(g) ? inhalte : gruende).add(vor + g);
 			}
 		} catch (Throwable t) {
@@ -191,12 +187,65 @@ public final class LiveLader {
 		return new Pruefung(new ArrayList<>(gruende), new ArrayList<>(inhalte));
 	}
 
+	/**
+	 * Die Mods samt ihrer eingebauten Mods (Jar-in-Jar), die noch nicht laufen – eingebaute vor ihrer Mod. Fabric
+	 * packt sie beim Start selbst aus; live legt Bambus sie unter .fabric/bambus-live ab (Name = Prüfsumme, so
+	 * wird eine Datei, die schon im Klassenpfad steht, nie überschrieben).
+	 */
+	private static List<Path> mitEingebetteten(List<Path> jars) throws Exception {
+		List<Path> alle = new ArrayList<>();
+		Set<String> ids = new HashSet<>();
+		for (Path p : jars) einbetten(p, alle, ids);
+		return alle;
+	}
+
+	private static void einbetten(Path jar, List<Path> alle, Set<String> ids) throws Exception {
+		LoaderModMetadata meta;
+		List<Path> innen = new ArrayList<>();
+		try (ZipFile zip = new ZipFile(jar.toFile())) {
+			ZipEntry json = zip.getEntry("fabric.mod.json");
+			if (json == null) throw new IOException("keine Fabric-Mod");
+			meta = metadaten(zip.getInputStream(json), jar);
+			for (NestedJarEntry n : meta.getJars()) {
+				ZipEntry e = zip.getEntry(n.getFile());
+				if (e == null) continue;
+				try (InputStream in = zip.getInputStream(e)) {
+					innen.add(auspacken(n.getFile(), in.readAllBytes()));
+				}
+			}
+		}
+		if (!ids.add(meta.getId())) return;
+		for (Path p : innen) {
+			String id;
+			try (ZipFile zip = new ZipFile(p.toFile())) {
+				ZipEntry json = zip.getEntry("fabric.mod.json");
+				if (json == null) throw new IOException("keine Fabric-Mod");
+				id = metadaten(zip.getInputStream(json), p).getId();
+			}
+			if (!FabricLoader.getInstance().isModLoaded(id)) einbetten(p, alle, ids);   // läuft schon: Fabric nimmt auch nur eine
+		}
+		alle.add(jar);
+	}
+
+	private static Path auspacken(String name, byte[] jar) throws Exception {
+		StringBuilder pruef = new StringBuilder();
+		for (byte b : java.security.MessageDigest.getInstance("SHA-1").digest(jar)) pruef.append(String.format("%02x", b));
+		Path ziel = FabricLoader.getInstance().getGameDir().resolve(".fabric").resolve("bambus-live").resolve(pruef.toString())
+				.resolve(Path.of(name).getFileName().toString());
+		if (!Files.isRegularFile(ziel) || Files.size(ziel) != jar.length) {
+			Files.createDirectories(ziel.getParent());
+			Path tmp = ziel.resolveSibling(ziel.getFileName() + ".tmp");
+			Files.write(tmp, jar);
+			Files.move(tmp, ziel, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		}
+		return ziel;
+	}
+
 	/** Eine gelesene Mod-Datei: Metadaten, Klassen und was sonst drinliegt. */
 	private static final class Jar {
 		final LoaderModMetadata meta;
 		final Path pfad;
 		final Map<String, Klasse> klassen = new HashMap<>();
-		final Map<String, String> eingebettet = new LinkedHashMap<>();
 		boolean daten, assets;
 
 		private Jar(LoaderModMetadata meta, Path pfad) {
@@ -209,8 +258,6 @@ public final class LiveLader {
 				ZipEntry json = zip.getEntry("fabric.mod.json");
 				if (json == null) throw new IOException("keine Fabric-Mod");
 				Jar j = new Jar(metadaten(zip.getInputStream(json), pfad), pfad);
-				Set<String> innen = new HashSet<>();
-				for (NestedJarEntry n : j.meta.getJars()) innen.add(n.getFile());
 				for (ZipEntry e : Collections.list(zip.entries())) {
 					String n = e.getName();
 					if (e.isDirectory()) continue;
@@ -223,25 +270,9 @@ public final class LiveLader {
 						j.daten = true;
 					} else if (n.startsWith("assets/")) {
 						j.assets = true;
-					} else if (innen.contains(n)) {
-						try (InputStream in = zip.getInputStream(e)) {
-							j.eingebettet(in.readAllBytes());
-						}
 					}
 				}
 				return j;
-			}
-		}
-
-		private void eingebettet(byte[] jar) throws IOException {
-			try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(jar))) {
-				ZipEntry e;
-				while ((e = zip.getNextEntry()) != null) {
-					if (!e.getName().equals("fabric.mod.json")) continue;
-					JsonObject o = JsonParser.parseString(new String(zip.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
-					if (o.has("id")) eingebettet.put(o.get("id").getAsString(), o.has("name") ? o.get("name").getAsString() : o.get("id").getAsString());
-					return;
-				}
 			}
 		}
 
@@ -256,12 +287,13 @@ public final class LiveLader {
 				if (gegen == null) gegen = MixinLive.bedenken(pfad, meta.getMixinConfigs(EnvType.CLIENT));
 				if (gegen != null) g.add("verändert Minecraft-Code beim Start (Mixins) – " + gegen);
 			}
-			if (meta.getClassTweaker() != null) g.add("öffnet Minecraft-Klassen beim Start (Access Widener)");
+			if (meta.getClassTweaker() != null) {
+				String gegen = MixinLive.grundGegen();
+				if (gegen == null) gegen = MixinLive.tweakerBedenken(pfad, meta.getClassTweaker());
+				if (gegen != null) g.add("öffnet Minecraft-Klassen beim Start (Access Widener) – " + gegen);
+			}
 			if (!meta.getLanguageAdapterDefinitions().isEmpty()) g.add("bringt eine eigene Programmiersprache mit");
 			if (!meta.getEntrypoints("preLaunch").isEmpty()) g.add("muss vor dem Spielstart laden");
-			for (Map.Entry<String, String> e : eingebettet.entrySet()) {
-				if (!fl.isModLoaded(e.getKey())) g.add("bringt " + e.getValue() + " eingebaut mit");
-			}
 			for (ModDependency d : meta.getDependencies()) {
 				Version da = mitgebracht.containsKey(d.getModId()) ? mitgebracht.get(d.getModId())
 						: fl.getModContainer(d.getModId()).map(c -> c.getMetadata().getVersion()).orElse(null);
@@ -504,7 +536,7 @@ public final class LiveLader {
 			einstiege = feld(loader, "entrypointStorage");
 			Method plain = ModCandidateImpl.class.getDeclaredMethod("createPlain", List.class, LoaderModMetadata.class, boolean.class, Collection.class);
 			plain.setAccessible(true);
-			for (Path p : jars) {
+			for (Path p : mitEingebetteten(jars)) {
 				Jar j = Jar.lies(p);
 				ModCandidateImpl kandidat = (ModCandidateImpl) plain.invoke(null, List.of(p), j.meta, false, List.of());
 				neu.add(new ModContainerImpl(kandidat));
@@ -525,7 +557,7 @@ public final class LiveLader {
 			if (offen != null) offen.close();
 			return "Konnte nicht eingetragen werden: " + t.getMessage();
 		}
-		// Mixins: Minecraft-Klassen im laufenden Spiel umbauen – geht das nicht, ist noch nichts verändert
+		// Mixins und Access Widener: Minecraft-Klassen im laufenden Spiel umbauen – geht das nicht, ist noch nichts verändert
 		try {
 			MixinLive.anwenden(neu);
 		} catch (MixinLive.Bedenken b) {
@@ -533,7 +565,7 @@ public final class LiveLader {
 			return "verändert Minecraft-Code beim Start (Mixins) – " + b.getMessage();
 		} catch (Throwable t) {
 			if (offen != null) offen.close();
-			de.bambus.client.BambusClient.LOGGER.warn("[Bambus] Mixins konnten nicht live geladen werden", t);
+			de.bambus.client.BambusClient.LOGGER.warn("[Bambus] Mixins/Access Widener konnten nicht live geladen werden", t);
 			return "Mixins ließen sich nicht live einbauen";
 		}
 		try {
