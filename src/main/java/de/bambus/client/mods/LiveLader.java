@@ -277,7 +277,7 @@ public final class LiveLader {
 		}
 
 		/** Warum diese Mod nicht live laden kann (leer = sie kann). */
-		List<String> gruende(Map<String, Version> mitgebracht) throws IOException {
+		List<String> gruende(Map<String, Version> mitgebracht) throws Exception {
 			List<String> g = new ArrayList<>();
 			FabricLoader fl = FabricLoader.getInstance();
 			if (!meta.loadsInEnvironment(EnvType.CLIENT)) g.add("läuft nur auf Servern");
@@ -293,7 +293,9 @@ public final class LiveLader {
 				if (gegen == null) gegen = MixinLive.tweakerBedenken(pfad, meta.getClassTweaker());
 				if (gegen != null) g.add("öffnet Minecraft-Klassen beim Start (Access Widener) – " + gegen);
 			}
-			if (!meta.getLanguageAdapterDefinitions().isEmpty()) g.add("bringt eine eigene Programmiersprache mit");
+			for (String sprache : meta.getLanguageAdapterDefinitions().keySet()) {
+				if (sprachen().containsKey(sprache)) g.add("bringt die Programmiersprache „" + sprache + "“ mit, die schon läuft");   // Fabric kennt jeden Namen nur einmal
+			}
 			if (!meta.getEntrypoints("preLaunch").isEmpty()) g.add("muss vor dem Spielstart laden");
 			for (ModDependency d : meta.getDependencies()) {
 				Version da = mitgebracht.containsKey(d.getModId()) ? mitgebracht.get(d.getModId())
@@ -560,6 +562,17 @@ public final class LiveLader {
 			if (offen != null) offen.close();
 			return "Konnte nicht eingetragen werden: " + t.getMessage();
 		}
+		// Programmiersprachen (z. B. Kotlin) anmelden, damit die Einstiegspunkte der Mods sie finden
+		try {
+			for (ModContainerImpl c : neu) {
+				for (Map.Entry<String, String> e : c.getInfo().getLanguageAdapterDefinitions().entrySet()) {
+					adapter.put(e.getKey(), Class.forName(e.getValue(), true, launcher.getTargetClassLoader()).getDeclaredConstructor().newInstance());
+				}
+			}
+		} catch (Throwable t) {
+			if (offen != null) offen.close();
+			return "Programmiersprache ließ sich nicht laden: " + t.getClass().getSimpleName();
+		}
 		// Mixins und Access Widener: Minecraft-Klassen im laufenden Spiel umbauen – geht das nicht, ist noch nichts verändert
 		boolean modelle;
 		try {
@@ -609,6 +622,11 @@ public final class LiveLader {
 		}
 		if (assets || register || modelle) mc.reloadResourcePacks();   // neue Blöcke, Items und umgebaute Modelle
 		return null;
+	}
+
+	/** Die Programmiersprachen (Language Adapter), die Fabric schon kennt. */
+	private static Map<String, Object> sprachen() throws ReflectiveOperationException {
+		return feld(FabricLoaderImpl.INSTANCE, "adapterMap");
 	}
 
 	@SuppressWarnings("unchecked")

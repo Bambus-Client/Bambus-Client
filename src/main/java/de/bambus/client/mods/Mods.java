@@ -437,6 +437,14 @@ public final class Mods {
 		return null;
 	}
 
+	/** Läuft der Fabric Loader, den diese Mod verlangt? (Ohne Angabe: ja.) */
+	static boolean passtZumLoader(JsonObject modJson) {
+		if (!modJson.has("depends") || !modJson.get("depends").isJsonObject()) return true;
+		JsonElement bedingung = modJson.getAsJsonObject("depends").get("fabricloader");
+		String laeuft = FabricLoader.getInstance().getModContainer("fabricloader").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(null);
+		return bedingung == null || laeuft == null || passt(bedingung, laeuft);
+	}
+
 	private static boolean passt(JsonElement bedingung, String version) {
 		try {
 			Version v = Version.parse(version);
