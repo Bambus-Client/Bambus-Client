@@ -74,7 +74,7 @@ public class BambusConfig {
 	public boolean emoteMusik = true;      // eigener kleiner Beat bei Tanz-Emotes
 	public int musikWoerterTempo = 2;      // SongtextWelt.TEMPO: wie schnell die Wörter verschwinden (2 = Normal)
 	public int musikWoerterOrt = 0;        // SongtextWelt.ORTE: Seiten, Links, Rechts, Oben, Unten, Überall     // Aussehen der Menüs: bambus, clean, kompakt (screen.MenüStil)
-	public String menueHintergrund = "bambuswald";   // Bambus-Hauptmenü: bambuswald, synthwave, partikel, aurora, datenregen, gitter, bild
+	public String menueHintergrund = "bambuswald";   // Bambus-Hauptmenü: bambuswald, kirschhain, wueste, schneewald, synthwave, partikel, aurora, datenregen, gitter, bild
 	public boolean waldEingefuehrt = false;          // einmalig: früherer Standard Synthwave → Bambuswald
 	public String letzteVersion = "";      // für „Bambus wurde aktualisiert“
 	/** Server-Favoriten aus dem Launcher, je „Name|Adresse“ – landen beim Start in der Mehrspieler-Liste. */

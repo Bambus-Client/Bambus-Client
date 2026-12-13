@@ -1497,6 +1497,9 @@ Entf = ausblenden  ·  Strg+Z = zurückholen => Del = hide  ·  Ctrl+Z = bring b
 Bambus-Pause-Menü => Bambus pause menu
 Escape-Menü mit Karten, Garderobe und HUD (neues Design) => Escape menu with cards, wardrobe and HUD (new design)
 Bambuswald => Bamboo forest
+Kirschhain => Cherry grove
+Wüste => Desert
+Schneewald => Snowy forest
 Gerade gespielt => Played just now
 // Design-Schalter
 Neues Design => New design

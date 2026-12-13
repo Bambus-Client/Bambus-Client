@@ -121,7 +121,7 @@ public class BambusMenuScreen extends Screen {
 
 	@Override
 	protected void init() {
-		if (neu() && minecraft.level == null && "bambuswald".equals(cfg().menueHintergrund)) WaldPanorama.vorladen();
+		if (neu() && minecraft.level == null) WaldPanorama.vorladen(cfg().menueHintergrund);
 		suchFeld = new EditBox(font, 0, 0, 120, 14, Component.literal(Sprache.t("Suche")));
 		suchFeld.setHint(Component.literal(Sprache.t("Suchen …")));
 		suchFeld.setMaxLength(32);
