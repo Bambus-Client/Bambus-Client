@@ -64,21 +64,27 @@ public final class Modrinth {
 
 	/** Neueste passende Version eines Projekts (stabile bevorzugt) – oder null. */
 	static JsonObject passendeVersion(String projekt) throws IOException {
+		List<JsonObject> alle = passendeVersionen(projekt);
+		return alle.isEmpty() ? null : alle.get(0);
+	}
+
+	/** Alle passenden Versionen eines Projekts, die beste zuerst (stabile vor Vorabversionen, neu vor alt). */
+	static List<JsonObject> passendeVersionen(String projekt) throws IOException {
 		String url = API + "project/" + enc(projekt) + "/version?loaders=" + enc("[\"fabric\"]")
 				+ "&game_versions=" + enc("[\"" + BambusClient.MINECRAFT + "\"]");
 		JsonArray versionen;
 		try {
 			versionen = JsonParser.parseString(holeText(url)).getAsJsonArray();
 		} catch (NichtGefunden e) {
-			return null;
+			return List.of();
 		}
-		JsonObject erste = null;
+		List<JsonObject> stabil = new ArrayList<>(), rest = new ArrayList<>();
 		for (JsonElement e : versionen) {
 			JsonObject v = e.getAsJsonObject();
-			if (erste == null) erste = v;
-			if ("release".equals(str(v, "version_type"))) return v;
+			("release".equals(str(v, "version_type")) ? stabil : rest).add(v);
 		}
-		return erste;
+		stabil.addAll(rest);
+		return stabil;
 	}
 
 	/** Prüfsumme (SHA-1) → Modrinth-Projekt für die Dateien, die Modrinth kennt. */
@@ -128,7 +134,7 @@ public final class Modrinth {
 		Path ordner = Mods.ordner();
 		Files.createDirectories(ordner);
 		// erst alles planen, dann laden: fehlt eine Abhängigkeit, landet nichts halb im Ordner
-		Map<String, JsonObject> plan = new LinkedHashMap<>();
+		Map<String, List<JsonObject>> plan = new LinkedHashMap<>();
 		List<String> warteschlange = new ArrayList<>(List.of(t.id()));
 		Set<String> gesehen = new HashSet<>(vorhanden);
 		gesehen.add(FABRIC_API);
@@ -136,13 +142,13 @@ public final class Modrinth {
 			String projekt = warteschlange.remove(0);
 			if (!gesehen.add(projekt) && !plan.isEmpty()) continue;   // die gewählte Mod selbst immer
 			f.melde(plan.isEmpty() ? "Suche passende Version …" : "Prüfe Abhängigkeiten …");
-			JsonObject v = passendeVersion(projekt);
-			if (v == null) {
+			List<JsonObject> kandidaten = passendeVersionen(projekt);
+			if (kandidaten.isEmpty()) {
 				if (projekt.equals(t.id())) throw new IOException("Keine Version für Minecraft " + BambusClient.MINECRAFT);
 				throw new IOException("Abhängigkeit fehlt für Minecraft " + BambusClient.MINECRAFT + " (" + projektName(projekt) + ")");
 			}
-			plan.put(projekt, v);
-			for (JsonElement e : v.getAsJsonArray("dependencies")) {
+			plan.put(projekt, kandidaten);
+			for (JsonElement e : kandidaten.get(0).getAsJsonArray("dependencies")) {
 				JsonObject a = e.getAsJsonObject();
 				if (!"required".equals(str(a, "dependency_type"))) continue;
 				String id = str(a, "project_id");
@@ -154,25 +160,42 @@ public final class Modrinth {
 		}
 		List<String> neu = new ArrayList<>();
 		int nr = 0;
-		for (JsonObject v : plan.values()) {
+		for (List<JsonObject> kandidaten : plan.values()) {
 			nr++;
-			JsonObject datei = primaerDatei(v);
-			String name = Path.of(str(datei, "filename")).getFileName().toString();
-			if (!name.endsWith(".jar")) throw new IOException("Unerwartete Datei: " + name);
-			Path ziel = ordner.resolve(name);
-			if (Files.exists(ziel)) continue;
-			f.melde("Lade " + name + (plan.size() > 1 ? " (" + nr + "/" + plan.size() + ")" : "") + " …");
-			byte[] daten = holeBytes(str(datei, "url"));
-			String erwartet = datei.has("hashes") ? str(datei.getAsJsonObject("hashes"), "sha1") : "";
-			if (!erwartet.isEmpty() && !erwartet.equalsIgnoreCase(sha1(daten))) throw new IOException("Prüfsumme stimmt nicht: " + name);
-			if (Mods.modJson(daten) == null) throw new IOException(name + " ist keine Fabric-Mod");
-			Path tmp = ordner.resolve(name + ".download");
-			Files.write(tmp, daten);
-			Files.move(tmp, ziel, StandardCopyOption.REPLACE_EXISTING);
-			neu.add(name);
+			String name = laden(kandidaten, ordner, plan.size() > 1 ? " (" + nr + "/" + plan.size() + ")" : "", f);
+			if (name != null) neu.add(name);
 		}
 		Mods.hinzugefuegt(neu);
 		return neu;
+	}
+
+	/** So viele ältere Versionen werden probiert, wenn die neueste einen neueren Fabric Loader verlangt. */
+	private static final int MAX_VERSUCHE = 6;
+
+	/**
+	 * Lädt die beste Version, die zum laufenden Fabric Loader passt (ältere, wenn die neueste einen neueren verlangt).
+	 * Gibt den neuen Dateinamen zurück – null, wenn die Datei schon im Ordner liegt.
+	 */
+	private static String laden(List<JsonObject> kandidaten, Path ordner, String zaehler, Fortschritt f) throws IOException {
+		for (int i = 0; i < Math.min(kandidaten.size(), MAX_VERSUCHE); i++) {
+			JsonObject datei = primaerDatei(kandidaten.get(i));
+			String name = Path.of(str(datei, "filename")).getFileName().toString();
+			if (!name.endsWith(".jar")) throw new IOException("Unerwartete Datei: " + name);
+			Path ziel = ordner.resolve(name);
+			if (Files.exists(ziel)) return null;
+			f.melde("Lade " + name + zaehler + " …");
+			byte[] daten = holeBytes(str(datei, "url"));
+			String erwartet = datei.has("hashes") ? str(datei.getAsJsonObject("hashes"), "sha1") : "";
+			if (!erwartet.isEmpty() && !erwartet.equalsIgnoreCase(sha1(daten))) throw new IOException("Prüfsumme stimmt nicht: " + name);
+			JsonObject modJson = Mods.modJson(daten);
+			if (modJson == null) throw new IOException(name + " ist keine Fabric-Mod");
+			if (!Mods.passtZumLoader(modJson)) continue;   // braucht einen neueren Fabric Loader: eine ältere Version nehmen
+			Path tmp = ordner.resolve(name + ".download");
+			Files.write(tmp, daten);
+			Files.move(tmp, ziel, StandardCopyOption.REPLACE_EXISTING);
+			return name;
+		}
+		throw new IOException("Braucht einen neueren Fabric Loader, als hier läuft");
 	}
 
 	private static String projektName(String projekt) {

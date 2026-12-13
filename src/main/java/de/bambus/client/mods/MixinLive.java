@@ -15,6 +15,7 @@ import net.fabricmc.loader.impl.FabricLoaderImpl;
 import net.fabricmc.loader.impl.ModContainerImpl;
 import net.fabricmc.loader.impl.launch.FabricLauncher;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.object.skull.SkullModelBase;
@@ -287,13 +288,14 @@ public final class MixinLive {
 		String ergebnis = null;
 		for (String config : configs) {
 			for (MixinKlasse mixin : mixinKlassen(jar, config)) {
-				boolean betroffen = false, modelle = true;
+				boolean betroffen = false, modelle = true, einmalig = true;
 				for (String z : mixin.ziele()) {
 					if (!launcher.isClassLoaded(z)) continue;
 					betroffen = true;
 					modelle &= modellTeil(z);
+					einmalig &= z.equals(Minecraft.class.getName());
 				}
-				String grund = betroffen ? bedenken(mixin.klasse(), modelle, felder) : null;
+				String grund = betroffen ? bedenken(mixin.klasse(), modelle, einmalig, felder) : null;
 				if (MODELLE.equals(grund)) {
 					ergebnis = MODELLE;
 				} else if (grund != null) {
@@ -311,9 +313,11 @@ public final class MixinLive {
 	 * Lesen auf „leer“ prüft – dann baut sie ihre Daten beim ersten Gebrauch selbst auf ({@link LeereFelder}).
 	 * Liest sie ein Feld, ohne zu prüfen (FerriteCore stürzt so beim nächsten Block ab), oder braucht sie ihren
 	 * Konstruktor, geht es nur bei Teilen, die nach dem Hauptmenü ohnehin frisch entstehen ({@link #MODELLE});
-	 * sonst bleibt es beim Neustart.
+	 * sonst bleibt es beim Neustart. Ausnahme: Einhänger im Konstruktor von Minecraft selbst – das Objekt gibt es
+	 * einmal und es ist fertig gebaut, der Einhänger läuft live also nie (die Mod verpasst nur ihre Start-Schritte,
+	 * z. B. Hinweise oder das Umstellen alter Einstellungen); neue Objekte entstehen dabei nicht.
 	 */
-	private static String bedenken(ClassNode mixin, boolean modelle, LeereFelder felder) throws IOException {
+	private static String bedenken(ClassNode mixin, boolean modelle, boolean einmalig, LeereFelder felder) throws IOException {
 		String ergebnis = null;
 		for (FieldNode f : mixin.fields) {
 			if (annotiert(f.visibleAnnotations, f.invisibleAnnotations, SHADOW)) continue;
@@ -332,7 +336,7 @@ public final class MixinLive {
 					konstruktor |= s.contains("<init>");
 				}
 			}
-			if (!konstruktor) continue;
+			if (!konstruktor || einmalig) continue;   // Minecraft gibt es nur einmal und es ist längst gebaut: der Einhänger läuft nie, die Mod verpasst nur ihren Start-Hinweis
 			if (!modelle) return "klinkt sich in Konstruktoren ein";
 			ergebnis = MODELLE;
 		}
