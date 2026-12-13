@@ -278,8 +278,9 @@ public final class BambusLauncher extends JFrame {
 		zeige("start");
 		if (Updater.aktiv()) {
 			if (autoUpdate) pruefeUpdates(false);
-			// alle 30 Minuten noch mal nachsehen, solange der Launcher offen ist
-			Timer updateTimer = new Timer(30 * 60 * 1000, e -> { if (autoUpdate && update == null) pruefeUpdates(false); });
+			// alle 30 Minuten noch mal nachsehen, solange der Launcher offen ist – auch wenn schon ein
+			// älteres Update geladen ist, sonst bliebe der Chip auf einer veralteten Nummer stehen
+			Timer updateTimer = new Timer(30 * 60 * 1000, e -> { if (autoUpdate) pruefeUpdates(false); });
 			updateTimer.start();
 		}
 	}
