@@ -285,7 +285,8 @@ public final class LiveLader {
 			if (!meta.getMixinConfigs(EnvType.CLIENT).isEmpty()) {
 				String gegen = MixinLive.grundGegen();
 				if (gegen == null) gegen = MixinLive.bedenken(pfad, meta.getMixinConfigs(EnvType.CLIENT));
-				if (gegen != null) g.add("verändert Minecraft-Code beim Start (Mixins) – " + gegen);
+				if (MixinLive.MODELLE.equals(gegen)) g.add(gegen);   // geht im Hauptmenü
+				else if (gegen != null) g.add("verändert Minecraft-Code beim Start (Mixins) – " + gegen);
 			}
 			if (meta.getClassTweaker() != null) {
 				String gegen = MixinLive.grundGegen();
@@ -370,7 +371,9 @@ public final class LiveLader {
 				"fügt neue Partikel hinzu", "fügt neue Rezeptarten hinzu", "fügt neue Spielinhalte hinzu",
 				"trägt neue Inhalte ins Spiel ein", "bringt Spieldaten mit (Rezepte, Beute, Welt)",
 				// ohne Verbindung sicher: die nächste Verbindung kennt die neuen Pakete von Anfang an
-				"nutzt eigene Netzwerk-Pakete");
+				"nutzt eigene Netzwerk-Pakete",
+				// ohne Welt zeichnet niemand Figuren; danach baut das Neuladen der Ressourcen alle Modelle frisch
+				MixinLive.MODELLE);
 
 		/** Art von Spielinhalt → Grund; zählt für die Klasse und alle Unterklassen (als Oberklasse oder per „new“). */
 		final Map<Class<?>, String> arten = new LinkedHashMap<>();
@@ -558,8 +561,9 @@ public final class LiveLader {
 			return "Konnte nicht eingetragen werden: " + t.getMessage();
 		}
 		// Mixins und Access Widener: Minecraft-Klassen im laufenden Spiel umbauen – geht das nicht, ist noch nichts verändert
+		boolean modelle;
 		try {
-			MixinLive.anwenden(neu);
+			modelle = MixinLive.anwenden(neu, imHauptmenue());
 		} catch (MixinLive.Bedenken b) {
 			if (offen != null) offen.close();
 			return "verändert Minecraft-Code beim Start (Mixins) – " + b.getMessage();
@@ -603,7 +607,7 @@ public final class LiveLader {
 			if (offen != null) offen.close();
 			KeyMapping.resetMapping();
 		}
-		if (assets || register) mc.reloadResourcePacks();   // neue Blöcke und Items brauchen ihre Modelle
+		if (assets || register || modelle) mc.reloadResourcePacks();   // neue Blöcke, Items und umgebaute Modelle
 		return null;
 	}
 

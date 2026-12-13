@@ -15,16 +15,36 @@ import net.fabricmc.loader.impl.FabricLoaderImpl;
 import net.fabricmc.loader.impl.ModContainerImpl;
 import net.fabricmc.loader.impl.launch.FabricLauncher;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.object.skull.SkullModelBase;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
+import org.objectweb.asm.tree.analysis.Analyzer;
+import org.objectweb.asm.tree.analysis.AnalyzerException;
+import org.objectweb.asm.tree.analysis.Frame;
+import org.objectweb.asm.tree.analysis.SourceInterpreter;
+import org.objectweb.asm.tree.analysis.SourceValue;
 import org.spongepowered.asm.mixin.FabricUtil;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixins;
@@ -47,6 +67,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -167,8 +188,11 @@ public final class MixinLive {
 	 * Meldet die Mixins der neuen Mods an und tauscht schon geladene Zielklassen aus. Muss laufen, nachdem die
 	 * Mods im Klassenpfad stehen und bevor ihre Einstiegspunkte starten. Wirft bei jedem Problem eine Ausnahme –
 	 * dann ist nichts ausgetauscht und die Anmeldung zurückgenommen.
+	 *
+	 * @param hauptmenue läuft gerade keine Welt? Nur dann dürfen Mixins Figuren und Modelle umbauen ({@link #MODELLE})
+	 * @return true, wenn danach die Ressourcen neu geladen werden müssen (Modelle frisch bauen)
 	 */
-	static void anwenden(List<ModContainerImpl> mods) throws Exception {
+	static boolean anwenden(List<ModContainerImpl> mods, boolean hauptmenue) throws Exception {
 		Map<String, ModContainerImpl> configs = new LinkedHashMap<>();
 		List<byte[]> tweaker = new ArrayList<>();
 		for (ModContainerImpl c : mods) {
@@ -178,16 +202,18 @@ public final class MixinLive {
 			Path pfad = c.findPath(datei).orElseThrow(() -> new IOException("Access Widener " + datei + " fehlt in " + c.getMetadata().getId()));
 			tweaker.add(Files.readAllBytes(pfad));
 		}
-		if (configs.isEmpty() && tweaker.isEmpty()) return;
+		if (configs.isEmpty() && tweaker.isEmpty()) return false;
 		FabricLauncher launcher = FabricLauncherBase.getLauncher();
 
 		// 1. Welche Klassen wollen die neuen Mixins umbauen – und geht das bei den schon geladenen gefahrlos?
 		Set<String> ziele = new LinkedHashSet<>();
+		boolean modelle = false;
 		for (Map.Entry<String, ModContainerImpl> e : configs.entrySet()) {
 			for (Path jar : e.getValue().getCodeSourcePaths()) {
 				for (MixinKlasse mixin : mixinKlassen(jar, e.getKey())) ziele.addAll(mixin.ziele());
 				String grund = bedenken(jar, List.of(e.getKey()));
-				if (grund != null) throw new Bedenken(grund);
+				if (MODELLE.equals(grund) && hauptmenue) modelle = true;
+				else if (grund != null) throw new Bedenken(grund);
 			}
 		}
 		for (byte[] t : tweaker) ziele.addAll(tweakerZiele(t));   // wirft, wenn er nicht zu diesem Spiel passt
@@ -241,47 +267,96 @@ public final class MixinLive {
 			for (Config c : neu) aktiv.remove(c.getConfig());
 			throw t instanceof Exception ex ? ex : new Exception(t);
 		}
+		return modelle;
 	}
 
 	/**
-	 * Was dagegen spricht, diese Mixins im laufenden Spiel einzubauen (null = nichts). Zählt nur für Mixins, deren
-	 * Zielklasse schon geladen ist – alle anderen wirken ganz normal, sobald ihr Ziel lädt.
+	 * Ergebnis von {@link #bedenken(Path, Collection)}: geht im laufenden Spiel, aber erst im Hauptmenü – Bambus
+	 * lädt danach die Ressourcen neu und Minecraft baut Figuren, Modelle und Renderer frisch auf (siehe {@link #NEU_GEBAUT}).
+	 */
+	static final String MODELLE = "baut Figuren und Modelle um";
+
+	/**
+	 * Was dagegen spricht, diese Mixins im laufenden Spiel einzubauen: null = nichts, {@link #MODELLE} = geht im
+	 * Hauptmenü, sonst ein Grund für den Neustart. Zählt nur für Mixins, deren Zielklasse schon geladen ist – alle
+	 * anderen wirken ganz normal, sobald ihr Ziel lädt.
 	 */
 	static String bedenken(Path jar, Collection<String> configs) throws IOException {
 		FabricLauncher launcher = FabricLauncherBase.getLauncher();
+		LeereFelder felder = new LeereFelder(jar);
+		String ergebnis = null;
 		for (String config : configs) {
 			for (MixinKlasse mixin : mixinKlassen(jar, config)) {
-				boolean betroffen = false;
-				for (String z : mixin.ziele()) betroffen |= launcher.isClassLoaded(z);
-				String grund = betroffen ? bedenken(mixin.klasse()) : null;
-				if (grund != null) {
+				boolean betroffen = false, modelle = true;
+				for (String z : mixin.ziele()) {
+					if (!launcher.isClassLoaded(z)) continue;
+					betroffen = true;
+					modelle &= modellTeil(z);
+				}
+				String grund = betroffen ? bedenken(mixin.klasse(), modelle, felder) : null;
+				if (MODELLE.equals(grund)) {
+					ergebnis = MODELLE;
+				} else if (grund != null) {
 					de.bambus.client.BambusClient.LOGGER.info("[Bambus] {} lädt erst nach einem Neustart: {} {}", jar.getFileName(), mixin.klasse().name, grund);
 					return "baut Teile um, die schon laufen";
 				}
 			}
 		}
-		return null;
+		return ergebnis;
 	}
 
 	/**
 	 * Ein ausgetauschtes Objekt behält seine Felder, und Konstruktoren und Einrichtung laufen nicht noch einmal.
-	 * Neue Felder blieben in schon bestehenden Objekten leer – ob die Mod damit klarkommt, ist von außen nicht zu
-	 * sehen (FerriteCore z. B. stürzt dann beim nächsten Block ab). Darum: neue Felder nur bei frischen Klassen.
+	 * Neue Felder bleiben in schon bestehenden Objekten leer (0, false, null). Das geht gut, wenn die Mod jedes
+	 * Lesen auf „leer“ prüft – dann baut sie ihre Daten beim ersten Gebrauch selbst auf ({@link LeereFelder}).
+	 * Liest sie ein Feld, ohne zu prüfen (FerriteCore stürzt so beim nächsten Block ab), oder braucht sie ihren
+	 * Konstruktor, geht es nur bei Teilen, die nach dem Hauptmenü ohnehin frisch entstehen ({@link #MODELLE});
+	 * sonst bleibt es beim Neustart.
 	 */
-	private static String bedenken(ClassNode mixin) {
+	private static String bedenken(ClassNode mixin, boolean modelle, LeereFelder felder) throws IOException {
+		String ergebnis = null;
 		for (FieldNode f : mixin.fields) {
-			if (!annotiert(f.visibleAnnotations, f.invisibleAnnotations, SHADOW)) return "fügt bestehenden Objekten das neue Feld " + f.name + " hinzu";
+			if (annotiert(f.visibleAnnotations, f.invisibleAnnotations, SHADOW)) continue;
+			if ((f.access & Opcodes.ACC_STATIC) != 0 && f.value != null) continue;   // feste Konstante – steht schon im Code
+			if (felder.nullSicher(mixin, f)) continue;
+			if (!modelle) return "fügt bestehenden Objekten das neue Feld " + f.name + " hinzu";
+			ergebnis = MODELLE;
 		}
 		for (MethodNode m : mixin.methods) {
 			if (m.name.equals("<clinit>")) return "legt beim Start feste Werte an";
-			if (m.name.equals("<init>") && !nurOberKonstruktor(m)) return "gibt neuen Feldern Startwerte";
+			boolean konstruktor = m.name.equals("<init>") && !nurOberKonstruktor(m);
 			for (AnnotationNode a : annotationen(m.visibleAnnotations, m.invisibleAnnotations)) {
 				for (Object wert : werte(a, "method")) {
-					if (wert instanceof String s && (s.contains("<init>") || s.contains("<clinit>"))) return "klinkt sich in Konstruktoren ein";
+					if (!(wert instanceof String s)) continue;
+					if (s.contains("<clinit>")) return "klinkt sich in den Klassenstart ein";
+					konstruktor |= s.contains("<init>");
 				}
 			}
+			if (!konstruktor) continue;
+			if (!modelle) return "klinkt sich in Konstruktoren ein";
+			ergebnis = MODELLE;
 		}
-		return null;
+		return ergebnis;
+	}
+
+	/**
+	 * Teile, die im Hauptmenü niemand mehr benutzt und die danach frisch entstehen: alle Renderer samt Ebenen und
+	 * Modellen (das Neuladen der Ressourcen legt sie neu an, jedes Modellteil wird frisch gebacken), die
+	 * Zeichen-Zustände (bei jedem Bild neu) sowie Kreaturen und Block-Objekte (gehören zur alten Welt; die nächste
+	 * Welt baut alle neu).
+	 */
+	private static final List<Class<?>> NEU_GEBAUT = List.of(EntityRenderer.class, BlockEntityRenderer.class, RenderLayer.class,
+			Model.class, ModelPart.class, SpecialModelRenderer.class, EntityRenderState.class, BlockEntityRenderState.class,
+			SkullModelBase.State.class, Entity.class, BlockEntity.class);
+
+	private static boolean modellTeil(String klasse) {
+		try {
+			Class<?> c = Class.forName(klasse, false, MixinLive.class.getClassLoader());   // ist schon geladen
+			for (Class<?> teil : NEU_GEBAUT) if (teil.isAssignableFrom(c)) return true;
+		} catch (Throwable unbekannt) {
+			// dann nicht
+		}
+		return false;
 	}
 
 	/** Tut der Konstruktor nichts außer den der Oberklasse aufzurufen? (Feld-Startwerte stünden dahinter) */
@@ -301,6 +376,276 @@ public final class MixinLive {
 			}
 		}
 		return fertig;
+	}
+
+	// ================================================================ Leere Felder
+
+	/**
+	 * Prüft, ob eine Mod mit leeren neuen Feldern (null) zurechtkommt. Dafür wird jeder gelesene Wert durch den
+	 * Code verfolgt (Datenfluss-Analyse von ASM) bis zu jeder Stelle, die ihn benutzt. Sicher sind:
+	 * <ul>
+	 *   <li>prüfen und vergleichen ({@code == null}, {@code instanceof}, {@code ==}, {@code Objects.equals}, {@code x.equals(wert)}),</li>
+	 *   <li>jeder Gebrauch innerhalb einer Prüfung derselben Stelle ({@code if (x.getMesh() != null) x.getMesh().zeichne()}),</li>
+	 *   <li>in eine Variable legen, zurückgeben (nur aus Methoden, die allein die Mod aufruft) oder an eine Methode
+	 *       der Mod geben – dann gilt dasselbe für die Variable, für jeden Aufruf in der Mod bzw. für den Parameter,</li>
+	 *   <li>in ein Feld der Mod legen, das selbst sicher ist.</li>
+	 * </ul>
+	 * Alles andere – vor allem direkt etwas damit tun, ohne zu prüfen – gilt als unsicher.
+	 */
+	private static final class LeereFelder {
+		private final Path jar;
+		private Map<String, ClassNode> klassen;
+		private final Map<String, Boolean> sicher = new HashMap<>();
+		private final Map<MethodNode, Frame<SourceValue>[]> frames = new HashMap<>();
+
+		LeereFelder(Path jar) {
+			this.jar = jar;
+		}
+
+		/** Wird dieses neue Feld überall geprüft, bevor die Mod es benutzt? */
+		boolean nullSicher(ClassNode besitzer, FieldNode f) throws IOException {
+			if (f.desc.length() == 1) return true;   // Zahl oder Wahrheitswert: leer heißt 0/false, nie ein Absturz
+			return einmal("F " + besitzer.name + "." + f.name, () -> {
+				int lesen = (f.access & Opcodes.ACC_STATIC) != 0 ? Opcodes.GETSTATIC : Opcodes.GETFIELD;
+				for (ClassNode k : klassen().values()) {
+					for (MethodNode m : k.methods) {
+						for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+							if (i instanceof FieldInsnNode fi && fi.getOpcode() == lesen && fi.owner.equals(besitzer.name)
+									&& fi.name.equals(f.name) && !sicher(k, m, i, 0)) return false;
+						}
+					}
+				}
+				return true;
+			});
+		}
+
+		private interface Pruefung {
+			boolean los() throws IOException;
+		}
+
+		/** Jede Frage nur einmal; ein Kreis (Feld → Methode → dasselbe Feld) zählt nicht dagegen. */
+		private boolean einmal(String frage, Pruefung p) throws IOException {
+			Boolean bekannt = sicher.get(frage);
+			if (bekannt != null) return bekannt;
+			sicher.put(frage, true);
+			boolean ergebnis = p.los();
+			sicher.put(frage, ergebnis);
+			return ergebnis;
+		}
+
+		/** Ist der Wert, den diese Anweisung ablegt, bei jedem Gebrauch sicher? */
+		private boolean sicher(ClassNode k, MethodNode m, AbstractInsnNode wert, int tiefe) throws IOException {
+			if (tiefe > 8) return false;
+			if (bewacht(m, wert)) return true;
+			Frame<SourceValue>[] f = frames(k, m);
+			if (f == null) return false;
+			InsnList code = m.instructions;
+			for (int x = 0; x < code.size(); x++) {
+				AbstractInsnNode c = code.get(x);
+				if (f[x] == null || c.getOpcode() < 0) continue;
+				int nimmt = nimmt(c);
+				for (int d = 0; d < Math.min(nimmt, f[x].getStackSize()); d++) {
+					if (f[x].getStack(f[x].getStackSize() - 1 - d).insns.contains(wert) && !gebrauch(k, m, c, d, f, tiefe)) return false;
+				}
+			}
+			return true;
+		}
+
+		/** Ist dieser eine Gebrauch des Werts sicher? (d = Platz auf dem Stapel von oben, 0 = zuletzt abgelegt) */
+		private boolean gebrauch(ClassNode k, MethodNode m, AbstractInsnNode c, int d, Frame<SourceValue>[] f, int tiefe) throws IOException {
+			int op = c.getOpcode();
+			switch (op) {
+				case Opcodes.IFNULL, Opcodes.IFNONNULL, Opcodes.INSTANCEOF, Opcodes.IF_ACMPEQ, Opcodes.IF_ACMPNE, Opcodes.POP:
+					return true;
+				case Opcodes.CHECKCAST, Opcodes.DUP:
+					return sicher(k, m, c, tiefe + 1);
+				case Opcodes.ASTORE: {   // in eine Variable: jedes spätere Laden von dort verfolgen
+					int v = ((VarInsnNode) c).var;
+					for (int x = 0; x < m.instructions.size(); x++) {
+						AbstractInsnNode l = m.instructions.get(x);
+						if (l instanceof VarInsnNode vi && vi.getOpcode() == Opcodes.ALOAD && vi.var == v && f[x] != null
+								&& f[x].getLocal(v).insns.contains(c) && !sicher(k, m, l, tiefe + 1)) return false;
+					}
+					return true;
+				}
+				case Opcodes.ARETURN:   // zurückgegeben: jeder Aufruf dieser Methode in der Mod muss sicher sein
+					if (!nurVonDerMod(m)) return false;
+					return einmal("R " + m.name + m.desc, () -> {
+						for (ClassNode a : klassen().values()) {
+							for (MethodNode am : a.methods) {
+								for (AbstractInsnNode i = am.instructions.getFirst(); i != null; i = i.getNext()) {
+									if (i instanceof MethodInsnNode mi && mi.name.equals(m.name) && mi.desc.equals(m.desc) && !sicher(a, am, i, 0)) return false;
+								}
+							}
+						}
+						return true;
+					});
+				case Opcodes.PUTFIELD, Opcodes.PUTSTATIC: {   // in ein Feld der Mod, das selbst sicher sein muss
+					FieldInsnNode put = (FieldInsnNode) c;
+					ClassNode ziel = d == 0 ? klassen().get(put.owner) : null;
+					FieldNode feld = ziel == null ? null : feld(ziel, put.name);
+					return feld != null && nullSicher(ziel, feld);
+				}
+				default:
+					return c instanceof MethodInsnNode mi && argument(mi, d, tiefe);
+			}
+		}
+
+		/**
+		 * Kann diese Methode nur von der Mod selbst aufgerufen werden? Sonst sieht die Prüfung nicht alle Aufrufer –
+		 * etwa wenn Minecraft sie aufruft (überschreibt eine Minecraft-Methode, {@code @Overwrite}, {@code @Redirect} …).
+		 * Sicher: ohne Mixin-Annotation und privat, statisch oder von einem Interface der Mod verlangt.
+		 */
+		private boolean nurVonDerMod(MethodNode m) throws IOException {
+			if (!annotationen(m.visibleAnnotations, m.invisibleAnnotations).isEmpty()) return false;
+			if ((m.access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC)) != 0) return true;
+			for (ClassNode k : klassen().values()) {
+				if ((k.access & Opcodes.ACC_INTERFACE) == 0) continue;
+				for (MethodNode im : k.methods) if (im.name.equals(m.name) && im.desc.equals(m.desc)) return true;
+			}
+			return false;
+		}
+
+		/** Der Wert geht als Argument an eine Methode – Vergleich, oder eine Methode der Mod, die ihn sicher benutzt. */
+		private boolean argument(MethodInsnNode aufruf, int d, int tiefe) throws IOException {
+			if (aufruf.owner.equals("java/util/Objects")) return Set.of("equals", "isNull", "nonNull", "hash", "hashCode", "toString").contains(aufruf.name);
+			Type[] parameter = Type.getArgumentTypes(aufruf.desc);
+			if (aufruf.name.equals("equals") && aufruf.desc.equals("(Ljava/lang/Object;)Z")) return d == 0;   // anderer.equals(wert)
+			int index = parameter.length - 1 - d;
+			if (index < 0) return false;   // der Wert ist das Objekt, auf dem aufgerufen wird
+			boolean gefunden = false;
+			for (ClassNode k : klassen().values()) {
+				for (MethodNode m : k.methods) {
+					if (!m.name.equals(aufruf.name) || !m.desc.equals(aufruf.desc) || (m.access & Opcodes.ACC_ABSTRACT) != 0) continue;
+					gefunden = true;
+					int platz = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+					for (int p = 0; p < index; p++) platz += parameter[p].getSize();
+					for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+						if (!(i instanceof VarInsnNode vi) || vi.var != platz) continue;
+						if (vi.getOpcode() == Opcodes.ASTORE) return false;   // Parameter überschrieben – zu verworren
+						if (vi.getOpcode() == Opcodes.ALOAD && !sicher(k, m, i, tiefe + 1)) return false;
+					}
+				}
+			}
+			return gefunden;   // Methode außerhalb der Mod: was sie mit „leer“ macht, ist unbekannt
+		}
+
+		/** Wie viele Werte nimmt diese Anweisung vom Stapel? (unbekannt = alle – dann zählt jeder Wert als benutzt) */
+		private static int nimmt(AbstractInsnNode c) {
+			int op = c.getOpcode();
+			if (c instanceof MethodInsnNode mi) return Type.getArgumentTypes(mi.desc).length + (op == Opcodes.INVOKESTATIC ? 0 : 1);
+			if (c instanceof InvokeDynamicInsnNode id) return Type.getArgumentTypes(id.desc).length;
+			if (op <= Opcodes.ALOAD || op == Opcodes.GETSTATIC || op == Opcodes.NEW || op == Opcodes.GOTO || op == Opcodes.IINC) return 0;
+			if (op == Opcodes.PUTFIELD || (op >= Opcodes.IF_ICMPEQ && op <= Opcodes.IF_ACMPNE) || (op >= Opcodes.IALOAD && op <= Opcodes.SALOAD)) return 2;
+			if (op >= Opcodes.IASTORE && op <= Opcodes.SASTORE) return 3;
+			return switch (op) {
+				case Opcodes.IFNULL, Opcodes.IFNONNULL, Opcodes.INSTANCEOF, Opcodes.CHECKCAST, Opcodes.ARETURN, Opcodes.ATHROW,
+						Opcodes.ISTORE, Opcodes.LSTORE, Opcodes.FSTORE, Opcodes.DSTORE, Opcodes.ASTORE, Opcodes.POP, Opcodes.DUP,
+						Opcodes.GETFIELD, Opcodes.PUTSTATIC, Opcodes.ARRAYLENGTH, Opcodes.MONITORENTER, Opcodes.MONITOREXIT,
+						Opcodes.IFEQ, Opcodes.IFNE, Opcodes.IFLT, Opcodes.IFGE, Opcodes.IFGT, Opcodes.IFLE, Opcodes.TABLESWITCH,
+						Opcodes.LOOKUPSWITCH, Opcodes.IRETURN, Opcodes.LRETURN, Opcodes.FRETURN, Opcodes.DRETURN,
+						Opcodes.NEWARRAY, Opcodes.ANEWARRAY -> 1;
+				case Opcodes.RETURN -> 0;
+				default -> Integer.MAX_VALUE;
+			};
+		}
+
+		@SuppressWarnings("unchecked")
+		private Frame<SourceValue>[] frames(ClassNode k, MethodNode m) {
+			return frames.computeIfAbsent(m, x -> {
+				try {
+					return new Analyzer<>(new SourceInterpreter()).analyze(k.name, m);
+				} catch (AnalyzerException e) {
+					return null;
+				}
+			});
+		}
+
+		/**
+		 * Steht der Wert dort, wo dieselbe Stelle gerade schon geprüft wurde? Also zwischen {@code IFNULL} und seinem
+		 * Ziel, oder hinter einem {@code IFNONNULL}, dessen leerer Zweig die Methode verlässt oder das Feld neu füllt.
+		 */
+		private static boolean bewacht(MethodNode m, AbstractInsnNode wert) {
+			String q = quelle(wert);
+			if (q == null) return false;
+			InsnList code = m.instructions;
+			int hier = code.indexOf(wert);
+			for (int x = 0; x < hier; x++) {
+				AbstractInsnNode c = code.get(x);
+				if (!q.equals(quelle(c))) continue;
+				AbstractInsnNode j = naechste(c);
+				if (!(j instanceof JumpInsnNode sprung) || !(j.getOpcode() == Opcodes.IFNULL || j.getOpcode() == Opcodes.IFNONNULL)) continue;
+				int ab = code.indexOf(j), ziel = code.indexOf(sprung.label);
+				if (j.getOpcode() == Opcodes.IFNULL) {
+					if (ab < hier && hier < ziel && !ueberschrieben(m, q, ab, hier)) return true;
+				} else if (ziel < hier && !ueberschrieben(m, q, ziel, hier)) {
+					AbstractInsnNode ende = vorige(sprung.label);
+					int o = ende == null ? -1 : ende.getOpcode();
+					boolean verlaesst = (o >= Opcodes.IRETURN && o <= Opcodes.RETURN) || o == Opcodes.ATHROW;
+					boolean gefuellt = ende instanceof FieldInsnNode put && o == Opcodes.PUTFIELD && q.endsWith("." + put.owner + "." + put.name)
+							&& vorige(ende) instanceof MethodInsnNode neu && neu.name.equals("<init>");
+					if (verlaesst || gefuellt) return true;
+				}
+			}
+			return false;
+		}
+
+		/** Woher ein Wert kommt: Variable k, Feld eines Objekts in Variable k, statisches Feld, oder Abfrage an Variable k. */
+		private static String quelle(AbstractInsnNode i) {
+			if (i instanceof VarInsnNode vi) return vi.getOpcode() == Opcodes.ALOAD ? "L" + vi.var + ".": null;
+			AbstractInsnNode v = vorige(i);
+			if (v != null && v.getOpcode() == Opcodes.CHECKCAST) v = vorige(v);
+			int k = v instanceof VarInsnNode vi && vi.getOpcode() == Opcodes.ALOAD ? vi.var : -1;
+			if (i instanceof FieldInsnNode f) {
+				if (f.getOpcode() == Opcodes.GETSTATIC) return "S-1." + f.owner + "." + f.name;
+				return f.getOpcode() == Opcodes.GETFIELD && k >= 0 ? "F" + k + "." + f.owner + "." + f.name : null;
+			}
+			if (i instanceof MethodInsnNode mi && k >= 0 && mi.desc.startsWith("()")) return "M" + k + "." + mi.name + mi.desc;
+			return null;
+		}
+
+		/** Wird die Stelle zwischen den beiden Positionen neu belegt (Variable ersetzt oder Feld beschrieben)? */
+		private static boolean ueberschrieben(MethodNode m, String q, int von, int bis) {
+			int k = Integer.parseInt(q.substring(1, q.indexOf('.')));
+			String feld = q.startsWith("F") || q.startsWith("S") ? q.substring(q.indexOf('.')) : null;
+			for (int x = von + 1; x < bis; x++) {
+				AbstractInsnNode i = m.instructions.get(x);
+				if (i instanceof VarInsnNode vi && vi.getOpcode() == Opcodes.ASTORE && vi.var == k) return true;
+				if (feld != null && i instanceof FieldInsnNode f && (f.getOpcode() == Opcodes.PUTFIELD || f.getOpcode() == Opcodes.PUTSTATIC)
+						&& feld.endsWith("." + f.owner + "." + f.name)) return true;
+			}
+			return false;
+		}
+
+		private static FieldNode feld(ClassNode k, String name) {
+			for (FieldNode f : k.fields) if (f.name.equals(name)) return f;
+			return null;
+		}
+
+		private static AbstractInsnNode naechste(AbstractInsnNode i) {
+			for (AbstractInsnNode n = i.getNext(); n != null; n = n.getNext()) if (n.getOpcode() >= 0) return n;
+			return null;
+		}
+
+		private static AbstractInsnNode vorige(AbstractInsnNode i) {
+			for (AbstractInsnNode n = i.getPrevious(); n != null; n = n.getPrevious()) if (n.getOpcode() >= 0) return n;
+			return null;
+		}
+
+		/** Alle Klassen der Mod-Datei, erst beim ersten Bedarf gelesen. */
+		private Map<String, ClassNode> klassen() throws IOException {
+			if (klassen != null) return klassen;
+			klassen = new HashMap<>();
+			try (FileSystem fs = FileSystems.newFileSystem(jar); var dateien = Files.walk(fs.getPath("/"))) {
+				for (Path p : (Iterable<Path>) dateien::iterator) {
+					if (!p.toString().endsWith(".class") || p.startsWith("/META-INF")) continue;
+					ClassNode n = new ClassNode();
+					new ClassReader(Files.readAllBytes(p)).accept(n, ClassReader.SKIP_FRAMES | ClassReader.SKIP_DEBUG);
+					klassen.put(n.name, n);
+				}
+			}
+			return klassen;
+		}
 	}
 
 	// ================================================================ Access Widener

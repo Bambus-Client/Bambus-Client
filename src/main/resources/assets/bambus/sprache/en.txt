@@ -1597,6 +1597,7 @@ Modrinth nicht erreichbar => Modrinth unreachable
 ~Minecraft läuft ohne die Bambus-Java – starte es einmal über SPIELEN im Bambus Launcher => Minecraft isn't running on the Bambus Java – start it once with PLAY in the Bambus Launcher
 ~geht nur im normalen Spiel, nicht in der Entwicklungsumgebung => only works in the normal game, not in the development environment
 ~baut Teile um, die schon laufen => rebuilds parts that are already running
+~baut Figuren und Modelle um => rebuilds figures and models
 ~Mixins ließen sich nicht live einbauen => mixins couldn't be added live
 ~öffnet Minecraft-Klassen beim Start (Access Widener) => opens Minecraft classes at startup (access widener)
 ~passt nicht zu diesem Spiel => doesn't match this game
