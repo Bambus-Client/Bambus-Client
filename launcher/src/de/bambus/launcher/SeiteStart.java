@@ -392,7 +392,7 @@ final class SeiteStart extends JPanel {
 		g.setFont(NeonUI.mono(10));
 		g.setColor(aktiv.mitBambus() ? NeonUI.NEON : NeonUI.CYAN);
 		g.drawString(aktiv.version, 490 + lb + g.getFontMetrics(NeonUI.titel(13)).stringWidth(pn) + 8, 404);
-		boolean hervor = auswahlOffen() || pfeil.getMousePosition() != null;
+		boolean hervor = auswahlOffen() || pfeil.ueber;
 		RoundRectangle2D umriss = new RoundRectangle2D.Float(484, 416, 256, 84, 18, 18);
 		if (hervor && !beschaeftigt) {
 			NeonUI.leuchten(g, umriss, NeonUI.alpha(NeonUI.CYAN, 160), 2);

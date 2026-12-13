@@ -74,6 +74,8 @@ public class ModBrowserScreen extends Screen {
 	private String gesucht;
 	private long sucheAb;
 	private int suchLauf;
+	/** Seit wann die laufende Suche wartet – Modrinth ist manchmal sehr langsam. */
+	private long suchBeginn;
 	private boolean laedt, mehrDa = true;
 	private String suchFehler;
 	/** Modrinth-Projekte, die schon im Mods-Ordner liegen. */
@@ -129,6 +131,7 @@ public class ModBrowserScreen extends Screen {
 		String text = gesucht;
 		int ab = treffer.size();
 		laedt = true;
+		suchBeginn = System.currentTimeMillis();
 		suchFehler = null;
 		ARBEIT.execute(() -> {
 			try {
@@ -341,6 +344,10 @@ public class ModBrowserScreen extends Screen {
 		}
 		if (laedt) {
 			Ui.textMitte(g, font, treffer.isEmpty() ? "Lade Mods von Modrinth …" : "Lade mehr …", px + pb / 2f, y + 10, 0.8f, Ui.leise());
+			if (System.currentTimeMillis() - suchBeginn > 8000) {
+				Ui.textMitte(g, font, "Modrinth antwortet gerade langsam – einen Moment …", px + pb / 2f, y + 22, 0.7f, Ui.leise());
+				y += 12;
+			}
 			y += 30;
 		} else if (suchFehler != null) {
 			Ui.textMitte(g, font, suchFehler, px + pb / 2f, y + 10, 0.8f, Ui.ROT);

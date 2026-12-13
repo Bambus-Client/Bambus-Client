@@ -51,7 +51,8 @@ public final class Modrinth {
 		String facets = "[[\"categories:fabric\"],[\"versions:" + BambusClient.MINECRAFT + "\"],[\"project_type:mod\"]]";
 		String url = API + "search?limit=20&offset=" + ab + "&index=" + (text.isBlank() ? "downloads" : "relevance")
 				+ "&facets=" + enc(facets) + (text.isBlank() ? "" : "&query=" + enc(text.trim()));
-		JsonObject o = JsonParser.parseString(holeText(url)).getAsJsonObject();
+		// Modrinths Suche antwortet manchmal erst nach über 30 Sekunden – dann lieber warten als abbrechen
+		JsonObject o = JsonParser.parseString(new String(holeBytes(url, SUCHE_WARTEN), StandardCharsets.UTF_8)).getAsJsonObject();
 		List<Treffer> l = new ArrayList<>();
 		for (JsonElement e : o.getAsJsonArray("hits")) {
 			JsonObject h = e.getAsJsonObject();
@@ -199,9 +200,16 @@ public final class Modrinth {
 		}
 	}
 
+	private static final Duration WARTEN = Duration.ofSeconds(30);
+	private static final Duration SUCHE_WARTEN = Duration.ofSeconds(90);
+
 	private static HttpRequest.Builder anfrage(String url) {
+		return anfrage(url, WARTEN);
+	}
+
+	private static HttpRequest.Builder anfrage(String url, Duration warten) {
 		return HttpRequest.newBuilder(URI.create(url))
-				.timeout(Duration.ofSeconds(30))
+				.timeout(warten)
 				.header("User-Agent", "Bambus-Client/" + BambusClient.VERSION + " (github.com/Bambus-Client/Bambus-Client)");
 	}
 
@@ -210,8 +218,12 @@ public final class Modrinth {
 	}
 
 	public static byte[] holeBytes(String url) throws IOException {
+		return holeBytes(url, WARTEN);
+	}
+
+	private static byte[] holeBytes(String url, Duration warten) throws IOException {
 		try {
-			HttpResponse<byte[]> r = HTTP.send(anfrage(url).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+			HttpResponse<byte[]> r = HTTP.send(anfrage(url, warten).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
 			if (r.statusCode() == 404) throw new NichtGefunden(url);
 			if (r.statusCode() != 200) throw new IOException("Modrinth antwortet mit " + r.statusCode());
 			return r.body();
