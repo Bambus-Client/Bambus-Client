@@ -1,4 +1,5 @@
 ## Neu in Version 3.4.0
+- Discord-Status: Die Bambus-Client-Anwendung ist jetzt fest eingebaut – wer „Discord-Status“ einschaltet, zeigt in Discord „Spielt Bambus Client“ mit Logo, ganz ohne eigene ID.
 - Low-End-Modus spart mehr: Neben Sichtweite, Wolken und Biom-Übergang schaltet er jetzt auch Partikel auf minimal, Schatten unter Kreaturen, weiches Licht, durchsichtiges Laub, teure Transparenz und Texturfilter ab und verkleinert den Wetter-Radius. Beim Ausschalten kommen alle eigenen Werte zurück.
 - Launcher: Vollbild – neuer Knopf oben rechts neben „Minimieren“. Der Launcher füllt den Bildschirm sofort, ohne Neustart, und bleibt dabei scharf (über der Taskleiste; auch Tooltips und Menüs wachsen mit). Ein zweiter Klick schaltet zurück. Geht auf Windows, Mac und Linux.
 - Mod-Browser im Spiel: Ist Modrinths Suche langsam, wartet er länger statt abzubrechen und sagt Bescheid.
