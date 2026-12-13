@@ -53,6 +53,10 @@ final class SeiteEinstellungen extends JPanel {
 			startmenue.setFont(NeonUI.mono(10));
 			startmenue.setBounds(X + 180, 494, 170, 30);
 			startmenue.addActionListener(e -> verknuepfung("Programs", "im Startmenü"));
+			// Platz rechts daneben gehört dem Design – der Hinweis steht deshalb im Tooltip
+			String anheften = Sprache.t("Taskleiste: Rechtsklick aufs Symbol → „Anheften“");
+			desktop.setToolTipText(anheften);
+			startmenue.setToolTipText(anheften);
 			add(startmenue);
 		}
 
@@ -125,8 +129,8 @@ final class SeiteEinstellungen extends JPanel {
 		boolean neuGewaehlt = l.client.wert("neuesDesign", true);
 		NeonUI.UmrissKnopf neu = new NeonUI.UmrissKnopf("NEU", neuGewaehlt ? NeonUI.NEON : NeonUI.GRAU);
 		NeonUI.UmrissKnopf klassisch = new NeonUI.UmrissKnopf("KLASSISCH", neuGewaehlt ? NeonUI.GRAU : NeonUI.NEON);
-		neu.setBounds(X + 440, 536, 100, 34);
-		klassisch.setBounds(X + 548, 536, 120, 34);
+		neu.setBounds(X + 440, 494, 100, 30);
+		klassisch.setBounds(X + 548, 494, 120, 30);
 		neu.setToolTipText("Neues Design im Launcher und im Spiel (Launcher: nach Neustart)");
 		klassisch.setToolTipText("Klassischer Neon-Look im Launcher und im Spiel (Launcher: nach Neustart)");
 		neu.addActionListener(e -> { l.client.setze("neuesDesign", true); neu.setzeFarbe(NeonUI.NEON); klassisch.setzeFarbe(NeonUI.GRAU); repaint(); });
@@ -190,7 +194,7 @@ final class SeiteEinstellungen extends JPanel {
 		g.setFont(NeonUI.mono(10));
 		g.setColor(NeonUI.NEON);
 		g.drawString(Sprache.t("SCHRIFTGRÖSSE"), X + 560, 126);
-		g.drawString(Sprache.t("DESIGN"), X + 368, 558);
+		g.drawString(Sprache.t("DESIGN"), X + 368, 513);
 		if (l.client.wert("neuesDesign", true) != NeonUI.neu) {
 			g.setFont(NeonUI.normal(11));
 			g.setColor(NeonUI.GRAU);
@@ -221,11 +225,6 @@ final class SeiteEinstellungen extends JPanel {
 
 		ueberschrift(g, "HINTERGRUND", 376);
 		ueberschrift(g, "FARBE  –  GILT AUCH IM SPIEL", 442);
-		if (BambusLauncher.istWindows()) {
-			g.setFont(NeonUI.normal(11));
-			g.setColor(NeonUI.GRAU);
-			g.drawString("Taskleiste: Rechtsklick aufs Symbol → „Anheften“", X + 362, 513);
-		}
 		g.dispose();
 	}
 
