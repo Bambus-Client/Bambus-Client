@@ -127,9 +127,21 @@ final class ModPruefung {
 			for (Map.Entry<String, Object> e : m.braucht.entrySet()) {
 				String id = e.getKey();
 				if (id.equals("fabricloader") && !Versionen.passt(e.getValue(), installer.loader())) {
+					final String loader = installer.loader();
 					probleme.add(new Problem("„" + m.name + "“ braucht einen neueren Fabric Loader",
-							"Verlangt: " + text(e.getValue()) + " · eingerichtet: " + installer.loader(),
-							"Launcher aktualisieren oder eine ältere Version von „" + m.name + "“ wählen", null));
+							"Verlangt: " + text(e.getValue()) + " · eingerichtet: " + loader + " – so startet Minecraft nicht.",
+							"Eine ältere Version von „" + m.name + "“ laden, die mit Fabric Loader " + loader + " läuft (sonst abschalten)", () -> {
+								try {
+									String v = mods.tauscheVersion(m.datei, m.schluessel, json -> {
+										Map<String, Object> d = Json.objekt(json.get("depends"));
+										return d == null || d.get("fabricloader") == null || Versionen.passt(d.get("fabricloader"), loader);
+									});
+									if (v != null) return "„" + m.name + "“ → Version " + v + " (läuft mit Fabric Loader " + loader + ")";
+								} catch (IOException ex) {
+									return abschalten(m, mods) + " (Modrinth nicht erreichbar)";
+								}
+								return abschalten(m, mods) + " (keine ältere Version gefunden)";
+							}));
 				}
 				if (eingebaut(id)) continue;
 				if (!da.containsKey(id)) {
@@ -266,6 +278,18 @@ final class ModPruefung {
 			abschaltenDatei(m.datei);
 		}
 		return "„" + m.name + "“ abgeschaltet";
+	}
+
+	/**
+	 * Schaltet die Mod mit dieser Id ab (Bambus Client und Fabric API bleiben unangetastet). Gibt zurück, was erledigt
+	 * wurde, oder null, wenn es keine solche Mod im Mods-Ordner gibt.
+	 */
+	static String abschalten(Installer installer, ModVerwaltung mods, String modId) throws IOException {
+		for (Mod m : lies(installer, mods)) {
+			if (m.geschuetzt || !m.bringt.containsKey(modId.toLowerCase(Locale.ROOT))) continue;
+			return abschalten(m, mods);
+		}
+		return null;
 	}
 
 	/** .jar → .jar.disabled: bleibt im Ordner und lässt sich unter PROFILE wieder einschalten. */
