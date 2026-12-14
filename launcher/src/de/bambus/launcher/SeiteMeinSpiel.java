@@ -2,6 +2,7 @@ package de.bambus.launcher;
 
 import javax.imageio.ImageIO;
 import javax.swing.JComponent;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BasicStroke;
@@ -672,6 +673,8 @@ final class SeiteMeinSpiel extends JPanel {
 	private final class Hilfe extends JPanel {
 		private Absturzhilfe.Befund befund = new Absturzhilfe.Befund();
 		private final NeonUI.UmrissKnopf zeigen = new NeonUI.UmrissKnopf("BERICHT ANSEHEN", NeonUI.CYAN);
+		private final NeonUI.UmrissKnopf pruefen = new NeonUI.UmrissKnopf("MODS PRÜFEN", NeonUI.NEON);
+		private final NeonUI.UmrissKnopf abschalten = new NeonUI.UmrissKnopf("MOD ABSCHALTEN", new Color(0xFF4D6D));
 
 		Hilfe() {
 			setOpaque(false);
@@ -683,18 +686,68 @@ final class SeiteMeinSpiel extends JPanel {
 			zeigen.setBounds(176, 4, 170, 32);
 			zeigen.addActionListener(e -> zeigeBericht());
 			add(zeigen);
+			pruefen.setBounds(354, 4, 160, 32);
+			pruefen.addActionListener(e -> modsPruefen());
+			add(pruefen);
+			abschalten.setBounds(522, 4, 170, 32);
+			abschalten.addActionListener(e -> verdaechtigeAbschalten());
+			add(abschalten);
 			neuLesen();
 		}
 
 		void neuLesen() {
 			befund = Absturzhilfe.letzter(l.installer.startOrdner);
 			zeigen.setVisible(befund.gefunden);
+			abschalten.setVisible(befund.gefunden && befund.modId != null);
 			repaint();
+		}
+
+		/** Prüft alle Mods wie auf der Mod-Seite und behebt, was sich beheben lässt (Autofix-Fenster). */
+		private void modsPruefen() {
+			if (!pruefen.isEnabled()) return;
+			pruefen.setEnabled(false);
+			pruefen.setText(Sprache.t("PRÜFE …"));
+			Thread t = new Thread(() -> {
+				try {
+					java.nio.file.Files.createDirectories(l.installer.modsOrdner);
+					Installer.Fortschritt f = (text, prozent) -> { };
+					l.installer.letzteHinweise = l.mods.installiere(f, 0, 100);
+					ModAutofix.ablauf(l, l.installer, l.mods, f, false);
+				} catch (Exception ex) {
+					SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(l,
+							Sprache.t("Prüfen fehlgeschlagen: " + ex.getMessage())));
+				} finally {
+					SwingUtilities.invokeLater(() -> {
+						pruefen.setEnabled(true);
+						pruefen.setText(Sprache.t("MODS PRÜFEN"));
+						neuLesen();
+					});
+				}
+			}, "Mods prüfen (Probleme)");
+			t.setDaemon(true);
+			t.start();
+		}
+
+		private void verdaechtigeAbschalten() {
+			if (befund.modId == null) return;
+			String name = befund.modName != null ? befund.modName : befund.modId;
+			if (JOptionPane.showConfirmDialog(l, Sprache.t("„" + name + "“ abschalten? Die Datei bleibt im Mods-Ordner und lässt sich später wieder anschalten."),
+					Sprache.t("MOD ABSCHALTEN"), JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+			String ergebnis;
+			try {
+				ergebnis = ModPruefung.abschalten(l.installer, l.mods, befund.modId);
+			} catch (java.io.IOException ex) {
+				ergebnis = null;
+			}
+			JOptionPane.showMessageDialog(l, ergebnis != null ? ergebnis
+					: Sprache.t("Diese Mod habe ich im Mods-Ordner nicht gefunden – bitte unter MODS nachsehen."));
+			neuLesen();
 		}
 
 		private void zeigeBericht() {
 			if (!befund.gefunden) return;
-			javax.swing.JTextArea t = new javax.swing.JTextArea(Absturzhilfe.anfang(befund.datei, 40), 22, 78);
+			String inhalt = befund.auszug.isEmpty() ? Absturzhilfe.anfang(befund.datei, 40) : befund.auszug;
+			javax.swing.JTextArea t = new javax.swing.JTextArea(inhalt, 22, 78);
 			t.setEditable(false);
 			t.setCaretPosition(0);
 			javax.swing.JOptionPane.showMessageDialog(l, new javax.swing.JScrollPane(t),
@@ -707,10 +760,11 @@ final class SeiteMeinSpiel extends JPanel {
 			if (!befund.gefunden) {
 				g.setFont(NeonUI.titel(18));
 				g.setColor(NeonUI.NEON);
-				g.drawString(Sprache.t("Alles gut – kein Absturz gefunden."), 4, 96);
+				g.drawString(Sprache.t("Alles gut – kein Fehler gefunden."), 4, 96);
 				g.setFont(NeonUI.normal(12));
 				g.setColor(NeonUI.GRAU);
-				g.drawString(NeonUI.passend(g, "Sollte Minecraft einmal abstürzen, steht hier hinterher, woran es lag.", B), 4, 122);
+				g.drawString(NeonUI.passend(g, "Startet Minecraft nicht oder stürzt es ab, steht hier hinterher, woran es lag.", B), 4, 122);
+				g.drawString(NeonUI.passend(g, "Mit MODS PRÜFEN gehst du alle Mods durch und lässt Unpassendes beheben.", B), 4, 144);
 				g.dispose();
 				return;
 			}

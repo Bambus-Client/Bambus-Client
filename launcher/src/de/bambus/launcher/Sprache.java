@@ -191,8 +191,11 @@ final class Sprache {
 		g("Konnte options.txt nicht schreiben. Ist Minecraft noch offen?", "Could not write options.txt. Is Minecraft still open?");
 		g("Diese Taste kann ich nicht übernehmen – probier eine andere.", "I cannot use that key – please try another one.");
 		g("Abgebrochen.", "Cancelled.");
-		g("Alles gut – kein Absturz gefunden.", "All good – no crash found.");
-		g("Sollte Minecraft einmal abstürzen, steht hier hinterher, woran es lag.", "If Minecraft ever crashes, this page will say what went wrong.");
+		g("Alles gut – kein Fehler gefunden.", "All good – no error found.");
+		g("Startet Minecraft nicht oder stürzt es ab, steht hier hinterher, woran es lag.", "If Minecraft won't start or crashes, this page will say what went wrong.");
+		g("Mit MODS PRÜFEN gehst du alle Mods durch und lässt Unpassendes beheben.", "CHECK MODS goes through all mods and fixes what doesn't fit.");
+		g("MOD ABSCHALTEN", "DISABLE MOD");
+		g("Diese Mod habe ich im Mods-Ordner nicht gefunden – bitte unter MODS nachsehen.", "I couldn't find this mod in the mods folder – please look under MODS.");
 		g("Bambus-Menü", "Bambus menu");
 		g("Zoom", "Zoom");
 		g("Freelook (umschauen)", "Freelook");
