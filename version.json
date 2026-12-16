@@ -1,0 +1,25 @@
+{
+  "version": "3.4.0",
+  "build": 154,
+  "commit": "b222b781d09967155818d3ccce981c16005d4ff8",
+  "aenderungen": [
+    "Launcher: Fehler-Analyse – erklärt, warum Minecraft nicht startet („Probleme“)",
+    "Neue Menü-Hintergründe: Kirschhain, Wüste und Schneewald",
+    "HUD im neuen Design: gerundete Karten passend zum Menü",
+    "Mods ohne Neustart: AppleSkin, Zoomify, 3D Skin Layers u. v. m. laufen sofort",
+    "Auch Mods mit Kotlin, Access Widener oder mitgelieferten Mods laden live",
+    "Mod-Browser wählt automatisch die Version, die zum Fabric Loader passt",
+    "Discord-Status „Spielt Bambus Client“ mit Logo (unter EXTRAS einschalten)",
+    "Low-End-Modus spart mehr: Partikel, Schatten, Licht, Laub, Transparenz"
+  ],
+  "launcher": {
+    "datei": "BambusLauncher.jar",
+    "sha256": "bace06d1aeff4880da0655307ca6aadd2c33ad38f8c4a75f016aa08fc6df0aee",
+    "groesse": 98957733
+  },
+  "mod": {
+    "datei": "bambus-client.jar",
+    "sha256": "6706104e73105e9fc459a7f3a3fa797b6329db47151c0f5be5aa411eeac55ac3",
+    "groesse": 22606711
+  }
+}
