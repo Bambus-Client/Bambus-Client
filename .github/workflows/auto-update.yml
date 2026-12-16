@@ -54,6 +54,11 @@ jobs:
           cp build/libs/BambusLauncher.jar verteilen/BambusLauncher.jar
           mod=$(ls build/libs/bambus-client-*.jar | grep -v -e sources -e '-dev' | head -n 1)
           cp "$mod" verteilen/bambus-client.jar
+          # Mod für Minecraft 26.x zusätzlich als eigene Dateien – zum Herunterladen ohne Bambus Launcher
+          for mc in 26.1 26.2 26.3; do
+            neu=$(ls versionen/neu/build/$mc/libs/bambus-client-*+$mc.jar | head -n 1)
+            cp "$neu" "verteilen/bambus-client-$mc.jar"
+          done
           # Update-Fenster: erst die Spieler-Texte aus UPDATE-TEXT.txt, ohne die Datei die letzten Commit-Titel
           if [ -s UPDATE-TEXT.txt ]; then
             grep -v '^[[:space:]]*#' UPDATE-TEXT.txt > aenderungen.txt
@@ -87,6 +92,12 @@ jobs:
 
           Wird automatisch von GitHub Actions gefüllt (Workflow „Auto-Update verteilen“) – bitte nichts von Hand ändern.
           Der Bambus Launcher liest hier die \`version.json\` und lädt neuere Versionen von selbst.
+
+          Mod ohne Launcher (in den Ordner \`.minecraft/mods\`, zusammen mit Fabric API):
+          - \`bambus-client.jar\` – Minecraft 1.21.11
+          - \`bambus-client-26.1.jar\` – Minecraft 26.1 bis 26.1.2
+          - \`bambus-client-26.2.jar\` – Minecraft 26.2
+          - \`bambus-client-26.3.jar\` – Minecraft 26.3
           TEXT
 
       - name: In den Branch auto-update legen
