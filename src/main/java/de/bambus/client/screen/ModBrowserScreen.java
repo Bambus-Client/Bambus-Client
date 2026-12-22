@@ -223,13 +223,13 @@ public class ModBrowserScreen extends Screen {
 					stand.remove(t.id());
 					hinzugefuegt.add(t.id());
 					ergebnis.put(t.id(), grund == null ? "Läuft schon – ohne Neustart"
-							: wartet ? "Lädt im Hauptmenü – ohne Neustart · " + pruefung.inhalte().get(0) : "Nach Neustart · " + grund);
+							: wartet ? "Lädt im Hauptmenü – ohne Neustart · " + pruefung.inhalte().get(0) : "Gespeichert – läuft nach Neustart · " + grund);
 					if (grund == null) liveGeladen.add(t.id());
 					else if (wartet) imMenue.add(t.id());
 					dateienLaden();
 					if (grund == null) live(name);
 					else if (wartet) melde(name + " lädt, sobald du im Hauptmenü bist");
-					else melde(name + " geladen – gilt nach einem Neustart");
+					else melde(name + " ist gespeichert – läuft nach einem Neustart");
 				}).join();   // die nächste Mod erst prüfen, wenn diese läuft – sie könnte sie brauchen
 			} catch (Exception e) {
 				minecraft.execute(() -> {
