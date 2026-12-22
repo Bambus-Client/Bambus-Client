@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -192,7 +193,7 @@ public final class Neustart {
 		String klassenpfad = System.getProperty("java.class.path", "");
 		if (klassenpfad.length() > 6000) {   // Windows-Befehlszeilen sind auf 32 767 Zeichen begrenzt
 			Path datei = arbeit.resolve("klassenpfad.txt");
-			Files.writeString(datei, "-cp \"" + klassenpfad.replace("\\", "\\\\").replace("\"", "\\\"") + "\"");
+			schreibeArgumente(datei, "-cp \"" + klassenpfad.replace("\\", "\\\\").replace("\"", "\\\"") + "\"");
 			b.add("@" + datei);
 		} else {
 			b.add("-cp");
@@ -224,6 +225,21 @@ public final class Neustart {
 		b.addAll(spiel);
 		b.addAll(quickPlay);
 		return b;
+	}
+
+	/**
+	 * Argument-Dateien (@datei) liest Java in der Kodierung des Systems, unter Windows also meist nicht als UTF-8 –
+	 * sonst findet es bei Ordnern mit Umlauten wie „Müller“ keine einzige Bibliothek.
+	 */
+	private static void schreibeArgumente(Path datei, String text) throws IOException {
+		Charset system;
+		try {
+			system = Charset.forName(System.getProperty("sun.jnu.encoding", System.getProperty("native.encoding", "UTF-8")));
+		} catch (IllegalArgumentException unbekannt) {
+			system = Charset.defaultCharset();
+		}
+		if (!system.newEncoder().canEncode(text)) throw new IOException("Ungewöhnliches Zeichen im Ordnernamen");
+		Files.write(datei, text.getBytes(system));
 	}
 
 	/**

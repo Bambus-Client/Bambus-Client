@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -50,11 +51,17 @@ public class ModBrowserScreen extends Screen {
 	private static final int BERNSTEIN = 0xFFFFC857;
 	/** Hinweis „lädt im Hauptmenü“ – kühl, liegt zwischen „läuft schon“ und „braucht einen Neustart“. */
 	private static final int HIMMEL = 0xFF7DD3FC;
-	private static final ExecutorService ARBEIT = Executors.newFixedThreadPool(3, r -> {
-		Thread t = new Thread(r, "Bambus Mods");
+	/** Suche und Prüfungen, Symbole und Downloads getrennt – so hält keins davon die anderen auf. */
+	private static final ExecutorService ARBEIT = Executors.newCachedThreadPool(r -> faden(r, "Bambus Mods"));
+	private static final ExecutorService SYMBOLE = Executors.newFixedThreadPool(3, r -> faden(r, "Bambus Mod-Symbole"));
+	/** Eine Mod nach der anderen: Zwei, die dieselbe Bibliothek brauchen, laden sie sonst doppelt. */
+	private static final ExecutorService DOWNLOADS = Executors.newSingleThreadExecutor(r -> faden(r, "Bambus Mod-Downloads"));
+
+	private static Thread faden(Runnable r, String name) {
+		Thread t = new Thread(r, name);
 		t.setDaemon(true);
 		return t;
-	});
+	}
 
 	private enum Seite { ENTDECKEN, INSTALLIERT }
 
@@ -78,7 +85,9 @@ public class ModBrowserScreen extends Screen {
 	private long suchBeginn;
 	private boolean laedt, mehrDa = true;
 	private String suchFehler;
-	/** Modrinth-Projekte, die schon im Mods-Ordner liegen. */
+	/** Dateiname (.jar) → Modrinth-Projekt (leer, wenn Modrinth die Datei nicht kennt). */
+	private static final Map<String, String> PROJEKTE = new ConcurrentHashMap<>();
+	/** Modrinth-Projekte, die gerade im Mods-Ordner liegen (siehe {@link #dateienLaden}). */
 	private final Set<String> vorhanden = new HashSet<>();
 	/** In diesem Bildschirm hinzugefügte Projekte. */
 	private final Set<String> hinzugefuegt = new HashSet<>();
@@ -119,7 +128,10 @@ public class ModBrowserScreen extends Screen {
 		if (gesucht == null) {
 			gesucht = alt;
 			sucheStarten();
-			vorhandeneLaden();
+			ARBEIT.execute(() -> {
+				projekteErmitteln();
+				minecraft.execute(this::dateienLaden);
+			});
 		}
 		dateienLaden();
 	}
@@ -160,37 +172,55 @@ public class ModBrowserScreen extends Screen {
 		sucheStarten();
 	}
 
-	private void vorhandeneLaden() {
-		List<java.nio.file.Path> pfade = new ArrayList<>();
-		for (Mods.Datei d : Mods.dateien()) pfade.add(d.pfad);
-		ARBEIT.execute(() -> {
-			Map<String, String> p = Modrinth.projekte(pfade);
-			minecraft.execute(() -> vorhanden.addAll(p.values()));
-		});
+	/** Fragt Modrinth, zu welchen Projekten die noch unbekannten Dateien im Mods-Ordner gehören. */
+	private static synchronized void projekteErmitteln() {
+		List<Mods.Datei> unbekannt = new ArrayList<>(Mods.dateien());
+		unbekannt.removeIf(d -> PROJEKTE.containsKey(d.jarName()));
+		if (unbekannt.isEmpty()) return;
+		try {
+			Map<String, String> p = Modrinth.projekte(unbekannt);
+			for (Mods.Datei d : unbekannt) PROJEKTE.put(d.jarName(), p.getOrDefault(d.jarName(), ""));
+		} catch (Exception offline) {
+			// dann zeigt die Suche nicht an, was schon installiert ist – der nächste Versuch fragt noch einmal
+		}
 	}
 
 	private void dateienLaden() {
 		dateien = Mods.dateien();
 		aenderungen = Mods.aenderungen();
 		dateienStand = System.currentTimeMillis();
+		vorhanden.clear();
+		for (Mods.Datei d : dateien) vorhanden.add(PROJEKTE.getOrDefault(d.jarName(), ""));
+		// wieder gelöscht: nicht mehr als „Hinzugefügt“ zeigen
+		for (Set<String> s : List.of(hinzugefuegt, liveGeladen, imMenue, ergebnis.keySet())) s.retainAll(vorhanden);
 	}
 
 	private void hinzufuegen(Modrinth.Treffer t) {
 		if (stand.containsKey(t.id()) && !stand.get(t.id()).startsWith("!")) return;
-		stand.put(t.id(), "Startet …");
-		Set<String> schon = new HashSet<>(vorhanden);
-		for (Modrinth.Treffer x : treffer) if (geladen(x)) schon.add(x.id());
-		ARBEIT.execute(() -> {
+		stand.put(t.id(), stand.values().stream().allMatch(s -> s.startsWith("!")) ? "Startet …" : "Wartet …");
+		Set<String> laufend = new HashSet<>();
+		for (Modrinth.Treffer x : treffer) if (geladen(x)) laufend.add(x.id());
+		DOWNLOADS.execute(() -> {
 			try {
-				List<String> neu = Modrinth.hinzufuegen(t, schon, text -> minecraft.execute(() -> stand.put(t.id(), text)));
+				projekteErmitteln();
+				Modrinth.Ergebnis e = Modrinth.hinzufuegen(t, PROJEKTE, laufend, text -> minecraft.execute(() -> stand.put(t.id(), text)));
+				PROJEKTE.putAll(e.projekte());
+				List<String> neu = e.dateien();
+				if (neu.isEmpty()) {
+					minecraft.execute(() -> {
+						stand.remove(t.id());
+						dateienLaden();
+						melde(t.titel() + " ist schon im Mods-Ordner");
+					});
+					return;
+				}
 				minecraft.execute(() -> stand.put(t.id(), "Prüft, ob es ohne Neustart geht …"));
 				LiveLader.Pruefung pruefung = LiveLader.pruefeDateien(neu);
-				minecraft.execute(() -> {
+				minecraft.submit(() -> {
 					String name = neu.size() > 1 ? t.titel() + " + " + (neu.size() - 1) + " Abhängigkeit" + (neu.size() > 2 ? "en" : "") : t.titel();
 					boolean wartet = pruefung.imMenue() && !LiveLader.imHauptmenue();
 					String grund = pruefung.gruende().isEmpty() ? LiveLader.ladeDateien(neu, pruefung) : pruefung.gruende().get(0);
 					stand.remove(t.id());
-					vorhanden.add(t.id());
 					hinzugefuegt.add(t.id());
 					ergebnis.put(t.id(), grund == null ? "Läuft schon – ohne Neustart"
 							: wartet ? "Lädt im Hauptmenü – ohne Neustart · " + pruefung.inhalte().get(0) : "Nach Neustart · " + grund);
@@ -200,9 +230,12 @@ public class ModBrowserScreen extends Screen {
 					if (grund == null) live(name);
 					else if (wartet) melde(name + " lädt, sobald du im Hauptmenü bist");
 					else melde(name + " geladen – gilt nach einem Neustart");
-				});
+				}).join();   // die nächste Mod erst prüfen, wenn diese läuft – sie könnte sie brauchen
 			} catch (Exception e) {
-				minecraft.execute(() -> stand.put(t.id(), "!" + e.getMessage()));
+				minecraft.execute(() -> {
+					stand.put(t.id(), "!" + (e.getMessage() == null ? "Hat nicht geklappt" : e.getMessage()));
+					dateienLaden();
+				});
 			}
 		});
 	}
@@ -695,7 +728,7 @@ public class ModBrowserScreen extends Screen {
 		static void zeichne(GuiGraphics g, net.minecraft.client.gui.Font font, String url, String name, int x, int y, int groesse) {
 			Identifier id = url == null || url.isEmpty() ? null : FERTIG.get(url);
 			if (id == null && url != null && !url.isEmpty() && UNTERWEGS.add(url)) {
-				ARBEIT.execute(() -> {
+				SYMBOLE.execute(() -> {
 					try {
 						byte[] daten = Modrinth.holeBytes(url);
 						Minecraft.getInstance().execute(() -> registrieren(url, daten));

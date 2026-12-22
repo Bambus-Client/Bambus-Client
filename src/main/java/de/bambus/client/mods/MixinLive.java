@@ -191,9 +191,9 @@ public final class MixinLive {
 	 * dann ist nichts ausgetauscht und die Anmeldung zurückgenommen.
 	 *
 	 * @param hauptmenue läuft gerade keine Welt? Nur dann dürfen Mixins Figuren und Modelle umbauen ({@link #MODELLE})
-	 * @return true, wenn danach die Ressourcen neu geladen werden müssen (Modelle frisch bauen)
+	 * @return was eingebaut wurde – zum Zurücknehmen, falls die Mod danach beim Starten scheitert
 	 */
-	static boolean anwenden(List<ModContainerImpl> mods, boolean hauptmenue) throws Exception {
+	static Einbau anwenden(List<ModContainerImpl> mods, boolean hauptmenue) throws Exception {
 		Map<String, ModContainerImpl> configs = new LinkedHashMap<>();
 		List<byte[]> tweaker = new ArrayList<>();
 		for (ModContainerImpl c : mods) {
@@ -203,7 +203,7 @@ public final class MixinLive {
 			Path pfad = c.findPath(datei).orElseThrow(() -> new IOException("Access Widener " + datei + " fehlt in " + c.getMetadata().getId()));
 			tweaker.add(Files.readAllBytes(pfad));
 		}
-		if (configs.isEmpty() && tweaker.isEmpty()) return false;
+		if (configs.isEmpty() && tweaker.isEmpty()) return new Einbau(false, List.of(), Set.of());
 		FabricLauncher launcher = FabricLauncherBase.getLauncher();
 
 		// 1. Welche Klassen wollen die neuen Mixins umbauen – und geht das bei den schon geladenen gefahrlos?
@@ -239,8 +239,10 @@ public final class MixinLive {
 		}
 
 		Object prozessor = feld(MixinEnvironment.getCurrentEnvironment().getActiveTransformer(), "processor");
-		List<?> aktiv = feld(prozessor, "configs");
 		try {
+			// Mixin nimmt jeden Config-Namen nur einmal an und übergeht ihn sonst still – dann fehlten die Umbauten
+			if (neu.size() != configs.size()) throw new Bedenken("eine Mixin-Datei mit diesem Namen ist schon angemeldet");
+
 			// 4. Auswählen lassen. Mixin verweigert Ziele, die schon geladen sind – genau die tauschen wir ja aus.
 			if (!neu.isEmpty()) mitUngeladenen(geladen, () -> {
 				Method select = prozessor.getClass().getDeclaredMethod("select", MixinEnvironment.class);
@@ -264,11 +266,43 @@ public final class MixinLive {
 			// 6. Austauschen – alles auf einmal
 			if (!tausch.isEmpty()) inst.redefineClasses(tausch.toArray(new ClassDefinition[0]));
 		} catch (Throwable t) {
-			// zurücknehmen: die neuen Configs wirken nicht mehr auf künftig geladene Klassen
-			for (Config c : neu) aktiv.remove(c.getConfig());
+			abmelden(neu);
 			throw t instanceof Exception ex ? ex : new Exception(t);
 		}
-		return modelle;
+		return new Einbau(modelle, neu, ziele);
+	}
+
+	/** Die Configs wirken nicht mehr auf Klassen, die ab jetzt gebaut werden. */
+	private static void abmelden(List<Config> configs) throws ReflectiveOperationException {
+		Object prozessor = feld(MixinEnvironment.getCurrentEnvironment().getActiveTransformer(), "processor");
+		Mixins.getConfigs().removeAll(configs);   // noch nicht ausgewählt
+		for (String liste : new String[]{"configs", "pendingConfigs"}) {
+			List<?> l = feld(prozessor, liste);
+			for (Config c : configs) l.remove(c.getConfig());
+		}
+	}
+
+	/**
+	 * Eingebaute Mixins einer Mod.
+	 *
+	 * @param modelle müssen danach die Ressourcen neu geladen werden (Modelle frisch bauen)?
+	 */
+	record Einbau(boolean modelle, List<Config> configs, Set<String> ziele) {
+
+		/** Baut die Zielklassen wieder ohne diese Mixins auf. */
+		void zuruecknehmen() throws Exception {
+			if (configs.isEmpty()) return;
+			abmelden(configs);
+			ClassLoader knot = MixinLive.class.getClassLoader();
+			Bauer bauer = Bauer.von(knot);
+			List<ClassDefinition> tausch = new ArrayList<>();
+			for (String z : ziele) {
+				if (!FabricLauncherBase.getLauncher().isClassLoaded(z)) continue;
+				byte[] bytes = bauer.bytes(z);
+				if (bytes != null) tausch.add(new ClassDefinition(Class.forName(z, false, knot), bytes));
+			}
+			if (!tausch.isEmpty()) instrumentation().redefineClasses(tausch.toArray(new ClassDefinition[0]));
+		}
 	}
 
 	/**

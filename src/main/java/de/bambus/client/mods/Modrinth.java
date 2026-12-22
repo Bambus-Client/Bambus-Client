@@ -19,10 +19,12 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -87,37 +89,29 @@ public final class Modrinth {
 		return stabil;
 	}
 
-	/** Prüfsumme (SHA-1) → Modrinth-Projekt für die Dateien, die Modrinth kennt. */
-	public static Map<String, String> projekte(List<Path> dateien) {
-		Map<String, String> hashZuDatei = new HashMap<>();
-		for (Path p : dateien) {
+	/** Dateiname (.jar) → Modrinth-Projekt für die Dateien, die Modrinth kennt. */
+	public static Map<String, String> projekte(Collection<Mods.Datei> dateien) throws IOException {
+		Map<String, String> pruefsummen = new HashMap<>();
+		for (Mods.Datei d : dateien) {
 			try {
-				hashZuDatei.put(sha1(Files.readAllBytes(p)), p.getFileName().toString());
+				pruefsummen.put(d.jarName(), sha1(Files.readAllBytes(d.pfad)));
 			} catch (IOException ignoriert) {
 				// Datei gerade nicht lesbar
 			}
 		}
 		Map<String, String> ergebnis = new HashMap<>();
-		if (hashZuDatei.isEmpty()) return ergebnis;
+		if (pruefsummen.isEmpty()) return ergebnis;
 		JsonObject anfrage = new JsonObject();
 		JsonArray hashes = new JsonArray();
-		hashZuDatei.keySet().forEach(hashes::add);
+		new HashSet<>(pruefsummen.values()).forEach(hashes::add);
 		anfrage.add("hashes", hashes);
 		anfrage.addProperty("algorithm", "sha1");
-		try {
-			HttpRequest req = anfrage(API + "version_files")
-					.header("Content-Type", "application/json")
-					.POST(HttpRequest.BodyPublishers.ofString(anfrage.toString())).build();
-			HttpResponse<String> r = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
-			if (r.statusCode() != 200) return ergebnis;
-			JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
-			for (Map.Entry<String, JsonElement> e : o.entrySet()) {
-				String datei = hashZuDatei.get(e.getKey());
-				if (datei != null) ergebnis.put(datei, str(e.getValue().getAsJsonObject(), "project_id"));
-			}
-		} catch (Exception ignoriert) {
-			// offline: dann zeigt die Suche nur nicht an, was schon installiert ist
-		}
+		JsonObject o = JsonParser.parseString(new String(sende(anfrage(API + "version_files", WARTEN)
+				.header("Content-Type", "application/json")
+				.POST(HttpRequest.BodyPublishers.ofString(anfrage.toString())).build()), StandardCharsets.UTF_8)).getAsJsonObject();
+		pruefsummen.forEach((jar, summe) -> {
+			if (o.has(summe)) ergebnis.put(jar, str(o.getAsJsonObject(summe), "project_id"));
+		});
 		return ergebnis;
 	}
 
@@ -127,75 +121,195 @@ public final class Modrinth {
 	}
 
 	/**
-	 * Lädt die passende Version einer Mod samt benötigter Abhängigkeiten in den Mods-Ordner.
-	 * vorhanden = Modrinth-Projekte, die schon da sind. Gibt die neuen Dateinamen zurück (erste = die Mod).
+	 * Was beim Hinzufügen dazukam: {@code dateien} laufen noch nicht (erste = die Mod, Rest = Abhängigkeiten; leer, wenn
+	 * alles schon da war), {@code projekte} nennt zu jeder beteiligten Datei ihr Modrinth-Projekt.
 	 */
-	public static List<String> hinzufuegen(Treffer t, Set<String> vorhanden, Fortschritt f) throws IOException {
+	public record Ergebnis(List<String> dateien, Map<String, String> projekte) {}
+
+	/** Eine ausgewählte Datei: liegt als „.download“ bereit – oder schon fertig im Mods-Ordner. */
+	private record Wahl(String name, JsonObject version, JsonObject modJson, boolean schonDa) {}
+
+	/**
+	 * Lädt die passende Version einer Mod samt benötigter Abhängigkeiten in den Mods-Ordner. Erst wenn alles
+	 * heruntergeladen und geprüft ist, kommt es in den Ordner – scheitert etwas, bleibt nichts Halbes zurück.
+	 *
+	 * @param bekannt Dateiname (.jar) → Modrinth-Projekt der Mods im Ordner; abgeschaltete schaltet Bambus bei Bedarf ein
+	 * @param laufend Projekte, die ohne eigene Datei schon laufen (z. B. in einer anderen Mod eingebaut)
+	 */
+	public static Ergebnis hinzufuegen(Treffer t, Map<String, String> bekannt, Set<String> laufend, Fortschritt f) throws IOException {
 		Path ordner = Mods.ordner();
 		Files.createDirectories(ordner);
-		// erst alles planen, dann laden: fehlt eine Abhängigkeit, landet nichts halb im Ordner
-		Map<String, List<JsonObject>> plan = new LinkedHashMap<>();
+		Map<String, Mods.Datei> imOrdner = new HashMap<>();
+		for (Mods.Datei d : Mods.dateien()) {
+			String projekt = bekannt.get(d.jarName());
+			if (projekt != null) imOrdner.merge(projekt, d, (a, b) -> Mods.bleibtAn(a) ? a : b);
+		}
+		Map<String, String> projekte = new LinkedHashMap<>();
+		List<Wahl> gewaehlt = new ArrayList<>();
+		List<Mods.Datei> einschalten = new ArrayList<>();
+		Set<String> schonDa = new LinkedHashSet<>();
+		Map<String, List<JsonElement>> verlangt = new HashMap<>();
 		List<String> warteschlange = new ArrayList<>(List.of(t.id()));
-		Set<String> gesehen = new HashSet<>(vorhanden);
-		gesehen.add(FABRIC_API);
-		while (!warteschlange.isEmpty()) {
-			String projekt = warteschlange.remove(0);
-			if (!gesehen.add(projekt) && !plan.isEmpty()) continue;   // die gewählte Mod selbst immer
-			f.melde(plan.isEmpty() ? "Suche passende Version …" : "Prüfe Abhängigkeiten …");
-			List<JsonObject> kandidaten = passendeVersionen(projekt);
-			if (kandidaten.isEmpty()) {
-				if (projekt.equals(t.id())) throw new IOException("Keine Version für Minecraft " + BambusClient.MINECRAFT);
-				throw new IOException("Abhängigkeit fehlt für Minecraft " + BambusClient.MINECRAFT + " (" + projektName(projekt) + ")");
-			}
-			plan.put(projekt, kandidaten);
-			for (JsonElement e : kandidaten.get(0).getAsJsonArray("dependencies")) {
-				JsonObject a = e.getAsJsonObject();
-				if (!"required".equals(str(a, "dependency_type"))) continue;
-				String id = str(a, "project_id");
-				if (id.isEmpty() && !str(a, "version_id").isEmpty()) {
-					id = str(JsonParser.parseString(holeText(API + "version/" + enc(str(a, "version_id")))).getAsJsonObject(), "project_id");
+		Set<String> gesehen = new HashSet<>(Set.of(FABRIC_API));
+		List<Path> eingeraeumt = new ArrayList<>();
+		boolean fertig = false;
+		try {
+			while (!warteschlange.isEmpty()) {
+				String projekt = warteschlange.remove(0);
+				if (!gesehen.add(projekt)) continue;
+				boolean abhaengigkeit = !gewaehlt.isEmpty();
+				Mods.Datei da = abhaengigkeit ? imOrdner.get(projekt) : null;
+				if (da != null && Mods.bleibtAn(da)) {
+					schonDa.add(da.jarName());
+					continue;
 				}
-				if (!id.isEmpty() && !gesehen.contains(id)) warteschlange.add(id);
+				if (da != null && Mods.passtZumLoader(da.haengtAb) && erfuellt(da.stellt, verlangt)) {
+					einschalten.add(da);
+					projekte.put(da.jarName(), projekt);
+					merke(verlangt, da.haengtAb);
+					warteschlange.addAll(abhaengigkeiten(versionZu(da.pfad)));
+					continue;
+				}
+				if (da == null && abhaengigkeit && laufend.contains(projekt)) continue;
+
+				f.melde(abhaengigkeit ? "Prüfe Abhängigkeiten …" : "Suche passende Version …");
+				List<JsonObject> kandidaten = passendeVersionen(projekt);
+				if (kandidaten.isEmpty()) {
+					if (!abhaengigkeit) throw new IOException("Keine Version für Minecraft " + BambusClient.MINECRAFT);
+					throw new IOException("Abhängigkeit fehlt für Minecraft " + BambusClient.MINECRAFT + " (" + projektName(projekt) + ")");
+				}
+				int nr = gewaehlt.size() + 1, von = nr + warteschlange.size();
+				Wahl w = waehle(kandidaten, verlangt, ordner, von > 1 ? " (" + nr + "/" + von + ")" : "", f);
+				gewaehlt.add(w);
+				projekte.put(w.name(), projekt);
+				merke(verlangt, haengtAb(w.modJson()));
+				warteschlange.addAll(abhaengigkeiten(w.version()));
 			}
+			for (Wahl w : gewaehlt) {
+				if (w.schonDa()) continue;
+				Path ziel = ordner.resolve(w.name());
+				Files.move(downloadPfad(ordner, w.name()), ziel, StandardCopyOption.REPLACE_EXISTING);
+				eingeraeumt.add(ziel);
+			}
+			for (Mods.Datei d : Mods.dateien()) {   // lag schon da, sollte aber beim Beenden abgeschaltet werden
+				if (d.an && gewaehlt.stream().anyMatch(w -> w.schonDa() && w.name().equals(d.jarName()))) einschalten.add(d);
+			}
+			for (Mods.Datei d : einschalten) Mods.einschalten(d);
+			fertig = true;
+			for (Path p : eingeraeumt) {   // dieselbe Datei lag abgeschaltet daneben: nicht doppelt behalten
+				Path aus = p.resolveSibling(p.getFileName() + ".disabled");
+				if (Files.isRegularFile(aus) && Files.mismatch(aus, p) == -1) Files.deleteIfExists(aus);
+			}
+		} finally {
+			for (Wahl w : gewaehlt) if (!w.schonDa()) Files.deleteIfExists(downloadPfad(ordner, w.name()));
+			if (!fertig) for (Path p : eingeraeumt) Files.deleteIfExists(p);
 		}
-		List<String> neu = new ArrayList<>();
-		int nr = 0;
-		for (List<JsonObject> kandidaten : plan.values()) {
-			nr++;
-			String name = laden(kandidaten, ordner, plan.size() > 1 ? " (" + nr + "/" + plan.size() + ")" : "", f);
-			if (name != null) neu.add(name);
-		}
-		Mods.hinzugefuegt(neu);
-		return neu;
+
+		Wahl mod = gewaehlt.get(0);
+		List<String> mitgekommen = new ArrayList<>();
+		for (Wahl w : gewaehlt) if (w != mod) (w.schonDa() ? schonDa : mitgekommen).add(w.name());
+		for (Mods.Datei d : einschalten) if (!d.jarName().equals(mod.name())) schonDa.add(d.jarName());
+		Mods.hinzugefuegt(mod.name(), mitgekommen, schonDa);
+
+		// Was jetzt geladen werden soll: Neues und Eingeschaltetes, das noch nicht läuft
+		Set<String> dateien = new LinkedHashSet<>();
+		boolean neues = !mod.schonDa() || !mitgekommen.isEmpty();
+		if (neues) dateien.add(mod.name());
+		dateien.addAll(mitgekommen);
+		for (Mods.Datei d : einschalten) if (neues || !d.jarName().equals(mod.name())) dateien.add(d.jarName());
+		dateien.removeIf(Mods::laeuft);
+		return new Ergebnis(new ArrayList<>(dateien), projekte);
 	}
 
-	/** So viele ältere Versionen werden probiert, wenn die neueste einen neueren Fabric Loader verlangt. */
+	/** Projekte, die diese Version zwingend braucht. */
+	private static List<String> abhaengigkeiten(JsonObject version) throws IOException {
+		List<String> projekte = new ArrayList<>();
+		if (version == null || !version.has("dependencies") || !version.get("dependencies").isJsonArray()) return projekte;
+		for (JsonElement e : version.getAsJsonArray("dependencies")) {
+			JsonObject a = e.getAsJsonObject();
+			if (!"required".equals(str(a, "dependency_type"))) continue;
+			String id = str(a, "project_id");
+			if (id.isEmpty() && !str(a, "version_id").isEmpty()) {
+				id = str(JsonParser.parseString(holeText(API + "version/" + enc(str(a, "version_id")))).getAsJsonObject(), "project_id");
+			}
+			if (!id.isEmpty()) projekte.add(id);
+		}
+		return projekte;
+	}
+
+	/** Die Modrinth-Version, aus der eine Datei stammt – null, wenn Modrinth sie nicht kennt. */
+	private static JsonObject versionZu(Path datei) throws IOException {
+		try {
+			return JsonParser.parseString(holeText(API + "version_file/" + sha1(Files.readAllBytes(datei)) + "?algorithm=sha1")).getAsJsonObject();
+		} catch (NichtGefunden e) {
+			return null;
+		}
+	}
+
+	/** So viele Versionen werden höchstens probiert, wenn die neueste nicht passt. */
 	private static final int MAX_VERSUCHE = 6;
 
 	/**
-	 * Lädt die beste Version, die zum laufenden Fabric Loader passt (ältere, wenn die neueste einen neueren verlangt).
-	 * Gibt den neuen Dateinamen zurück – null, wenn die Datei schon im Ordner liegt.
+	 * Lädt die beste Version herunter, die zum laufenden Fabric Loader passt – und möglichst zu dem, was die anderen
+	 * gewählten Mods verlangen (sonst die neueste; die Prüfung vor dem Neustart nennt dann das Problem).
 	 */
-	private static String laden(List<JsonObject> kandidaten, Path ordner, String zaehler, Fortschritt f) throws IOException {
+	private static Wahl waehle(List<JsonObject> kandidaten, Map<String, List<JsonElement>> verlangt, Path ordner, String zaehler, Fortschritt f) throws IOException {
+		Wahl notloesung = null;
+		byte[] notDaten = null;
 		for (int i = 0; i < Math.min(kandidaten.size(), MAX_VERSUCHE); i++) {
 			JsonObject datei = primaerDatei(kandidaten.get(i));
 			String name = Path.of(str(datei, "filename")).getFileName().toString();
 			if (!name.endsWith(".jar")) throw new IOException("Unerwartete Datei: " + name);
 			Path ziel = ordner.resolve(name);
-			if (Files.exists(ziel)) return null;
-			f.melde("Lade " + name + zaehler + " …");
-			byte[] daten = holeBytes(str(datei, "url"));
+			boolean schonDa = Files.isRegularFile(ziel);
+			if (!schonDa) f.melde("Lade " + name + zaehler + " …");
+			byte[] daten = schonDa ? Files.readAllBytes(ziel) : holeBytes(str(datei, "url"));
 			String erwartet = datei.has("hashes") ? str(datei.getAsJsonObject("hashes"), "sha1") : "";
-			if (!erwartet.isEmpty() && !erwartet.equalsIgnoreCase(sha1(daten))) throw new IOException("Prüfsumme stimmt nicht: " + name);
+			if (!schonDa && !erwartet.isEmpty() && !erwartet.equalsIgnoreCase(sha1(daten))) throw new IOException("Prüfsumme stimmt nicht: " + name);
 			JsonObject modJson = Mods.modJson(daten);
 			if (modJson == null) throw new IOException(name + " ist keine Fabric-Mod");
-			if (!Mods.passtZumLoader(modJson)) continue;   // braucht einen neueren Fabric Loader: eine ältere Version nehmen
-			Path tmp = ordner.resolve(name + ".download");
-			Files.write(tmp, daten);
-			Files.move(tmp, ziel, StandardCopyOption.REPLACE_EXISTING);
-			return name;
+			if (!Mods.passtZumLoader(haengtAb(modJson))) continue;
+			Wahl w = new Wahl(name, kandidaten.get(i), modJson, schonDa);
+			if (erfuellt(Map.of(str(modJson, "id"), str(modJson, "version")), verlangt)) return bereitlegen(w, daten, ordner);
+			if (notloesung == null) {
+				notloesung = w;
+				notDaten = daten;
+			}
 		}
+		if (notloesung != null) return bereitlegen(notloesung, notDaten, ordner);
 		throw new IOException("Braucht einen neueren Fabric Loader, als hier läuft");
+	}
+
+	private static Wahl bereitlegen(Wahl w, byte[] daten, Path ordner) throws IOException {
+		if (w.schonDa()) return w;
+		Path ziel = downloadPfad(ordner, w.name());
+		try {
+			Files.write(ziel, daten);
+		} catch (IOException e) {
+			Files.deleteIfExists(ziel);   // z. B. Festplatte voll: keinen Rest liegen lassen
+			throw new IOException("Konnte " + w.name() + " nicht speichern");
+		}
+		return w;
+	}
+
+	private static Path downloadPfad(Path ordner, String name) {
+		return ordner.resolve(name + ".download");
+	}
+
+	private static JsonObject haengtAb(JsonObject modJson) {
+		return modJson.has("depends") && modJson.get("depends").isJsonObject() ? modJson.getAsJsonObject("depends") : new JsonObject();
+	}
+
+	private static void merke(Map<String, List<JsonElement>> verlangt, JsonObject haengtAb) {
+		haengtAb.entrySet().forEach(e -> verlangt.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(e.getValue()));
+	}
+
+	/** Passen diese Mods (Id → Version) zu allen gesammelten Bedingungen? */
+	private static boolean erfuellt(Map<String, String> mods, Map<String, List<JsonElement>> verlangt) {
+		for (Map.Entry<String, String> m : mods.entrySet()) {
+			for (JsonElement bedingung : verlangt.getOrDefault(m.getKey(), List.of())) if (!Mods.passt(bedingung, m.getValue())) return false;
+		}
+		return true;
 	}
 
 	private static String projektName(String projekt) {
@@ -226,10 +340,6 @@ public final class Modrinth {
 	private static final Duration WARTEN = Duration.ofSeconds(30);
 	private static final Duration SUCHE_WARTEN = Duration.ofSeconds(90);
 
-	private static HttpRequest.Builder anfrage(String url) {
-		return anfrage(url, WARTEN);
-	}
-
 	private static HttpRequest.Builder anfrage(String url, Duration warten) {
 		return HttpRequest.newBuilder(URI.create(url))
 				.timeout(warten)
@@ -245,9 +355,13 @@ public final class Modrinth {
 	}
 
 	private static byte[] holeBytes(String url, Duration warten) throws IOException {
+		return sende(anfrage(url, warten).GET().build());
+	}
+
+	private static byte[] sende(HttpRequest anfrage) throws IOException {
 		try {
-			HttpResponse<byte[]> r = HTTP.send(anfrage(url, warten).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
-			if (r.statusCode() == 404) throw new NichtGefunden(url);
+			HttpResponse<byte[]> r = HTTP.send(anfrage, HttpResponse.BodyHandlers.ofByteArray());
+			if (r.statusCode() == 404) throw new NichtGefunden(anfrage.uri().toString());
 			if (r.statusCode() != 200) throw new IOException("Modrinth antwortet mit " + r.statusCode());
 			return r.body();
 		} catch (InterruptedException e) {
