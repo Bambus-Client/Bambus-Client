@@ -383,9 +383,14 @@ final class FigurGriffe {
 			p.fma(-p.dot(achse), achse);
 			float r = radius(), l = p.length();
 			if (l >= r) p.mul(r / l);
-			else p.add(new Vector3f(0, 0, 1).fma(-achse.z, achse).normalize().mul((float) Math.sqrt(r * r - l * l)));
+			else p.add(zumBetrachter(achse).mul((float) Math.sqrt(r * r - l * l)));
 		}
 		return p.length() < 0.5f ? quer(achse) : p;
+	}
+
+	/** Richtung in der Ebene des Rings, die am weitesten zum Betrachter zeigt. */
+	private static Vector3f zumBetrachter(Vector3f achse) {
+		return new Vector3f(0, 0, 1).fma(-achse.z, achse).normalize();
 	}
 
 	/** Bewegt das Gegriffene. @param raster in 5-Grad-Schritten (Strg) */
@@ -450,8 +455,9 @@ final class FigurGriffe {
 			letzterWinkel = jetzt;
 			return um > Math.PI ? um - 2 * (float) Math.PI : um < -Math.PI ? um + 2 * (float) Math.PI : um;
 		}
-		Vector3f tangente = new Vector3f(achse).cross(new Vector3f(startGriff).normalize(radius()));
-		float l = Math.max(1, tangente.x * tangente.x + tangente.y * tangente.y);
+		// von der Kante gesehen: entlang der Linie, gemessen an der Stelle, die dem Betrachter am nächsten ist
+		Vector3f tangente = new Vector3f(achse).cross(zumBetrachter(achse).mul(radius()));
+		float l = tangente.x * tangente.x + tangente.y * tangente.y;
 		float jetzt = ((mx - startX) * tangente.x + (my - startY) * tangente.y) / l, um = jetzt - letzterWinkel;
 		letzterWinkel = jetzt;
 		return um;
