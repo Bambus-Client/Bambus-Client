@@ -107,7 +107,7 @@ Seit 3.3 im neuen HD-Look: weiche Verläufe, Glanz, Leuchten und echte 3D-Formen
 - **Kill-Effekte:** Neon-Blitz, Feuerwerk, Seelen, Flammen, Herzen, Totem – Ring, Doppelspirale und Blitz
 - **Pfeil-Spuren:** als Spirale hinter eigenen Pfeilen, Dreizacken und Perlen
 
-Die Texturen entstehen mit [`werkzeuge/flügel_3d.py`](werkzeuge/fl%C3%BCgel_3d.py) und `werkzeuge/capes_hd.py`.
+Die Texturen entstehen mit [`werkzeuge/flügel_3d.py`](werkzeuge/fl%C3%BCgel_3d.py) und `werkzeuge/capes_pixel.py`.
 
 ### Eigene Kosmetik erstellen
 Im Launcher unter **GARDEROBE → „+ Erstellen“** öffnet sich das Kosmetik-Studio:

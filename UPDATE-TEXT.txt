@@ -2,7 +2,7 @@
 # Das Fenster zeigt etwa 10 Zeilen – jeder Punkt sollte in eine Zeile passen.
 # Ohne diese Datei zeigt das Fenster die letzten Commit-Titel.
 Garderobe im Launcher neu: große Karten, Anprobe per Mauszeiger
-Umhänge neu gezeichnet – mit Stoff-Falten, Futter und mehr Animationen
+Alle 11 Umhänge neu als Pixel-Art: Panda, Roboter, Lagerfeuer, Polarfuchs …
 Hüte schöner: runder Zylinder, Krone mit Bügeln, geschwungene Hörner
 Launcher viel kleiner: Updates laden schneller (rund 30 statt 95 MB)
 Emotes neu: Rad mit 3 Seiten, neues Emote-Menü mit Suche und Vorschau

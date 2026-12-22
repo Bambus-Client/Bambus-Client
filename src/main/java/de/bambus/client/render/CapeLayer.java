@@ -85,8 +85,9 @@ public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		Geometrie stoff = new Geometrie(), leuchten = new Geometrie();
 		Rahmen m = new Rahmen().schiebe(0, 0.01f, rueckenZ);
 		float vorher = 0, vorherDreh = 0;
-		float su = anim == null ? 0 : frac(zeit * anim[0] / 200f);
-		float sv = anim == null ? 0 : frac(zeit * anim[1] / 320f);
+		// in ganzen Pixeln der Zeichnung (40 × 64), damit die Pixel der Ebene auf denen des Umhangs liegen
+		float su = anim == null ? 0 : Mth.floor(frac(zeit * anim[0] / 200f) * 40) / 40f;
+		float sv = anim == null ? 0 : Mth.floor(frac(zeit * anim[1] / 320f) * 64) / 64f;
 		for (int i = 0; i < R; i++) {
 			float q = i / (float) R;
 			float th = th0 * (1 - (1 - wind) * 0.6f * q) + wind * (3 + 14 * q) * Mth.sin(zeit * om - i * 0.42f)
