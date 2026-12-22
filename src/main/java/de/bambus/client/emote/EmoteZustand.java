@@ -5,9 +5,9 @@ package de.bambus.client.emote;
  * und seit wie vielen Sekunden. So kann jedes Vorschau-Modell im Menü ein anderes Emote tanzen.
  */
 public interface EmoteZustand {
-	String bambus$emote();
+	Emote bambus$emote();
 
 	float bambus$zeit();
 
-	void bambus$setze(String emote, float zeit);
+	void bambus$setze(Emote emote, float zeit);
 }

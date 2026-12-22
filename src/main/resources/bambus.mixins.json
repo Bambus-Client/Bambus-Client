@@ -15,6 +15,7 @@
 		"JoinMultiplayerScreenAccessor",
 		"LevelWetterAccessor",
 		"MinecraftMixin",
+		"ModelPartMixin",
 		"MouseHandlerMixin",
 		"OptionInstanceAccessor",
 		"HumanoidModelMixin",

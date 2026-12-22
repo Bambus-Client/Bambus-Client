@@ -99,6 +99,9 @@ public final class MixinLive {
 	private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
 	private static Instrumentation instrumentation;
 
+	/** Startwerte, die eine ausgetauschte Klasse nachholt – bei jedem weiteren Austausch müssen sie wieder mit hinein. */
+	private static final Map<String, List<Startwerte>> STARTWERTE = new HashMap<>();
+
 	private MixinLive() {}
 
 	/** Schalter, mit denen Minecraft auf der Bambus-Java startet (dieselben wie im Launcher). */
@@ -203,15 +206,21 @@ public final class MixinLive {
 			Path pfad = c.findPath(datei).orElseThrow(() -> new IOException("Access Widener " + datei + " fehlt in " + c.getMetadata().getId()));
 			tweaker.add(Files.readAllBytes(pfad));
 		}
-		if (configs.isEmpty() && tweaker.isEmpty()) return new Einbau(false, List.of(), Set.of());
+		if (configs.isEmpty() && tweaker.isEmpty()) return new Einbau(false, List.of(), Set.of(), Map.of());
 		FabricLauncher launcher = FabricLauncherBase.getLauncher();
 
 		// 1. Welche Klassen wollen die neuen Mixins umbauen – und geht das bei den schon geladenen gefahrlos?
 		Set<String> ziele = new LinkedHashSet<>();
 		boolean modelle = false;
+		Map<String, List<Startwerte>> startwerte = new LinkedHashMap<>();
 		for (Map.Entry<String, ModContainerImpl> e : configs.entrySet()) {
 			for (Path jar : e.getValue().getCodeSourcePaths()) {
-				for (MixinKlasse mixin : mixinKlassen(jar, e.getKey())) ziele.addAll(mixin.ziele());
+				ModKlassen klassen = new ModKlassen(jar);
+				for (MixinKlasse mixin : mixinKlassen(jar, e.getKey())) {
+					ziele.addAll(mixin.ziele());
+					Startwerte s = startwerte(mixin.klasse(), klassen);
+					if (!s.leer()) for (String z : mixin.ziele()) if (launcher.isClassLoaded(z)) startwerte.computeIfAbsent(z, x -> new ArrayList<>()).add(s);
+				}
 				String grund = bedenken(jar, List.of(e.getKey()));
 				if (MODELLE.equals(grund) && hauptmenue) modelle = true;
 				else if (grund != null) throw new Bedenken(grund);
@@ -255,6 +264,13 @@ public final class MixinLive {
 
 			// 5. Alle Zielklassen neu bauen (auch die noch nicht geladenen – so fällt ein Fehler jetzt auf und nicht später)
 			ClassLoader knot = MixinLive.class.getClassLoader();
+			for (Map.Entry<String, List<Startwerte>> e : startwerte.entrySet()) {
+				Class<?> ziel = Class.forName(e.getKey(), true, knot);   // erst fertig starten lassen, dann kommen die neuen Felder dazu
+				for (Startwerte s : e.getValue()) {
+					if (s.doppelt(ziel)) throw new Bedenken("ein neues Feld gibt es dort schon");
+					STARTWERTE.computeIfAbsent(e.getKey(), x -> new ArrayList<>()).add(s);
+				}
+			}
 			Bauer bauer = Bauer.von(knot);
 			List<ClassDefinition> tausch = new ArrayList<>();
 			for (String z : ziele) {
@@ -267,9 +283,29 @@ public final class MixinLive {
 			if (!tausch.isEmpty()) inst.redefineClasses(tausch.toArray(new ClassDefinition[0]));
 		} catch (Throwable t) {
 			abmelden(neu);
+			vergessen(startwerte);
 			throw t instanceof Exception ex ? ex : new Exception(t);
 		}
-		return new Einbau(modelle, neu, ziele);
+		Einbau einbau = new Einbau(modelle, neu, ziele, startwerte);
+
+		// 7. Feste Startwerte gleich setzen; die der Objekte kommen beim ersten Zugriff
+		try {
+			for (Map.Entry<String, List<Startwerte>> e : startwerte.entrySet()) {
+				for (Startwerte s : e.getValue()) s.festSetzen(Class.forName(e.getKey(), false, MixinLive.class.getClassLoader()));
+			}
+		} catch (Throwable t) {
+			einbau.zuruecknehmen();
+			throw t instanceof Exception ex ? ex : new Exception(t);
+		}
+		return einbau;
+	}
+
+	private static void vergessen(Map<String, List<Startwerte>> startwerte) {
+		startwerte.forEach((ziel, liste) -> STARTWERTE.getOrDefault(ziel, new ArrayList<>()).removeAll(liste));
+	}
+
+	private static Startwerte startwerte(ClassNode mixin, ModKlassen klassen) throws IOException {
+		return Startwerte.von(mixin, klassen.alle().values(), f -> annotiert(f.visibleAnnotations, f.invisibleAnnotations, SHADOW));
 	}
 
 	/** Die Configs wirken nicht mehr auf Klassen, die ab jetzt gebaut werden. */
@@ -286,13 +322,15 @@ public final class MixinLive {
 	 * Eingebaute Mixins einer Mod.
 	 *
 	 * @param modelle müssen danach die Ressourcen neu geladen werden (Modelle frisch bauen)?
+	 * @param startwerte was in welcher Klasse nachgeholt wird
 	 */
-	record Einbau(boolean modelle, List<Config> configs, Set<String> ziele) {
+	record Einbau(boolean modelle, List<Config> configs, Set<String> ziele, Map<String, List<Startwerte>> startwerte) {
 
 		/** Baut die Zielklassen wieder ohne diese Mixins auf. */
 		void zuruecknehmen() throws Exception {
 			if (configs.isEmpty()) return;
 			abmelden(configs);
+			vergessen(startwerte);
 			ClassLoader knot = MixinLive.class.getClassLoader();
 			Bauer bauer = Bauer.von(knot);
 			List<ClassDefinition> tausch = new ArrayList<>();
@@ -318,7 +356,8 @@ public final class MixinLive {
 	 */
 	static String bedenken(Path jar, Collection<String> configs) throws IOException {
 		FabricLauncher launcher = FabricLauncherBase.getLauncher();
-		LeereFelder felder = new LeereFelder(jar);
+		ModKlassen klassen = new ModKlassen(jar);
+		LeereFelder felder = new LeereFelder(klassen);
 		String ergebnis = null;
 		for (String config : configs) {
 			for (MixinKlasse mixin : mixinKlassen(jar, config)) {
@@ -329,7 +368,7 @@ public final class MixinLive {
 					modelle &= modellTeil(z);
 					einmalig &= z.equals(Minecraft.class.getName());
 				}
-				String grund = betroffen ? bedenken(mixin.klasse(), modelle, einmalig, felder) : null;
+				String grund = betroffen ? bedenken(mixin.klasse(), modelle, einmalig, felder, startwerte(mixin.klasse(), klassen)) : null;
 				if (MODELLE.equals(grund)) {
 					ergebnis = MODELLE;
 				} else if (grund != null) {
@@ -345,24 +384,25 @@ public final class MixinLive {
 	 * Ein ausgetauschtes Objekt behält seine Felder, und Konstruktoren und Einrichtung laufen nicht noch einmal.
 	 * Neue Felder bleiben in schon bestehenden Objekten leer (0, false, null). Das geht gut, wenn die Mod jedes
 	 * Lesen auf „leer“ prüft – dann baut sie ihre Daten beim ersten Gebrauch selbst auf ({@link LeereFelder}).
-	 * Liest sie ein Feld, ohne zu prüfen (FerriteCore stürzt so beim nächsten Block ab), oder braucht sie ihren
+	 * Startwerte, die das Mixin selbst mitbringt, holt Bambus nach ({@link Startwerte}). Liest die Mod ein anderes
+	 * Feld, ohne zu prüfen (FerriteCore stürzt so beim nächsten Block ab), oder braucht sie ihren
 	 * Konstruktor, geht es nur bei Teilen, die nach dem Hauptmenü ohnehin frisch entstehen ({@link #MODELLE});
 	 * sonst bleibt es beim Neustart. Ausnahme: Einhänger im Konstruktor von Minecraft selbst – das Objekt gibt es
 	 * einmal und es ist fertig gebaut, der Einhänger läuft live also nie (die Mod verpasst nur ihre Start-Schritte,
 	 * z. B. Hinweise oder das Umstellen alter Einstellungen); neue Objekte entstehen dabei nicht.
 	 */
-	private static String bedenken(ClassNode mixin, boolean modelle, boolean einmalig, LeereFelder felder) throws IOException {
+	private static String bedenken(ClassNode mixin, boolean modelle, boolean einmalig, LeereFelder felder, Startwerte start) throws IOException {
 		String ergebnis = null;
 		for (FieldNode f : mixin.fields) {
 			if (annotiert(f.visibleAnnotations, f.invisibleAnnotations, SHADOW)) continue;
 			if ((f.access & Opcodes.ACC_STATIC) != 0 && f.value != null) continue;   // feste Konstante – steht schon im Code
-			if (felder.nullSicher(mixin, f)) continue;
+			if (start.setzt(f) || felder.nullSicher(mixin, f)) continue;
 			if (!modelle) return "fügt bestehenden Objekten das neue Feld " + f.name + " hinzu";
 			ergebnis = MODELLE;
 		}
 		for (MethodNode m : mixin.methods) {
-			if (m.name.equals("<clinit>")) return "legt beim Start feste Werte an";
-			boolean konstruktor = m.name.equals("<init>") && !nurOberKonstruktor(m);
+			if (m.name.equals("<clinit>") && !start.festGeht()) return "legt beim Start feste Werte an";
+			boolean konstruktor = m.name.equals("<init>") && !nurOberKonstruktor(m) && !start.objektGeht();
 			for (AnnotationNode a : annotationen(m.visibleAnnotations, m.invisibleAnnotations)) {
 				for (Object wert : werte(a, "method")) {
 					if (!(wert instanceof String s)) continue;
@@ -431,13 +471,12 @@ public final class MixinLive {
 	 * Alles andere – vor allem direkt etwas damit tun, ohne zu prüfen – gilt als unsicher.
 	 */
 	private static final class LeereFelder {
-		private final Path jar;
-		private Map<String, ClassNode> klassen;
+		private final ModKlassen mod;
 		private final Map<String, Boolean> sicher = new HashMap<>();
 		private final Map<MethodNode, Frame<SourceValue>[]> frames = new HashMap<>();
 
-		LeereFelder(Path jar) {
-			this.jar = jar;
+		LeereFelder(ModKlassen mod) {
+			this.mod = mod;
 		}
 
 		/** Wird dieses neue Feld überall geprüft, bevor die Mod es benutzt? */
@@ -670,8 +709,21 @@ public final class MixinLive {
 			return null;
 		}
 
-		/** Alle Klassen der Mod-Datei, erst beim ersten Bedarf gelesen. */
 		private Map<String, ClassNode> klassen() throws IOException {
+			return mod.alle();
+		}
+	}
+
+	/** Alle Klassen einer Mod-Datei, erst beim ersten Bedarf gelesen. */
+	private static final class ModKlassen {
+		private final Path jar;
+		private Map<String, ClassNode> klassen;
+
+		ModKlassen(Path jar) {
+			this.jar = jar;
+		}
+
+		Map<String, ClassNode> alle() throws IOException {
 			if (klassen != null) return klassen;
 			klassen = new HashMap<>();
 			try (FileSystem fs = FileSystems.newFileSystem(jar); var dateien = Files.walk(fs.getPath("/"))) {
@@ -869,7 +921,9 @@ public final class MixinLive {
 
 		byte[] bytes(String klasse) throws Exception {
 			try {
-				return (byte[]) bauen.invoke(delegat, klasse, true);
+				byte[] bytes = (byte[]) bauen.invoke(delegat, klasse, true);
+				List<Startwerte> nachholen = STARTWERTE.getOrDefault(klasse, List.of());
+				return bytes == null || nachholen.isEmpty() ? bytes : Startwerte.einbauen(bytes, nachholen);
 			} catch (InvocationTargetException e) {
 				throw e.getCause() instanceof Exception ex ? ex : new Exception(e.getCause());
 			}

@@ -16,12 +16,18 @@ import net.minecraft.sounds.SoundEvents;
 public record Takt(int ticksProAchtel, String kick, String snare, String hat, String bass, String melodie) {
 
 	/** Spielt, was im Schritt (Achtel) fällig ist. */
-	void spiele(int schritt) {
+	public void spiele(int schritt) {
 		ton(SoundEvents.NOTE_BLOCK_BASEDRUM, kick, schritt, 1f, 0.55f);
 		ton(SoundEvents.NOTE_BLOCK_SNARE, snare, schritt, 1f, 0.4f);
 		ton(SoundEvents.NOTE_BLOCK_HAT, hat, schritt, 1.4f, 0.22f);
 		ton(SoundEvents.NOTE_BLOCK_BASS, bass, schritt, -1f, 0.6f);
 		ton(SoundEvents.NOTE_BLOCK_BIT, melodie, schritt, -1f, 0.25f);
+	}
+
+	/** Klang eines einzelnen Zeichens zum Vorhören; spur: 0 Kick, 1 Snare, 2 Hat, 3 Bass, 4 Melodie. */
+	public static void vorhoeren(int spur, char zeichen) {
+		String z = String.valueOf(zeichen);
+		new Takt(5, spur == 0 ? z : null, spur == 1 ? z : null, spur == 2 ? z : null, spur == 3 ? z : null, spur == 4 ? z : null).spiele(0);
 	}
 
 	private static void ton(Holder<SoundEvent> klang, String muster, int schritt, float hoehe, float lautstaerke) {

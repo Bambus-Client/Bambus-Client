@@ -296,7 +296,7 @@ public class HudEditorScreen extends Screen {
 		knoepfe.add(new String[]{"Garderobe", "garderobe"});
 		aktionen.add(() -> minecraft.setScreen(new GarderobeScreen(this)));
 		knoepfe.add(new String[]{"Emotes", "funkeln"});
-		aktionen.add(() -> minecraft.setScreen(new EmoteRadScreen()));
+		aktionen.add(() -> minecraft.setScreen(new EmoteMenuScreen(this)));
 		knoepfe.add(new String[]{"Quests", "pokal"});
 		aktionen.add(() -> minecraft.setScreen(new QuestScreen(this)));
 		if (BambusClient.config.helferAn) {
