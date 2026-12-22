@@ -252,8 +252,9 @@ public final class Mods {
 		if (LIVE.contains(jar)) return d.an && !AUS.contains(jar) ? Zustand.LIVE : Zustand.WIRD_AUS;
 		boolean warAn = START_AN.contains(jar);
 		if (d.an) {
+			if (AUS.contains(jar)) return Zustand.WIRD_AUS;
 			if (!warAn) return START_AUS.contains(jar) ? Zustand.WIRD_AN : Zustand.NEU;
-			return AUS.contains(jar) ? Zustand.WIRD_AUS : Zustand.AKTIV;
+			return Zustand.AKTIV;
 		}
 		return warAn ? Zustand.WIRD_AUS : Zustand.AUS;
 	}
@@ -375,6 +376,21 @@ public final class Mods {
 	static synchronized void neustartNoetig(String jar, List<String> gruende) {
 		GRUND.put(jar, List.copyOf(gruende));
 		WARTET.remove(jar);
+	}
+
+	/**
+	 * Diese Mod ist nicht für das laufende Minecraft gebaut und stürzte auch beim nächsten Start ab: gespeichert lassen,
+	 * aber ausschalten (nach dem Beenden – solange das Spiel läuft, sperrt Windows die Datei).
+	 */
+	static synchronized void passtNicht(String jar, String grund) {
+		neustartNoetig(jar, List.of(grund));
+		AUS.add(jar);
+		uebergeben = false;
+	}
+
+	/** Wird diese Datei beim Beenden ausgeschaltet? */
+	public static synchronized boolean wirdAus(String jar) {
+		return AUS.contains(jar);
 	}
 
 	/** Diese Dateien bringen neue Inhalte mit und laden, sobald das Hauptmenü offen ist. */

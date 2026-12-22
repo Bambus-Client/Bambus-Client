@@ -236,7 +236,7 @@ final class Absturzhilfe {
 
 	private static boolean keineEchteMod(String id) {
 		return id.equals("minecraft") || id.equals("java") || id.equals("fabricloader") || id.equals("fabric-loader")
-				|| id.equals("fabric") || id.equals("fabric-api") || id.equals("bambus-client") || id.equals("mixinextras");
+				|| id.equals("fabric") || id.equals("fabric-api") || id.equals("bambus") || id.equals("bambus-client") || id.equals("mixinextras");
 	}
 
 	/** Verdächtige Mod aus einem Absturzbericht oder einer Log-Datei: „Suspected Mods“, Mixin-Fehler, Einstiegspunkt. */

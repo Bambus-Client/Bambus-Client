@@ -98,6 +98,8 @@ public final class LiveLader {
 
 	/** Gerade laufen die Einstiegspunkte einer live geladenen Mod (für Tastenkürzel, siehe Mixin). */
 	private static volatile boolean laedt;
+	/** Die Mod ruft Teile von Minecraft oder Fabric auf, die es hier nicht gibt – daran ändert auch ein Neustart nichts. */
+	private static final String PASST_NICHT = "nicht für Minecraft " + de.bambus.client.BambusClient.MINECRAFT + " gebaut";
 	/** Mods, deren Live-Start fehlschlug: Ihre Klassen sind schon geladen, ein zweiter Versuch liefe nur halb. */
 	private static final Set<String> GESCHEITERT = Collections.synchronizedSet(new HashSet<>());
 	/** Tastenkürzel, die die gerade startende Mod angemeldet hat. */
@@ -129,6 +131,7 @@ public final class LiveLader {
 		for (Path p : pfade) if (!Files.isRegularFile(p)) return "nicht mehr im Mods-Ordner";   // inzwischen gelöscht oder ausgeschaltet
 		String fehler = lade(pfade, pruefung.imMenue());
 		if (fehler == null) Mods.live(namen);
+		else if (fehler.equals(PASST_NICHT)) Mods.passtNicht(namen.get(0), fehler);
 		else Mods.neustartNoetig(namen.get(0), List.of(fehler));
 		return fehler;
 	}
@@ -153,6 +156,8 @@ public final class LiveLader {
 			Pruefung inhalte = new Pruefung(List.of(), Mods.inhalte(namen.get(0)));   // schon geprüft: nur neue Inhalte
 			if (ladeDateien(namen, inhalte) == null) {
 				Hinweise.zeige("mods", "Ohne Neustart geladen", name, 0xFF4ADE80);
+			} else if (Mods.wirdAus(namen.get(0))) {
+				Hinweise.zeige("mods", "Mod passt nicht", name + ": " + PASST_NICHT, 0xFFFF5A6E);
 			}
 		}
 	}
@@ -622,7 +627,7 @@ public final class LiveLader {
 			// Was sich für „Spiel ist gestartet“ angemeldet hat, verpasst diesen Moment sonst
 			for (Object h : neueHandler(ClientLifecycleEvents.CLIENT_STARTED, vorher)) ((ClientLifecycleEvents.ClientStarted) h).onClientStarted(mc);
 		} catch (Throwable t) {
-			fehler = rueckweg.los("Startfehler: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage()), t);
+			fehler = rueckweg.los(fehltImSpiel(t) ? PASST_NICHT : "Startfehler: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage()), t);
 		} finally {
 			laedt = false;
 			NEUE_TASTEN.clear();
@@ -735,6 +740,17 @@ public final class LiveLader {
 				neuBauen.invoke(e.getKey(), anzahl);
 			}
 		}
+	}
+
+	private static final Pattern SPIELTEIL = Pattern.compile("net[./]minecraft[./]|net[./]fabricmc[./]|com[./]mojang[./]");
+
+	/** Scheiterte der Start, weil eine Klasse, Methode oder ein Feld von Minecraft oder Fabric fehlt? */
+	private static boolean fehltImSpiel(Throwable t) {
+		for (int i = 0; t != null && i < 10; i++, t = t.getCause()) {
+			boolean fehlt = t instanceof NoSuchMethodError || t instanceof NoSuchFieldError || t instanceof NoClassDefFoundError || t instanceof ClassNotFoundException;
+			if (fehlt && t.getMessage() != null && SPIELTEIL.matcher(t.getMessage()).find()) return true;
+		}
+		return false;
 	}
 
 	/** Die Programmiersprachen (Language Adapter), die Fabric schon kennt. */

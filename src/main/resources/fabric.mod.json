@@ -11,6 +11,9 @@
 	"icon": "assets/bambus/icon.png",
 	"environment": "client",
 	"entrypoints": {
+		"preLaunch": [
+			"de.bambus.client.mods.Startschutz"
+		],
 		"client": [
 			"de.bambus.client.BambusClient"
 		]

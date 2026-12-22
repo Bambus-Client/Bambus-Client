@@ -222,13 +222,15 @@ public class ModBrowserScreen extends Screen {
 					String grund = pruefung.gruende().isEmpty() ? LiveLader.ladeDateien(neu, pruefung) : pruefung.gruende().get(0);
 					stand.remove(t.id());
 					hinzugefuegt.add(t.id());
-					ergebnis.put(t.id(), grund == null ? "Läuft schon – ohne Neustart"
+					boolean aus = grund != null && Mods.wirdAus(neu.get(0));
+					ergebnis.put(t.id(), grund == null ? "Läuft schon – ohne Neustart" : aus ? "Gespeichert, aber aus – " + grund
 							: wartet ? "Lädt im Hauptmenü – ohne Neustart · " + pruefung.inhalte().get(0) : "Gespeichert – läuft nach Neustart · " + grund);
 					if (grund == null) liveGeladen.add(t.id());
 					else if (wartet) imMenue.add(t.id());
 					dateienLaden();
 					if (grund == null) live(name);
 					else if (wartet) melde(name + " lädt, sobald du im Hauptmenü bist");
+					else if (aus) melde(t.titel() + " ist gespeichert, aber aus – " + grund);
 					else melde(name + " ist gespeichert – läuft nach einem Neustart");
 				}).join();   // die nächste Mod erst prüfen, wenn diese läuft – sie könnte sie brauchen
 			} catch (Exception e) {
@@ -464,10 +466,10 @@ public class ModBrowserScreen extends Screen {
 		String titel = Ui.kuerzen(font, d.name, 1f, b - 230);
 		Ui.text(g, font, titel, tx, y + 7, 1f, Ui.text());
 		Ui.text(g, font, d.version, tx + Ui.breite(font, titel, 1f) + 6, y + 8, 0.7f, Ui.sehrLeise());
-		List<String> grund = z == Mods.Zustand.NEU || z == Mods.Zustand.WIRD_AN ? Mods.neustartGrund(d) : List.of();
+		List<String> grund = z == Mods.Zustand.NEU || z == Mods.Zustand.WIRD_AN || z == Mods.Zustand.WIRD_AUS ? Mods.neustartGrund(d) : List.of();
 		if (!grund.isEmpty()) {
 			boolean menue = Mods.wartetAufMenue(d);
-			String text = (menue ? "Lädt im Hauptmenü: " : "Braucht Neustart: ") + String.join(", ", grund);
+			String text = (menue ? "Lädt im Hauptmenü: " : z == Mods.Zustand.WIRD_AUS ? "Bleibt aus: " : "Braucht Neustart: ") + String.join(", ", grund);
 			Ui.text(g, font, Ui.kuerzen(font, Sprache.t(text), 0.75f, b - 200), tx, y + 21, 0.75f, menue ? HIMMEL : BERNSTEIN);
 		} else {
 			Ui.text(g, font, Ui.kuerzen(font, d.beschreibung.isEmpty() ? d.pfad.getFileName().toString() : d.beschreibung, 0.75f, b - 200),
