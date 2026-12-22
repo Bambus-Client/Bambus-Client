@@ -27,7 +27,9 @@ import java.util.regex.Pattern;
  *     Bau-Nummer als er selbst, lädt er die neue BambusLauncher.jar nach ~/.bambus-launcher/updates
  *     und prüft die SHA-256-Prüfsumme.
  *  3. Beim nächsten Öffnen startet der installierte Launcher direkt die neue Version ({@link Selbststart}) –
- *     die Mod steckt darin, kommt also automatisch mit. Nichts muss neu installiert werden.
+ *     die Mod für 1.21.11 steckt darin, kommt also automatisch mit. Nichts muss neu installiert werden.
+ *  4. Die Mods für Minecraft 26.x liegen einzeln im Branch. Der Launcher holt sie erst, wenn ein Profil sie
+ *     braucht ({@link #holeMod}) – so bleibt er klein genug für GitHub (höchstens 100 MB je Datei).
  *
  * Es werden nur öffentliche Dateien von GitHub gelesen – kein Konto, keine persönlichen Daten.
  */
@@ -89,7 +91,7 @@ final class Updater {
 	// ---------------------------------------------------------- nachfragen
 
 	/** Liest die version.json aus dem Branch auto-update. */
-	static Release pruefe() throws IOException {
+	private static Map<String, Object> versionJson() throws IOException {
 		// kleiner Zusatz an der Adresse, damit kein veralteter Zwischenspeicher antwortet
 		byte[] daten;
 		try {
@@ -99,6 +101,12 @@ final class Updater {
 		}
 		Map<String, Object> o = Json.objekt(Json.parse(new String(daten, StandardCharsets.UTF_8)));
 		if (o == null) throw new IOException("Die Update-Daten sind unlesbar.");
+		return o;
+	}
+
+	/** Fragt nach der neuesten Version im Branch auto-update. */
+	static Release pruefe() throws IOException {
+		Map<String, Object> o = versionJson();
 		Release r = new Release();
 		r.version = text(o.get("version"));
 		r.build = zahl(text(o.get("build")));
@@ -149,6 +157,35 @@ final class Updater {
 		Files.move(tmp, ziel, StandardCopyOption.REPLACE_EXISTING);
 		aufraeumen(r.build);
 		return ziel;
+	}
+
+	/**
+	 * Lädt die neueste Bambus-Mod für eine Hauptversion (z. B. „26.3“) nach {@code neu}, mit Prüfsumme.
+	 * false = die Datei {@code da} bleibt: Sie ist schon die neueste, oder es klappt gerade nicht (z. B. ohne Internet).
+	 */
+	static boolean holeMod(String linie, Path da, Path neu, Installer.Fortschritt f) throws IOException {
+		boolean vorhanden = Files.isRegularFile(da);
+		try {
+			Map<String, Object> o = versionJson();
+			Map<String, Object> mods = Json.objekt(o.get("mods"));
+			Map<String, Object> mod = mods == null ? null : Json.objekt(mods.get(linie));
+			String datei = mod == null ? "" : text(mod.get("datei")), sha = mod == null ? "" : text(mod.get("sha256"));
+			if (!datei.matches("[A-Za-z0-9_.-]+\\.jar") || !sha.matches("[0-9a-fA-F]{64}")) {
+				throw new IOException("Die Update-Daten sind unvollständig.");
+			}
+			if (vorhanden && sha.equalsIgnoreCase(sha256(Files.readAllBytes(da)))) return false;
+			f.melde("Bambus Client für Minecraft " + linie + " wird geladen …", 75);
+			byte[] daten = Installer.lade(quelle() + "/" + datei + "?b=" + zahl(text(o.get("build"))));
+			if (!sha.equalsIgnoreCase(sha256(daten))) {
+				throw new IOException("Die Datei ist noch nicht vollständig auf dem Server.");
+			}
+			Files.write(neu, daten);
+			return true;
+		} catch (IOException ex) {
+			if (vorhanden) return false;   // dann mit der Mod starten, die schon da ist
+			throw new IOException("Der Bambus Client für Minecraft " + linie + " konnte nicht geladen werden. "
+					+ "Beim ersten Start dieser Version brauchst du Internet.\n" + ex.getMessage());
+		}
 	}
 
 	/** Bau-Nummer der neuesten geladenen Version, die neuer als dieser Launcher ist – sonst 0. */

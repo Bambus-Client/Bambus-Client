@@ -49,14 +49,9 @@ final class Installer {
 		return neu ? t[0] + "." + t[1] : v;
 	}
 
-	/** Bambus-Mod für andere Versionen im Launcher: /mods/bambus-client-<Hauptversion>.jar */
-	static String modResource(String v) {
-		return "/mods/bambus-client-" + modLinie(v) + ".jar";
-	}
-
-	/** Läuft der Bambus Client auf dieser Minecraft-Version? */
+	/** Läuft der Bambus Client auf dieser Minecraft-Version? (1.21.11 ist eingebaut, die anderen lädt {@link Updater#holeMod}.) */
 	static boolean bambusFuer(String v) {
-		return MC_VERSION.equals(v) || (kenntVersion(v) && Installer.class.getResource(modResource(v)) != null);
+		return kenntVersion(v);
 	}
 
 	/** Gibt es diese Minecraft-Version im Launcher? */
@@ -291,7 +286,7 @@ final class Installer {
 
 		if (bambusPasst()) {
 			f.melde("Bambus Client wird kopiert …", 75);
-			bambusMod(modVomNutzer);
+			bambusMod(modVomNutzer, f);
 		} else {
 			f.melde("Minecraft " + version + " ohne Bambus-Mod …", 75);
 			letzteHinweise.add("Den Bambus Client gibt es für Minecraft " + version
@@ -381,14 +376,11 @@ final class Installer {
 		}
 	}
 
-	void bambusMod(Path vomNutzer) throws IOException {
+	void bambusMod(Path vomNutzer, Fortschritt f) throws IOException {
 		Path ziel = modsOrdner.resolve(MOD_DATEI);
 		Path tmp = modsOrdner.resolve(MOD_DATEI + ".download");
-		if (!MC_VERSION.equals(version)) {   // neuere Minecraft-Versionen: eigene Mod aus dem Launcher
-			try (InputStream in = Installer.class.getResourceAsStream(modResource(version))) {
-				if (in == null) throw new IOException("Die Bambus-Mod für Minecraft " + version + " fehlt im Launcher.");
-				Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
-			}
+		if (!MC_VERSION.equals(version)) {   // neuere Minecraft-Versionen: eigene Mod, wird bei Bedarf geladen
+			if (!Updater.holeMod(modLinie(version), ziel, tmp, f)) return;
 		} else if (modEingebaut()) {   // beim Selbst-Update kommt die Mod mit dem neuen Launcher
 			try (InputStream in = Installer.class.getResourceAsStream("/" + MOD_DATEI)) {
 				Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);

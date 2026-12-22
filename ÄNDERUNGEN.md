@@ -1,4 +1,5 @@
 ## Neu in Version 3.4.0
+- Launcher viel kleiner (rund 30 statt 95 MB): Eingebaut ist nur noch der Bambus Client für 1.21.11. Den für Minecraft 26.1, 26.2 oder 26.3 lädt der Launcher, sobald du so ein Profil startest, und hält ihn danach aktuell. Internet brauchst du dafür nur beim ersten Mal.
 - Garderobe im Launcher ganz neu: große Karten mit echten Vorschaubildern (Hüte sitzen auf deinem eigenen Kopf, Effekte bewegen sich), Reiter mit Symbolen, sanftes Scrollen statt Blättern und eine Bühne, deren Licht zur Kosmetik passt. Zeigen probiert ein Stück sofort an deiner Figur an – auch gesperrte. Freischalten geht direkt unter der Figur, ohne Extra-Fenster.
 - Umhänge neu gezeichnet: Galaxie (mit Spiralgalaxie und Ringplanet), Matrix, Glut, Neon-Platine, Eiskristall, Lichtkristall und Synthwave. Alle elf haben jetzt Stoff-Falten, eine Ziernaht und ein gestepptes Futter mit Bambus-Zeichen. Goldhalm, Eiskristall und Lichtkristall funkeln jetzt auch im Spiel.
 - Hüte schöner: runder Zylinder mit Bambusblatt, runder Partyhut mit Glitzer, Krone mit Bügeln, geschwungene Hörner, feinere Katzenohren mit Haarreif und ein glatter Heiligenschein.
