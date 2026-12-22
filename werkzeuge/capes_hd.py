@@ -8,7 +8,7 @@ Die Laufrichtung der Animation steht in Kosmetik.CAPES (animX / animY).
 
 Aufruf: python3 capes_hd.py <zielordner> [id ...]"""
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import os, sys
 
 W, H = 320, 512
@@ -56,7 +56,98 @@ def border(rgb, x, y, c_out, c_in, w=7):
     rgb[band] = col[band]
     inner = (d >= w) & (d < w + 2)
     rgb[inner] *= 0.45
-    return rgb
+    # Ziernaht: kurze Stiche parallel zur Borte, darunter ein weicher Schatten
+    entlang = np.where(np.minimum(x, W - x) < np.minimum(y, H - y), y, x)
+    naht = np.exp(-((d - w - 6) / 0.9) ** 2) * (np.mod(entlang, 11) < 7)
+    rgb = rgb * (1 - 0.35 * np.exp(-((d - w - 7.4) / 1.6) ** 2) * (d > w))[..., None]
+    return mix(rgb, np.asarray(c_out) * 0.9, naht * 0.75)
+
+# ---------------- gemeinsame Helfer der gezeichneten Motive ----------------
+def flaechen(polygone):
+    """Zeichnet Vielecke [(Punkte, Farbe 0..1, Deckkraft)] kantengeglättet; liefert (Farbe, Deckkraft) in Rastergröße."""
+    q = 2 * S
+    bild = Image.new("RGBA", (W * q, H * q), (0, 0, 0, 0))
+    for punkte, farbe, deck in polygone:
+        lage = Image.new("RGBA", bild.size, (0, 0, 0, 0)) if deck < 1 else bild
+        f = tuple(int(255 * v) for v in np.clip(farbe, 0, 1)) + (int(255 * deck),)
+        ImageDraw.Draw(lage).polygon([(px * q, py * q) for px, py in punkte], fill=f)
+        if lage is not bild:
+            bild = Image.alpha_composite(bild, lage)
+    a = np.array(bild.resize((W * S, H * S), Image.BOX)) / 255
+    return a[..., :3], a[..., 3]
+
+def auflegen(rgb, lage, k=1.0):
+    farbe, deck = lage
+    return rgb * (1 - deck[..., None] * k) + farbe * deck[..., None] * k
+
+def weich(a, r):
+    return np.array(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r * S))) / 255
+
+def sterne(x, y, seed, anzahl, gross, oben=1.0):
+    """Sternenhimmel: viele kleine Punkte und einige große Sterne mit Strahlenkreuz."""
+    r = np.random.default_rng(seed)
+    out = np.zeros(x.shape + (3,))
+    toene = [hexc(c) for c in ("#ffffff", "#cfe0ff", "#ffe6c0", "#e6d0ff")]
+    for i in range(anzahl + gross):
+        cx, cy = r.uniform(6, W - 6), r.uniform(6, H * oben)
+        rad = r.uniform(0.5, 1.1) if i < anzahl else r.uniform(1.3, 2.2)
+        kraft = r.uniform(0.25, 0.9) if i < anzahl else 1.0
+        rand = int(rad * 16) if i >= anzahl else 5
+        y0, y1 = max(0, int((cy - rand) * S)), int((cy + rand) * S)
+        x0, x1 = max(0, int((cx - rand) * S)), int((cx + rand) * S)
+        dx, dy = x[y0:y1, x0:x1] - cx, y[y0:y1, x0:x1] - cy
+        g = np.exp(-(dx * dx + dy * dy) / (rad * rad)) * kraft
+        if i >= anzahl:
+            g = g + 0.7 * (np.exp(-np.abs(dx) / 0.8 - np.abs(dy) / (rad * 3.6)) + np.exp(-np.abs(dy) / 0.8 - np.abs(dx) / (rad * 3.6)))
+        out[y0:y1, x0:x1] += g[..., None] * toene[int(r.integers(4))]
+    return out
+
+def emblem_maske(cx, cy, groesse):
+    """Bambus-Zeichen: ein Halm mit Knoten und drei Blättern, als weiche Maske."""
+    q, k = 2 * S, groesse / 60
+    bild = Image.new("L", (W * q, H * q)); z = ImageDraw.Draw(bild)
+    o = lambda px, py: ((cx + px * k) * q, (cy + py * k) * q)
+    for y0, y1 in ((-30, -13), (-10, 8), (11, 30)):
+        z.rounded_rectangle([*o(-9, y0), *o(-1, y1)], radius=2 * k * q, fill=255)
+    for bx, by, w, lang in ((1, -10, -38, 32), (1, -8, 4, 30), (1, 12, -20, 27)):
+        a = np.radians(w); ux, uy = np.cos(a), np.sin(a)
+        ts = np.linspace(0, 1, 24)
+        breite = 5.4 * np.sin(np.pi * ts) ** 0.8
+        oben = [o(bx + ux * lang * t - uy * b, by + uy * lang * t + ux * b) for t, b in zip(ts, breite)]
+        unten = [o(bx + ux * lang * t + uy * b, by + uy * lang * t - ux * b) for t, b in zip(ts, breite)]
+        z.polygon(oben + unten[::-1], fill=255)
+    return np.array(bild.resize((W * S, H * S), Image.BOX)) / 255
+
+def stoff(bild, staerke=1.0):
+    """Legt Faltenwurf und feine Webstruktur über ein fertiges Motiv (Array h x w x 3)."""
+    h, w = bild.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    u, v = xs / w, ys / h
+    falten = 0.6 * np.sin(u * 15 + 0.9 * np.sin(v * 2.2)) + 0.4 * np.sin(u * 27 + 1.7 + 0.7 * v)
+    licht = 1 + staerke * (0.10 * falten * (0.25 + 0.75 * v) + 0.05 * (1 - 2 * v))
+    weben = 1 + staerke * 0.018 * (np.where((xs + ys) % 4 < 2, 1, -1))
+    return np.clip(bild * (licht * weben)[..., None], 0, 1)
+
+def futter(innen, kante):
+    """Innenseite: gestepptes Rautenmuster mit Bambus-Zeichen und schmaler Borte."""
+    x, y = grid()
+    rgb = np.asarray(innen) * (1.55 - 0.55 * y / H)[..., None]
+    a, b = np.mod((x - W / 2) + (y - H / 2), 40) - 20, np.mod((x - W / 2) - (y - H / 2), 40) - 20
+    naht = np.maximum(np.exp(-((np.abs(a) - 20) / 1.1) ** 2), np.exp(-((np.abs(b) - 20) / 1.1) ** 2))
+    polster = np.cos(a / 20 * np.pi / 2) * np.cos(b / 20 * np.pi / 2)
+    rgb = rgb * (0.72 + 0.55 * polster)[..., None]
+    rgb = mix(rgb, np.asarray(kante) * 0.45, naht * 0.55)
+    rand = np.minimum(np.minimum(x, W - x), np.minimum(y, H - y))
+    cx, cy = W / 2, H * 0.36
+    kreis = np.hypot(x - cx, y - cy)
+    rgb = mix(rgb, np.asarray(innen) * 1.1, np.clip(62 - kreis, 0, 1))
+    rgb = mix(rgb, np.asarray(kante), np.exp(-((kreis - 62) / 1.8) ** 2) * 0.9)
+    rgb = mix(rgb, np.asarray(kante), emblem_maske(cx, cy, 84) * 0.95)
+    rgb = mix(rgb, np.asarray(kante) * 0.75, np.clip(6 - rand, 0, 1))
+    return down(rgb)
+
+def gross_rauschen(sy, sx, seed):
+    return np.array(Image.fromarray(periodic_noise(H, W, sy, sx, seed).astype(np.float32)).resize((W * S, H * S), Image.BICUBIC))
 
 def leaf(rgb, x, y, base, ang, L, Wd, c1, c2):
     a = np.radians(ang); dx, dy = np.cos(a), np.sin(a)
@@ -172,24 +263,38 @@ def fire_pal(t):
 
 def glut():
     x, y = grid()
-    n1 = np.kron(periodic_noise(H, W, 34, 13, 21), np.ones((S, S)))
-    n2 = np.kron(periodic_noise(H, W, 70, 50, 22), np.ones((S, S)))
     yy = y / H
-    heat = (yy ** 1.5) * 1.15 + (n1 - 0.5) * 1.1 * (0.25 + yy) + (n2 - 0.5) * 0.35
-    rgb = fire_pal(np.clip(heat, 0, 1))
-    cx, cy = W / 2, H * 0.4
-    halo = np.exp(-(((x - cx) / 70) ** 2 + ((y - cy) / 90) ** 2))
-    rgb = rgb + halo[..., None] * hexc("#ff9a30") * 0.25
-    # Funken
-    sp = np.zeros((H, W)); idx = rng.integers(0, H * W, 260); sp.flat[idx] = rng.random(260) ** 2
-    sp = np.kron(sp, np.ones((S, S))) * (1 - yy)
-    rgb = rgb + sp[..., None] * hexc("#ffd070") * 1.5
+    welle = (gross_rauschen(46, 40, 24) - 0.5) * 90
+    # drei Flammenschichten hintereinander: jede mit eigenen Zungen, nach vorn heller
+    rgb = mix(hexc("#0a0205"), hexc("#3a0806"), yy ** 1.4)
+    rgb = rgb + (np.exp(-((y - H * 0.95) / 230) ** 2))[..., None] * hexc("#ff5a12") * 0.35
+    for hoehe, br, ph, unten, oben, kante in ((0.30, 58, 0.3, "#a01808", "#4a0808", "#d83a10"),
+                                              (0.47, 47, 2.1, "#f0560c", "#a81a08", "#ff9a2c"),
+                                              (0.66, 39, 4.0, "#ffc23c", "#f0560c", "#ffe9a0")):
+        xs = x + welle * np.clip(1.25 - yy, 0, 1) * 0.62
+        k = np.floor(xs / br + ph)
+        u = np.mod(xs / br + ph, 1) - 0.5
+        spitze = (hoehe + 0.13 * np.sin(k * 2.4 + ph) + 0.06 * np.sin(k * 5.1)) * H          # jede Zunge anders hoch
+        t = np.clip((y - spitze) / 170, 0, 4)
+        rand = 0.52 * np.clip(t, 0, 1) ** 0.8 - np.abs(u)
+        m = np.clip(rand * br / 1.4, 0, 1)
+        col = mix(hexc(oben), hexc(unten), np.clip((y - spitze) / (H * 0.36), 0, 1))
+        col = col + (np.exp(-(rand * br / 5) ** 2))[..., None] * hexc(kante) * 0.55
+        rgb = mix(rgb, col, m)
+    kern = np.clip((yy - 0.86) / 0.14, 0, 1)
+    rgb = mix(rgb, hexc("#fff0b8"), kern * 0.55)
+    r = np.random.default_rng(29)
+    for _ in range(70):                                      # aufsteigende Funken
+        cx, cy = r.uniform(14, W - 14), H * r.uniform(0.04, 0.6)
+        rad = r.uniform(0.8, 2.4) * (0.5 + cy / H)
+        g = np.exp(-(((x - cx) / rad) ** 2 + ((y - cy) / (rad * 1.7)) ** 2)) + 0.22 * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (rad * 5) ** 2)
+        rgb = rgb + g[..., None] * hexc("#ffb040")
     rgb = border(rgb, x, y, hexc("#ffe28a"), hexc("#7a2a08"))
     save(down(rgb), "glut")
     # Animation: aufsteigende Flammen, kachelbar in y
     n = periodic_noise(H, W, 30, 11, 31)
     ys = np.arange(H)[:, None] / H
-    alpha = np.clip((n - 0.45) * 2.2, 0, 1) ** 1.5 * 0.7
+    alpha = np.clip((n - 0.45) * 2.2, 0, 1) ** 1.5 * 0.5
     an = fire_pal(np.clip(0.6 + 0.4 * n, 0, 1))
     save(an, "glut_anim", alpha=alpha * 0.9)
 
@@ -197,38 +302,55 @@ def glut():
 def neon():
     x, y = grid()
     r = np.random.default_rng(41)
-    rgb = mix(hexc("#04140c"), hexc("#020805"), y / H)
+    rgb = mix(hexc("#06201a"), hexc("#02090a"), y / H)
     NE = hexc("#3dff8a")
-    spur = np.zeros(x.shape)
-    for _ in range(26):                                     # Leiterbahnen: gerade + 45°-Knicke
-        px, py = r.integers(10, W - 10), r.integers(10, H - 10)
-        for _ in range(r.integers(3, 6)):
-            d = r.choice([(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)])
-            ln = r.integers(25, 90)
-            qx, qy = np.clip(px + d[0] * ln, 8, W - 8), np.clip(py + d[1] * ln, 8, H - 8)
-            vx, vy = qx - px, qy - py; ll = max(vx * vx + vy * vy, 1)
-            t = np.clip(((x - px) * vx + (y - py) * vy) / ll, 0, 1)
-            dd = np.hypot(x - px - t * vx, y - py - t * vy)
-            spur = np.maximum(spur, np.exp(-(dd / 1.3) ** 2))
-            px, py = qx, qy
-        dd = np.hypot(x - px, y - py)
-        spur = np.maximum(spur, ((dd < 4.5) & (dd > 2.2)) * 1.0)
-    halo = np.array(Image.fromarray((spur * 255).astype(np.uint8)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(9))) / 255
-    rgb = rgb + NE * (spur * 0.95 + halo * 0.9)[..., None]
-    # Chip in der Mitte
-    cx, cy = W / 2, H * 0.42
-    chip = (np.abs(x - cx) < 46) & (np.abs(y - cy) < 46)
-    rgb[chip] = hexc("#0b0f0d")
-    pins = (((np.abs(np.abs(x - cx) - 52) < 6) & (np.abs(y - cy) < 42)) | ((np.abs(np.abs(y - cy) - 52) < 6) & (np.abs(x - cx) < 42))) & \
-           (np.mod(np.where(np.abs(x - cx) > 46, y, x), 10) < 5)
-    rgb[pins] = hexc("#b8c8bc")
-    logo = (np.abs(x - cx) < 30) & (np.abs(y - cy) < 30) & (np.abs(np.abs(x - cx) + np.abs(y - cy) - 22) < 3)
-    rgb[logo] = NE * 1.2
+    cx, cy, halb = W / 2, H * 0.40, 48
+    q = 2 * S
+    spuren, augen = Image.new("L", (W * q, H * q)), []
+    z = ImageDraw.Draw(spuren)
+    def bahn(punkte, hell):
+        z.line([(a * q, b * q) for a, b in punkte], fill=int(255 * hell), width=int(2.2 * q), joint="curve")
+        augen.append((punkte[-1], hell))
+    # Leiterbahnen laufen geordnet vom Chip weg: gerade, ein 45°-Knick, gerade weiter
+    for i in range(10):
+        o = (i - 4.5) * 9
+        seite = 1 if o > 0 else -1
+        for richtung in (-1, 1):
+            start = cy + richtung * (halb + 9)
+            lang = 26 + 9 * (4.5 - abs(i - 4.5)) + 6
+            versatz = seite * (8 + abs(o) * 1.3)
+            platz = cy - 34 if richtung < 0 else H - cy - 34
+            ende = r.uniform(0.62, 1.0) * platz
+            bahn([(cx + o, start), (cx + o, start + richtung * lang), (cx + o + versatz, start + richtung * (lang + abs(versatz))),
+                  (cx + o + versatz, cy + richtung * ende)], r.uniform(0.55, 1))
+    for i in range(8):
+        o = (i - 3.5) * 11
+        for richtung in (-1, 1):
+            start = cx + richtung * (halb + 9)
+            lang = 6 + 5 * (3.5 - abs(i - 3.5))
+            versatz = o * 0.9
+            bahn([(start, cy + o), (start + richtung * lang, cy + o), (start + richtung * (lang + abs(versatz)), cy + o + versatz),
+                  (cx + richtung * r.uniform(118, 138), cy + o + versatz)], r.uniform(0.55, 1))
+    for (px, py), hell in augen:                             # Lötaugen an den Enden
+        z.ellipse([(px - 5) * q, (py - 5) * q, (px + 5) * q, (py + 5) * q], fill=int(255 * hell))
+        z.ellipse([(px - 2.2) * q, (py - 2.2) * q, (px + 2.2) * q, (py + 2.2) * q], fill=0)
+    spur = np.array(spuren.resize((W * S, H * S), Image.BOX)) / 255
+    rgb = rgb + NE * (spur * 0.85 + weich(spur, 4) * 0.55 + weich(spur, 16) * 0.8)[..., None]
+    # Chip mit Bambus-Zeichen
+    ax, ay = np.abs(x - cx), np.abs(y - cy)
+    pins = (((np.abs(ay - halb - 4) < 5) & (ax < 45) & (np.mod(x - cx + 4.5 + 45, 9) < 4.5))
+            | ((np.abs(ax - halb - 4) < 5) & (ay < 44) & (np.mod(y - cy + 44, 11) < 5.5)))
+    rgb[pins] = hexc("#c9d8cd")
+    chip = (ax < halb) & (ay < halb)
+    rgb[chip] = mix(hexc("#1a2421"), hexc("#070c0b"), (x + y - cx - cy + 2 * halb) / (4 * halb))[chip]
+    rgb[chip & ((ax > halb - 2) | (ay > halb - 2))] = NE * 0.7
+    emblem = emblem_maske(cx, cy, 58)
+    rgb = mix(rgb, NE * 1.1, emblem) + (NE * 0.55) * weich(emblem, 7)[..., None]
     rgb = border(rgb, x, y, NE, hexc("#0f5a30"))
     save(down(rgb), "neon")
     ys = np.arange(H)[:, None] / H
     band = np.exp(-((np.mod(ys, 1.0) - 0.5) / 0.06) ** 2) * np.ones((1, W))
-    save(np.zeros((H, W, 3)) + NE, "neon_anim", alpha=band * 0.45)
+    save(np.zeros((H, W, 3)) + NE, "neon_anim", alpha=band * 0.4)
 
 # ---------------- Cyber ----------------
 def cyber():
@@ -272,21 +394,43 @@ def cyber():
 # ---------------- Galaxie ----------------
 def galaxie():
     x, y = grid()
-    n1 = np.kron(periodic_noise(H, W, 60, 60, 51), np.ones((S, S)))
-    n2 = np.kron(periodic_noise(H, W, 25, 25, 52), np.ones((S, S)))
-    rgb = mix(hexc("#04020c"), hexc("#0a0420"), y / H)
-    neb = np.clip((n1 - 0.45) * 2.5, 0, 1) * (0.6 + 0.6 * n2)
-    rgb = rgb + mix(hexc("#7a2cff"), hexc("#ff4fa8"), n2)[...] * (neb * 0.55)[..., None]
-    rgb = rgb + hexc("#2a6bff") * (np.clip((n2 - 0.55) * 3, 0, 1) * 0.35)[..., None]
-    # Spiralgalaxie
-    cx, cy = W / 2, H * 0.45
-    dx, dy = (x - cx), (y - cy) / 0.62
-    rr = np.hypot(dx, dy) + 1e-3; th = np.arctan2(dy, dx)
-    arms = np.cos(2 * (th - np.log(rr) * 2.2)) * 0.5 + 0.5
-    gal = (arms ** 3 * np.exp(-rr / 70) + np.exp(-rr / 14) * 1.4)
-    rgb = rgb + mix(hexc("#b8c8ff"), hexc("#fff0d0"), np.exp(-rr / 25))[...] * gal[..., None]
-    st = np.zeros((H, W)); idx = rng.integers(0, H * W, 700); st.flat[idx] = rng.random(700) ** 4
-    rgb = rgb + np.kron(st, np.ones((S, S)))[..., None] * 1.3
+    n1, n2, n3 = gross_rauschen(60, 60, 51), gross_rauschen(25, 25, 52), gross_rauschen(9, 9, 54)
+    rgb = mix(hexc("#0a0524"), hexc("#05020f"), y / H)
+    # Nebel: ein violettes Band schräg über den Umhang, dazu blaue Ränder
+    band = np.exp(-(((x - W * 0.5) * 0.55 + (y - H * 0.36) * 0.83 + (n1 - 0.5) * 190) / 120) ** 2)
+    rgb = rgb + mix(hexc("#4a1fd0"), hexc("#e0479a"), np.clip(n2 * 1.5 - 0.3, 0, 1)) * (band * (0.25 + 0.75 * n2))[..., None] * 0.75
+    rgb = rgb + hexc("#1f6bff") * (np.clip(n1 - 0.5, 0, 1) * 1.1 * (0.4 + n3))[..., None] * 0.8
+    rgb = rgb + sterne(x, y, 57, 260, 9)
+    # Spiralgalaxie, leicht gekippt
+    cx, cy, kipp = W * 0.5, H * 0.35, np.radians(-24)
+    dx, dy = x - cx, y - cy
+    ex, ey = dx * np.cos(kipp) - dy * np.sin(kipp), (dx * np.sin(kipp) + dy * np.cos(kipp)) / 0.52
+    rr, th = np.hypot(ex, ey) + 1e-3, np.arctan2(ey, ex)
+    arm = (np.cos(2 * (th - np.log(rr / 11) * 1.75)) * 0.5 + 0.5) ** 2.2
+    scheibe = np.exp(-(rr / 104) ** 1.7)
+    staub = 0.45 + 0.9 * n3
+    rgb = rgb * (1 - 0.55 * scheibe)[..., None]
+    rgb = rgb + mix(hexc("#ffd9b0"), hexc("#7fa2ff"), rr / 95) * (scheibe * (0.16 + 1.25 * arm * staub))[..., None]
+    rgb = rgb + hexc("#ff7ac0") * (scheibe * arm * np.clip(n3 - 0.62, 0, 1) * 5 * np.clip(rr / 40, 0, 1))[..., None]
+    rgb = rgb + hexc("#fff1d8") * (np.exp(-(rr / 11) ** 1.4) * 1.3 + np.exp(-rr / 24) * 0.45)[..., None]
+    # Ringplanet unten
+    px, py, pr = W * 0.60, H * 0.79, 46
+    qx, qy = x - px, y - py
+    w = np.radians(-18)
+    rx, ry = qx * np.cos(w) + qy * np.sin(w), (-qx * np.sin(w) + qy * np.cos(w)) / 0.26
+    ring = np.hypot(rx, ry)
+    ringkraft = np.clip((ring - 60) / 3, 0, 1) * np.clip((94 - ring) / 3, 0, 1) * (0.55 + 0.45 * np.sin(ring * 0.75)) * (np.abs(ring - 80) > 1.8)
+    kugel = np.hypot(qx, qy)
+    licht = np.clip((-qx * 0.62 - qy * 0.6) / pr * 0.75 + 0.42, 0.05, 1)
+    streifen = 0.5 + 0.5 * np.sin((-qx * np.sin(w) + qy * np.cos(w)) * 0.30 + n2 * 4)
+    ball = mix(hexc("#c05ae0"), hexc("#ffb48a"), streifen) * licht[..., None]
+    ball = ball + (np.exp(-((kugel - pr) / 4) ** 2) * licht)[..., None] * hexc("#ffd8ff") * 0.5
+    hinten = ry < 0
+    ringfarbe = mix(hexc("#ffe2c0"), hexc("#b98cff"), (ring - 60) / 34)
+    rgb = mix(rgb, ringfarbe, ringkraft * hinten * 0.9)
+    rgb = rgb + hexc("#b06bff") * (np.exp(-((kugel - pr) / 20) ** 2) * (kugel > pr) * 0.3)[..., None]
+    rgb = mix(rgb, ball, np.clip(pr - kugel, 0, 1))
+    rgb = mix(rgb, ringfarbe, ringkraft * ~hinten * 0.95)
     rgb = border(rgb, x, y, hexc("#d9c4ff"), hexc("#4a2a8a"))
     save(down(rgb), "galaxie")
     n = periodic_noise(H, W, 3, 3, 53)
@@ -300,14 +444,14 @@ def sunset():
     sky = mix(hexc("#12052e"), hexc("#7a1a7a"), y / hz)
     sky = mix(sky, hexc("#ff6a3d"), (y - hz * 0.6) / (hz * 0.4))
     rgb = sky.copy()
-    cx, cy, R0 = W / 2, hz - 40, 92
+    cx, cy, R0 = W / 2, hz - 84, 92
     rd = np.hypot(x - cx, y - cy)
     sun = rd < R0
     scol = mix(hexc("#ffe066"), hexc("#ff2b8a"), (y - (cy - R0)) / (2 * R0))
     cut = (y > cy - 10) & (np.mod(y - cy + 10, 16) < (2 + (y - cy) / 12))
     rgb[sun & ~cut] = scol[sun & ~cut]
     rgb = rgb + hexc("#ff4fa8") * (np.exp(-((rd - R0) / 18) ** 2) * 0.35 * (rd > R0))[..., None]
-    ridge = hz - 30 - 26 * np.abs(np.sin(x * 0.03 + 0.6)) - 14 * np.abs(np.sin(x * 0.081))
+    ridge = hz - 12 - 34 * np.abs(x - cx) / cx - 22 * np.abs(np.sin(x * 0.045 + 0.6)) * (0.3 + np.abs(x - cx) / cx) - 7 * np.abs(np.sin(x * 0.13))
     mnt = (y > ridge) & (y < hz)
     rgb[mnt] = hexc("#1a0630")
     ed = np.abs(y - ridge) < 1.6
@@ -329,44 +473,54 @@ def sunset():
     save(np.zeros((H, W, 3)) + hexc("#ffd0f5"), "sunset_anim", alpha=sp)
 
 # ---------------- Matrix ----------------
-GLYPH = np.random.default_rng(77).random((64, 7, 5)) > 0.52
-def glyph_feld(r, cols, rows, cw, ch):
-    out = np.zeros((rows * ch, cols * cw))
-    ids = r.integers(0, 64, (rows, cols))
-    for j in range(rows):
-        for i in range(cols):
-            g = GLYPH[ids[j, i]]
-            gi = np.kron(g, np.ones((ch // 8, cw // 6)))
-            out[j * ch + 1:j * ch + 1 + gi.shape[0], i * cw + 1:i * cw + 1 + gi.shape[1]] = gi
-    return out
+def zeichen_vorrat(cw, ch):
+    """Spiegelverkehrte Ziffern und Buchstaben als Masken der Größe ch x cw."""
+    schrift = ImageFont.truetype("/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf", int(ch * 0.92))
+    vorrat = []
+    for z in "0123456789ABCDEFHKLNRTXYZ<>+*=:%#":
+        b = Image.new("L", (cw, ch))
+        ImageDraw.Draw(b).text((cw / 2, ch / 2), z, font=schrift, fill=255, anchor="mm")
+        vorrat.append(np.array(b)[:, ::-1] / 255)
+    return vorrat
+
+def zeichen_feld(r, cols, rows, cw, ch):
+    vorrat = zeichen_vorrat(cw, ch)
+    return np.block([[vorrat[int(r.integers(len(vorrat)))] for _ in range(cols)] for _ in range(rows)])
 
 def matrix():
     r = np.random.default_rng(81)
-    cw, ch = 12, 16
-    cols, rows = W // cw + 1, H // ch + 1
-    gf = glyph_feld(r, cols, rows, cw, ch)[:H, :W]
-    hell = np.zeros((rows, cols))
-    for i in range(cols):
-        head = r.integers(0, rows); ln = r.integers(5, 16)
-        for j in range(rows):
-            d = (head - j) % rows
-            hell[j, i] = max(0, 1 - d / ln) if d < ln else 0.08
-    hm = np.kron(hell, np.ones((ch, cw)))[:H, :W]
     G = hexc("#39ff14")
-    rgb = np.zeros((H, W, 3)) + hexc("#010802")
-    rgb = rgb + G * (gf * hm * 0.95)[..., None] + hexc("#d8ffd0") * (gf * (hm > 0.93))[..., None] * 0.8
-    rgb = np.array(Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).resize((W * S, H * S), Image.NEAREST)) / 255
     x, y = grid()
+    rgb = mix(hexc("#021006"), hexc("#010402"), y / H)
+    rgb = rgb + G * (np.exp(-(((x - W / 2) / 150) ** 2 + ((y - H * 0.4) / 240) ** 2)) * 0.10)[..., None]
+    # drei Tiefen: hinten klein und dunkel, vorn groß und hell
+    for cw, ch, kraft, dichte in ((9, 13, 0.35, 0.8), (14, 20, 0.7, 0.6), (24, 33, 1.0, 0.42)):
+        cols, rows = W // cw + 1, H // ch + 1
+        zeichen = zeichen_feld(r, cols, rows, cw * S, ch * S)[:H * S, :W * S]
+        hell, kopf = np.zeros((rows, cols)), np.zeros((rows, cols))
+        for i in range(cols):
+            if r.random() > dichte:
+                continue
+            for _ in range(2):
+                ende, ln = int(r.integers(2, rows)), int(r.integers(5, 14))
+                for j in range(max(0, ende - ln), ende):
+                    hell[j, i] = max(hell[j, i], (1 - (ende - 1 - j) / ln) ** 1.3)
+                kopf[ende - 1, i] = 1
+        gross = lambda a: np.kron(a, np.ones((ch * S, cw * S)))[:H * S, :W * S]
+        m, k = zeichen * gross(hell) * kraft, zeichen * gross(kopf) * kraft
+        rgb = rgb * (1 - 0.7 * m)[..., None] + G * (m * 0.85 + weich(m, 5) * 0.6)[..., None]
+        rgb = rgb + hexc("#e6ffe0") * (k * 0.8)[..., None] + hexc("#9dff7a") * (weich(k, 6) * 1.3)[..., None]
     rgb = border(rgb, x, y, G, hexc("#0a4a10"))
     save(down(rgb), "matrix")
-    gf2 = glyph_feld(np.random.default_rng(82), cols, rows * 2, cw, ch)[:H, :W]
+    cw, ch = 14, 19
+    cols, rows = W // cw + 1, H // ch + 1
+    zeichen = zeichen_feld(np.random.default_rng(82), cols, rows, cw, ch)[:H, :W]
     tr = np.zeros((H, W))
-    for i in range(cols):
+    for i in range(0, cols, 2):
         ph = r.random() * H; ln = 60 + r.random() * 120
-        yy = np.arange(H)
-        d = (ph - yy) % H
+        d = (ph - np.arange(H)) % H
         tr[:, i * cw:(i + 1) * cw] = (np.clip(1 - d / ln, 0, 1) ** 1.5)[:, None]
-    save(np.zeros((H, W, 3)) + hexc("#7dff5a"), "matrix_anim", alpha=gf2 * tr)
+    save(np.zeros((H, W, 3)) + hexc("#7dff5a"), "matrix_anim", alpha=zeichen * tr)
 
 # ---------------- in Minecraft-Cape-Layout packen ----------------
 SC = 20
@@ -411,80 +565,119 @@ def gold():
 # ---------------- Eiskristall (Shop) ----------------
 def eis():
     x, y = grid()
-    rgb = mix(hexc("#07203a"), hexc("#02060f"), (y / H) ** 0.8)
-    glow = np.exp(-(((x - W * 0.5) / 160) ** 2 + ((y - H * 0.3) / 280) ** 2))
-    rgb = rgb + glow[..., None] * hexc("#4fd8ff") * 0.34
-    r = np.random.default_rng(23)
-    for i in range(10):
-        bx = 14 + i * 31 + int(r.integers(-9, 9))
-        by = H - int(r.integers(10, 150))
-        hgt = int(r.integers(160, 340))
-        wdt = int(r.integers(13, 32))
-        spitze = bx + int(r.integers(-22, 22))
-        t = np.clip((by - y) / hgt, 0, 1)
-        halb = wdt * np.sin(np.pi * t) ** 0.55
-        achse = bx + (spitze - bx) * t
-        m = (y < by) & (y > by - hgt) & (np.abs(x - achse) < halb)
-        u = (x - achse) / np.maximum(halb, 1e-6)
-        hell = mix(hexc("#2b7fb8"), hexc("#dff8ff"), 0.2 + 0.7 * (i % 3) / 2)
-        col = mix(hell, hell * 0.26, (u + 1) / 2)
-        col = col + 0.55 * np.exp(-((u + 0.35) / 0.18) ** 2)[..., None] * hexc("#ffffff")
-        col = col + 0.25 * np.exp(-((u - 0.78) / 0.12) ** 2)[..., None] * hexc("#9fe8ff")
-        rgb[m] = col[m]
-    n = periodic_noise(H, W, 5, 5, 31)
-    frost = np.kron(np.clip((n - 0.7) / 0.3, 0, 1), np.ones((S, S)))
-    rgb = rgb + frost[..., None] * hexc("#cfeeff") * 0.2
-    vign = 1 - 0.45 * (((x - W / 2) / (W * 0.7)) ** 2 + ((y - H / 2) / (H * 0.75)) ** 2)
-    rgb = rgb * vign[..., None]
+    rgb = mix(hexc("#0d3a66"), hexc("#041022"), (y / H) ** 0.9)
+    cx, cy = W / 2, H * 0.34
+    rgb = rgb + hexc("#4fc8ff") * (np.exp(-(((x - cx) / 130) ** 2 + ((y - cy) / 170) ** 2)) * 0.42)[..., None]
+    rgb = rgb + hexc("#bfeaff") * (np.clip(gross_rauschen(40, 40, 33) - 0.55, 0, 1) * 0.35)[..., None]
+    # Eiskristalle wachsen von unten: sechskantige Säulen mit klaren Facetten
+    def kristall(fuss, unten, laenge, breite, winkel, ton):
+        a = np.radians(winkel); ox, oy = np.sin(a), -np.cos(a); qx, qy = -oy, ox
+        p = lambda l, b: (fuss + ox * l + qx * b, unten + oy * l + qy * b)
+        schulter, h = laenge - breite * 1.5, breite / 2
+        hell = mix(hexc("#3f9fdc"), hexc("#d9f6ff"), ton)
+        links, mitte = -h * 0.42, h * 0.34
+        return [([p(0, -h), p(schulter, -h), p(schulter + h * 0.3, links), p(0, links)], hell * 0.80, 1),
+                ([p(0, links), p(schulter + h * 0.3, links), p(schulter + h * 0.1, mitte), p(0, mitte)], np.minimum(hell * 1.12, 1), 1),
+                ([p(0, mitte), p(schulter + h * 0.1, mitte), p(schulter - h * 0.3, h), p(0, h)], hell * 0.42, 1),
+                ([p(schulter, -h), p(laenge, 0), p(schulter + h * 0.3, links)], hell * 0.95, 1),
+                ([p(schulter + h * 0.3, links), p(laenge, 0), p(schulter + h * 0.1, mitte)], np.minimum(hell * 1.3, 1), 1),
+                ([p(schulter + h * 0.1, mitte), p(laenge, 0), p(schulter - h * 0.3, h)], hell * 0.58, 1),
+                ([p(6, links - 0.5), p(schulter + h * 0.3, links - 0.5), p(schulter + h * 0.3, links + 0.7), p(6, links + 0.7)], np.ones(3), 0.8)]
+    hinten = [kristall(*k) for k in ((30, H + 6, 190, 36, -10, 0.05), (92, H + 6, 235, 40, -5, 0.12), (160, H + 6, 215, 38, 2, 0.05),
+                                     (228, H + 6, 245, 42, 6, 0.12), (292, H + 6, 185, 36, 11, 0.05))]
+    vorn = [kristall(*k) for k in ((58, H + 6, 150, 40, -17, 0.55), (118, H + 6, 172, 46, -7, 0.8), (198, H + 6, 184, 48, 6, 0.75),
+                                   (262, H + 6, 146, 40, 16, 0.55), (22, H + 6, 92, 34, -24, 0.9), (160, H + 6, 104, 42, 0, 1.0),
+                                   (300, H + 6, 90, 34, 24, 0.9), (90, H + 6, 70, 30, -12, 1.0), (232, H + 6, 76, 32, 12, 1.0))]
+    rgb = auflegen(rgb, flaechen(sum(hinten, [])), 0.72)
+    rgb = rgb + hexc("#5fd0ff") * (np.exp(-((y - H * 0.80) / 60) ** 2) * 0.16)[..., None]
+    rgb = auflegen(rgb, flaechen(sum(vorn, [])))
+    # große Schneeflocke, sechszählig
+    q = 2 * S
+    bild = Image.new("L", (W * q, H * q)); z = ImageDraw.Draw(bild)
+    def linie(a, b, br):
+        z.line([a[0] * q, a[1] * q, b[0] * q, b[1] * q], fill=255, width=int(br * q))
+        for p in (a, b):
+            z.ellipse([(p[0] - br / 2) * q, (p[1] - br / 2) * q, (p[0] + br / 2) * q, (p[1] + br / 2) * q], fill=255)
+    R = 108
+    for i in range(6):
+        w = np.radians(60 * i - 90)
+        ort = lambda l, d=0.0: (cx + np.cos(w) * l + np.cos(w + d) * 0, cy + np.sin(w) * l)
+        linie((cx, cy), ort(R), 4.6)
+        for l, zweig in ((34, 26), (58, 34), (82, 20)):
+            for s in (-1, 1):
+                a = ort(l)
+                b = (a[0] + np.cos(w + s * np.pi / 3) * zweig, a[1] + np.sin(w + s * np.pi / 3) * zweig)
+                linie(a, b, 3.4)
+        v = np.radians(60 * i - 60)
+        linie((cx + np.cos(w) * 20, cy + np.sin(w) * 20), (cx + np.cos(v + 0) * 20, cy + np.sin(v) * 20), 3.4)
+    flocke = np.array(bild.resize((W * S, H * S), Image.BOX)) / 255
+    rgb = rgb + hexc("#6fd8ff") * (weich(flocke, 9) * 0.95 + weich(flocke, 3) * 0.4)[..., None]
+    rgb = mix(rgb, mix(hexc("#ffffff"), hexc("#a8e6ff"), np.hypot(x - cx, y - cy) / R), flocke)
+    r = np.random.default_rng(37)
+    for _ in range(46):                                      # Schneefall
+        fx, fy, rad = r.uniform(16, W - 16), r.uniform(16, H * 0.8), r.uniform(0.9, 2.8)
+        rgb = rgb + (np.exp(-((x - fx) ** 2 + (y - fy) ** 2) / rad ** 2) * r.uniform(0.35, 0.9))[..., None]
     rgb = border(rgb, x, y, hexc("#e6fbff"), hexc("#2a6f9a"))
     save(down(rgb), "eis")
     n2 = periodic_noise(H, W, 9, 9, 41)
     sp = np.clip((n2 - 0.8) / 0.14, 0, 1) ** 2
-    save(np.zeros((H, W, 3)) + hexc("#ffffff"), "eis_anim", alpha=sp)
+    save(np.zeros((H, W, 3)) + hexc("#ffffff"), "eis_anim", alpha=sp * 0.85)
 
 # ---------------- Regenbogenfall (Shop) ----------------
 def prisma():
-    """Leuchtender Kristall oben, aus dem ein symmetrischer Regenbogen nach unten faechert."""
+    """Geschliffener Edelstein, der einen weißen Lichtstrahl in ein Regenbogen-Spektrum zerlegt."""
+    import colorsys
     x, y = grid()
-    rgb = mix(hexc("#160b2a"), hexc("#03010c"), (y / H) ** 0.75)
-    cx, cy = W / 2, H * 0.30
-    # Regenbogenfaecher nach unten (symmetrisch, breit auslaufend)
-    farben = ("#ff2b4d", "#ff8a3d", "#ffd54a", "#3dff8a", "#00e5ff", "#4f6bff", "#b06bff")
-    for i, hc in enumerate(farben):
-        for seite in (-1, 1):
-            a = np.radians(14 + i * 9.5) * seite
-            dx, dy = np.sin(a), np.cos(a)
-            proj = (x - cx) * dx + (y - cy) * dy
-            quer = np.abs((x - cx) * dy - (y - cy) * dx)
-            breit = 5.5 + proj / 26
-            f = np.exp(-(quer / np.maximum(breit, 1e-6)) ** 2) * (proj > 0) * np.clip(1 - proj / (H * 1.1), 0, 1)
-            rgb = rgb + f[..., None] * hexc(hc) * 1.15
-    # Kristall: schmale Raute mit Glanzkanten
-    kh, kb = 86, 30
-    t = np.clip((y - (cy - kh)) / (2.0 * kh), 0, 1)
-    halb = kb * np.sin(np.pi * t) ** 0.7
-    drin = (y > cy - kh) & (y < cy + kh) & (np.abs(x - cx) < halb)
-    u = (x - cx) / np.maximum(halb, 1e-6)
-    glas = mix(hexc("#eaf4ff"), hexc("#5f7cc8"), (u + 1) / 2)
-    glas = glas + 0.6 * np.exp(-((u + 0.4) / 0.22) ** 2)[..., None] * hexc("#ffffff")
-    rgb[drin] = glas[drin]
-    kante = drin & (np.abs(np.abs(u) - 1) < 0.14)
-    rgb[kante] = hexc("#ffffff")
-    # Lichtschein um den Kristall
-    rgb = rgb + (np.exp(-(((x - cx) / 86) ** 2 + ((y - cy) / 110) ** 2)) * 0.45)[..., None] * hexc("#cfe0ff")
-    st = np.zeros((H, W))
-    idx = rng.integers(0, H * W, 200)
-    st.flat[idx] = rng.random(200) ** 3
-    rgb = rgb + np.kron(st, np.ones((S, S)))[..., None] * 0.85
-    vign = 1 - 0.4 * (((x - W / 2) / (W * 0.75)) ** 2 + ((y - H / 2) / (H * 0.8)) ** 2)
-    rgb = rgb * vign[..., None]
+    cx, cy = W / 2, H * 0.36
+    rgb = mix(hexc("#1c1040"), hexc("#070414"), (y / H) ** 0.8)
+    rgb = rgb + sterne(x, y, 63, 150, 5) * 0.8
+    # Spektrum: fächert unter dem Stein auf, Farben laufen stufenlos ineinander
+    dx, dy = x - cx, y - (cy + 78)
+    winkel, weit = np.degrees(np.arctan2(dx, np.maximum(dy, 1e-3))), np.hypot(dx, dy)
+    t = (winkel + 33) / 66
+    innen = np.clip((33 - np.abs(winkel)) / 5, 0, 1) * (dy > 0)
+    farben = np.array([colorsys.hsv_to_rgb(h, 0.86, 1) for h in np.linspace(0.97, 0.0, 256) * 0.80])[::-1]
+    spektrum = farben[np.clip(t * 255, 0, 255).astype(int)]
+    streif = 0.78 + 0.22 * np.sin(winkel * 2.6) * np.sin(winkel * 0.9 + 1)
+    rgb = mix(rgb, spektrum, innen * np.clip(1.12 - weit / (H * 0.82), 0, 1) * streif * np.clip(weit / 22, 0, 1) * 0.92)
+    # einfallender Strahl von oben
+    strahl = np.exp(-(dx / 2.2) ** 2) * (y < cy - 56)
+    rgb = rgb + (strahl * 0.9 + 0.22 * np.exp(-(dx / 11) ** 2) * np.clip((cy - 40 - y) / 30, 0, 1))[..., None]
+    rgb = rgb + hexc("#b9a6ff") * (np.exp(-(((x - cx) / 105) ** 2 + ((y - cy) / 120) ** 2)) * 0.6)[..., None]
+    # Stein: Tafel, Krone und Pavillon mit einzeln getönten Facetten
+    F = [hexc(c) for c in ("#ffffff", "#cfe6ff", "#a9c4ff", "#c8a8ff", "#ffb8ea", "#9ff0ff", "#7f8cff")]
+    tafel = [(-34, -56), (0, -56), (34, -56)]
+    krone = [(-54, -34), (-17, -26), (17, -26), (54, -34)]
+    guertel = [(-70, -14), (-36, -6), (0, -2), (36, -6), (70, -14)]
+    spitze = (0, 82)
+    o = lambda p: (cx + p[0], cy + p[1])
+    dreiecke = [((tafel[0], tafel[1], krone[1]), F[0]), ((tafel[1], krone[1], krone[2]), F[1]), ((tafel[1], tafel[2], krone[2]), F[2]),
+                ((tafel[0], krone[0], krone[1]), F[5]), ((tafel[2], krone[2], krone[3]), F[3] * 0.92),
+                ((krone[0], guertel[0], guertel[1]), F[2] * 0.85), ((krone[0], krone[1], guertel[1]), F[1] * 0.97),
+                ((krone[1], guertel[1], guertel[2]), F[0]), ((krone[1], krone[2], guertel[2]), F[4]),
+                ((krone[2], guertel[2], guertel[3]), F[3]), ((krone[2], krone[3], guertel[3]), F[6]),
+                ((krone[3], guertel[3], guertel[4]), F[2] * 0.6),
+                ((guertel[0], guertel[1], spitze), F[5] * 0.86), ((guertel[1], (-14, 22), spitze), F[0]),
+                ((guertel[1], guertel[2], (-14, 22)), F[2]), ((guertel[2], (-14, 22), (14, 22)), F[1]),
+                (((-14, 22), (14, 22), spitze), F[4] * 0.95), ((guertel[2], guertel[3], (14, 22)), F[3] * 0.85),
+                ((guertel[3], (14, 22), spitze), F[6] * 0.9), ((guertel[3], guertel[4], spitze), F[6] * 0.55)]
+    rgb = auflegen(rgb, flaechen([([o(p) for p in ecken], f, 1) for ecken, f in dreiecke]))
+    q = 2 * S
+    kanten = Image.new("L", (W * q, H * q)); z = ImageDraw.Draw(kanten)
+    for ecken, _ in dreiecke:
+        z.line([(px * q, py * q) for px, py in [o(p) for p in ecken] + [o(ecken[0])]], fill=255, width=int(1.1 * q))
+    k = np.array(kanten.resize((W * S, H * S), Image.BOX)) / 255
+    rgb = rgb + (k * 0.45 + weich(k, 8) * 0.35)[..., None]
+    for fx, fy, gr in ((cx - 34, cy - 56, 15), (cx + 54, cy - 34, 10), (cx, cy + 82, 13)):       # Glanzsterne
+        a, b = np.abs(x - fx), np.abs(y - fy)
+        rgb = rgb + (np.exp(-a / 1.1 - b / gr) + np.exp(-b / 1.1 - a / gr))[..., None] * 1.1
     rgb = border(rgb, x, y, hexc("#ffffff"), hexc("#5a3fa0"))
     save(down(rgb), "prisma")
     n = periodic_noise(H, W, 4, 4, 53)
     sp = np.clip((n - 0.72) / 0.2, 0, 1) ** 2
     ys = np.arange(H)[:, None] / H
     regen = np.dstack([np.clip(1.4 - np.abs(ys * 6 - k), 0, 1) * np.ones((1, W)) for k in (1.2, 2.6, 4.0)])
-    save(np.clip(regen, 0, 1), "prisma_anim", alpha=sp * 0.9)
+    save(np.clip(regen * 0.5 + 0.5, 0, 1), "prisma_anim", alpha=sp * 0.8)
 
 DESIGNS = dict(bambus=(bambus, "#0e2a16", "#7fc243"), neon=(neon, "#04120a", "#3dff8a"), cyber=(cyber, "#06101e", "#00e5ff"),
                galaxie=(galaxie, "#0c0620", "#b48cff"), sunset=(sunset, "#1a0630", "#ff5ad8"), matrix=(matrix, "#010a03", "#39ff14"),
@@ -492,15 +685,12 @@ DESIGNS = dict(bambus=(bambus, "#0e2a16", "#7fc243"), neon=(neon, "#04120a", "#3
                gold=(gold, "#2a1e06", "#ffd46a"), eis=(eis, "#07203a", "#9fe8ff"), prisma=(prisma, "#0b0714", "#cfd8ff"))
 
 def pack(name, innen, kante):
-    front = ERGEBNIS[name].convert("RGB")
+    front = Image.fromarray((stoff(np.array(ERGEBNIS[name].convert("RGB")) / 255) * 255).astype(np.uint8))
     out = Image.new("RGBA", (64 * SC, 32 * SC), (0, 0, 0, 0))
     out.paste(front.resize((10 * SC, 16 * SC), Image.LANCZOS), (1 * SC, 1 * SC))
     ic, kc = hexc(innen), hexc(kante)
-    gy = np.linspace(0, 1, 16 * SC)[:, None, None]
-    inner = (ic * (1.25 - 0.5 * gy) * np.ones((1, 10 * SC, 1)))
-    rn = np.random.default_rng(5).normal(0, 0.015, inner.shape[:2])[..., None]
-    inner = np.clip(inner + rn, 0, 1)
-    out.paste(Image.fromarray((inner * 255).astype(np.uint8), "RGB"), (12 * SC, 1 * SC))
+    inner = Image.fromarray((stoff(futter(ic, kc), 0.8) * 255).astype(np.uint8))
+    out.paste(inner.resize((10 * SC, 16 * SC), Image.LANCZOS), (12 * SC, 1 * SC))
     def fl(w, h, c, k=1.0):
         return Image.fromarray((np.clip(np.ones((h, w, 1)) * c * k, 0, 1) * 255).astype(np.uint8)[..., :3], "RGB")
     out.paste(fl(SC, 16 * SC, kc, 0.8), (0, SC)); out.paste(fl(SC, 16 * SC, kc, 0.8), (11 * SC, SC))

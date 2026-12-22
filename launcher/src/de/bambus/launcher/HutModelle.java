@@ -27,7 +27,7 @@ final class HutModelle {
 		}
 	}
 
-	// ----------------------------------------------------------------- Designs 3.3 (Maße in Kopf-Pixeln, Kopf = 8×8×8, y nach unten, vorne = -z)
+	// ----------------------------------------------------------------- Designs 3.4 (Maße in Kopf-Pixeln, Kopf = 8×8×8, y nach unten, vorne = -z)
 	// Dieser Block ist in HutLayer (Mod) und HutModelle (Launcher) identisch – bei Änderungen beide anpassen.
 
 	/** Quader an einer Kopfseite: a = Position entlang der Seite, d = Tiefe nach innen (0 = außen bündig). */
@@ -40,6 +40,16 @@ final class HutModelle {
 			default: x1 = -rand + d1; z1 = -a1; x2 = -rand + d2; z2 = -a2; break;   // links
 		}
 		b.box(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2), Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2), farbe);
+	}
+
+	/** Runde Scheibe aus übereinandergelegten Quadern (cx/cz = Mitte, r = Radius). */
+	private static void rund(Bauer b, float cx, float cz, float r, float y1, float y2, int farbe) {
+		int n = r < 1.6f ? 2 : 4;
+		for (int i = 0; i < n; i++) {
+			double w = Math.PI / 2 * (i + 0.5) / n;
+			float x = r * (float) Math.cos(w), z = r * (float) Math.sin(w);
+			b.box(cx - x, y1, cz - z, cx + x, y2, cz + z, farbe);
+		}
 	}
 
 	private static int mischeFarbe(int a, int c, float t) {
@@ -68,6 +78,17 @@ final class HutModelle {
 				b.hell(false);
 			}
 		}
+		// Zwei Bügel über der Samtkappe, oben der Reichsapfel
+		for (int k = -5; k <= 5; k++) {
+			float a = k * 0.72f, y = -12.1f + a * a * 0.17f;
+			b.box(a - 0.42f, y, -0.35f, a + 0.42f, y + 0.55f, 0.35f, hell);
+			b.box(-0.35f, y, a - 0.42f, 0.35f, y + 0.55f, a + 0.42f, gold);
+		}
+		rund(b, 0, 0, 0.8f, -13.3f, -12.1f, hell);
+		b.hell(true);
+		b.box(-0.22f, -14.4f, -0.22f, 0.22f, -13.3f, 0.22f, 0xFFFFF6C8);
+		b.box(-0.6f, -14.05f, -0.2f, 0.6f, -13.7f, 0.2f, 0xFFFFF6C8);
+		b.hell(false);
 		// Edelsteine im Reif, funkeln nacheinander
 		int[] steine = {0xFFFF2B5E, 0xFF00E5FF, 0xFF3DFF8A, 0xFFB06BFF};
 		b.hell(true);
@@ -82,91 +103,129 @@ final class HutModelle {
 	}
 
 	private static void zylinder(Bauer b, float t) {
-		int schwarz = 0xFF14161C, kante = 0xFF262A34;
-		b.box(-5.8f, -8.5f, -5.8f, 5.8f, -8.0f, 5.8f, schwarz);               // Krempe
-		b.box(-5.8f, -9.0f, -5.8f, -5.2f, -8.5f, 5.8f, kante);                // Krempe seitlich hochgebogen
-		b.box(5.2f, -9.0f, -5.8f, 5.8f, -8.5f, 5.8f, kante);
-		b.box(-3.8f, -15.0f, -3.8f, 3.8f, -8.5f, 3.8f, schwarz);              // Hut
-		b.box(-3.95f, -15.4f, -3.95f, 3.95f, -15.0f, 3.95f, kante);           // Deckel
+		int schwarz = 0xFF14161C, kante = 0xFF2C313D, glanz = 0xFF3B4252;
+		rund(b, 0, 0, 6.3f, -8.45f, -8.0f, schwarz);                          // Krempe
+		for (int i = 0; i < 28; i++) {                                        // hochgerollter Rand, seitlich höher
+			float w = i * (float) (Math.PI * 2) / 28;
+			float x = (float) Math.cos(w) * 6.0f, z = (float) Math.sin(w) * 6.0f;
+			float hoch = 0.25f + 0.6f * (float) (Math.cos(w) * Math.cos(w));
+			b.box(x - 0.65f, -8.45f - hoch, z - 0.65f, x + 0.65f, -8.2f, z + 0.65f, kante);
+		}
+		for (int i = 0; i < 6; i++) {                                         // Hut, oben etwas weiter
+			rund(b, 0, 0, 3.95f + i * i * 0.022f, -9.6f - i * 1.05f, -8.5f - i * 1.05f, schwarz);
+		}
+		rund(b, 0, 0, 4.65f, -15.25f, -14.85f, kante);                        // Deckelkante
+		b.box(-2.3f, -14.6f, -4.15f, -1.7f, -10.9f, -3.4f, glanz);            // Seidenglanz
+		b.box(-1.3f, -14.4f, -4.3f, -1.05f, -11.2f, -3.4f, glanz);
 		float puls = 0.5f + 0.5f * (float) Math.sin(t * 0.12f);
 		b.hell(true);
-		b.box(-3.9f, -10.3f, -3.9f, 3.9f, -8.6f, 3.9f, mischeFarbe(0xFF3DFF8A, 0xFF00E5FF, puls));   // Neonband
+		rund(b, 0, 0, 4.12f, -10.5f, -8.8f, mischeFarbe(0xFF3DFF8A, 0xFF00E5FF, puls));   // Neonband
 		b.hell(false);
-		b.box(-1.0f, -10.5f, -4.05f, 1.0f, -8.4f, -3.9f, 0xFFFFC83D);         // Schnalle
-		b.box(-0.5f, -10.0f, -4.1f, 0.5f, -8.9f, -4.05f, schwarz);
+		b.box(-1.0f, -10.7f, -4.35f, 1.0f, -8.6f, -3.9f, 0xFFFFC83D);         // Schnalle
+		b.box(-0.5f, -10.2f, -4.42f, 0.5f, -9.1f, -4.3f, schwarz);
+		for (int k = 0; k < 7; k++) {                                         // Bambusblatt am Band
+			float br = 0.55f * (float) Math.sin((k + 1) * 0.39f);
+			float wehen = 0.05f * k * (float) Math.sin(t * 0.1f + k * 0.3f);
+			b.box(4.1f + k * 0.12f, -10.6f - k * 0.62f, -0.4f - br + wehen, 4.35f + k * 0.12f, -9.9f - k * 0.62f, -0.4f + br + wehen,
+					mischeFarbe(0xFF2E7D32, 0xFFB9F27A, k / 6f));
+		}
 	}
 
 	private static void heiligenschein(Bauer b, float t) {
-		int n = 32;
+		int n = 44;
 		float dreh = t * 0.04f;
 		float hoehe = -12.6f + 0.35f * (float) Math.sin(t * 0.08f);
 		b.hell(true);
 		for (int i = 0; i < n; i++) {
 			float w = dreh + i * (float) (Math.PI * 2) / n;
-			float x = (float) Math.cos(w) * 4.8f, z = (float) Math.sin(w) * 4.8f;
+			float x = (float) Math.cos(w), z = (float) Math.sin(w);
 			float glanz = 0.5f + 0.5f * (float) Math.sin(w * 2 - t * 0.2f);
-			b.box(x - 0.55f, hoehe - 0.3f, z - 0.55f, x + 0.55f, hoehe + 0.3f, z + 0.55f, mischeFarbe(0xFFFFD54A, 0xFFFFFBE0, glanz));
+			b.box(x * 4.8f - 0.42f, hoehe - 0.34f, z * 4.8f - 0.42f, x * 4.8f + 0.42f, hoehe + 0.34f, z * 4.8f + 0.42f,
+					mischeFarbe(0xFFFFD54A, 0xFFFFFBE0, glanz));
+			if (i % 4 == 0) {                                                 // kurze Strahlen nach außen
+				float l = 5.7f + 0.35f * (float) Math.sin(t * 0.15f + i);
+				b.box(x * l - 0.2f, hoehe - 0.14f, z * l - 0.2f, x * l + 0.2f, hoehe + 0.14f, z * l + 0.2f, 0xFFFFE27A);
+			}
 		}
-		for (int i = 0; i < 3; i++) {   // kleine Funken, die schneller kreisen
-			float w = -t * 0.12f + i * 2.094f;
+		for (int i = 0; i < 4; i++) {   // kleine Funken, die schneller kreisen
+			float w = -t * 0.12f + i * 1.571f;
 			float x = (float) Math.cos(w) * 4.8f, z = (float) Math.sin(w) * 4.8f;
-			b.box(x - 0.3f, hoehe - 1.0f, z - 0.3f, x + 0.3f, hoehe - 0.4f, z + 0.3f, 0xFFFFFFFF);
+			float y = hoehe - 1.0f - 0.35f * (float) Math.sin(t * 0.2f + i * 2);
+			b.box(x - 0.24f, y, z - 0.24f, x + 0.24f, y + 0.48f, z + 0.24f, 0xFFFFFFFF);
 		}
 		b.hell(false);
 	}
 
 	private static void hoerner(Bauer b, float t) {
-		int basis = 0xFFB8243C, spitze = 0xFF2A0810;
+		int basis = 0xFFC22A44, spitze = 0xFF24060D;
+		int n = 16;
 		for (int s = -1; s <= 1; s += 2) {
-			float x = s * 2.7f, y = -8.0f, z = -0.6f;
-			for (int k = 0; k < 7; k++) {
-				float g = 1.15f - k * 0.12f;
-				int farbe = mischeFarbe(basis, spitze, k / 6f);
-				if (k % 2 == 1) {
-					farbe = mischeFarbe(farbe, 0xFF000000, 0.18f);
+			float x = s * 2.7f, y = -7.9f, z = -0.8f;
+			rund(b, x, z, 1.5f, -8.35f, -7.9f, 0xFF5A1020);                   // Ansatz
+			for (int k = 0; k < n; k++) {
+				float q = k / (float) (n - 1);
+				float g = 1.2f * (1 - q) + 0.16f;
+				int farbe = mischeFarbe(basis, spitze, q * 1.05f);
+				if (k % 3 == 2) {                                             // Rillen
+					farbe = mischeFarbe(farbe, 0xFF000000, 0.3f);
+					g += 0.07f;
 				}
-				b.box(x - g, y - g * 1.1f, z - g, x + g, y, z + g, farbe);
-				x += s * (0.55f - k * 0.05f);
-				y -= 0.85f - k * 0.04f;
-				z += 0.12f + k * 0.07f;
+				rund(b, x, z, g, y - 0.75f, y, farbe);
+				x += s * 0.42f * (float) Math.cos(q * 2.6f);
+				y -= 0.30f + 0.22f * q;
+				z += 0.24f * (float) Math.sin(q * 3.0f);
 			}
 		}
 	}
 
 	private static void katzenohren(Bauer b, float t) {
-		int aussen = 0xFF2A2230, innen = 0xFFFF9BD6, spitze = 0xFFF2E8F6;
+		int aussen = 0xFF2A2230, saum = 0xFF43374C, innen = 0xFFFF9BD6, tief = 0xFFD66AAE;
 		float zucken = (float) Math.max(0, Math.sin(t * 0.05f) - 0.92f) * 6f;   // ab und zu zuckt ein Ohr
+		b.box(-4.25f, -8.45f, -0.35f, 4.25f, -8.0f, 0.35f, saum);             // Haarreif
+		b.box(-4.45f, -8.45f, -0.35f, -4.05f, -4.6f, 0.35f, saum);
+		b.box(4.05f, -8.45f, -0.35f, 4.45f, -4.6f, 0.35f, saum);
+		int n = 11;
 		for (int s = -1; s <= 1; s += 2) {
-			float x = s * 2.6f;
 			float neigung = s == 1 ? zucken : 0;
-			for (int k = 0; k < 5; k++) {
-				float br = 1.7f - k * 0.32f;
-				float xs = x + s * k * (0.12f + neigung * 0.1f);
-				b.box(xs - br, -8.6f - (k + 1) * 0.6f, -0.6f, xs + br, -8.0f - k * 0.6f, 0.6f, aussen);
-				if (k < 4) {
-					float bi = br - 0.55f;
-					b.box(xs - bi, -8.6f - (k + 1) * 0.6f, -0.7f, xs + bi, -8.0f - k * 0.6f, -0.6f, innen);
+			for (int k = 0; k < n; k++) {
+				float q = k / (float) (n - 1);
+				float br = 1.85f * (1 - q * q * 0.35f - q * 0.62f);
+				float x = s * (2.6f + k * (0.07f + neigung * 0.05f));
+				float y = -8.3f - k * 0.34f;
+				b.box(x - br, y - 0.36f, -0.45f, x + br, y, 0.75f - q * 0.3f, k == n - 1 ? 0xFFF2E8F6 : aussen);
+				if (k > 0 && k < n - 2) {
+					float bi = br - 0.5f;
+					b.box(x - bi, y - 0.36f, -0.56f, x + bi, y, -0.45f, mischeFarbe(tief, innen, q * 1.6f));
 				}
 			}
-			float xt = x + s * 4 * (0.12f + neigung * 0.1f);
-			b.box(xt - 0.25f, -11.8f, -0.4f, xt + 0.25f, -11.2f, 0.4f, spitze);
+			for (int h = 0; h < 3; h++) {                                     // helle Fellbüschel am Ohrgrund
+				float x = s * 2.6f + (h - 1) * 0.6f;
+				b.box(x - 0.16f, -9.4f - (h == 1 ? 0.5f : 0), -0.68f, x + 0.16f, -8.4f, -0.56f, 0xFFF2E8F6);
+			}
 		}
 	}
 
 	private static void partyhut(Bauer b, float t) {
 		int[] farben = {0xFFB06BFF, 0xFFFFD54A, 0xFF00E5FF, 0xFFFF2BD6, 0xFF3DFF8A};
 		int lauf = (int) Math.floor(t * 0.15f);
-		for (int i = 0; i < 10; i++) {
-			float r = 3.2f - i * 0.29f;
-			b.box(-r, -8.6f - i * 0.65f, -r, r, -8.0f - i * 0.65f, r, farben[(i + lauf) % farben.length]);
+		int n = 20;
+		rund(b, 0, 0, 3.75f, -8.35f, -8.0f, 0xFFFFFFFF);                      // Rand
+		for (int i = 0; i < n; i++) {
+			float r = 3.45f * (1 - i / (n + 1.5f));
+			rund(b, 0, 0, r, -8.7f - i * 0.35f, -8.3f - i * 0.35f, farben[(i / 2 + lauf) % farben.length]);
 		}
 		b.hell(true);
-		float y = -15.1f;
-		b.box(-0.7f, y - 1.2f, -0.7f, 0.7f, y, 0.7f, 0xFFFFFFFF);            // Bommel
-		b.box(-1.0f, y - 0.9f, -0.4f, 1.0f, y - 0.3f, 0.4f, 0xFFFFE0F4);
-		b.box(-0.4f, y - 0.9f, -1.0f, 0.4f, y - 0.3f, 1.0f, 0xFFFFE0F4);
+		for (int i = 0; i < 9; i++) {                                         // Glitzerpunkte wandern spiralförmig hinauf
+			float q = (i / 9f + t * 0.004f) % 1f;
+			float w = i * 2.4f + t * 0.03f, r = 3.45f * (1 - q * 0.93f) + 0.05f;
+			float x = (float) Math.cos(w) * r, z = (float) Math.sin(w) * r, y = -8.6f - q * 6.8f;
+			b.box(x - 0.2f, y - 0.2f, z - 0.2f, x + 0.2f, y + 0.2f, z + 0.2f, 0xFFFFFFFF);
+		}
+		for (int i = 0; i < 5; i++) {                                         // Bommel als kleine Kugel
+			float h = (i - 2) * 0.42f;
+			rund(b, 0, 0, (float) Math.sqrt(1.25f - h * h), -16.2f + h - 0.22f, -16.2f + h + 0.22f, i % 2 == 0 ? 0xFFFFFFFF : 0xFFFFD6F0);
+		}
 		b.hell(false);
-		b.box(-3.3f, -8.2f, -3.3f, 3.3f, -8.0f, 3.3f, 0xFFFFFFFF);           // Rand
 	}
 
 	private static void bandana(Bauer b, float t) {

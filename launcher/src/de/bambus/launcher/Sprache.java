@@ -477,6 +477,18 @@ final class Sprache {
 		g("3D-VORSCHAU", "3D PREVIEW"); g("ZIEHEN = DREHEN", "DRAG = ROTATE"); g("VORNE", "FRONT"); g("HINTEN", "BACK"); g("⟳ DREHEN", "⟳ ROTATE");
 		g("SKIN", "SKIN"); g("LADEN", "LOAD"); g("CAPE", "CAPE"); g("SPUR", "TRAIL"); g("HUT", "HAT"); g("EIGEN", "CUSTOM"); g("STUDIO", "STUDIO");
 		g("● AKTIV", "● ACTIVE"); g("WÄHLEN", "CHOOSE"); g("RECHTSKLICK: ✕", "RIGHT-CLICK: ✕"); g("ORDNER ÖFFNEN", "OPEN FOLDER");
+		// Garderobe
+		g("Gesperrt", "Locked");
+		g("Kein Konto gefunden", "No account found");
+		g("Zeig auf etwas, um es anzuprobieren. Kosmetik ist nur für dich sichtbar.", "Hover over something to try it on. Cosmetics are only visible to you."); g("Umhänge", "Capes"); g("Hüte", "Hats"); g("Flügel", "Wings");
+		g("Kills", "Kills"); g("Pfeile", "Arrows"); g("Kein Umhang", "No cape"); g("Keine Flügel", "No wings");
+		g("Keine Partikel", "No particles"); g("Kein Effekt", "No effect"); g("Keine Spur", "No trail"); g("Selbst gestalten", "Make your own");
+		g("Eigenes Design bauen", "Build your own design"); g("Ausgewählt", "Selected"); g("Angezogen", "Equipped"); g("Anprobe", "Trying on");
+		g("Ausziehen", "Take off"); g("Von dir", "Made by you"); g("Anziehen", "Equip");
+		g("Von vorne", "From the front"); g("Von hinten", "From behind"); g("Automatisch drehen", "Rotate automatically"); g("Skin laden", "Load skin");
+		g("Skin von Spieler …", "Skin of player …"); g("Dir fehlen noch", "You still need"); g("Nur anprobiert – gehört dir noch nicht", "Just trying it on – not yours yet"); g("Blätter verdienen", "Earn leaves");
+		g("Hier liegen deine eigenen Umhänge und Flügel als PNG", "Your own capes and wings are stored here as PNG"); g("Eckig mit groben Pixeln – gilt auch im Spiel", "Blocky with chunky pixels – also used in game"); g("Weich und biegsam – gilt auch im Spiel", "Smooth and bendy – also used in game"); g("von", "of");
+		g("freigeschaltet", "unlocked");
 		g("Erstellen", "Create"); g("Kein Cape", "No Cape"); g("Kein Hut", "No Hat"); g("Keine", "None"); g("Keins", "None");
 		g("Skin wird geladen …", "Loading skin …"); g("Minecraft-Name eingeben und LADEN klicken", "Enter a Minecraft name and click LOAD");
 		g("Hier liegen deine eigenen Capes und Flügel als PNG", "Your own capes and wings are stored here as PNG");
