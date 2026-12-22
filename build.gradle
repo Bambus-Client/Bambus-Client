@@ -107,12 +107,7 @@ tasks.register('launcherJar', Jar) {
 	from(remapJar.archiveFile) {
 		rename { 'bambus-client.jar' }
 	}
-	// Bambus-Mod für Minecraft 26.x (gebaut mit versionen/neu, Java 25) – als /mods/bambus-client-<version>.jar
-	from(fileTree('versionen/neu/build') { include '*/libs/bambus-client-*+*.jar'; exclude '**/*-sources.jar' }) {
-		into 'mods'
-		eachFile { it.path = 'mods/' + it.name.replaceAll(/^bambus-client-.*\+(.+)\.jar$/, 'bambus-client-$1.jar') }
-		includeEmptyDirs = false
-	}
+	// Die Mods für Minecraft 26.x (versionen/neu) stecken nicht darin: der Launcher lädt sie bei Bedarf (Updater.holeMod)
 	manifest {
 		attributes 'Main-Class': 'de.bambus.launcher.BambusLauncher'
 	}

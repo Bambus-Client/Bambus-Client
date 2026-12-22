@@ -54,7 +54,7 @@ jobs:
           cp build/libs/BambusLauncher.jar verteilen/BambusLauncher.jar
           mod=$(ls build/libs/bambus-client-*.jar | grep -v -e sources -e '-dev' | head -n 1)
           cp "$mod" verteilen/bambus-client.jar
-          # Mod für Minecraft 26.x zusätzlich als eigene Dateien – zum Herunterladen ohne Bambus Launcher
+          # Mod für Minecraft 26.x als eigene Dateien – der Launcher lädt sie bei Bedarf, geht auch ohne ihn
           for mc in 26.1 26.2 26.3; do
             neu=$(ls versionen/neu/build/$mc/libs/bambus-client-*+$mc.jar | head -n 1)
             cp "$neu" "verteilen/bambus-client-$mc.jar"
@@ -82,6 +82,7 @@ jobs:
               "aenderungen": aenderungen,
               "launcher": info("BambusLauncher.jar"),
               "mod": info("bambus-client.jar"),
+              "mods": {mc: info(f"bambus-client-{mc}.jar") for mc in ("26.1", "26.2", "26.3")},
           }
           with open("verteilen/version.json", "w", encoding="utf-8") as f:
               json.dump(daten, f, ensure_ascii=False, indent=2)

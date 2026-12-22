@@ -4,10 +4,10 @@
 Garderobe im Launcher neu: große Karten, Anprobe per Mauszeiger
 Umhänge neu gezeichnet – mit Stoff-Falten, Futter und mehr Animationen
 Hüte schöner: runder Zylinder, Krone mit Bügeln, geschwungene Hörner
+Launcher viel kleiner: Updates laden schneller (rund 30 statt 95 MB)
 Emotes neu: Rad mit 3 Seiten, neues Emote-Menü mit Suche und Vorschau
 Emotes knicken jetzt an Ellenbogen und Knien – Winken, Salut u. v. m. neu
 Crosshair Indicator und ähnliche Mixin-Mods laden jetzt ohne Neustart
 Startseite: herunterscrollen zeigt deine Profile mit Versionsbild und Mod-Icons
 Autofix meldet sich auch, wenn du über den Minecraft Launcher startest
 Startschutz: stürzt Minecraft wegen einer Mod ab, geht sie aus und es startet neu
-Launcher: Fehler-Analyse – erklärt, warum Minecraft nicht startet („Probleme“)

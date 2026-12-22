@@ -647,7 +647,10 @@ final class Sprache {
 		teil(" mit Fabric und deinen Mods – ohne Bambus Client.", " with Fabric and your mods – without Bambus Client.");
 		teil("Den Bambus Client gibt es für Minecraft ", "Bambus Client isn't available for Minecraft ");
 		teil(" noch nicht. Dieses Profil startet mit Fabric und deinen Mods.", " yet. This profile starts with Fabric and your mods.");
-		teil("Die Bambus-Mod für Minecraft ", "The Bambus mod for Minecraft "); teil(" fehlt im Launcher.", " is missing from the launcher.");
+		teil("Der Bambus Client für Minecraft ", "The Bambus Client for Minecraft "); teil(" konnte nicht geladen werden. ", " could not be downloaded. ");
+		teil("Beim ersten Start dieser Version brauchst du Internet.", "You need internet the first time you start this version.");
+		teil("Bambus Client für Minecraft ", "Bambus Client for Minecraft ");
+		teil("Die Update-Daten sind unvollständig.", "The update data is incomplete."); teil("Die Datei ist noch nicht vollständig auf dem Server.", "The file isn't fully on the server yet.");
 
 		// ---------------------------------------------------------------- Microsoft
 		g("MICROSOFT-KONTO", "MICROSOFT ACCOUNT"); g("MIT MICROSOFT ANMELDEN", "SIGN IN WITH MICROSOFT"); g("SEITE ÖFFNEN", "OPEN PAGE");
