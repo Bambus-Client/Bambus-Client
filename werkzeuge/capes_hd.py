@@ -119,14 +119,13 @@ def emblem_maske(cx, cy, groesse):
     return np.array(bild.resize((W * S, H * S), Image.BOX)) / 255
 
 def stoff(bild, staerke=1.0):
-    """Legt Faltenwurf und feine Webstruktur über ein fertiges Motiv (Array h x w x 3)."""
+    """Legt Faltenwurf über ein fertiges Motiv (Array h x w x 3)."""
     h, w = bild.shape[:2]
     ys, xs = np.mgrid[0:h, 0:w]
     u, v = xs / w, ys / h
     falten = 0.6 * np.sin(u * 15 + 0.9 * np.sin(v * 2.2)) + 0.4 * np.sin(u * 27 + 1.7 + 0.7 * v)
     licht = 1 + staerke * (0.10 * falten * (0.25 + 0.75 * v) + 0.05 * (1 - 2 * v))
-    weben = 1 + staerke * 0.018 * (np.where((xs + ys) % 4 < 2, 1, -1))
-    return np.clip(bild * (licht * weben)[..., None], 0, 1)
+    return np.clip(bild * licht[..., None], 0, 1)
 
 def futter(innen, kante):
     """Innenseite: gestepptes Rautenmuster mit Bambus-Zeichen und schmaler Borte."""
