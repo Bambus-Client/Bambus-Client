@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -106,8 +107,10 @@ public final class Mods {
 	private static final Map<String, List<String>> GRUND = new HashMap<>();
 	/** Mods mit neuen Inhalten, die auf das Hauptmenü warten: gewählte Datei → alle Dateien (samt Abhängigkeiten). */
 	private static final Map<String, List<String>> WARTET = new LinkedHashMap<>();
-	/** Neu hinzugefügt → Abhängigkeiten, die dafür mitgekommen sind. */
-	private static final Map<String, List<String>> MITGEBRACHT = new LinkedHashMap<>();
+	/** Neu hinzugefügt → Abhängigkeiten, die sie braucht (mitgekommen oder schon vorher da). */
+	private static final Map<String, Set<String>> BRAUCHT = new LinkedHashMap<>();
+	/** Dateien, die nur als Abhängigkeit mitgekommen sind – nur sie räumt {@link #entferne} mit auf. */
+	private static final Set<String> MITGEKOMMEN = new HashSet<>();
 	/** Gelesene Dateien: Schlüssel Name|Größe|Zeit. */
 	private static final Map<String, Datei> CACHE = new HashMap<>();
 	/** Die Änderungen wurden schon an einen Neustarter übergeben. */
@@ -296,19 +299,68 @@ public final class Mods {
 	private static void entferne(Datei d) throws IOException {
 		String jar = d.jarName();
 		Files.deleteIfExists(d.pfad);
-		List<String> mit = MITGEBRACHT.remove(jar);
+		vergiss(jar);
+		Set<String> mit = BRAUCHT.remove(jar);
 		if (mit == null) return;
-		Set<String> nochGebraucht = new HashSet<>();
-		for (List<String> l : MITGEBRACHT.values()) nochGebraucht.addAll(l);
-		for (String m : mit) {
-			if (!nochGebraucht.contains(m) && !START_AN.contains(m)) Files.deleteIfExists(ordner().resolve(m));
+		for (Datei m : entbehrlich(mit)) {
+			Files.deleteIfExists(m.pfad);
+			vergiss(m.jarName());
 		}
 	}
 
-	/** Nach einem Download: diese Dateien kamen gemeinsam (erste = gewählte Mod, Rest = Abhängigkeiten). */
-	static synchronized void hinzugefuegt(List<String> dateien) {
-		if (dateien.isEmpty()) return;
-		MITGEBRACHT.put(dateien.get(0), new ArrayList<>(dateien.subList(1, dateien.size())));
+	private static void vergiss(String jar) {
+		GRUND.remove(jar);
+		WARTET.remove(jar);
+		MITGEKOMMEN.remove(jar);
+	}
+
+	/**
+	 * Welche dieser Abhängigkeiten niemand mehr braucht: nur mitgekommen, noch nicht geladen, und keine andere Mod im
+	 * Ordner verlangt sie (auch keine abgeschaltete – die kann man jederzeit wieder einschalten).
+	 */
+	private static Collection<Datei> entbehrlich(Set<String> abhaengigkeiten) {
+		Map<String, Datei> weg = new LinkedHashMap<>();
+		List<Datei> bleibt = new ArrayList<>();
+		for (Datei d : dateien()) {
+			String jar = d.jarName();
+			boolean gebraucht = BRAUCHT.values().stream().anyMatch(l -> l.contains(jar));
+			if (abhaengigkeiten.contains(jar) && MITGEKOMMEN.contains(jar) && !gebraucht && zustand(d) == Zustand.NEU) weg.put(jar, d);
+			else bleibt.add(d);
+		}
+		for (int i = 0; i < bleibt.size(); i++) {   // was bleibt, behält auch seine eigenen Abhängigkeiten (die Liste wächst dabei)
+			Set<String> ids = bleibt.get(i).haengtAb.keySet();
+			for (Datei d : new ArrayList<>(weg.values())) {
+				if (Collections.disjoint(d.stellt.keySet(), ids)) continue;
+				weg.remove(d.jarName());
+				bleibt.add(d);
+			}
+		}
+		return weg.values();
+	}
+
+	/** Nach einem Download: die gewählte Mod, was dafür neu dazukam und welche Dateien sie außerdem braucht. */
+	static synchronized void hinzugefuegt(String jar, Collection<String> mitgekommen, Collection<String> schonDa) {
+		Set<String> braucht = BRAUCHT.computeIfAbsent(jar, k -> new LinkedHashSet<>());
+		braucht.addAll(mitgekommen);
+		braucht.addAll(schonDa);
+		MITGEKOMMEN.addAll(mitgekommen);
+		uebergeben = false;
+	}
+
+	/** Ist diese Datei an, und bleibt sie es auch nach dem Neustart? */
+	static synchronized boolean bleibtAn(Datei d) {
+		return d.an && !AUS.contains(d.jarName());
+	}
+
+	/** Läuft diese Datei gerade im Spiel? */
+	static synchronized boolean laeuft(String jar) {
+		return START_AN.contains(jar) || LIVE.contains(jar);
+	}
+
+	/** Eine abgeschaltete Mod wieder einschalten, weil eine neue sie braucht. */
+	static synchronized void einschalten(Datei d) throws IOException {
+		AUS.remove(d.jarName());
+		if (!d.an) Files.move(d.pfad, d.pfad.resolveSibling(d.jarName()), StandardCopyOption.REPLACE_EXISTING);
 		uebergeben = false;
 	}
 
@@ -408,14 +460,18 @@ public final class Mods {
 				if (vorhanden != null && passt(e.getValue(), vorhanden)) probleme.add(d.name + " verträgt sich nicht mit " + e.getKey());
 			}
 		}
-		// Geladene Mods, denen eine abgeschaltete Mod fehlen würde
-		if (!wegfallend.isEmpty()) {
-			for (ModContainer m : FabricLoader.getInstance().getAllMods()) {
-				Path wurzel = wurzelDatei(m);
-				if (wurzel != null && wegfallend.contains(wurzel)) continue;
-				for (ModDependency abh : m.getMetadata().getDependencies()) {
-					if (abh.getKind() != ModDependency.Kind.DEPENDS || da.containsKey(abh.getModId())) continue;
-					probleme.add(m.getMetadata().getName() + " braucht " + abh.getModId());
+		// Geladene Mods, denen eine abgeschaltete Mod fehlen würde oder die eine neue ablehnen
+		for (ModContainer m : FabricLoader.getInstance().getAllMods()) {
+			Path wurzel = wurzelDatei(m);
+			if (wurzel != null && wegfallend.contains(wurzel)) continue;
+			for (ModDependency abh : m.getMetadata().getDependencies()) {
+				String id = abh.getModId();
+				if (abh.getKind() == ModDependency.Kind.DEPENDS && !wegfallend.isEmpty() && !da.containsKey(id)) {
+					probleme.add(m.getMetadata().getName() + " braucht " + id);
+				} else if (abh.getKind() == ModDependency.Kind.BREAKS) {
+					for (Datei d : neu) {
+						if (d.stellt.containsKey(id) && trifft(abh, d.stellt.get(id))) probleme.add(m.getMetadata().getName() + " verträgt sich nicht mit " + d.name);
+					}
 				}
 			}
 		}
@@ -437,15 +493,22 @@ public final class Mods {
 		return null;
 	}
 
-	/** Läuft der Fabric Loader, den diese Mod verlangt? (Ohne Angabe: ja.) */
-	static boolean passtZumLoader(JsonObject modJson) {
-		if (!modJson.has("depends") || !modJson.get("depends").isJsonObject()) return true;
-		JsonElement bedingung = modJson.getAsJsonObject("depends").get("fabricloader");
+	/** Läuft der Fabric Loader, den diese „depends“ verlangen? (Ohne Angabe: ja.) */
+	static boolean passtZumLoader(JsonObject haengtAb) {
+		JsonElement bedingung = haengtAb.get("fabricloader");
 		String laeuft = FabricLoader.getInstance().getModContainer("fabricloader").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(null);
 		return bedingung == null || laeuft == null || passt(bedingung, laeuft);
 	}
 
-	private static boolean passt(JsonElement bedingung, String version) {
+	private static boolean trifft(ModDependency bedingung, String version) {
+		try {
+			return bedingung.matches(Version.parse(version));
+		} catch (Exception e) {
+			return false;   // unlesbare Version: Fabric entscheidet beim Start
+		}
+	}
+
+	static boolean passt(JsonElement bedingung, String version) {
 		try {
 			Version v = Version.parse(version);
 			if (bedingung.isJsonArray()) {
@@ -478,12 +541,15 @@ public final class Mods {
 		return l;
 	}
 
-	/** Neue oder wieder eingeschaltete Dateien: {Pfad, Name} (für das Zurücknehmen nach einem Absturz). */
+	/**
+	 * Neue oder wieder eingeschaltete Dateien: {Pfad, Name} (für das Zurücknehmen nach einem Absturz). Auch die ohne
+	 * Neustart geladenen: Beim nächsten Start laden sie zum ersten Mal auf dem normalen Weg.
+	 */
 	static synchronized List<String[]> neueDateien() {
 		List<String[]> l = new ArrayList<>();
 		for (Datei d : dateien()) {
 			Zustand z = zustand(d);
-			if (z == Zustand.NEU || z == Zustand.WIRD_AN) l.add(new String[]{d.pfad.toString(), d.name});
+			if (z == Zustand.NEU || z == Zustand.WIRD_AN || z == Zustand.LIVE) l.add(new String[]{d.pfad.toString(), d.name});
 		}
 		return l;
 	}

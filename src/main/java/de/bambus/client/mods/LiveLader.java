@@ -98,6 +98,10 @@ public final class LiveLader {
 
 	/** Gerade laufen die Einstiegspunkte einer live geladenen Mod (für Tastenkürzel, siehe Mixin). */
 	private static volatile boolean laedt;
+	/** Mods, deren Live-Start fehlschlug: Ihre Klassen sind schon geladen, ein zweiter Versuch liefe nur halb. */
+	private static final Set<String> GESCHEITERT = Collections.synchronizedSet(new HashSet<>());
+	/** Tastenkürzel, die die gerade startende Mod angemeldet hat. */
+	private static final List<KeyMapping> NEUE_TASTEN = new ArrayList<>();
 	private static final Pattern ZWISCHENNAME = Pattern.compile("net/minecraft/class_\\d+");
 
 	// ================================================================ Für den Mods-Ordner
@@ -171,6 +175,7 @@ public final class LiveLader {
 		try {
 			List<Jar> gruppe = new ArrayList<>();
 			for (Path p : mitEingebetteten(jars)) gruppe.add(Jar.lies(p));
+			for (Jar j : gruppe) if (GESCHEITERT.contains(j.meta.getId())) gruende.add("ließ sich vorhin nicht ohne Neustart starten");
 			Map<String, Version> mitgebracht = new HashMap<>();
 			for (Jar j : gruppe) {
 				mitgebracht.put(j.meta.getId(), j.meta.getVersion());
@@ -300,8 +305,16 @@ public final class LiveLader {
 			for (ModDependency d : meta.getDependencies()) {
 				Version da = mitgebracht.containsKey(d.getModId()) ? mitgebracht.get(d.getModId())
 						: fl.getModContainer(d.getModId()).map(c -> c.getMetadata().getVersion()).orElse(null);
-				if (d.getKind() == ModDependency.Kind.DEPENDS && (da == null || !d.matches(da))) g.add("braucht " + d.getModId() + ", das noch nicht läuft");
+				if (d.getKind() == ModDependency.Kind.DEPENDS && da == null) g.add("braucht " + d.getModId() + ", das noch nicht läuft");
+				else if (d.getKind() == ModDependency.Kind.DEPENDS && !d.matches(da)) g.add("braucht eine andere Version von " + d.getModId() + " (da ist " + da.getFriendlyString() + ")");
 				if (d.getKind() == ModDependency.Kind.BREAKS && da != null && d.matches(da)) g.add("verträgt sich nicht mit " + d.getModId());
+			}
+			// … und umgekehrt: Lehnt eine Mod, die schon läuft, diese hier ab?
+			for (ModContainer c : fl.getAllMods()) {
+				for (ModDependency d : c.getMetadata().getDependencies()) {
+					if (d.getKind() != ModDependency.Kind.BREAKS || !d.getModId().equals(meta.getId()) && !meta.getProvides().contains(d.getModId())) continue;
+					if (d.matches(meta.getVersion())) g.add("verträgt sich nicht mit " + c.getMetadata().getName());
+				}
 			}
 			if (daten) g.add("bringt Spieldaten mit (Rezepte, Beute, Welt)");
 			g.addAll(inhalte());
@@ -552,15 +565,15 @@ public final class LiveLader {
 			return "Live-Laden geht hier nicht (" + t.getClass().getSimpleName() + ")";
 		}
 
-		// 2. Eintragen: ab hier gehört die Mod zum laufenden Spiel
+		// 2. Eintragen: ab hier gehört die Mod zum laufenden Spiel – scheitert etwas, nimmt „rueckweg“ alles zurück
 		Set<ModContainer> eigene = new HashSet<>(neu);
+		Rueckweg rueckweg = new Rueckweg(neu, mods, modMap, adapter, einstiege, offen);
 		try {
 			for (ModContainerImpl c : neu) {
 				for (Path p : c.getCodeSourcePaths()) launcher.addToClassPath(p);
 			}
 		} catch (Throwable t) {
-			if (offen != null) offen.close();
-			return "Konnte nicht eingetragen werden: " + t.getMessage();
+			return rueckweg.los("Konnte nicht eingetragen werden: " + t.getMessage(), t);
 		}
 		// Programmiersprachen (z. B. Kotlin) anmelden, damit die Einstiegspunkte der Mods sie finden
 		try {
@@ -570,20 +583,15 @@ public final class LiveLader {
 				}
 			}
 		} catch (Throwable t) {
-			if (offen != null) offen.close();
-			return "Programmiersprache ließ sich nicht laden: " + t.getClass().getSimpleName();
+			return rueckweg.los("Programmiersprache ließ sich nicht laden: " + t.getClass().getSimpleName(), t);
 		}
 		// Mixins und Access Widener: Minecraft-Klassen im laufenden Spiel umbauen – geht das nicht, ist noch nichts verändert
-		boolean modelle;
 		try {
-			modelle = MixinLive.anwenden(neu, imHauptmenue());
+			rueckweg.einbau = MixinLive.anwenden(neu, imHauptmenue());
 		} catch (MixinLive.Bedenken b) {
-			if (offen != null) offen.close();
-			return "verändert Minecraft-Code beim Start (Mixins) – " + b.getMessage();
+			return rueckweg.los("verändert Minecraft-Code beim Start (Mixins) – " + b.getMessage(), b);
 		} catch (Throwable t) {
-			if (offen != null) offen.close();
-			de.bambus.client.BambusClient.LOGGER.warn("[Bambus] Mixins/Access Widener konnten nicht live geladen werden", t);
-			return "Mixins ließen sich nicht live einbauen";
+			return rueckweg.los("Mixins ließen sich nicht live einbauen", t);
 		}
 		try {
 			for (ModContainerImpl c : neu) {
@@ -596,14 +604,14 @@ public final class LiveLader {
 				}
 			}
 		} catch (Throwable t) {
-			if (offen != null) offen.close();
-			return "Konnte nicht eingetragen werden: " + t.getMessage();
+			return rueckweg.los("Konnte nicht eingetragen werden: " + t.getMessage(), t);
 		}
 
 		// 3. Starten wie beim Spielstart: erst „main“, dann „client“
 		Minecraft mc = Minecraft.getInstance();
 		Object[] vorher = handler(ClientLifecycleEvents.CLIENT_STARTED);
 		laedt = true;
+		String fehler = null;
 		try {
 			for (EntrypointContainer<ModInitializer> e : loader.getEntrypointContainers("main", ModInitializer.class)) {
 				if (eigene.contains(e.getProvider())) e.getEntrypoint().onInitialize();
@@ -614,14 +622,119 @@ public final class LiveLader {
 			// Was sich für „Spiel ist gestartet“ angemeldet hat, verpasst diesen Moment sonst
 			for (Object h : neueHandler(ClientLifecycleEvents.CLIENT_STARTED, vorher)) ((ClientLifecycleEvents.ClientStarted) h).onClientStarted(mc);
 		} catch (Throwable t) {
-			return "Startfehler: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
+			fehler = rueckweg.los("Startfehler: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage()), t);
 		} finally {
 			laedt = false;
-			if (offen != null) offen.close();
+			NEUE_TASTEN.clear();
+			if (offen != null && fehler == null) offen.close();
 			KeyMapping.resetMapping();
 		}
-		if (assets || register || modelle) mc.reloadResourcePacks();   // neue Blöcke, Items und umgebaute Modelle
-		return null;
+		boolean modelle = rueckweg.einbau.modelle();
+		if (fehler == null ? assets || register || modelle : register || modelle) mc.reloadResourcePacks();   // neue Blöcke, Items und umgebaute Modelle
+		return fehler;
+	}
+
+	/**
+	 * Nimmt eine Mod wieder aus dem laufenden Spiel, deren Live-Start fehlschlug: Mod-Liste, Einstiegspunkte,
+	 * Ereignisse, Tastenkürzel und umgebaute Klassen. Nur schon eingetragene Spielinhalte und geladene Klassen bleiben
+	 * bis zum Neustart – Java und Minecraft können sie nicht vergessen, ohne die Mod ruft sie aber niemand auf.
+	 */
+	private static final class Rueckweg {
+		private final List<ModContainerImpl> neu, mods;
+		private final Map<String, ModContainerImpl> modMap;
+		private final Map<String, Object> adapter, adapterVorher;
+		private final EntrypointStorage einstiege;
+		private final OffeneRegister offen;
+		private final Map<Object, Map<Object, Object>> ereignisse = ereignisse();
+		MixinLive.Einbau einbau;
+
+		Rueckweg(List<ModContainerImpl> neu, List<ModContainerImpl> mods, Map<String, ModContainerImpl> modMap,
+				 Map<String, Object> adapter, EntrypointStorage einstiege, OffeneRegister offen) {
+			this.neu = neu;
+			this.mods = mods;
+			this.modMap = modMap;
+			this.adapter = adapter;
+			this.adapterVorher = new HashMap<>(adapter);
+			this.einstiege = einstiege;
+			this.offen = offen;
+		}
+
+		/** Nimmt alles zurück und gibt den Grund weiter. */
+		String los(String grund, Throwable ursache) {
+			de.bambus.client.BambusClient.LOGGER.warn("[Bambus] {} konnte nicht ohne Neustart geladen werden: {}", neu.get(neu.size() - 1).getMetadata().getId(), grund, ursache);
+			for (ModContainerImpl c : neu) GESCHEITERT.add(c.getMetadata().getId());
+			mods.removeAll(neu);
+			modMap.values().removeAll(neu);
+			adapter.keySet().retainAll(adapterVorher.keySet());
+			schritt("Einstiegspunkte", this::einstiegeZurueck);
+			schritt("Ereignisse", this::ereignisseZurueck);
+			schritt("Tastenkürzel", LiveLader::tastenZurueck);
+			if (einbau != null) schritt("Mixins", einbau::zuruecknehmen);
+			if (offen != null) offen.close();
+			return grund;
+		}
+
+		private interface Schritt {
+			void los() throws Exception;
+		}
+
+		private static void schritt(String was, Schritt s) {
+			try {
+				s.los();
+			} catch (Throwable t) {
+				de.bambus.client.BambusClient.LOGGER.warn("[Bambus] {} der Mod ließen sich nicht zurücknehmen", was, t);
+			}
+		}
+
+		private void einstiegeZurueck() throws ReflectiveOperationException {
+			Map<String, List<Object>> alle = feld(einstiege, "entryMap");
+			for (List<Object> l : alle.values()) {
+				for (Object e : new ArrayList<>(l)) {
+					Method m = e.getClass().getMethod("getModContainer");
+					m.setAccessible(true);
+					if (neu.contains(m.invoke(e))) l.remove(e);
+				}
+			}
+		}
+
+		/** Alle Fabric-Ereignisse mit ihren Handlern: Ereignis → {Phase → Handler}. Leer, wenn Fabric sie anders ablegt. */
+		private static Map<Object, Map<Object, Object>> ereignisse() {
+			Map<Object, Map<Object, Object>> stand = new java.util.IdentityHashMap<>();
+			try {
+				Field alle = Class.forName("net.fabricmc.fabric.impl.base.event.EventFactoryImpl").getDeclaredField("ARRAY_BACKED_EVENTS");
+				alle.setAccessible(true);
+				for (Object ereignis : (Collection<?>) alle.get(null)) {
+					Map<Object, Object> phasen = new java.util.IdentityHashMap<>();
+					for (Object phase : LiveLader.<Collection<?>>feld(ereignis, "sortedPhases")) phasen.put(phase, feld(phase, "listeners"));
+					stand.put(ereignis, phasen);
+				}
+			} catch (Throwable anders) {
+				stand.clear();
+			}
+			return stand;
+		}
+
+		private void ereignisseZurueck() throws ReflectiveOperationException {
+			for (Map.Entry<Object, Map<Object, Object>> e : ereignisse.entrySet()) {
+				int anzahl = 0;
+				boolean geaendert = false;
+				for (Object phase : LiveLader.<Collection<?>>feld(e.getKey(), "sortedPhases")) {
+					Object jetzt = feld(phase, "listeners"), vorher = e.getValue().get(phase);
+					if (vorher == null) vorher = Array.newInstance(jetzt.getClass().getComponentType(), 0);   // Phase kam erst mit der Mod
+					if (jetzt != vorher) {
+						Field f = phase.getClass().getDeclaredField("listeners");
+						f.setAccessible(true);
+						f.set(phase, vorher);
+						geaendert = true;
+					}
+					anzahl += Array.getLength(vorher);
+				}
+				if (!geaendert) continue;
+				Method neuBauen = e.getKey().getClass().getDeclaredMethod("rebuildInvoker", int.class);
+				neuBauen.setAccessible(true);
+				neuBauen.invoke(e.getKey(), anzahl);
+			}
+		}
 	}
 
 	/** Die Programmiersprachen (Language Adapter), die Fabric schon kennt. */
@@ -654,23 +767,42 @@ public final class LiveLader {
 	 */
 	public static KeyMapping neueTaste(KeyMapping taste) {
 		try {
-			var optionen = Minecraft.getInstance().options;
-			for (Field f : optionen.getClass().getDeclaredFields()) {
-				if (f.getType() != KeyMapping[].class || Modifier.isStatic(f.getModifiers())) continue;
-				f.setAccessible(true);
-				KeyMapping[] alt = (KeyMapping[]) f.get(optionen);
-				List<KeyMapping> liste = Arrays.asList(alt);
-				if (!liste.contains(optionen.keyJump)) continue;   // die Liste aller Tasten, nicht die Schnellzugriffstasten
-				if (liste.contains(taste)) return taste;
-				KeyMapping[] neu = Arrays.copyOf(alt, alt.length + 1);
-				neu[alt.length] = taste;
-				f.set(optionen, neu);
-				break;
-			}
+			NEUE_TASTEN.add(taste);
+			Field f = tastenListe();
+			KeyMapping[] alt = (KeyMapping[]) f.get(Minecraft.getInstance().options);
+			if (Arrays.asList(alt).contains(taste)) return taste;
+			KeyMapping[] neu = Arrays.copyOf(alt, alt.length + 1);
+			neu[alt.length] = taste;
+			f.set(Minecraft.getInstance().options, neu);
 		} catch (Throwable ignoriert) {
 			// die Taste funktioniert trotzdem, steht nur nicht in der Liste
 		}
 		return taste;
+	}
+
+	/** Das Feld der Optionen mit der Liste aller Tasten (nicht das mit den Schnellzugriffstasten). */
+	private static Field tastenListe() throws ReflectiveOperationException {
+		var optionen = Minecraft.getInstance().options;
+		for (Field f : optionen.getClass().getDeclaredFields()) {
+			if (f.getType() != KeyMapping[].class || Modifier.isStatic(f.getModifiers())) continue;
+			f.setAccessible(true);
+			if (Arrays.asList((KeyMapping[]) f.get(optionen)).contains(optionen.keyJump)) return f;
+		}
+		throw new NoSuchFieldException("keyMappings");
+	}
+
+	/** Nimmt die Tastenkürzel der gerade gescheiterten Mod wieder aus der Steuerung und aus Minecrafts Tastentabellen. */
+	private static void tastenZurueck() throws ReflectiveOperationException {
+		if (NEUE_TASTEN.isEmpty()) return;
+		Field f = tastenListe();
+		List<KeyMapping> liste = new ArrayList<>(Arrays.asList((KeyMapping[]) f.get(Minecraft.getInstance().options)));
+		liste.removeAll(NEUE_TASTEN);
+		f.set(Minecraft.getInstance().options, liste.toArray(new KeyMapping[0]));
+		for (Field t : KeyMapping.class.getDeclaredFields()) {
+			if (!Modifier.isStatic(t.getModifiers()) || !Map.class.isAssignableFrom(t.getType())) continue;
+			t.setAccessible(true);
+			((Map<?, ?>) t.get(null)).values().removeIf(NEUE_TASTEN::contains);
+		}
 	}
 
 	// ================================================================ Ereignisse
