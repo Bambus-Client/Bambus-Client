@@ -482,8 +482,8 @@ final class Sprache {
 		g("Kein Konto gefunden", "No account found");
 		g("Zeig auf etwas, um es anzuprobieren. Kosmetik ist nur für dich sichtbar.", "Hover over something to try it on. Cosmetics are only visible to you."); g("Umhänge", "Capes"); g("Hüte", "Hats"); g("Flügel", "Wings");
 		g("Kills", "Kills"); g("Pfeile", "Arrows"); g("Kein Umhang", "No cape"); g("Keine Flügel", "No wings");
-		g("Keine Partikel", "No particles"); g("Kein Effekt", "No effect"); g("Keine Spur", "No trail"); g("Selbst gestalten", "Make your own");
-		g("Eigenes Design bauen", "Build your own design"); g("Ausgewählt", "Selected"); g("Angezogen", "Equipped"); g("Anprobe", "Trying on");
+		g("Keine Partikel", "No particles"); g("Kein Effekt", "No effect"); g("Keine Spur", "No trail"); g("Selbst bauen", "Make your own");
+		g("Eigenes Design", "Your own design"); g("Ausgewählt", "Selected"); g("Angezogen", "Equipped"); g("Anprobe", "Trying on");
 		g("Ausziehen", "Take off"); g("Von dir", "Made by you"); g("Anziehen", "Equip");
 		g("Von vorne", "From the front"); g("Von hinten", "From behind"); g("Automatisch drehen", "Rotate automatically"); g("Skin laden", "Load skin");
 		g("Skin von Spieler …", "Skin of player …"); g("Dir fehlen noch", "You still need"); g("Nur anprobiert – gehört dir noch nicht", "Just trying it on – not yours yet"); g("Blätter verdienen", "Earn leaves");

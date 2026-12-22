@@ -425,7 +425,7 @@ final class SeiteKosmetik extends JPanel {
 		for (String[] e : feste(art)) eintraege.add(e);
 		if (selbstBauen) {
 			for (String[] e : eigeneListe(art == CAPES ? EigeneKosmetik.CAPES : EigeneKosmetik.FLUEGEL)) eintraege.add(e);
-			eintraege.add(new String[]{NEU, "Selbst gestalten", "3DFF8A"});
+			eintraege.add(new String[]{NEU, "Selbst bauen", "3DFF8A"});
 		}
 		karten.removeAll();
 		int b = (R_B - LEISTE - (SPALTEN - 1) * ABSTAND) / SPALTEN;

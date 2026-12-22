@@ -129,7 +129,7 @@ final class KosmetikKarte extends JComponent {
 	}
 
 	private void zustand(Graphics2D g, int h, boolean aktiv, boolean probe, boolean gesperrt, boolean aus) {
-		String text = istNeu() ? "Eigenes Design bauen" : aktiv ? (aus ? "Ausgewählt" : "Angezogen") : gesperrt ? (probe ? "Anprobe" : "Gesperrt")
+		String text = istNeu() ? "Eigenes Design" : aktiv ? (aus ? "Ausgewählt" : "Angezogen") : gesperrt ? (probe ? "Anprobe" : "Gesperrt")
 				: aus ? "Ausziehen" : istEigen() ? "Von dir" : "Anziehen";
 		g.setFont(NeonUI.normal(11));
 		g.setColor(aktiv ? NeonUI.NEON : ueber || probe ? new Color(0xC3CEDA) : NeonUI.GRAU);
