@@ -56,7 +56,7 @@ public final class Emotes {
 
 	private static void neu(String id, String name, String text, int farbe, boolean schleife, float dauer,
 							Emote.Bewegung b, Takt takt, Emote.Effekt effekt) {
-		Emote e = new Emote(id, name, text, farbe, schleife, dauer, b, takt, effekt);
+		Emote e = new Emote(id, name, text, farbe, schleife, dauer, de.bambus.quests.Quests.preis("emote", id), b, takt, effekt);
 		ALLE.add(e);
 		NACH_ID.put(id, e);
 	}
@@ -542,7 +542,7 @@ public final class Emotes {
 	}
 
 	public static int preis(Emote e) {
-		return de.bambus.client.Blätter.preis("emote", e.id());
+		return e.preis();
 	}
 
 	public static void starte(Emote e) {
@@ -675,16 +675,16 @@ public final class Emotes {
 		m.body.zRot = p.koerperZ;
 		m.rightArm.xRot = p.rArmX;
 		m.rightArm.yRot = p.rArmY;
-		m.rightArm.zRot = seitlich(p.rArmZ, p.rArmX);
+		m.rightArm.zRot = Pose.seitlich(p.rArmZ, p.rArmX);
 		m.leftArm.xRot = p.lArmX;
 		m.leftArm.yRot = p.lArmY;
-		m.leftArm.zRot = seitlich(p.lArmZ, p.lArmX);
+		m.leftArm.zRot = Pose.seitlich(p.lArmZ, p.lArmX);
 		m.rightLeg.xRot = p.rBeinX;
 		m.rightLeg.yRot = p.rBeinY;
-		m.rightLeg.zRot = seitlich(p.rBeinZ, p.rBeinX);
+		m.rightLeg.zRot = Pose.seitlich(p.rBeinZ, p.rBeinX);
 		m.leftLeg.xRot = p.lBeinX;
 		m.leftLeg.yRot = p.lBeinY;
-		m.leftLeg.zRot = seitlich(p.lBeinZ, p.lBeinX);
+		m.leftLeg.zRot = Pose.seitlich(p.lBeinZ, p.lBeinX);
 		knicke(m.rightArm, p.rEllbogen, p.rEllbogenRichtung, Gelenk.ELLBOGEN);
 		knicke(m.leftArm, p.lEllbogen, p.lEllbogenRichtung, Gelenk.ELLBOGEN);
 		knicke(m.rightLeg, p.rKnie, p.rKnieRichtung, Gelenk.KNIE);
@@ -695,16 +695,5 @@ public final class Emotes {
 	private static void knicke(ModelPart teil, float beuge, float richtung, float hoehe) {
 		if (beuge == 0) return;
 		for (ModelPart t : teil.getAllParts()) ((Gelenk) (Object) t).bambus$knicke(beuge, richtung, hoehe);
-	}
-
-	/**
-	 * Minecraft dreht ein Gelenk erst um X (heben), dann um Z (zur Seite). Bei einem hochgehobenen Arm kehrt sich
-	 * dadurch die Seite um – „nach außen“ würde den Arm über den Kopf nach innen kippen. Hier wird das so
-	 * ausgeglichen, dass positive Werte beim rechten Arm immer nach außen gehen (wie in {@link Pose} beschrieben);
-	 * waagerecht nach vorn wird die Seitendrehung weich auf 0 geblendet, damit nichts springt.
-	 */
-	private static float seitlich(float z, float x) {
-		float c = (float) Math.cos(x);
-		return z * c / Math.max(Math.abs(c), 0.3f);
 	}
 }

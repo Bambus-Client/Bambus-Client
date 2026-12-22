@@ -22,7 +22,7 @@ import java.util.stream.Stream;
  * Emotes aus dem Emote-Creator (nur für Entwickler): eine JSON-Datei je Emote in config/bambus-kosmetik/emotes/.
  *
  * <p>Fertige Emotes kommen in den Client, indem ihre Datei nach assets/bambus/emotes/ kopiert wird: Von dort
- * lädt sie jeder Spieler wie ein eingebautes Emote (Id = Dateiname, Preis wie in Quests.java).</p>
+ * lädt sie jeder Spieler wie ein eingebautes Emote (Id = Dateiname, der Preis steht in der Datei).</p>
  */
 public final class EigeneEmotes {
 

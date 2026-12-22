@@ -306,7 +306,7 @@ public class EmoteMenuScreen extends Screen {
 		if (zu) EmoteRadScreen.schloss(g, x + b / 2f, y + 28, 12);
 		Ui.textMitte(g, font, Ui.kuerzen(font, e.name(), 0.75f, b - 6), x + b / 2f, y + 59, 0.75f, zu ? Ui.leise() : Ui.text());
 		String unter = zu ? (e.id().equals(kaufBereit) ? "Kaufen?" : Emotes.preis(e) + " Blätter")
-				: imRad >= 0 ? platzName(imRad) : eigen ? "Eigenes" : Emotes.istGeste(e) ? "Geste" : "Tanz";
+				: imRad >= 0 ? platzName(imRad) : eigen ? (e.preis() == 0 ? "Eigenes · Gratis" : e.preis() + " Blätter") : Emotes.istGeste(e) ? "Geste" : "Tanz";
 		Ui.textMitte(g, font, Ui.kuerzen(font, unter, 0.68f, b - 6), x + b / 2f, y + 69, 0.68f,
 				zu ? Blätter.blattFarbe() : imRad >= 0 ? Ui.akzentText() : Ui.sehrLeise());
 

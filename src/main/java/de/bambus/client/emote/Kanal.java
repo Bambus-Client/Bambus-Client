@@ -95,6 +95,29 @@ public enum Kanal {
 		return this == HOEHE;
 	}
 
+	/** Um welche Achse dieser Wert das Gelenk dreht (bei HOEHE: entlang welcher er schiebt) – Farben wie in Blender. */
+	public enum Achse {
+		X(0xFFFF4D5E), Y(0xFF7ED321), Z(0xFF4C9DFF);
+
+		public final int farbe;
+
+		Achse(int farbe) {
+			this.farbe = farbe;
+		}
+	}
+
+	public Achse achse() {
+		String n = name();
+		if (n.endsWith("DREHEN") || n.endsWith("RICHTUNG") || this == DREHUNG) return Achse.Y;
+		if (n.endsWith("SPREIZEN") || n.endsWith("NEIGEN") || n.endsWith("KIPPEN") || this == HOEHE) return Achse.Z;
+		return Achse.X;
+	}
+
+	/** Drehung im Bogenmaß je Einheit dieses Werts, mit dem Vorzeichen der {@link Pose}. */
+	float bogen() {
+		return faktor == 1 ? (float) Math.PI / 180 : faktor;
+	}
+
 	/** Derselbe Wert auf der anderen Seite (Kopf, Körper und ganze Figur: er selbst). */
 	public Kanal gegenueber() {
 		String n = name();

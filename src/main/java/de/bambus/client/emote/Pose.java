@@ -48,4 +48,20 @@ public final class Pose {
 		rEllbogenRichtung = richtung;
 		lEllbogenRichtung = -richtung;
 	}
+
+	/**
+	 * Seitendrehung, wie sie am Modell ankommt. Minecraft dreht ein Gelenk erst um X (heben), dann um Z (zur Seite).
+	 * Bei einem hochgehobenen Arm kehrt sich dadurch die Seite um – „nach außen“ würde den Arm über den Kopf nach innen
+	 * kippen. Hier wird das so ausgeglichen, dass positive Werte beim rechten Arm immer nach außen gehen; waagerecht
+	 * nach vorn wird die Seitendrehung weich auf 0 geblendet, damit nichts springt.
+	 */
+	static float seitlich(float z, float x) {
+		return z * seitlich(x);
+	}
+
+	/** Wie stark (und in welche Richtung) „zur Seite“ wirkt, wenn das Glied um x gehoben ist. */
+	static float seitlich(float x) {
+		float c = (float) Math.cos(x);
+		return c / Math.max(Math.abs(c), 0.3f);
+	}
 }

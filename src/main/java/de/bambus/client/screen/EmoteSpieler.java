@@ -30,6 +30,16 @@ public final class EmoteSpieler {
 	 * @param blick    um so viel Grad ist der Spieler gedreht (0 = von vorn)
 	 */
 	public static void zeichne(GuiGraphics g, Emote e, float t, int x1, int y1, int x2, int y2, int groesse, float blick) {
+		zeichne(g, e, t, x1, y1, x2, y2, groesse, blick, new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(4)), null);
+	}
+
+	/**
+	 * Wie oben, mit freier Kamera.
+	 * @param drehung  Drehung der Ansicht: 180° um Z (oben ist oben), dann nach Wunsch um X
+	 * @param versatz  Verschiebung der Füße aus der Mitte des Bereichs in Blöcken – null: die Figur steht mittig
+	 */
+	public static void zeichne(GuiGraphics g, Emote e, float t, int x1, int y1, int x2, int y2, int groesse, float blick,
+							   Quaternionf drehung, Vector3f versatz) {
 		Minecraft mc = Minecraft.getInstance();
 		if (x2 <= x1 || y2 <= y1 || groesse <= 0) return;
 		if (mc.player == null) {
@@ -57,10 +67,10 @@ public final class EmoteSpieler {
 			l.boundingBoxHeight /= l.scale;
 			l.scale = 1;
 		}
-		Quaternionf kamera = new Quaternionf().rotateX((float) Math.toRadians(4));   // ganz leicht von oben
-		Quaternionf drehung = new Quaternionf().rotateZ((float) Math.PI).mul(kamera);
+		Quaternionf kamera = new Quaternionf().rotateZ((float) -Math.PI).mul(drehung);
+		if (versatz == null) versatz = new Vector3f(0, z.boundingBoxHeight / 2 + 0.0625f, 0);
 		g.enableScissor(x1, y1, x2, y2);
-		g.submitEntityRenderState(z, groesse, new Vector3f(0, z.boundingBoxHeight / 2 + 0.0625f, 0), drehung, kamera, x1, y1, x2, y2);
+		g.submitEntityRenderState(z, groesse, versatz, drehung, kamera, x1, y1, x2, y2);
 		g.disableScissor();
 	}
 }
