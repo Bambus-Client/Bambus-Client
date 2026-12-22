@@ -39,7 +39,7 @@ public final class Neustart {
 
 	private static final String KNOT = "net.fabricmc.loader.impl.launch.knot.KnotClient";
 	private static final String ENTWICKLUNG = "net.fabricmc.devlaunchinjector.Main";
-	private static final String MARKER = "bambus.neustart.marker";
+	static final String MARKER = "bambus.neustart.marker";
 	/** Gesetzt, wenn der Neustart per Quick Play in eine Welt bzw. auf einen Server führt. */
 	private static final String MIT_ZIEL = "bambus.neustart.ziel";
 	private static final Set<String> QUICK_PLAY = Set.of("--quickPlayPath", "--quickPlaySingleplayer",
@@ -137,6 +137,7 @@ public final class Neustart {
 				: inWeltTicks >= 40 || System.currentTimeMillis() - ohneLadebildSeit > 60_000;
 		if (!bereit) return;
 		bereitGemeldet = true;
+		Startschutz.gestartet();
 		String marker = System.getProperty(MARKER);
 		try {
 			if (marker != null) Files.writeString(Path.of(marker), "bereit");
@@ -151,8 +152,8 @@ public final class Neustart {
 				for (String z : Files.readAllLines(notiz)) if (z.startsWith("+")) namen.add(z.substring(1));
 				zurueckgenommen = namen.isEmpty() ? "Minecraft ist beim Start abgestürzt – Änderungen zurückgenommen"
 						: "Absturz beim Start – wieder aus: " + String.join(", ", namen);
-				Hinweise.zeige("mods", "Mods zurückgesetzt", namen.isEmpty() ? "Minecraft ist beim Start abgestürzt"
-						: "Absturz mit " + String.join(", ", namen) + " – wieder aus", 0xFFFF5A6E);
+				Hinweise.zeige("mods", namen.isEmpty() ? "Mods zurückgesetzt" : "Absturz – jetzt aus:",
+						namen.isEmpty() ? "Minecraft ist beim Start abgestürzt" : String.join(", ", namen), 0xFFFF5A6E);
 			} else if (Files.isRegularFile(erfolg) && marker != null) {
 				List<String> zeilen = Files.readAllLines(erfolg);
 				Hinweise.zeige("mods", "Mods übernommen", zeilen.size() == 1 ? zeilen.get(0) : zeilen.size() + " Änderungen", 0xFF4ADE80);
@@ -172,6 +173,13 @@ public final class Neustart {
 		return i < 0 ? c : c.substring(0, i);
 	}
 
+	/** Startbefehl, nachdem der {@link Startschutz} eine Mod ausgeschaltet hat – er zählt mit, wie oft schon. */
+	static List<String> befehlNachRettung(int nr) throws IOException {
+		List<String> b = befehl(List.of());
+		b.add(1, "-D" + Startschutz.RETTUNG + "=" + nr);
+		return b;
+	}
+
 	/** Derselbe Befehl, mit dem dieses Minecraft gestartet wurde – mit neuem Quick-Play-Ziel. */
 	static List<String> befehl(List<String> quickPlay) throws IOException {
 		Path arbeit = Mods.arbeitsOrdner();
@@ -182,7 +190,7 @@ public final class Neustart {
 
 		List<String> jvm = new ArrayList<>(ManagementFactory.getRuntimeMXBean().getInputArguments());
 		if (bambusJava != null) for (String s : MixinLive.SCHALTER) if (!jvm.contains(s)) jvm.add(s);
-		jvm.removeIf(a -> a.startsWith("-D" + MARKER + "=") || a.startsWith("-D" + MIT_ZIEL + "=") || a.startsWith("-Djava.awt.headless="));
+		jvm.removeIf(a -> a.startsWith("-D" + MARKER + "=") || a.startsWith("-D" + MIT_ZIEL + "=") || a.startsWith("-D" + Startschutz.RETTUNG + "=") || a.startsWith("-Djava.awt.headless="));
 		// Minecraft schaltet AWT ohnehin ab; so zeigt Fabric bei Mod-Fehlern kein Fenster, das den Rückfall blockiert
 		jvm.add("-Djava.awt.headless=true");
 		nativesSichern(jvm, arbeit);
@@ -286,7 +294,7 @@ public final class Neustart {
 	}
 
 	/** Startet den Neustarter als eigenen Prozess (aus einer Kopie seiner Klasse) und gibt ihm den Plan. */
-	private static void starteHelfer(String modus, List<String> befehl, List<String[]> um, List<String[]> neu) throws IOException {
+	static void starteHelfer(String modus, List<String> befehl, List<String[]> um, List<String[]> neu) throws IOException {
 		Path arbeit = Mods.arbeitsOrdner();
 		Path klassen = arbeit.resolve("helfer");
 		Path klasse = klassen.resolve("de/bambus/client/mods/Neustarter.class");

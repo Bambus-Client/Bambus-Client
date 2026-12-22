@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  * <p>Der Plan kommt über die Standardeingabe, nicht über eine Datei: der Startbefehl enthält die
  * Anmeldedaten von Minecraft, die sollen nicht auf der Festplatte landen.</p>
  *
- * <p>Plan-Zeilen (Tab-getrennt): {@code pid}, {@code modus} (neustart|anwenden), {@code ordner},
+ * <p>Plan-Zeilen (Tab-getrennt): {@code pid}, {@code modus} (neustart|rettung|anwenden), {@code ordner},
  * {@code marker}, {@code notiz}, {@code ausgabe}, {@code neu <datei> <name>}, {@code um <von> <nach> <name>},
  * {@code arg <wert>} …, zum Schluss {@code ende}.</p>
  */
@@ -79,7 +79,11 @@ public final class Neustarter {
 		Thread.sleep(800);   // Windows gibt Dateisperren manchmal erst kurz nach dem Prozessende frei
 
 		for (String[] u : um) verschiebe(Paths.get(u[0]), Paths.get(u[1]));
-		if (!"neustart".equals(modus) || befehl.isEmpty()) return;
+		if (befehl.isEmpty()) return;
+		if ("rettung".equals(modus)) {   // ab hier passt der Startschutz im Spiel selbst auf
+			starte(befehl, ordner, ausgabe);
+			return;
+		}
 
 		if (marker != null) Files.deleteIfExists(marker);
 		Process spiel = starte(befehl, ordner, ausgabe);
