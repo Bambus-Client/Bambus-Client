@@ -34,8 +34,14 @@ final class Spielermodell {
 		schattiert.clear();
 	}
 
+	private BufferedImage capeQuelle;
+
 	void setCape(BufferedImage bild) {
-		this.cape = bild == null ? null : argb(bild);
+		if (bild == capeQuelle) return;
+		capeQuelle = bild;
+		// HD-Umhänge halbieren: So groß ist die Figur nie, und feine Linien flimmern sonst
+		this.cape = bild == null ? null : bild.getWidth() < 1280 ? argb(bild)
+				: KosmetikBild.verkleinert(bild, bild.getWidth() / 2, bild.getHeight() / 2);
 		schattiert.clear();
 	}
 
@@ -67,9 +73,12 @@ final class Spielermodell {
 
 	/** Blockbench-Stil: vier starre Platten mit groben Pixeln statt zwei weicher Flächen. */
 	void setFluegelBlock(boolean block) {
+		if (block == fluegelBlock) return;
 		this.fluegelBlock = block;
 		schattiert.clear();
 	}
+
+	private BufferedImage fluegelQuelle;
 
 	void setFluegel(BufferedImage bild) {
 		setFluegel(bild, 1);
@@ -78,6 +87,8 @@ final class Spielermodell {
 	/** groesse: Faktor auf Breite und Höhe (1 = normal). */
 	void setFluegel(BufferedImage bild, double groesse) {
 		this.fluegelGroesse = groesse;
+		if (bild == fluegelQuelle) return;
+		fluegelQuelle = bild;
 		this.fluegel = bild == null ? null : argb(bild);
 		schattiert.clear();
 	}
@@ -315,8 +326,8 @@ final class Spielermodell {
 		Object altInterp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 		for (Flaeche fl : sichtbar) {
-			// HD-Flügel weich skalieren, Skin-Pixel bleiben scharf
-			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, "f".equals(fl.schluessel)
+			// HD-Flügel und HD-Umhänge weich skalieren, Skin-Pixel bleiben scharf
+			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, "f".equals(fl.schluessel) || "c".equals(fl.schluessel) && fl.bild.getWidth() >= 512
 					? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 			zeichneFlaeche(g, fl);
 		}

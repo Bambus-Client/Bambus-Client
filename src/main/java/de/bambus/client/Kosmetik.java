@@ -85,15 +85,18 @@ public final class Kosmetik {
 	 * Animations-Ebene der eingebauten Umhänge: {Pixel pro Sekunde in x, in y, Deckkraft}.
 	 * Das Bild textures/cape/&lt;id&gt;_anim.png ist nahtlos kachelbar (200×320) und wird verschoben.
 	 */
-	private static final Map<String, float[]> CAPE_ANIMATION = Map.of(
-			"bambus", new float[]{0, -14, 0.9f},
-			"neon", new float[]{0, 60, 0.8f},
-			"cyber", new float[]{0, 45, 0.75f},
-			"galaxie", new float[]{6, 0, 0.9f},
-			"sunset", new float[]{8, 0, 0.9f},
-			"matrix", new float[]{0, 90, 0.95f},
-			"polarlicht", new float[]{16, 0, 0.75f},
-			"glut", new float[]{0, -46, 0.85f}
+	private static final Map<String, float[]> CAPE_ANIMATION = Map.ofEntries(
+			Map.entry("bambus", new float[]{0, -14, 0.9f}),
+			Map.entry("neon", new float[]{0, 60, 0.8f}),
+			Map.entry("cyber", new float[]{0, 45, 0.75f}),
+			Map.entry("galaxie", new float[]{6, 0, 0.9f}),
+			Map.entry("sunset", new float[]{8, 0, 0.9f}),
+			Map.entry("matrix", new float[]{0, 90, 0.95f}),
+			Map.entry("polarlicht", new float[]{16, 0, 0.75f}),
+			Map.entry("glut", new float[]{0, -46, 0.85f}),
+			Map.entry("gold", new float[]{4, -10, 0.9f}),
+			Map.entry("eis", new float[]{5, 22, 0.9f}),
+			Map.entry("prisma", new float[]{0, 26, 0.8f})
 	);
 
 	public static float[] capeAnimation(String id) {
