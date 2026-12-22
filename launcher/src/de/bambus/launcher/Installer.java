@@ -36,6 +36,8 @@ final class Installer {
 	static final String PROFIL_ID = "bambus-client";
 	static final String PROFIL_NAME = "Bambus Client";
 	static final String MOD_DATEI = "bambus-client.jar";
+	/** Profile des Minecraft Launchers (normale Ausgabe und Microsoft Store). */
+	private static final String[] PROFIL_DATEIEN = {"launcher_profiles.json", "launcher_profiles_microsoft_store.json"};
 
 	/**
 	 * Hauptversion, für die eine Bambus-Mod gebaut wird: Zwischenversionen teilen sich eine
@@ -77,6 +79,8 @@ final class Installer {
 	Path modsOrdner;
 	private String version = MC_VERSION;
 	private String loader = LOADER_VERSION;
+	/** Ist {@link #loader} schon der, mit dem gestartet wird (und nicht nur der eingebaute Ersatzwert)? */
+	private boolean loaderBekannt;
 	/** Mods-Verwaltung (FPS-Boost, Mod Menu, Modrinth-Mods) – wird vom Launcher gesetzt. */
 	ModVerwaltung mods;
 	/** Hinweise vom letzten Einrichten (z. B. Mod gibt es noch nicht für diese Version). */
@@ -98,6 +102,7 @@ final class Installer {
 	void nutzeVersion(String v) {
 		version = kenntVersion(v) ? v : MC_VERSION;
 		loader = LOADER_VERSION;
+		loaderBekannt = false;
 		startOrdner = MC_VERSION.equals(version) ? spielOrdner : spielOrdner.resolve("versionen").resolve(version);
 		modsOrdner = startOrdner.resolve("mods");
 	}
@@ -128,10 +133,11 @@ final class Installer {
 	}
 
 	/**
-	 * Neuester stabiler Fabric-Loader für diese Minecraft-Version. Klappt die Abfrage nicht,
-	 * bleibt es bei {@link #LOADER_VERSION}.
+	 * Neuester stabiler Fabric-Loader für diese Minecraft-Version. Klappt die Abfrage nicht, der neueste, der schon
+	 * eingerichtet ist, sonst {@link #LOADER_VERSION}. Lädt aus dem Netz – nur im Hintergrund aufrufen.
 	 */
-	private void sucheLoader() {
+	void sucheLoader() {
+		if (loaderBekannt) return;
 		try {
 			List<Object> liste = Json.liste(Json.parse(new String(
 					lade("https://meta.fabricmc.net/v2/versions/loader/" + version), StandardCharsets.UTF_8)));
@@ -143,11 +149,41 @@ final class Installer {
 				String nr = l.get("version") instanceof String ? (String) l.get("version") : null;
 				if (nr != null && Boolean.TRUE.equals(l.get("stable"))) {
 					loader = nr;
+					loaderBekannt = true;
 					return;
 				}
 			}
 		} catch (Exception ignoriert) {
-			// kein Netz oder unerwartete Antwort – dann die eingebaute Loader-Version nehmen
+			// kein Netz oder unerwartete Antwort – dann mit dem weiter, was schon da ist
+		}
+		String anfang = "fabric-loader-", ende = "-" + version;
+		try (DirectoryStream<Path> ordner = Files.newDirectoryStream(mcOrdner.resolve("versions"), anfang + "*" + ende)) {
+			for (Path p : ordner) {
+				String n = p.getFileName().toString();
+				String nr = n.substring(anfang.length(), n.length() - ende.length());
+				if (nr.matches("[0-9.]+") && gueltigesJson(p.resolve(n + ".json"))
+						&& ModPruefung.Versionen.vergleiche(nr, loader) > 0) loader = nr;
+			}
+		} catch (IOException ignoriert) {
+			// noch nichts eingerichtet
+		}
+	}
+
+	/**
+	 * Stellt das vorhandene Bambus-Profil im Minecraft Launcher auf den aktuellen Fabric Loader um. Sonst liefe es nach
+	 * „MODS PRÜFEN“ noch mit dem alten, zu dem die gerade geprüften Mods vielleicht nicht passen.
+	 */
+	void frischeProfilAuf() throws IOException {
+		for (String name : PROFIL_DATEIEN) {
+			Path datei = mcOrdner.resolve(name);
+			if (!gueltigesJson(datei)) continue;
+			Map<String, Object> wurzel = Json.objekt(Json.parse(new String(Files.readAllBytes(datei), StandardCharsets.UTF_8)));
+			Map<String, Object> profile = Json.objekt(wurzel.get("profiles"));
+			Map<String, Object> profil = profile == null ? null : Json.objekt(profile.get(profilId()));
+			if (profil == null || versionId().equals(profil.get("lastVersionId"))) continue;
+			fabricProfil();
+			profil.put("lastVersionId", versionId());
+			schreibeSicher(datei, Json.write(wurzel).getBytes(StandardCharsets.UTF_8));
 		}
 	}
 
@@ -375,9 +411,8 @@ final class Installer {
 	}
 
 	void launcherProfil(int ramGb, Path java) throws IOException {
-		String[] namen = {"launcher_profiles.json", "launcher_profiles_microsoft_store.json"};
 		boolean geschrieben = false;
-		for (String n : namen) {
+		for (String n : PROFIL_DATEIEN) {
 			Path p = mcOrdner.resolve(n);
 			if (Files.isRegularFile(p)) {
 				schreibeProfil(p, ramGb, java);
@@ -385,7 +420,7 @@ final class Installer {
 			}
 		}
 		if (!geschrieben) {
-			schreibeProfil(mcOrdner.resolve(namen[0]), ramGb, java);
+			schreibeProfil(mcOrdner.resolve(PROFIL_DATEIEN[0]), ramGb, java);
 		}
 	}
 
