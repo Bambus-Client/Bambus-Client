@@ -109,9 +109,11 @@ public final class Emotes {
 
 		neu("salut", "Salut", "Respekt!", 0xFFAEEBFF, false, 2.4f, (p, t) -> {
 			float rein = Math.min(1f, t * 4);
-			p.rArmZ = 0.06f + 1.35f * rein;   // Ellenbogen zur Seite, Hand an die Stirn
-			p.rEllbogen = -2.25f * rein;
-			p.rEllbogenRichtung = -1.25f;
+			p.rArmX = -1.04f * rein;   // Ellenbogen seitlich auf Schulterhöhe, Fingerspitzen an der Schläfe
+			p.rArmY = 0.75f * rein;
+			p.rArmZ = 0.06f + 1.02f * rein;
+			p.rEllbogen = -1.43f * rein;
+			p.rEllbogenRichtung = -0.13f;
 			p.kopfX = -0.1f;
 		}, null);
 
