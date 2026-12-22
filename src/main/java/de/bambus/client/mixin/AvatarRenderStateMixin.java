@@ -1,5 +1,6 @@
 package de.bambus.client.mixin;
 
+import de.bambus.client.emote.Emote;
 import de.bambus.client.emote.EmoteZustand;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -9,12 +10,12 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(AvatarRenderState.class)
 public class AvatarRenderStateMixin implements EmoteZustand {
 	@Unique
-	private String bambus$emote;
+	private Emote bambus$emote;
 	@Unique
 	private float bambus$zeit;
 
 	@Override
-	public String bambus$emote() {
+	public Emote bambus$emote() {
 		return bambus$emote;
 	}
 
@@ -24,7 +25,7 @@ public class AvatarRenderStateMixin implements EmoteZustand {
 	}
 
 	@Override
-	public void bambus$setze(String emote, float zeit) {
+	public void bambus$setze(Emote emote, float zeit) {
 		bambus$emote = emote;
 		bambus$zeit = zeit;
 	}

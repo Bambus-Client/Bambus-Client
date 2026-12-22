@@ -1,6 +1,7 @@
 package de.bambus.client.emote;
 
 import de.bambus.client.BambusClient;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -28,10 +29,12 @@ public final class Emotes {
 	public static final List<Emote> ALLE = new ArrayList<>();
 	private static final Map<String, Emote> NACH_ID = new LinkedHashMap<>();
 
-	/** Belegung des Rads ab Werk. */
 	/** Ab Werk liegen nur die Emotes aus dem Start-Set im Rad – die anderen werden mit Blättern freigeschaltet. */
 	public static final String STANDARD_RAD = "winken,jubeln,klatschen,,,,,";
+	/** Plätze auf einer Seite des Rads. */
 	public static final int PLAETZE = 8;
+	/** Seiten des Rads (mit dem Mausrad umblättern). */
+	public static final int SEITEN = 3;
 
 	private static float sin(float t, float hz) {
 		return (float) Math.sin(t * hz * 2 * Math.PI);
@@ -61,8 +64,9 @@ public final class Emotes {
 	static {
 		// ---------------------------------------------------------------- Gesten
 		neu("winken", "Winken", "Freundlich Hallo sagen", 0xFF3DFF8A, false, 2.6f, (p, t) -> {
-			p.rArmX = -2.75f;
-			p.rArmZ = 0.35f + 0.4f * sin(t, 2.2f);
+			p.rArmZ = 1.5f;   // Oberarm zur Seite, der Unterarm winkt
+			p.rEllbogen = -1.35f + 0.45f * sin(t, 2.2f);
+			p.rEllbogenRichtung = -PI / 2;
 			p.kopfZ = 0.08f * sin(t, 2.2f);
 			p.lArmZ = -0.12f;
 		}, null);
@@ -77,21 +81,18 @@ public final class Emotes {
 
 		neu("klatschen", "Klatschen", "Applaus!", 0xFF00E5FF, true, 0, (p, t) -> {
 			float zu = 0.5f + 0.5f * sin(t, 2.6f);
-			p.rArmX = -1.25f;
-			p.lArmX = -1.25f;
-			p.rArmY = -0.35f * zu;
-			p.lArmY = 0.35f * zu;
-			p.rArmZ = 0.25f - 0.32f * zu;
-			p.lArmZ = -(0.25f - 0.32f * zu);
+			p.arme(-0.75f, 0.12f);
+			p.ellbogen(1.0f, 0.15f + 0.55f * zu);
 			p.kopfX = 0.08f * sin(t, 2.6f);
 		}, null);
 
 		neu("muskeln", "Muskeln", "Zeig, was du hast", 0xFFFF8A3D, true, 0, (p, t) -> {
 			float pump = 0.5f + 0.5f * sin(t, 1.4f);
-			p.rArmX = -2.2f - 0.3f * pump;
-			p.lArmX = -2.2f - 0.3f * (1 - pump);
-			p.rArmZ = 0.75f;
-			p.lArmZ = -0.75f;
+			p.arme(0, 1.5f);   // Oberarme waagerecht, Fäuste nach oben
+			p.rEllbogen = -1.45f - 0.6f * pump;
+			p.lEllbogen = -1.45f - 0.6f * (1 - pump);
+			p.rEllbogenRichtung = -PI / 2;
+			p.lEllbogenRichtung = PI / 2;
 			p.koerperY = 0.12f * sin(t, 0.7f);
 			p.kopfY = 0.25f * sin(t, 0.7f);
 			p.rBeinZ = 0.12f;
@@ -101,17 +102,16 @@ public final class Emotes {
 		neu("lachen", "Lachen", "Bauch halten vor Lachen", 0xFFFF2BD6, true, 0, (p, t) -> {
 			float wackel = sin(t, 7f);
 			p.neigung = 14 + 3 * wackel;
-			p.rArmX = -0.75f;
-			p.lArmX = -0.75f;
-			p.rArmZ = -0.35f;
-			p.lArmZ = 0.35f;
+			p.arme(-0.35f, 0.2f);   // Hände auf dem Bauch
+			p.ellbogen(1.25f, 0.9f);
 			p.kopfX = -0.35f + 0.12f * wackel;
 		}, null);
 
 		neu("salut", "Salut", "Respekt!", 0xFFAEEBFF, false, 2.4f, (p, t) -> {
 			float rein = Math.min(1f, t * 4);
-			p.rArmX = -2.35f * rein;
-			p.rArmZ = -0.95f * rein;
+			p.rArmZ = 0.06f + 1.35f * rein;   // Ellenbogen zur Seite, Hand an die Stirn
+			p.rEllbogen = -2.25f * rein;
+			p.rEllbogenRichtung = -1.25f;
 			p.kopfX = -0.1f;
 		}, null);
 
@@ -131,7 +131,9 @@ public final class Emotes {
 			p.rArmZ = 0.12f;
 			p.lArmZ = -0.35f;
 			p.lArmX = 0.25f;
-			p.rBeinX = -0.5f * sprung;
+			p.rBeinX = -0.9f * sprung;
+			p.rKnie = 1.5f * sprung;
+			p.lKnie = 0.6f * sprung;
 			p.kopfX = -0.3f;
 		}, null);
 
@@ -168,8 +170,9 @@ public final class Emotes {
 			float oben = 0.5f + 0.5f * s;
 			p.rArmX = -1.0f - 1.9f * oben;
 			p.rArmZ = 0.35f + 0.4f * (1 - oben);
-			p.lArmX = -0.3f;
-			p.lArmZ = -0.75f;   // Hand an der Hüfte
+			p.lArmZ = -0.85f;   // Hand an der Hüfte
+			p.lEllbogen = -1.6f;
+			p.lEllbogenRichtung = -PI / 2;
 			p.koerperZ = 0.1f * s;
 			p.kopfZ = 0.1f * s;
 			p.rBeinZ = 0.18f * oben;
@@ -463,26 +466,47 @@ public final class Emotes {
 		return NACH_ID.get(id);
 	}
 
+	/** Die Gesten unter den eingebauten Emotes – alles andere sind Tänze. */
+	private static final java.util.Set<String> GESTEN = java.util.Set.of("winken", "jubeln", "klatschen", "muskeln", "lachen",
+			"salut", "facepalm", "sieger", "umarmung", "tiefenentspannt", "aura", "chillen");
+
+	/** Geste oder Tanz? Mitgelieferte und eigene Emotes mit Beat gelten als Tanz. */
+	public static boolean istGeste(Emote e) {
+		return EINGEBAUT.contains(e) ? GESTEN.contains(e.id()) : e.takt() == null;
+	}
+
+	/** Die Emotes aus dieser Klasse; alles Weitere kommt aus Dateien (siehe {@link EigeneEmotes}). */
+	private static final java.util.Set<Emote> EINGEBAUT = java.util.Set.copyOf(ALLE);
+
+	/** Ersetzt die Emotes aus Dateien. Ids eingebauter Emotes lassen sich nicht überschreiben. */
+	static void setzeZusatz(List<Emote> zusatz) {
+		ALLE.removeIf(e -> !EINGEBAUT.contains(e));
+		NACH_ID.values().removeIf(e -> !EINGEBAUT.contains(e));
+		for (Emote e : zusatz) {
+			if (NACH_ID.putIfAbsent(e.id(), e) == null) ALLE.add(e);
+		}
+	}
+
 	// ================================================================ Rad-Belegung
 
-	/** Die 8 Plätze des Rads (Ids, leer = frei). */
+	/** Die Plätze aller Seiten des Rads hintereinander (Ids, leer = frei). */
 	public static String[] rad() {
 		String gespeichert = BambusClient.config.emoteRad;
 		String[] teile = (gespeichert == null || gespeichert.isBlank() ? STANDARD_RAD : gespeichert).split(",", -1);
-		String[] rad = new String[PLAETZE];
+		String[] rad = new String[PLAETZE * SEITEN];
 		Arrays.fill(rad, "");
-		for (int i = 0; i < Math.min(PLAETZE, teile.length); i++) rad[i] = NACH_ID.containsKey(teile[i].trim()) ? teile[i].trim() : "";
+		for (int i = 0; i < Math.min(rad.length, teile.length); i++) rad[i] = NACH_ID.containsKey(teile[i].trim()) ? teile[i].trim() : "";
 		return rad;
 	}
 
 	public static void setzePlatz(int platz, String id) {
 		String[] rad = rad();
-		rad[Math.floorMod(platz, PLAETZE)] = id == null || !NACH_ID.containsKey(id) ? "" : id;
+		rad[Math.floorMod(platz, rad.length)] = id == null || !NACH_ID.containsKey(id) ? "" : id;
 		BambusClient.config.emoteRad = String.join(",", rad);
 		BambusClient.config.speichern();
 	}
 
-	/** In der Garderobe gewählter Platz des Rads (0–7). */
+	/** Im Emote-Menü gewählter Platz des Rads (0 = erster Platz der ersten Seite). */
 	public static int gewaehlterPlatz = 0;
 
 	// ================================================================ Abspielen
@@ -492,8 +516,10 @@ public final class Emotes {
 	private static CameraType alteKamera;
 	private static int letzterSchritt = -1;
 	private static int effektTick;
+	/** Läuft, sobald das Emote aus {@link #teste} zu Ende ist. */
+	private static Runnable danach;
 
-	/** Vorschau in Menüs (Garderobe, Rad): tanzt nur das Modell im Menü. */
+	/** Vorschau in Menüs (Emote-Menü, Rad): tanzt nur das Modell im Menü. */
 	private static Emote vorschau;
 	private static long vorschauSeit;
 
@@ -522,9 +548,21 @@ public final class Emotes {
 		if (e == null || mc.player == null) return;
 		if (gesperrt(e)) {
 			de.bambus.client.Hinweise.zeige("stern", e.name() + " ist noch gesperrt",
-					"In der Garderobe für " + preis(e) + " Blätter freischalten", de.bambus.client.Farben.NEON_CYAN);
+					"Im Emote-Menü für " + preis(e) + " Blätter freischalten", de.bambus.client.Farben.NEON_CYAN);
 			return;
 		}
+		spiele(e);
+	}
+
+	/** Spielt ein (auch ungespeichertes) Emote in der Welt ab und meldet sich, wenn es zu Ende ist. */
+	public static void teste(Emote e, Runnable wennFertig) {
+		spiele(e);
+		danach = wennFertig;
+	}
+
+	private static void spiele(Emote e) {
+		Minecraft mc = Minecraft.getInstance();
+		danach = null;
 		if (aktiv == null) {
 			alteKamera = mc.options.getCameraType();
 			if (alteKamera.isFirstPerson()) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -542,6 +580,9 @@ public final class Emotes {
 			mc.options.setCameraType(alteKamera);
 		}
 		alteKamera = null;
+		Runnable fertig = danach;
+		danach = null;
+		if (fertig != null) fertig.run();
 	}
 
 	/** Jeden Tick: beenden, wenn man sich bewegt, und den Beat spielen. */
@@ -586,7 +627,7 @@ public final class Emotes {
 		erzwungenT = t;
 	}
 
-	/** Sekunden seit dem Wechsel der Vorschau (für das große Modell in Garderobe und Rad). */
+	/** Sekunden seit dem Wechsel der Vorschau (für das große Modell in Emote-Menü und Rad). */
 	public static float vorschauZeit() {
 		return (System.currentTimeMillis() - vorschauSeit) / 1000f;
 	}
@@ -602,9 +643,9 @@ public final class Emotes {
 		if (mc.player == null || entityId != mc.player.getId()) {
 			z.bambus$setze(null, 0);
 		} else if (erzwungen != null) {
-			z.bambus$setze(erzwungen.id(), erzwungenT);
+			z.bambus$setze(erzwungen, erzwungenT);
 		} else if (aktiv != null && mc.screen == null) {
-			z.bambus$setze(aktiv.id(), (System.currentTimeMillis() - seit) / 1000f);
+			z.bambus$setze(aktiv, (System.currentTimeMillis() - seit) / 1000f);
 		} else {
 			z.bambus$setze(null, 0);
 		}
@@ -613,7 +654,7 @@ public final class Emotes {
 	/** Haltung für ein Modell – null, wenn es kein Emote zeigt. */
 	public static Pose poseFuer(AvatarRenderState s) {
 		EmoteZustand z = (EmoteZustand) s;
-		Emote e = z.bambus$emote() == null ? null : NACH_ID.get(z.bambus$emote());
+		Emote e = z.bambus$emote();
 		if (e == null) return null;
 		float t = z.bambus$zeit();
 		if (!e.schleife()) t = t % (e.dauer() + 0.8f);   // einmalige Emotes in Menüs wiederholen
@@ -642,6 +683,16 @@ public final class Emotes {
 		m.leftLeg.xRot = p.lBeinX;
 		m.leftLeg.yRot = p.lBeinY;
 		m.leftLeg.zRot = seitlich(p.lBeinZ, p.lBeinX);
+		knicke(m.rightArm, p.rEllbogen, p.rEllbogenRichtung, Gelenk.ELLBOGEN);
+		knicke(m.leftArm, p.lEllbogen, p.lEllbogenRichtung, Gelenk.ELLBOGEN);
+		knicke(m.rightLeg, p.rKnie, p.rKnieRichtung, Gelenk.KNIE);
+		knicke(m.leftLeg, p.lKnie, p.lKnieRichtung, Gelenk.KNIE);
+	}
+
+	/** Knickt einen Arm oder ein Bein samt der zweiten Skin-Schicht darüber. Gerade biegt es Minecraft vor jedem Bild selbst. */
+	private static void knicke(ModelPart teil, float beuge, float richtung, float hoehe) {
+		if (beuge == 0) return;
+		for (ModelPart t : teil.getAllParts()) ((Gelenk) (Object) t).bambus$knicke(beuge, richtung, hoehe);
 	}
 
 	/**

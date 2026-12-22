@@ -182,6 +182,7 @@ public class BambusClient implements ClientModInitializer {
 		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			EigeneKosmetik.neuLaden();
+			de.bambus.client.emote.EigeneEmotes.neuLaden();
 			Hinweise.versionPruefen();
 			serverFavoritenEintragen(mc);
 		});

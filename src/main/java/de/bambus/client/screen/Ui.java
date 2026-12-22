@@ -413,6 +413,47 @@ public final class Ui {
 		}
 	}
 
+	/** Großes Fenster in der Mitte des Bildschirms. */
+	public static void fenster(GuiGraphics g, float x, float y, float b, float h) {
+		schatten(g, x, y + 4, b, h, radius(), 16, 0x99000000);
+		rund(g, x, y, b, h, radius(), MenüStil.clean() ? 0xEB1C1F24 : MenüStil.kompakt() ? 0xF50E0F12 : 0xEB0B1520);
+		rundRand(g, x, y, b, h, radius(), 1, rand(0.3f));
+	}
+
+	/** Kleiner Knopf mit mittigem Text (symbol darf null sein), der auch „an“ sein kann. */
+	public static void chip(GuiGraphics g, Font font, Ziele ziele, int mx, int my, float x, float y, float b, float h,
+							String text, String symbol, boolean an, String schluessel, Runnable aktion) {
+		float hv = weich(schluessel, mx >= x && my >= y && mx < x + b && my < y + h);
+		float r = Math.min(radiusKlein(), h / 2f);
+		rund(g, x, y, b, h, r, an ? Farben.alpha(akzent(), Math.round(52 + 30 * hv)) : karte(hv));
+		rundRand(g, x, y, b, h, r, MenüStil.clean() ? 1f / skala() : 1, an ? Farben.alpha(akzent(), 200) : rand(hv));
+		int farbe = an ? text() : Anim.mische(leise(), text(), hv);
+		float is = symbol == null ? 0 : Math.min(h - 6, 9), luecke = symbol == null || text.isEmpty() ? 0 : 4;
+		float gr = 0.75f;
+		String t = text.isEmpty() ? "" : kuerzen(font, label(text), gr, Math.round(b - is - luecke - 4));
+		float sx = x + (b - is - luecke - breite(font, t, gr)) / 2f;
+		if (symbol != null) icon(g, symbol, sx, y + (h - is) / 2f, is, an ? akzentText() : farbe);
+		if (!t.isEmpty()) text(g, font, t, sx + is + luecke, y + (h - 6) / 2f, gr, farbe);
+		ziele.add(schluessel, x, y, b, h, aktion);
+	}
+
+	/** Breite eines Chips mit diesem Text. */
+	public static int chipBreite(Font font, String text, boolean mitSymbol) {
+		return breite(font, label(text), 0.75f) + (mitSymbol ? 13 : 0) + 14;
+	}
+
+	/** Rahmen um ein (randloses) Eingabefeld, das passend hineingesetzt wird. */
+	public static void feld(GuiGraphics g, net.minecraft.client.gui.components.EditBox feld, float x, float y, float b, float h, String symbol) {
+		boolean fokus = feld.isFocused();
+		rund(g, x, y, b, h, radiusKlein(), karte(fokus ? 1 : 0));
+		rundRand(g, x, y, b, h, radiusKlein(), 1, fokus ? Farben.alpha(akzent(), 200) : rand(0));
+		float links = symbol == null ? 7 : 20;
+		if (symbol != null) icon(g, symbol, x + 6, y + (h - 9) / 2f, 9, leise());
+		feld.setX(Math.round(x + links));
+		feld.setY(Math.round(y + (h - 8) / 2f));
+		feld.setWidth(Math.round(b - links - 6));
+	}
+
 	/** Akzent als Textfarbe (Clean: weiß, damit es ruhig bleibt). */
 	public static int akzentText() {
 		return MenüStil.clean() ? 0xFFFFFFFF : akzent();
