@@ -5,9 +5,10 @@ package de.bambus.client.emote;
  *
  * @param schleife  läuft weiter, bis man sich bewegt (Tänze) – sonst endet es nach {@code dauer} Sekunden
  * @param takt      eigener Beat aus Notenblock-Klängen oder null
+ * @param preis     so viele Blätter kostet das Freischalten (0 = für alle frei)
  * @param effekt    Partikel o. Ä. jeden Tick (nur in der Welt, nur für dich sichtbar) oder null
  */
-public record Emote(String id, String name, String beschreibung, int farbe, boolean schleife, float dauer,
+public record Emote(String id, String name, String beschreibung, int farbe, boolean schleife, float dauer, int preis,
 					Bewegung bewegung, Takt takt, Effekt effekt) {
 
 	/** Jeden Tick, solange das Emote in der Welt läuft. */

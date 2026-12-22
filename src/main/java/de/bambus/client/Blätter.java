@@ -1,5 +1,7 @@
 package de.bambus.client;
 
+import de.bambus.client.emote.Emote;
+import de.bambus.client.emote.Emotes;
 import de.bambus.quests.Quests;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -61,11 +63,15 @@ public final class Blätter {
 		stelleUm();
 		if (id == null || id.isEmpty() || Kosmetik.AUS.equals(id)) return false;
 		if (Quests.imStartset(id) || Kosmetik.istEigen(id)) return false;
-		if (istEntwickler()) return false;   // der Entwickler hat alles frei
+		if (istEntwickler() || preis(art, id) == 0) return false;   // der Entwickler hat alles frei
 		return !menge("shop").contains(id);
 	}
 
-	public static int preis(String art, String id) { return Quests.preis(art, id); }
+	/** Preis in Blättern; Emotes bringen ihren eigenen mit (siehe Emote-Creator). */
+	public static int preis(String art, String id) {
+		Emote e = "emote".equals(art) ? Emotes.nachId(id) : null;
+		return e != null ? e.preis() : Quests.preis(art, id);
+	}
 
 	/** Spielst du mit dem Konto eines Entwicklers? (Name aus der Minecraft-Anmeldung) */
 	public static boolean istEntwickler() {
@@ -76,7 +82,7 @@ public final class Blätter {
 	/** Kauft die Kosmetik, wenn genug Blätter da sind. */
 	public static boolean kaufe(String art, String id) {
 		if (!gesperrt(art, id)) return false;
-		int preis = Quests.preis(art, id);
+		int preis = preis(art, id);
 		if (BambusClient.config.punkte < preis) return false;
 		BambusClient.config.punkte -= preis;
 		schalteFrei(id);

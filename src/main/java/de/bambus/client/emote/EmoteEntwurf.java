@@ -6,6 +6,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import de.bambus.quests.Quests;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,6 +21,7 @@ public final class EmoteEntwurf {
 
 	public static final float MIN_DAUER = 0.3f, MAX_DAUER = 20f;
 	public static final int MAX_BILDER = 120;
+	public static final int MAX_PREIS = 9999;
 	/** Kleinster Abstand zweier Schlüsselbilder in Sekunden. */
 	public static final float ABSTAND = 0.02f;
 	private static final int MAX_MUSTER = 32;
@@ -73,6 +75,8 @@ public final class EmoteEntwurf {
 	/** Beat oder null. */
 	public Takt takt;
 	public String effekt = "";
+	/** So viele Blätter kostet es, das Emote freizuschalten (0 = für alle frei). */
+	public int preis = Quests.preis("emote", "");
 	/** Nach Zeit sortiert, nie leer. */
 	public final List<Bild> bilder = new ArrayList<>();
 
@@ -134,7 +138,7 @@ public final class EmoteEntwurf {
 	/** Dieses Emote zum Abspielen. Spätere Änderungen am Entwurf wirken sofort mit. */
 	public Emote alsEmote(String id) {
 		Emote vorbild = effekt.isEmpty() ? null : Emotes.nachId(effekt);
-		return new Emote(id, name, beschreibung, farbe, schleife, dauer, (p, t) -> Kanal.anwenden(werteBei(t), p),
+		return new Emote(id, name, beschreibung, farbe, schleife, dauer, preis, (p, t) -> Kanal.anwenden(werteBei(t), p),
 				takt, vorbild == null ? null : vorbild.effekt());
 	}
 
@@ -148,6 +152,7 @@ public final class EmoteEntwurf {
 		o.addProperty("farbe", String.format(Locale.ROOT, "#%06X", farbe & 0xFFFFFF));
 		o.addProperty("schleife", schleife);
 		o.addProperty("dauer", runde(dauer));
+		o.addProperty("preis", preis);
 		if (!effekt.isEmpty()) o.addProperty("effekt", effekt);
 		if (takt != null) {
 			JsonObject t = new JsonObject();
@@ -192,6 +197,7 @@ public final class EmoteEntwurf {
 			e.farbe = 0xFF000000 | Integer.parseInt(wort(o, "farbe", "#3DFF8A").replace("#", ""), 16);
 			e.schleife = !o.has("schleife") || o.get("schleife").getAsBoolean();
 			e.dauer = klemme(zahl(o, "dauer", 2), MIN_DAUER, MAX_DAUER);
+			e.preis = Math.round(klemme(zahl(o, "preis", e.preis), 0, MAX_PREIS));
 			String effekt = wort(o, "effekt", "");
 			for (String[] x : EFFEKTE) if (x[0].equals(effekt)) e.effekt = effekt;
 			if (o.has("takt") && o.get("takt").isJsonObject()) {
@@ -259,6 +265,7 @@ public final class EmoteEntwurf {
 		n.farbe = e.farbe();
 		n.schleife = e.schleife();
 		n.takt = e.takt();
+		n.preis = e.preis();
 		for (String[] x : EFFEKTE) if (x[0].equals(e.id())) n.effekt = x[0];
 		n.dauer = Math.max(MIN_DAUER, e.schleife() ? periode(e) : e.dauer());
 		int schritte = Math.max(2, Math.round(n.dauer / RASTER));
