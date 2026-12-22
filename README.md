@@ -39,8 +39,8 @@ Deinstallieren geht wie bei jedem Programm über *Einstellungen → Apps*.
 
 Zu den wichtigsten Bereichen in der Seitenleiste gehören:
 
-- **START** – großer SPIELEN-Knopf, Übersicht (aktive Module, Cape, Arbeitsspeicher)
-- **MOD-MENÜ** – jede Funktion als Karte mit Neon-Schalter: an/aus per Klick
+- **START** – großer SPIELEN-Knopf, Übersicht (Mods, Cape, Arbeitsspeicher); herunterscrollen zeigt alle Profile
+  als Karten mit dem Bild ihrer Minecraft-Version, Mod-Icons und Startknopf
 - **GARDEROBE** – dein eigener Skin als drehbare 3D-Figur, dazu Capes, Flügel und Partikelspuren –
   und das **Kosmetik-Studio** („+ Erstellen“), mit dem du eigene Capes und Flügel baust
 - **PROFILE** – **⚡ FPS-Boost** (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, Dynamic FPS),

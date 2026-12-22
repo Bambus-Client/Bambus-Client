@@ -94,6 +94,11 @@ final class Installer {
 
 	// ------------------------------------------------------- gewählte Version
 
+	/** Spielordner einer Minecraft-Version (mit eigenen Mods und Welten). */
+	Path startOrdner(String version) {
+		return MC_VERSION.equals(version) ? spielOrdner : spielOrdner.resolve("versionen").resolve(version);
+	}
+
 	/**
 	 * Stellt den Installer auf eine Minecraft-Version ein. Jede Version bekommt einen eigenen
 	 * Spielordner mit eigenen Mods und eigenen Welten – sonst würde eine neuere Version alte
@@ -103,7 +108,7 @@ final class Installer {
 		version = kenntVersion(v) ? v : MC_VERSION;
 		loader = LOADER_VERSION;
 		loaderBekannt = false;
-		startOrdner = MC_VERSION.equals(version) ? spielOrdner : spielOrdner.resolve("versionen").resolve(version);
+		startOrdner = startOrdner(version);
 		modsOrdner = startOrdner.resolve("mods");
 	}
 

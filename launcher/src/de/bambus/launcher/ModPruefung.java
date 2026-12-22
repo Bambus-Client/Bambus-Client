@@ -476,6 +476,18 @@ final class ModPruefung {
 		return null;
 	}
 
+	/** Diese Mod ist beim Start abgestürzt: abschalten. null, wenn sie nicht (mehr) an ist oder nicht abgeschaltet werden darf. */
+	static Problem absturz(Installer installer, ModVerwaltung mods, String modId) {
+		String id = modId.toLowerCase(Locale.ROOT);
+		for (Mod m : lies(installer, mods)) {
+			if (m.kaputt || m.geschuetzt || !m.eigene.contains(id) && !m.bringt.containsKey(id)) continue;
+			return new Problem("absturz:" + id, "„" + m.name + "“ ist beim Start abgestürzt",
+					"Meist ist die Mod für eine andere Minecraft-Version gebaut.", "Abschalten – unter PROFILE wieder einschaltbar",
+					() -> abschalten(installer, mods, id), null, id);
+		}
+		return null;
+	}
+
 	/** .jar → .jar.disabled: bleibt im Ordner und lässt sich unter PROFILE wieder einschalten. */
 	private static void abschaltenDatei(Path jar) throws IOException {
 		if (Files.isRegularFile(jar)) {

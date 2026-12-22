@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -24,18 +25,19 @@ import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
 
 /**
- * Bild jeder Minecraft-Version: das Titelbild-Panorama, mit dem Mojang die Version veröffentlicht hat
- * (z. B. Herbstwald bei 1.21.11, Kirschblüten bei 26.1). Wird nicht mitgeliefert, sondern beim ersten
- * Mal aus den Spieldateien geholt – aus dem Minecraft-Ordner, falls die Version schon da ist, sonst
- * von Mojangs Servern – und klein im Spielordner zwischengespeichert.
+ * Bild jeder Minecraft-Version: das Bild, mit dem Mojang sie veröffentlicht hat (aus den Patch Notes des Minecraft
+ * Launchers). Wird nicht mitgeliefert, sondern beim ersten Mal von Mojangs Servern geholt und im Spielordner
+ * zwischengespeichert. Klappt das nicht, kommt das Titelbild-Panorama der Version aus den Spieldateien.
  */
 final class VersionsBild {
 
+	private static final String MOJANG = "https://launchercontent.mojang.com";
+	private static final String PATCH_NOTES = MOJANG + "/v2/javaPatchNotes.json";
 	private static final String MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 	private static final String OBJEKTE = "https://resources.download.minecraft.net/";
 	private static final String PANORAMA = "minecraft/textures/gui/title/background/panorama_0.png";
-	/** Breite des gespeicherten Bilds – reicht für Karten und Listen, hält den Zwischenspeicher klein. */
-	private static final int GROESSE = 512;
+	/** Breite des gespeicherten Bilds (so groß sind Mojangs Bilder) – reicht für Karten und Listen. */
+	private static final int GROESSE = 540;
 
 	private static final Map<String, BufferedImage> BILDER = new ConcurrentHashMap<>();
 	private static final Set<String> GESTARTET = ConcurrentHashMap.newKeySet();
@@ -46,7 +48,7 @@ final class VersionsBild {
 		return t;
 	});
 	private static volatile Path mcOrdner, speicher;
-	private static volatile Map<String, Object> manifest;
+	private static volatile Map<String, Object> manifest, patchNotes;
 
 	private VersionsBild() {}
 
@@ -89,8 +91,8 @@ final class VersionsBild {
 			int zb = (int) Math.ceil(i.getWidth() * s), zh = (int) Math.ceil(i.getHeight() * s);
 			Object vorher = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
 			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-			// etwas über der Mitte: dort liegt bei den Panoramen meist das Motiv
-			g.drawImage(i, x + (b - zb) / 2, y + (int) ((h - zh) * 0.42), zb, zh, null);
+			// etwas unter der Mitte: dort stehen in Mojangs Bildern meist die Figuren
+			g.drawImage(i, x + (b - zb) / 2, y + (int) ((h - zh) * 0.62), zb, zh, null);
 			if (vorher != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, vorher);
 		} else {
 			Color farbe = Installer.bambusFuer(version) ? NeonUI.NEON : NeonUI.CYAN;
@@ -103,24 +105,49 @@ final class VersionsBild {
 	// ------------------------------------------------------------------ Laden
 
 	private static BufferedImage laden(String version) {
-		Path datei = speicher.resolve(version.replaceAll("[^0-9A-Za-z._-]", "_") + ".png");
+		String name = version.replaceAll("[^0-9A-Za-z._-]", "_");
 		try {
-			if (Files.isRegularFile(datei)) {
-				BufferedImage b = ImageIO.read(datei.toFile());
-				if (b != null) return b;
-			}
-			byte[] png = panorama(version);
-			if (png == null) return null;
-			BufferedImage roh = ImageIO.read(new ByteArrayInputStream(png));
-			if (roh == null) return null;
-			BufferedImage klein = verkleinern(roh, GROESSE);
-			Files.createDirectories(speicher);
-			ImageIO.write(klein, "png", datei.toFile());
-			return klein;
+			BufferedImage b = gespeichert(speicher.resolve(name + "-release.png"), () -> releaseBild(version));
+			if (b != null) return b;
+		} catch (Exception e) {
+			// nicht erreichbar – dann das Panorama, und beim nächsten Start des Launchers noch einmal
+		}
+		try {
+			return gespeichert(speicher.resolve(name + ".png"), () -> panorama(version));
 		} catch (Exception e) {
 			GESTARTET.remove(version);   // beim nächsten Anzeigen noch einmal versuchen (z. B. ohne Internet)
 			return null;
 		}
+	}
+
+	/** Bild aus dem Zwischenspeicher, sonst holen und dort ablegen. null, wenn es keins gibt. */
+	private static BufferedImage gespeichert(Path datei, Callable<byte[]> holen) throws Exception {
+		if (Files.isRegularFile(datei)) {
+			BufferedImage b = ImageIO.read(datei.toFile());
+			if (b != null) return b;
+		}
+		byte[] daten = holen.call();
+		BufferedImage roh = daten == null ? null : ImageIO.read(new ByteArrayInputStream(daten));
+		if (roh == null) return null;
+		BufferedImage klein = verkleinern(roh, GROESSE);
+		Files.createDirectories(speicher);
+		ImageIO.write(klein, "png", datei.toFile());
+		return klein;
+	}
+
+	/** Das Bild aus Mojangs Patch Notes zu dieser Version oder null, wenn dort keins steht. */
+	private static byte[] releaseBild(String version) throws Exception {
+		if (patchNotes == null) {
+			patchNotes = Json.objekt(Json.parse(new String(Installer.lade(PATCH_NOTES), StandardCharsets.UTF_8)));
+		}
+		for (Object o : Json.liste(patchNotes.get("entries"))) {
+			Map<String, Object> eintrag = Json.objekt(o);
+			Map<String, Object> bild = Json.objekt(eintrag.get("image"));
+			if (version.equals(eintrag.get("version")) && bild != null && bild.get("url") instanceof String) {
+				return Installer.lade(MOJANG + ((String) bild.get("url")).replace(" ", "%20"));
+			}
+		}
+		return null;
 	}
 
 	/** Das Panorama der Version: Versions-JSON → Asset-Index → Objekt (lokal, sonst von Mojang). */

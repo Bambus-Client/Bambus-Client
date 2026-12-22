@@ -211,7 +211,7 @@ final class VersionsWahl extends JDialog {
 			Color farbe = bambus ? NeonUI.NEON : NeonUI.CYAN;
 			g.setColor(NeonUI.FELD);
 			g.fillRoundRect(0, 0, b - 1, h - 1, 14, 14);
-			// Hintergrund: das Titelbild, mit dem Mojang die Version veröffentlicht hat – unten abgedunkelt für die Schrift
+			// Hintergrund: das Bild, mit dem Mojang die Version veröffentlicht hat – unten abgedunkelt für die Schrift
 			VersionsBild.zeichne(g, versionen.get(versionen.size() - 1), 0, 0, b - 1, h - 1, 14, this);
 			java.awt.Shape clip = g.getClip();
 			g.clip(new RoundRectangle2D.Float(0, 0, b - 1, h - 1, 14, 14));

@@ -271,9 +271,8 @@ public final class HelferWissen {
 				"Öffne im Spiel das Bambus-Menü (RECHTS-SHIFT) und klick auf HUD BEARBEITEN. Dann kannst du jede Anzeige mit der Maus ziehen – sie rastet an Kanten ein (mit Shift frei schieben). Größe ändern: Ecke unten rechts ziehen oder Mausrad, Rechtsklick setzt auf 100 %.",
 				"Open the Bambus menu in game (RIGHT SHIFT) and click EDIT HUD. Then drag any display with the mouse – it snaps to edges (hold Shift to move freely). Resize: drag the bottom-right corner or use the mouse wheel; right-click resets to 100%.");
 		e("modul,module,anschalten,ausschalten,aktivieren,modules,turn on,enable",
-				"Module schaltest du im Launcher auf der Seite MOD-MENÜ an und aus – ein Klick auf die Karte genügt. Im Spiel geht das auch im Bambus-Menü (RECHTS-SHIFT). Mit H blendest du das ganze HUD aus und ein.",
-				"You turn modules on and off in the launcher on the MOD MENU page – just click the card. In game you can also do it in the Bambus menu (RIGHT SHIFT). Press H to hide or show the whole HUD.")
-				.aktion("MOD-MENÜ öffnen", "Open MOD MENU", "module");
+				"Module schaltest du im Spiel an und aus: RECHTS-SHIFT → MOD-MENÜ, ein Klick auf die Karte genügt. Mit H blendest du das ganze HUD aus und ein.",
+				"You turn modules on and off in game: RIGHT SHIFT → MOD MENU, just click the card. Press H to hide or show the whole HUD.");
 		e("fps,ruckelt,ruckeln,lag,laggt,langsam,fps boost,performance,stutter,slow,more fps,mehr fps,fps erhoehen",
 				"Mehr FPS: 1) Auf der Seite MODS den FPS-BOOST einschalten (Sodium, Lithium & Co. – oft doppelt so viele FPS). 2) Im Spiel die Sichtweite auf 8–12 Chunks stellen. 3) Bei sehr langsamen PCs den Low-End-Modus einschalten. 4) Andere Programme schließen.",
 				"More FPS: 1) Turn on FPS BOOST on the MODS page (Sodium, Lithium & more – often double the FPS). 2) Set render distance to 8–12 chunks in game. 3) On very slow PCs turn on low-end mode. 4) Close other programs.")
@@ -317,9 +316,8 @@ public final class HelferWissen {
 				"Freelook: Linke Alt-Taste (Mac: Option) halten und mit der Maus umschauen, ohne die Laufrichtung zu ändern. Achtung: Auf manchen Servern ist Freelook nicht erlaubt.",
 				"Freelook: hold left Alt (Mac: Option) and look around with the mouse without changing your direction. Note: some servers don't allow freelook.");
 		e("toggle sprint,sprinten,immer sprinten,toggle sneak,schleichen,sprint",
-				"Toggle Sprint und Toggle Sneak schaltest du im Launcher auf der Seite MOD-MENÜ bei den Funktionen an. Dann reicht ein Druck auf die Sprint- bzw. Schleich-Taste, und es bleibt an.",
-				"Turn on toggle sprint and toggle sneak in the launcher on the MOD MENU page under features. Then one press of the sprint or sneak key keeps it on.")
-				.aktion("MOD-MENÜ öffnen", "Open MOD MENU", "module");
+				"Toggle Sprint und Toggle Sneak schaltest du im Spiel unter RECHTS-SHIFT → MOD-MENÜ bei den Funktionen an. Dann reicht ein Druck auf die Sprint- bzw. Schleich-Taste, und es bleibt an.",
+				"Turn on toggle sprint and toggle sneak in game under RIGHT SHIFT → MOD MENU → features. Then one press of the sprint or sneak key keeps it on.");
 		e("koordinaten,koordinaten kopieren,coords,coordinates,copy coordinates,nether koordinaten",
 				"Schalte das Modul „Koordinaten“ an – es zeigt auch die passenden Nether-Koordinaten (Oberwelt ÷ 8). Zum Kopieren legst du im Spiel unter Tastenbelegung → „Bambus Client“ eine Taste für „Koordinaten kopieren“ fest.",
 				"Turn on the “Coordinates” module – it also shows the matching Nether coordinates (overworld ÷ 8). To copy them, set a key for “Copy coordinates” under Key Binds → “Bambus Client” in game.");

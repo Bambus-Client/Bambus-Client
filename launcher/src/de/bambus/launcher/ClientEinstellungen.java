@@ -437,7 +437,4 @@ final class ClientEinstellungen {
 		return n;
 	}
 
-	static int anzahlGesamt() {
-		return MODULE.length + FUNKTIONEN.length;
-	}
 }

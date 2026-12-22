@@ -13,6 +13,8 @@ final class SanftScroll {
 	private static final double SCHRITT = 70;   // Pixel pro Rad-Raste
 	private static final double DAEMPFUNG = 0.22; // Anteil des Restwegs pro Bild
 
+	private static final String ZU = "bambus.scrollen";
+
 	private SanftScroll() {}
 
 	static void an(JScrollPane sp) {
@@ -34,5 +36,16 @@ final class SanftScroll {
 			ziel[0] = Math.max(0, Math.min(max, ziel[0] + e.getPreciseWheelRotation() * SCHRITT));
 			if (!timer.isRunning()) timer.start();
 		});
+		sp.putClientProperty(ZU, (java.util.function.IntConsumer) y -> {
+			int max = Math.max(0, vp.getView().getHeight() - vp.getHeight());
+			if (!timer.isRunning()) pos[0] = vp.getViewPosition().y;
+			ziel[0] = Math.max(0, Math.min(max, y));
+			timer.start();
+		});
+	}
+
+	/** Gleitet zu dieser Höhe (nur für Bereiche, die mit {@link #an} eingerichtet sind). */
+	static void zu(JScrollPane sp, int y) {
+		((java.util.function.IntConsumer) sp.getClientProperty(ZU)).accept(y);
 	}
 }
