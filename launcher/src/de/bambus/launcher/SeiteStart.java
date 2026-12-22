@@ -18,7 +18,7 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
 import java.nio.file.Files;
 
-/** Startseite: großes Logo, Übersicht und SPIELEN. */
+/** Startseite: großes Logo, Übersicht und SPIELEN – darunter (herunterscrollen) alle Profile als Karten. */
 final class SeiteStart extends JPanel {
 
 	private final BambusLauncher l;
@@ -36,7 +36,12 @@ final class SeiteStart extends JPanel {
 			new Rectangle(276, 268, 220, 92),
 			new Rectangle(512, 268, 220, 92),
 	};
-	private final String[] infoZiel = {"module", "kosmetik", "einstellungen"};
+	private final String[] infoZiel = {"profil", "kosmetik", "einstellungen"};
+	/** Hier beginnen die Profile, und der Hinweis darauf am unteren Rand. */
+	private static final int PROFILE_Y = 594;
+	private final Rectangle zuProfilen = new Rectangle(296, 556, 180, 30);
+	private final JPanel profile = new JPanel(null);
+	private int modAnzahl;
 	private int hoverKarte = -1;
 	private final Rectangle tipp = new Rectangle(40, 212, 692, 44);
 	private final Rectangle tippZu = new Rectangle(40 + 692 - 34, 212 + 8, 28, 28);
@@ -52,6 +57,14 @@ final class SeiteStart extends JPanel {
 		pfeil.setBounds(678, 420, 58, 76);
 		add(pfeil);
 
+		NeonUI.UmrissKnopf neu = new NeonUI.UmrissKnopf("+ NEUES PROFIL", NeonUI.NEON);
+		neu.setFont(NeonUI.mono(11));
+		neu.setBounds(582, PROFILE_Y + 28, 150, 32);
+		neu.addActionListener(e -> l.modsSeite.neuesProfil());
+		add(neu);
+		profile.setOpaque(false);
+		add(profile);
+
 		MouseAdapter maus = new MouseAdapter() {
 			@Override
 			public void mouseMoved(MouseEvent e) {
@@ -63,6 +76,9 @@ final class SeiteStart extends JPanel {
 				}
 				if (tippSichtbar() && tippZu.contains(e.getPoint())) {
 					neu = 99;
+				}
+				if (zuProfilen.contains(e.getPoint())) {
+					neu = 98;
 				}
 				if (neu != hoverKarte) {
 					hoverKarte = neu;
@@ -78,10 +94,14 @@ final class SeiteStart extends JPanel {
 					repaint();
 					return;
 				}
+				if (zuProfilen.contains(e.getPoint())) {
+					l.scrolleStart(PROFILE_Y);
+					return;
+				}
 				for (int i = 0; i < infoKarten.length; i++) {
-					if (infoKarten[i].contains(e.getPoint())) {
-						l.zeige(infoZiel[i]);
-					}
+					if (!infoKarten[i].contains(e.getPoint())) continue;
+					if ("profil".equals(infoZiel[i])) l.oeffneProfil(l.mods.aktivesProfil());
+					else l.zeige(infoZiel[i]);
 				}
 			}
 		};
@@ -91,6 +111,7 @@ final class SeiteStart extends JPanel {
 	}
 
 	void aktualisiere() {
+		baueProfile();
 		if (beschaeftigt) {
 			return;
 		}
@@ -104,6 +125,16 @@ final class SeiteStart extends JPanel {
 			status = "Erster Start: Alles wird automatisch eingerichtet.";
 		}
 		repaint();
+	}
+
+	private void baueProfile() {
+		profile.removeAll();
+		modAnzahl = l.mods.modsVon(l.mods.aktivesProfil()).size();
+		int h = ProfilKarte.lege(l, profile, l.mods.profileSortiert(), 0, 0, 692, this::aktualisiere);
+		profile.setBounds(40, PROFILE_Y + 82, 692, h);
+		setPreferredSize(new java.awt.Dimension(BambusLauncher.BREITE - BambusLauncher.LEISTE - 10, PROFILE_Y + 82 + h + 16));
+		revalidate();
+		if (l.modsSeite != null) l.modsSeite.fehlendeIconsSuchen();
 	}
 
 	boolean istBeschaeftigt() {
@@ -291,6 +322,7 @@ final class SeiteStart extends JPanel {
 		Graphics2D g = NeonUI.glatt(graphics);
 		int b = getWidth();
 
+		profilTitel(g);
 		if (NeonUI.neu) {
 			zeichneNeu(g, b);
 			g.dispose();
@@ -321,7 +353,7 @@ final class SeiteStart extends JPanel {
 		ClientEinstellungen c = l.client;
 		String cape = c.cape();
 		String[][] werte = {
-				{"MODULE AKTIV", c.anzahlAktiv() + " / " + ClientEinstellungen.anzahlGesamt(), "alle"},
+				{"MODS IM PROFIL", String.valueOf(modAnzahl), "blitz"},
 				{"GARDEROBE", ClientEinstellungen.AUS.equals(cape) ? "Kein Cape" : ClientEinstellungen.name(ClientEinstellungen.CAPES, cape), "person"},
 				{"ARBEITSSPEICHER", l.ramGb + " GB", "speicher"},
 		};
@@ -408,6 +440,29 @@ final class SeiteStart extends JPanel {
 		g.dispose();
 	}
 
+	/** Hinweis auf die Profile am unteren Rand und deren Überschrift. */
+	private void profilTitel(Graphics2D g) {
+		boolean hell = hoverKarte == 98;
+		String t = Sprache.t("Deine Profile");
+		int gescrollt = getVisibleRect().y;
+		if (gescrollt < 100) {   // verschwindet beim Scrollen, darunter steht ja die Überschrift
+			g.setFont(NeonUI.titel(13));
+			int tb = g.getFontMetrics().stringWidth(t), x = zuProfilen.x + (zuProfilen.width - tb - 22) / 2;
+			int deckung = 100 - gescrollt;
+			g.setColor(NeonUI.alpha(NeonUI.TEXT, (hell ? 255 : 170) * deckung / 100));
+			g.drawString(t, x, zuProfilen.y + 20);
+			NeonUI.icon(g, "runter", x + tb + 8, zuProfilen.y + 8 + Math.round(3 * NeonUI.puls()), 14,
+					NeonUI.alpha(hell ? NeonUI.NEON : NeonUI.GRAU, 255 * deckung / 100));
+		}
+
+		g.setFont(NeonUI.titel(26));
+		g.setColor(NeonUI.TEXT);
+		g.drawString(t, 40, PROFILE_Y + 46);
+		g.setFont(NeonUI.normal(13));
+		g.setColor(NeonUI.alpha(NeonUI.TEXT, 170));
+		g.drawString("Klick auf ein Profil zeigt seine Mods, der grüne Knopf startet es.", 40, PROFILE_Y + 68);
+	}
+
 	/** Startseite im neuen Design: ruhiger Titel, Glaskarten mit glatten Symbolen, kein Neon-Leuchten. */
 	private void zeichneNeu(Graphics2D g, int b) {
 		g.setFont(NeonUI.normal(12));
@@ -430,7 +485,7 @@ final class SeiteStart extends JPanel {
 		ClientEinstellungen c = l.client;
 		String cape = c.cape();
 		String[][] werte = {
-				{"Module aktiv", c.anzahlAktiv() + " / " + ClientEinstellungen.anzahlGesamt(), "module"},
+				{"Mods im Profil", String.valueOf(modAnzahl), "ebenen"},
 				{"Garderobe", ClientEinstellungen.AUS.equals(cape) ? "Kein Cape" : ClientEinstellungen.name(ClientEinstellungen.CAPES, cape), "garderobe"},
 				{"Arbeitsspeicher", l.ramGb + " GB", "speicher"},
 		};

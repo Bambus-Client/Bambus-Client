@@ -61,6 +61,9 @@ final class Absturzhilfe {
 			{"requires version", "Eine Mod braucht etwas anderes",
 					"Eine Mod verlangt eine bestimmte Version von Fabric, der Fabric API oder einer anderen Mod.",
 					"Die verlangte Mod ergänzen oder die Mod entfernen, die sie braucht."},
+			{"incompatible mods found", "Die Mods passen nicht zusammen",
+					"Mindestens eine Mod im Profil fehlt, ist doppelt da oder verträgt sich nicht mit einer anderen.",
+					"Unter PROFILE das Profil öffnen und MODS PRÜFEN drücken."},
 			{"unsupportedclassversionerror", "Java ist zu alt",
 					"Minecraft braucht ein neueres Java, als auf dem Computer installiert ist.",
 					"Minecraft einmal über den offiziellen Launcher starten – er bringt das passende Java mit."},
@@ -111,6 +114,35 @@ final class Absturzhilfe {
 			if (b.gefunden) return b;
 		}
 		return new Befund();
+	}
+
+	/** Daran erkennt man, dass Minecraft wegen der Mods gar nicht erst hochgefahren ist. */
+	private static final String[] STARTFEHLER = {"incompatible mod set", "incompatible mods found", "modresolutionexception",
+			"could not execute entrypoint", "mixin apply for mod"};
+
+	/** So lange muss ein Bericht unverändert sein: Er ist dann fertig, und der Startschutz im Spiel hatte Zeit aufzuräumen. */
+	private static final int RUHE_MS = 8000;
+
+	/** Ist Minecraft nach diesem Zeitpunkt wegen einer Mod nicht gestartet? Sonst null. */
+	static Befund startfehler(Path startOrdner, long seit) {
+		List<Quelle> quellen = new ArrayList<>();
+		Path crash = neuester(startOrdner.resolve("crash-reports"), "", ".txt");
+		if (crash != null) quellen.add(new Quelle(crash, false));
+		Path log = startOrdner.resolve("logs").resolve("latest.log");
+		if (Files.isRegularFile(log)) quellen.add(new Quelle(log, true));
+		Befund neuester = null;
+		for (Quelle q : quellen) {
+			if (q.wann <= seit || q.wann > System.currentTimeMillis() - RUHE_MS) continue;
+			String klein = lies(q.datei).toLowerCase(Locale.ROOT);
+			// Im Protokoll zählt nur Fabrics Abbruch; Mixin-Warnungen stehen dort auch, wenn das Spiel läuft
+			for (int i = 0; i < (q.log ? 3 : STARTFEHLER.length); i++) {
+				if (!klein.contains(STARTFEHLER[i])) continue;
+				Befund b = untersuche(q);
+				if (b.gefunden && (neuester == null || b.wann > neuester.wann)) neuester = b;
+				break;
+			}
+		}
+		return neuester;
 	}
 
 	private static Path neuester(Path ordner, String anfang, String ende) {

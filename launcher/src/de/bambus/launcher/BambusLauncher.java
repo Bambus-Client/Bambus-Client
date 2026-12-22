@@ -6,6 +6,7 @@ import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.UIManager;
@@ -49,7 +50,6 @@ public final class BambusLauncher extends JFrame {
 
 	private static final String[][] SEITEN = {
 			{"start", "START", "spielen"},          // {Seite, Name wie im Spiel, Pixel-Symbol}
-			{"module", "MOD-MENÜ", "alle"},
 			{"kosmetik", "GARDEROBE", "person"},
 			{"mods", "PROFILE", "blitz"},
 			{"server", "SERVER", "server"},
@@ -70,6 +70,8 @@ public final class BambusLauncher extends JFrame {
 	boolean autoUpdate = true;
 	String hintergrund = "bambuswald";
 	boolean eingerichtet = false;
+	/** Bis zu diesem Zeitpunkt hat der {@link Startwaechter} Fehler schon gesehen (anfangs: seit gestern). */
+	volatile long letzterFehler = System.currentTimeMillis() - 24 * 3600_000L;
 	/** Launcher im Vollbild (siehe {@link Vollbild}) – gilt sofort und beim nächsten Start. */
 	boolean vollbild = false;
 	/** Die ganze Oberfläche; im Vollbild liegt sie in einer {@link Vollbild.Lupe}. */
@@ -86,8 +88,10 @@ public final class BambusLauncher extends JFrame {
 	private final JPanel inhalt = new JPanel(karten);
 	private final List<NavPunkt> nav = new ArrayList<>();
 
+	final ModIcons icons = new ModIcons(installer.spielOrdner.resolve("cache").resolve("mod-icons"), this::repaint);
 	final SeiteStart start;
-	final SeiteModule module;
+	/** Die Startseite lässt sich nach unten zu den Profilen scrollen. */
+	private final JScrollPane startScroll;
 	final SeiteKosmetik kosmetik;
 	final SeiteEinstellungen einstellungen;
 	final SeiteMods modsSeite;
@@ -130,11 +134,12 @@ public final class BambusLauncher extends JFrame {
 			Startbild.schliesse();
 			Selbststart.gestartet();   // die geladene Version läuft – Sicherheitsnetz zurücksetzen
 			if (args.length > 0) {
-				l.zeige(args[0]); // für Screenshots: start, module, kosmetik, einstellungen
+				l.zeige(args[0]); // für Screenshots: start, kosmetik, mods, einstellungen
 			}
 			if (!l.eingerichtet && args.length == 0) {
 				new Willkommen(l).setVisible(true);   // erster Start: Sprache, Name, Look, Leistung
 			}
+			Startwaechter.starte(l);
 			l.fortschritt.tagesBonus();               // Blätter fürs Einloggen
 			l.fortschritt.pruefeErfolge(l);
 			if (!l.fortschritt.verlorenerRang.isEmpty()) {
@@ -210,7 +215,6 @@ public final class BambusLauncher extends JFrame {
 		inhalt.setOpaque(false);
 		inhalt.setBounds(LEISTE, KOPF, BREITE - LEISTE, HOEHE - KOPF);
 		start = new SeiteStart(this);
-		module = new SeiteModule(this);
 		kosmetik = new SeiteKosmetik(this);
 		einstellungen = new SeiteEinstellungen(this);
 		installer.mods = mods;
@@ -225,8 +229,8 @@ public final class BambusLauncher extends JFrame {
 		inhalt.add(meinSpielSeite, "meinspiel");
 		helferSeite = new SeiteHelfer(this);
 		inhalt.add(helferSeite, "helfer");
-		inhalt.add(start, "start");
-		inhalt.add(module, "module");
+		startScroll = SeiteMods.scroll(start, 0, 0, BREITE - LEISTE, HOEHE - KOPF);
+		inhalt.add(startScroll, "start");
 		inhalt.add(kosmetik, "kosmetik");
 		inhalt.add(einstellungen, "einstellungen");
 		wurzel.add(inhalt);
@@ -414,11 +418,24 @@ public final class BambusLauncher extends JFrame {
 		t.start();
 	}
 
+	/** Seite PROFILE mit diesem Profil öffnen. */
+	void oeffneProfil(String id) {
+		zeige("mods");
+		modsSeite.oeffneProfil(id);
+	}
+
+	/** Startseite weich zu dieser Höhe scrollen (0 = ganz oben). */
+	void scrolleStart(int y) {
+		SanftScroll.zu(startScroll, y);
+	}
+
 	void zeige(String id) {
 		seite = id;
 		karten.show(inhalt, id);
 		if ("start".equals(id)) {
+			modsSeite.schliesseProfil();
 			start.aktualisiere();
+			scrolleStart(0);
 		}
 		if ("mods".equals(id)) {
 			modsSeite.aktualisiere();
@@ -576,6 +593,7 @@ public final class BambusLauncher extends JFrame {
 			if (p.getProperty("sprache") != null) Sprache.setze(p.getProperty("sprache"));
 			NeonUI.setzeTextFaktor(Float.parseFloat(p.getProperty("schriftgroesse", "1.0")));
 			vollbild = Boolean.parseBoolean(p.getProperty("vollbild", "false"));
+			if (p.getProperty("letzterFehler") != null) letzterFehler = Long.parseLong(p.getProperty("letzterFehler"));
 		} catch (Exception ignoriert) {
 			ramGb = 4;
 		}
@@ -610,6 +628,7 @@ public final class BambusLauncher extends JFrame {
 				p.setProperty("sprache", Sprache.code());
 				p.setProperty("schriftgroesse", String.valueOf(NeonUI.textFaktor()));
 				p.setProperty("vollbild", String.valueOf(vollbild));
+				p.setProperty("letzterFehler", String.valueOf(letzterFehler));
 				p.store(w, "Bambus Launcher");
 			}
 			Installer.schreibeSicher(launcherDatei, w.toString().getBytes(StandardCharsets.UTF_8));
@@ -892,7 +911,7 @@ public final class BambusLauncher extends JFrame {
 		g.draw(new RoundRectangle2D.Float(0.5f, 0.5f, b - 1f, h - 1f, 22, 22));
 	}
 
-	/** „MOD-MENÜ“ → „Mod-Menü“ (Navigation im neuen Design). */
+	/** „MEIN SPIEL“ → „Mein Spiel“ (Navigation im neuen Design). */
 	static String ersterGross(String t) {
 		StringBuilder s = new StringBuilder(t.length());
 		boolean anfang = true;
@@ -907,7 +926,6 @@ public final class BambusLauncher extends JFrame {
 	private static String navSymbol(String id) {
 		switch (id) {
 			case "start": return "spielen";
-			case "module": return "module";
 			case "kosmetik": return "garderobe";
 			case "mods": return "ebenen";
 			case "server": return "server";

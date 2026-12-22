@@ -40,7 +40,9 @@ Bambus dann genau wie der offizielle Launcher **frisch von den Mojang-Servern** 
   (keine `minecraft.jar`, keine Texturen, keine Sounds von Mojang). Das Spiel kommt immer frisch von den
   Mojang-Servern – über den offiziellen Launcher oder (mit eigener Anmeldung) direkt von dort.
 - **Was Bambus herunterlädt:** nur Fabric (von `meta.fabricmc.net`), Fabric API (von `modrinth.com`) und auf Wunsch
-  deinen Skin von der öffentlichen Mojang-Schnittstelle zur Anzeige in der 3D-Vorschau.
+  deinen Skin von der öffentlichen Mojang-Schnittstelle zur Anzeige in der 3D-Vorschau. Die Bilder der
+  Minecraft-Versionen auf den Profil-Karten sind nicht im Launcher enthalten, sondern kommen direkt von Mojang
+  (`launchercontent.mojang.com`).
 - **Eigene Grafiken:** Logo, Capes, Flügel, Partikel, Standard-Skin und Musik sind selbst erstellt.
   Kein Minecraft-Logo, keine kopierten Inhalte anderer Clients.
 - **Name:** „Bambus Client“ – der Name enthält nicht „Minecraft“, und überall steht der Hinweis

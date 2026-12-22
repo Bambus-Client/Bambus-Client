@@ -7,19 +7,24 @@ import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * Mod-Icons von Modrinth und CurseForge: im Hintergrund geladen, auf Icon-Größe verkleinert und auf der
  * Festplatte zwischengespeichert (Spielordner/cache/mod-icons), damit sie beim nächsten Start sofort da sind.
+ * Bei selbst hinzugefügten Mods (auch aus dem Mod-Browser im Spiel) kommt das Icon aus der .jar.
  * Bilder, die Java nicht lesen kann (z. B. WebP), bekommen stattdessen den Anfangsbuchstaben.
  */
 final class ModIcons {
@@ -45,16 +50,22 @@ final class ModIcons {
 
 	/** Das Icon – oder null, solange es lädt oder es keins gibt. Startet das Laden beim ersten Aufruf. */
 	BufferedImage icon(String adresse) {
-		if (adresse == null || adresse.isEmpty()) {
-			return null;
-		}
+		return adresse == null || adresse.isEmpty() ? null : hole(adresse, () -> lade(adresse));
+	}
+
+	/** Das Icon, das in einer Mod-Datei steckt (fabric.mod.json → „icon“) – oder null, siehe {@link #icon}. */
+	BufferedImage ausDatei(Path jar) {
+		return hole("datei:" + jar.getFileName().toString().replaceAll("\\.disabled$", ""), () -> ausJar(jar));
+	}
+
+	private BufferedImage hole(String adresse, Callable<BufferedImage> laden) {
 		BufferedImage b = bilder.get(adresse);
 		if (b != null || fehlgeschlagen.contains(adresse) || !laedt.add(adresse)) {
 			return b;
 		}
 		arbeiter.execute(() -> {
 			try {
-				BufferedImage geladen = lade(adresse);
+				BufferedImage geladen = laden.call();
 				if (geladen != null) {
 					bilder.put(adresse, geladen);
 					SwingUtilities.invokeLater(neuZeichnen);
@@ -93,6 +104,34 @@ final class ModIcons {
 			// dann eben ohne Zwischenspeicher
 		}
 		return klein;
+	}
+
+	private static BufferedImage ausJar(Path jar) throws Exception {
+		try (ZipFile zip = new ZipFile(jar.toFile())) {
+			ZipEntry json = zip.getEntry("fabric.mod.json");
+			if (json == null) return null;
+			Object icon = Json.objekt(Json.parse(new String(lies(zip, json), StandardCharsets.UTF_8))).get("icon");
+			Map<String, Object> groessen = Json.objekt(icon);   // {"32": "…", "128": "…"} → das größte
+			if (groessen != null) {
+				int beste = -1;
+				for (Map.Entry<String, Object> e : groessen.entrySet()) {
+					int g = e.getKey().matches("\\d{1,5}") ? Integer.parseInt(e.getKey()) : 0;
+					if (g > beste) {
+						beste = g;
+						icon = e.getValue();
+					}
+				}
+			}
+			ZipEntry bild = icon instanceof String ? zip.getEntry(((String) icon).replaceFirst("^\\.?/", "")) : null;
+			BufferedImage roh = bild == null ? null : ImageIO.read(new ByteArrayInputStream(lies(zip, bild)));
+			return roh == null ? null : verkleinere(roh);
+		}
+	}
+
+	private static byte[] lies(ZipFile zip, ZipEntry eintrag) throws Exception {
+		try (InputStream in = zip.getInputStream(eintrag)) {
+			return Installer.liesAlles(in);
+		}
 	}
 
 	/** Fehlgeschlagene Icons beim nächsten Anzeigen noch einmal versuchen (z. B. nach einer neuen Suche). */

@@ -32,7 +32,7 @@ public final class Quests {
 			{"helfer", "Frag den Helfer", "Stell dem Helfer eine Frage", "15"},
 			{"hintergrund", "Tapetenwechsel", "Wähle einen anderen Hintergrund", "15"},
 			{"thema", "Farbe bekennen", "Wähle eine andere Farbe", "15"},
-			{"modul", "Am HUD schrauben", "Schalte ein Modul an oder aus", "15"},
+			{"profil", "Profil-Check", "Öffne eines deiner Profile", "15"},
 			{"server", "Server prüfen", "Aktualisiere die Server-Liste", "15"},
 			{"mods", "Mod-Regal", "Öffne die Seite MODS", "10"},
 			{"neu", "Was ist neu?", "Lies die NEUIGKEITEN", "10"},

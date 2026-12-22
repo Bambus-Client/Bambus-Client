@@ -22,7 +22,7 @@ import javax.swing.SwingUtilities;
 
 /**
  * Autofix-Fenster: zeigt, was mit den Mods nicht stimmt (siehe {@link ModPruefung}), und behebt es auf Knopfdruck.
- * Läuft vor jedem Start und über „MODS PRÜFEN“ im geöffneten Profil.
+ * Läuft vor jedem Start, über „MODS PRÜFEN“ im geöffneten Profil und nach einem gescheiterten Start ({@link Startwaechter}).
  */
 final class ModAutofix extends JDialog {
 
@@ -31,16 +31,19 @@ final class ModAutofix extends JDialog {
 	private static final Color AUS = new Color(0xFFC857);
 	private static final int B = 720, H = 560, ZEILE = 78;
 
+	/** Wann das Fenster aufgeht: vor SPIELEN, über „MODS PRÜFEN“ oder weil Minecraft nicht gestartet ist. */
+	private enum Anlass { VOR_START, PRUEFUNG, FEHLSTART }
+
 	private final List<ModPruefung.Problem> probleme;
 	private final List<String> erledigt;
-	private final boolean vorStart;
+	private final Anlass anlass;
 	private int wahl = ABBRECHEN;
 
-	private ModAutofix(BambusLauncher l, List<ModPruefung.Problem> probleme, List<String> erledigt, boolean vorStart, boolean beheben) {
+	private ModAutofix(BambusLauncher l, List<ModPruefung.Problem> probleme, List<String> erledigt, Anlass anlass, boolean beheben) {
 		super(l, Sprache.t("Mods prüfen"), true);
 		this.probleme = probleme;
 		this.erledigt = erledigt;
-		this.vorStart = vorStart;
+		this.anlass = anlass;
 		setUndecorated(true);
 		setSize(B, H);
 		setLocationRelativeTo(l);
@@ -84,7 +87,7 @@ final class ModAutofix extends JDialog {
 			kx += 296;
 		}
 		boolean alleOk = probleme.isEmpty();
-		if (vorStart) {
+		if (anlass == Anlass.VOR_START) {
 			javax.swing.JButton weiter;
 			if (alleOk) {
 				weiter = new NeonUI.SpielKnopf("STARTEN");
@@ -138,7 +141,8 @@ final class ModAutofix extends JDialog {
 				: abgeschaltet ? "Die Mods passen jetzt zusammen. Gelb: abgeschaltet, unter PROFILE wieder einschaltbar."
 				: "Alles behoben – die Mods passen jetzt zusammen.")
 				: !erledigt.isEmpty() ? "Das ließ sich nicht automatisch lösen – bitte unter PROFILE anpassen."
-				: vorStart ? "So würde Minecraft nicht starten. Der Autofix kann das meiste selbst lösen."
+				: anlass == Anlass.FEHLSTART ? "Minecraft ist nicht gestartet. Schließe zuerst sein Fehlerfenster, dann lass Bambus es beheben."
+				: anlass == Anlass.VOR_START ? "So würde Minecraft nicht starten. Der Autofix kann das meiste selbst lösen."
 				: "Der Autofix kann das meiste selbst lösen.";
 		g.drawString(NeonUI.passend(g, Sprache.t(unter), B - 80), 40, 106);
 		g.dispose();
@@ -216,10 +220,14 @@ final class ModAutofix extends JDialog {
 	// ================================================================ Ablauf
 
 	/** Zeigt das Fenster (auch aus einem Hintergrund-Thread) und gibt die Wahl zurück. */
-	private static int zeige(BambusLauncher l, List<ModPruefung.Problem> p, List<String> erledigt, boolean vorStart, boolean beheben) {
+	private static int zeige(BambusLauncher l, List<ModPruefung.Problem> p, List<String> erledigt, Anlass anlass, boolean beheben) {
 		int[] wahl = {ABBRECHEN};
 		Runnable r = () -> {
-			ModAutofix d = new ModAutofix(l, p, new ArrayList<>(erledigt), vorStart, beheben);
+			ModAutofix d = new ModAutofix(l, p, new ArrayList<>(erledigt), anlass, beheben);
+			if (anlass == Anlass.FEHLSTART) {   // Minecraft liegt davor – das Fenster nach vorn holen
+				l.setState(java.awt.Frame.NORMAL);
+				l.toFront();
+			}
 			d.setVisible(true);
 			wahl[0] = d.wahl;
 		};
@@ -229,7 +237,7 @@ final class ModAutofix extends JDialog {
 			try {
 				SwingUtilities.invokeAndWait(r);
 			} catch (Exception e) {
-				return vorStart ? WEITER : ABBRECHEN;   // Fenster ging nicht auf – den Start nicht blockieren
+				return anlass == Anlass.VOR_START ? WEITER : ABBRECHEN;   // Fenster ging nicht auf – den Start nicht blockieren
 			}
 		}
 		return wahl[0];
@@ -245,27 +253,53 @@ final class ModAutofix extends JDialog {
 	 */
 	static boolean ablauf(BambusLauncher l, Installer installer, ModVerwaltung mods, Installer.Fortschritt f, boolean vorStart) {
 		f.melde("Mods werden geprüft …", 92);
-		if (!vorStart) {
-			try {
-				installer.frischeProfilAuf();
-			} catch (IOException ignoriert) {
-				// kein Netz – SPIELEN richtet das Profil ohnehin neu ein
-			}
-		}
+		if (!vorStart) frischeProfilAuf(installer);
+		Anlass anlass = vorStart ? Anlass.VOR_START : Anlass.PRUEFUNG;
 		List<String> erledigt = new ArrayList<>();
 		List<ModPruefung.Problem> probleme = ModPruefung.pruefe(installer, mods, new HashSet<>());
 		if (probleme.isEmpty()) {
-			if (!vorStart) zeige(l, probleme, erledigt, false, false);
+			if (!vorStart) zeige(l, probleme, erledigt, anlass, false);
 			return true;
 		}
 		boolean behebbar = false;
 		for (ModPruefung.Problem p : probleme) behebbar |= p.behebung != null;
-		int wahl = zeige(l, probleme, erledigt, vorStart, behebbar);
+		int wahl = zeige(l, probleme, erledigt, anlass, behebbar);
 		if (wahl == BEHEBEN) {
 			probleme = behebe(installer, mods, f, erledigt);
-			wahl = zeige(l, probleme, erledigt, vorStart, false);
+			wahl = zeige(l, probleme, erledigt, anlass, false);
 		}
 		return wahl == WEITER;
+	}
+
+	/**
+	 * Minecraft ist gerade nicht gestartet, z. B. aus dem Minecraft Launcher: zeigt, woran es liegt, und behebt es auf
+	 * Wunsch. Passen die Mods zusammen, liegt es an der Mod, die abgestürzt ist (absturz, null = unbekannt).
+	 */
+	static void nachFehlstart(BambusLauncher l, Installer installer, ModVerwaltung mods, ModPruefung.Problem absturz) {
+		List<ModPruefung.Problem> probleme = ModPruefung.pruefe(installer, mods, new HashSet<>());
+		boolean abgestuerzt = probleme.isEmpty() && absturz != null;
+		if (abgestuerzt) probleme = Collections.singletonList(absturz);
+		if (probleme.isEmpty()) return;   // schon behoben, z. B. vom Startschutz im Spiel
+		if (zeige(l, probleme, Collections.emptyList(), Anlass.FEHLSTART, true) != BEHEBEN) return;
+		List<String> erledigt = new ArrayList<>();
+		if (abgestuerzt) {
+			try {
+				String was = absturz.behebung.beheben();
+				if (was != null) erledigt.add("○ " + was);
+			} catch (Exception e) {
+				erledigt.add("✕ " + absturz.titel + ": " + grund(e));
+			}
+		}
+		frischeProfilAuf(installer);
+		zeige(l, behebe(installer, mods, (text, prozent) -> { }, erledigt), erledigt, Anlass.FEHLSTART, false);
+	}
+
+	private static void frischeProfilAuf(Installer installer) {
+		try {
+			installer.frischeProfilAuf();
+		} catch (IOException ignoriert) {
+			// kein Netz – SPIELEN richtet das Profil ohnehin neu ein
+		}
 	}
 
 	/**

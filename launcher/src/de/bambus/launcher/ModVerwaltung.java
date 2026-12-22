@@ -116,6 +116,18 @@ final class ModVerwaltung {
 		}
 	}
 
+	/** Eine Mod in der Icon-Reihe eines Profils: Icon von einer Adresse oder aus der Mod-Datei. */
+	static final class ModBild {
+		final String titel, adresse;
+		final Path datei;
+
+		ModBild(String titel, String adresse, Path datei) {
+			this.titel = titel;
+			this.adresse = adresse;
+			this.datei = datei;
+		}
+	}
+
 	private final Installer installer;
 	private final Path datei;
 	/** Minecraft-Version, für die gerade installiert wird. */
@@ -263,7 +275,7 @@ final class ModVerwaltung {
 	}
 
 	String profilAnsicht() {
-		return str(daten.get("ansicht"), ALS_LISTE);
+		return str(daten.get("ansicht"), ALS_KACHELN);
 	}
 
 	void setzeProfilAnsicht(String ansicht) {
@@ -528,6 +540,36 @@ final class ModVerwaltung {
 		return l;
 	}
 
+	/** Alle eingeschalteten Mods eines Profils für die Icon-Reihe: selbst gewählte zuerst, dann die empfohlenen. */
+	List<ModBild> modsVon(String profilId) {
+		List<ModBild> l = new ArrayList<>();
+		for (Projekt p : extras(profilId)) {
+			if (istAn(profilId, p.slug)) l.add(new ModBild(p.titel, p.icon != null ? p.icon : iconAdresse(p.slug), null));
+		}
+		for (EigeneMod m : eigeneMods(installer.startOrdner(versionDesProfils(profilId)).resolve("mods"))) {
+			if (m.an) l.add(new ModBild(m.name(), null, m.datei));
+		}
+		for (String[] m : EMPFOHLEN) {
+			if (istAn(profilId, m[0])) l.add(new ModBild(m[1], iconAdresse(m[0]), null));
+		}
+		return l;
+	}
+
+	/** Mods aller Profile, deren Icon-Adresse noch nicht bekannt ist. */
+	Set<String> ohneIcon() {
+		Set<String> s = new LinkedHashSet<>();
+		for (String[] m : EMPFOHLEN) if (iconAdresse(m[0]) == null) s.add(m[0]);
+		for (String id : alleProfile().keySet()) {
+			for (Projekt p : extras(id)) if (p.icon == null && iconAdresse(p.slug) == null) s.add(p.slug);
+		}
+		return s;
+	}
+
+	/** Gemerkte Icon-Adresse einer Mod oder null. */
+	String iconAdresse(String slug) {
+		return str(map("icons").get(slug), null);
+	}
+
 	void fuegeHinzu(Projekt p) {
 		Map<String, Object> eintrag = new LinkedHashMap<>();
 		eintrag.put("titel", p.titel);
@@ -648,12 +690,16 @@ final class ModVerwaltung {
 	}
 
 	List<EigeneMod> eigeneMods() {
+		return eigeneMods(installer.modsOrdner);
+	}
+
+	private List<EigeneMod> eigeneMods(Path ordner) {
 		List<EigeneMod> l = new ArrayList<>();
-		if (!Files.isDirectory(installer.modsOrdner)) {
+		if (!Files.isDirectory(ordner)) {
 			return l;
 		}
 		Set<String> verwaltet = verwalteteDateien();
-		try (DirectoryStream<Path> ds = Files.newDirectoryStream(installer.modsOrdner)) {
+		try (DirectoryStream<Path> ds = Files.newDirectoryStream(ordner)) {
 			for (Path p : ds) {
 				String n = p.getFileName().toString();
 				boolean jar = n.endsWith(".jar"), aus = n.endsWith(".jar.disabled");
@@ -760,17 +806,11 @@ final class ModVerwaltung {
 		return icons;
 	}
 
-	/** Gefundene Icons zu den gewählten Mods merken, damit sie beim nächsten Start sofort da sind (Swing-Thread). */
+	/** Gefundene Icon-Adressen merken, damit sie beim nächsten Start sofort da sind (Swing-Thread). */
 	void merkeIcons(Map<String, String> icons) {
-		boolean geaendert = false;
-		for (Map.Entry<String, String> e : icons.entrySet()) {
-			Map<String, Object> eintrag = Json.objekt(map("extra").get(e.getKey()));
-			if (eintrag != null && !e.getValue().equals(eintrag.get("icon"))) {
-				eintrag.put("icon", e.getValue());
-				geaendert = true;
-			}
-		}
-		if (geaendert) speichern();
+		if (icons.isEmpty()) return;
+		map("icons").putAll(icons);
+		speichern();
 	}
 
 	// ================================================================ CurseForge

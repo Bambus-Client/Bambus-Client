@@ -149,7 +149,7 @@ final class Sprache {
 		g("MODS PRÜFEN", "CHECK MODS"); g("PRÜFE …", "CHECKING …"); g("AUTOFIX", "AUTOFIX");
 		g("AUTOMATISCH BEHEBEN", "FIX AUTOMATICALLY"); g("TROTZDEM STARTEN", "START ANYWAY"); g("SCHLIESSEN", "CLOSE"); g("STARTEN", "START");
 		g("ALLES IN ORDNUNG", "ALL GOOD"); g("AUTOFIX FERTIG", "AUTOFIX DONE"); g("1 PROBLEM MIT DEN MODS", "1 PROBLEM WITH THE MODS");
-		teil(" PROBLEME MIT DEN MODS", " PROBLEMS WITH THE MODS");
+		teil("“ ist beim Start abgestürzt", "“ crashed on startup"); teil(" PROBLEME MIT DEN MODS", " PROBLEMS WITH THE MODS");
 		g("Keine Probleme gefunden – alle Mods passen zusammen und zur Minecraft-Version.", "No problems found – all mods work together and fit the Minecraft version.");
 		g("Alles behoben – die Mods passen jetzt zusammen.", "All fixed – the mods work together now.");
 		g("So würde Minecraft nicht starten. Der Autofix kann das meiste selbst lösen.", "Minecraft would not start like this. The autofix can solve most of it.");
@@ -325,7 +325,7 @@ final class Sprache {
 		g("Wird beim nächsten Start des Launchers übernommen.", "Applied the next time the launcher starts.");
 		g("Neues Design im Launcher und im Spiel (Launcher: nach Neustart)", "New design in the launcher and in game (launcher: after restart)");
 		g("Klassischer Neon-Look im Launcher und im Spiel (Launcher: nach Neustart)", "Classic neon look in the launcher and in game (launcher: after restart)");
-		g("Profile verwalten →", "Manage profiles →"); g("Module aktiv", "Active modules"); g("Garderobe", "Wardrobe");
+		g("Profile verwalten →", "Manage profiles →"); g("Mods im Profil", "Mods in profile"); g("Garderobe", "Wardrobe");
 		g("Status", "Status"); g("Bambuswald", "Bamboo forest"); g("Loader", "Loader"); g("Version", "Version");
 		g("Dein PvP-Client – Module, Kosmetik und HUD,", "Your PvP client – modules, cosmetics and HUD,");
 		g("Anmeldung nur über dein Microsoft-Konto im offiziellen Minecraft Launcher – Bambus sieht nie dein Passwort.",
@@ -387,7 +387,15 @@ final class Sprache {
 		// ---------------------------------------------------------------- Start
 		g("SPIELEN", "PLAY"); g("Dein PvP-Client im Neon-Look. Module, Kosmetik und HUD –", "Your PvP client in neon style. Modules, cosmetics and HUD –");
 		g("alles mit einem Klick an- und ausschaltbar.", "everything on and off with a single click.");
-		g("MODULE AKTIV", "MODULES ACTIVE"); g("STATUS", "STATUS"); g("TIPP", "TIP");
+		g("Deine Profile", "Your profiles"); g("✓ Aktiv", "✓ Active"); g("Aktivieren", "Activate");
+		g("Klick auf ein Profil zeigt seine Mods, der grüne Knopf startet es.", "Click a profile to see its mods, the green button starts it.");
+		g("Minecraft ist nicht gestartet. Schließe zuerst sein Fehlerfenster, dann lass Bambus es beheben.", "Minecraft didn't start. Close its error window first, then let Bambus fix it.");
+		g("Meist ist die Mod für eine andere Minecraft-Version gebaut.", "Usually the mod was built for another Minecraft version.");
+		g("Abschalten – unter PROFILE wieder einschaltbar", "Turn off – can be turned on again under PROFILES");
+		g("Die Mods passen nicht zusammen", "The mods don't fit together");
+		g("Mindestens eine Mod im Profil fehlt, ist doppelt da oder verträgt sich nicht mit einer anderen.", "At least one mod in the profile is missing, duplicated or doesn't work with another one.");
+		g("Unter PROFILE das Profil öffnen und MODS PRÜFEN drücken.", "Open the profile under PROFILES and press CHECK MODS.");
+		g("STATUS", "STATUS"); g("TIPP", "TIP");
 		g("System bereit. Klicke auf SPIELEN.", "System ready. Click PLAY.");
 		g("Erster Start: Alles wird automatisch eingerichtet.", "First start: everything is set up automatically.");
 		g("Minecraft nicht gefunden – installiere zuerst Minecraft.", "Minecraft not found – please install Minecraft first.");
