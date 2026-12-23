@@ -10,7 +10,6 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.main.GameConfig;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.quickplay.QuickPlay;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -75,7 +74,7 @@ public final class Hintergrund {
 	/** Kurz bevor Minecraft sein Fenster anlegt. */
 	public static void fensterEntsteht() {
 		fensterGreift = true;
-		if (versteckt) GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+		if (versteckt) Fenster.unsichtbarAnlegen();
 	}
 
 	/** Ist dieses Spiel nach dem Wechsel auf dem Weg in eine Welt oder auf einen Server? */
@@ -111,16 +110,11 @@ public final class Hintergrund {
 	/** Zeilen: Art und Name des Ziels, dann x, y, Breite, Höhe, maximiert, Vollbild. */
 	private static void zeigen(Minecraft mc, List<String> z) {
 		versteckt = false;
-		long fenster = mc.getWindow().handle();
-		GLFW.glfwSetWindowSize(fenster, zahl(z, 4), zahl(z, 5));
-		GLFW.glfwSetWindowPos(fenster, zahl(z, 2), zahl(z, 3));
-		if (zahl(z, 6) != 0) GLFW.glfwMaximizeWindow(fenster);
-		GLFW.glfwShowWindow(fenster);
-		GLFW.glfwFocusWindow(fenster);
+		Fenster.zeigen(mc, zahl(z, 2), zahl(z, 3), zahl(z, 4), zahl(z, 5), zahl(z, 6) != 0);
 		// Was man inzwischen im alten Spiel umgestellt hat
 		mc.options.load();
 		BambusClient.einstellungenNeuLesen(mc);
-		if (zahl(z, 7) != 0 && !mc.getWindow().isFullscreen()) mc.getWindow().toggleFullScreen();
+		if (zahl(z, 7) != 0) Fenster.vollbild(mc);
 		schreibe(DA, List.of("da"));
 
 		mitZiel = !z.get(1).isEmpty();
@@ -233,7 +227,7 @@ public final class Hintergrund {
 		ProcessHandle neu = neuesSpiel();
 		if (neu == null) return;   // gerade abgestürzt – der Helfer meldet es gleich
 		String[] ziel = Neustart.zielTeile(mc);
-		int[] lage = lage(mc);
+		int[] lage = Fenster.lage(mc);
 		try {
 			List<String[]> um = Mods.umbenennungen();
 			Neustart.merkeAenderungen(um, Mods.neueDateien());
@@ -251,7 +245,7 @@ public final class Hintergrund {
 		stand = Stand.AUS;
 		List<String> zeilen = new ArrayList<>(List.of(ziel));
 		for (int l : lage) zeilen.add(String.valueOf(l));
-		vordergrundErlauben(neu.pid());
+		Fenster.vordergrundErlauben(neu.pid());
 		schreibe(WECHSEL, zeilen);
 		// Das alte Fenster bleibt stehen, bis das neue davor liegt – so blitzt der Desktop nicht auf
 		for (long ende = System.currentTimeMillis() + 6000; System.currentTimeMillis() < ende && neu.isAlive() && !Files.exists(datei(DA)); ) {
@@ -261,33 +255,8 @@ public final class Hintergrund {
 				break;
 			}
 		}
-		GLFW.glfwHideWindow(mc.getWindow().handle());
+		Fenster.verstecken(mc);
 		mc.stop();
-	}
-
-	private static int[] lage(Minecraft mc) {
-		long f = mc.getWindow().handle();
-		boolean voll = mc.getWindow().isFullscreen(), maximiert = GLFW.glfwGetWindowAttrib(f, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE;
-		int[] x = new int[1], y = new int[1], b = new int[1], h = new int[1];
-		GLFW.glfwGetWindowPos(f, x, y);
-		GLFW.glfwGetWindowSize(f, b, h);
-		if (voll || maximiert) {   // danach soll wieder ein normal großes Fenster möglich sein
-			x[0] += 60;
-			y[0] += 60;
-			b[0] = Math.min(b[0], 854);
-			h[0] = Math.min(h[0], 480);
-		}
-		return new int[]{x[0], y[0], b[0], h[0], maximiert && !voll ? 1 : 0, voll ? 1 : 0};
-	}
-
-	/** Windows lässt nur das Programm im Vordergrund entscheiden, wer als Nächstes nach vorn darf. */
-	private static void vordergrundErlauben(long pid) {
-		if (!System.getProperty("os.name", "").startsWith("Windows")) return;
-		try {
-			com.sun.jna.Function.getFunction("user32", "AllowSetForegroundWindow").invokeInt(new Object[]{(int) pid});
-		} catch (Throwable e) {
-			System.err.println("[Bambus] Das neue Fenster kommt vielleicht nicht von selbst nach vorn: " + e);
-		}
 	}
 
 	private static ProcessHandle neuesSpiel() {
