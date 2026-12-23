@@ -302,19 +302,26 @@ public class BambusClient implements ClientModInitializer {
 	/** Zählt Ticks für seltene Aufgaben. */
 	private static int takt;
 
+	/** Einstellungen übernehmen, die ein anderes Programm (Launcher, zweites Minecraft) gespeichert hat. */
+	public static void einstellungenNeuLesen(Minecraft mc) {
+		BambusConfig neu = BambusConfig.vonAussenGeaendert();
+		if (neu == null) return;
+		config = neu;
+		toggleSprint().ausConfigUebernehmen(neu);
+		Funktionen.sprintUndSchleichenAnwenden(mc);
+		LOGGER.info("Einstellungen von außen übernommen");
+	}
+
 	private static void tick(Minecraft mc) {
 		mc.getWindow().setTitle(FENSTERTITEL);
+		de.bambus.client.mods.Hintergrund.tick(mc);
+		if (de.bambus.client.mods.Hintergrund.versteckt()) return;   // lädt nur und wartet auf den Wechsel
 		de.bambus.client.mods.Neustart.tick(mc);
-		de.bambus.client.mods.LiveLader.tick(mc);
+		// Lädt schon ein neues Minecraft mit allen Änderungen, wären die Mods hier doppelte Arbeit
+		if (de.bambus.client.mods.Hintergrund.stand() == de.bambus.client.mods.Hintergrund.Stand.AUS) de.bambus.client.mods.LiveLader.tick(mc);
 		// alle zwei Sekunden: Hat der Launcher bambus.json geändert (z. B. Kosmetik gekauft)? Dann übernehmen statt überschreiben
 		if (++takt % 40 == 0) {
-			BambusConfig neu = BambusConfig.vonAussenGeaendert();
-			if (neu != null) {
-				config = neu;
-				toggleSprint().ausConfigUebernehmen(neu);
-				Funktionen.sprintUndSchleichenAnwenden(mc);
-				LOGGER.info("Einstellungen vom Launcher übernommen");
-			}
+			einstellungenNeuLesen(mc);
 		}
 		if (mc.level != null && mc.player != null) {
 			Blätter.tick(mc);   // Spielzeit, Blätter und die Herausforderungen des Tages

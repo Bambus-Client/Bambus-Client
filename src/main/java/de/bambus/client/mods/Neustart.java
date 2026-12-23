@@ -76,6 +76,19 @@ public final class Neustart {
 		return null;
 	}
 
+	/** Art („welt“ oder „server“) und Ordner bzw. Adresse, wo man gerade ist – Name leer = Hauptmenü. */
+	static String[] zielTeile(Minecraft mc) {
+		IntegratedServer s = mc.getSingleplayerServer();
+		ServerData server = mc.getCurrentServer();
+		if (s != null) {
+			Path welt = s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName();
+			if (welt != null) return new String[]{"welt", welt.toString()};
+		} else if (server != null && !server.isRealm() && mc.getConnection() != null) {
+			return new String[]{"server", server.ip};
+		}
+		return new String[]{"", ""};
+	}
+
 	/**
 	 * Jetzt neu starten (im Spiel-Faden aufrufen). Gibt eine Fehlermeldung zurück – oder beendet Minecraft
 	 * und kehrt nicht zurück.
@@ -83,15 +96,9 @@ public final class Neustart {
 	public static String jetzt(Minecraft mc) {
 		String grund = warumNicht();
 		if (grund != null) return grund;
-		List<String> quickPlay = new ArrayList<>();
-		IntegratedServer s = mc.getSingleplayerServer();
-		ServerData server = mc.getCurrentServer();
-		if (s != null) {
-			Path welt = s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName();
-			if (welt != null) quickPlay = List.of("--quickPlaySingleplayer", welt.toString());
-		} else if (server != null && !server.isRealm() && mc.getConnection() != null) {
-			quickPlay = List.of("--quickPlayMultiplayer", server.ip);
-		}
+		Hintergrund.abbrechen();
+		String[] ziel = zielTeile(mc);
+		List<String> quickPlay = ziel[1].isEmpty() ? List.of() : List.of(ziel[0].equals("server") ? "--quickPlayMultiplayer" : "--quickPlaySingleplayer", ziel[1]);
 		try {
 			List<String[]> um = Mods.umbenennungen();
 			List<String[]> neu = Mods.neueDateien();
@@ -109,6 +116,7 @@ public final class Neustart {
 
 	/** Beim Beenden: abgeschaltete Mods umbenennen, sobald Minecraft weg ist (kein Neustart). */
 	public static void beimBeenden() {
+		Hintergrund.abbrechen();
 		if (Mods.uebergeben() || !Mods.offeneUmbenennungen()) return;
 		try {
 			List<String[]> um = Mods.umbenennungen();
@@ -126,14 +134,14 @@ public final class Neustart {
 	 * (Server weg), gilt das Spiel nach einer Minute ohne Ladebild trotzdem als gestartet.
 	 */
 	public static void tick(Minecraft mc) {
-		if (bereitGemeldet) return;
+		if (bereitGemeldet || Hintergrund.versteckt()) return;
 		if (mc.getOverlay() != null) {
 			ohneLadebildSeit = 0;
 			return;
 		}
 		if (ohneLadebildSeit == 0) ohneLadebildSeit = System.currentTimeMillis();
 		inWeltTicks = mc.player != null && mc.level != null ? inWeltTicks + 1 : 0;
-		boolean bereit = System.getProperty(MIT_ZIEL) == null ? mc.screen != null || inWeltTicks > 0
+		boolean bereit = System.getProperty(MIT_ZIEL) == null && !Hintergrund.mitZiel() ? mc.screen != null || inWeltTicks > 0
 				: inWeltTicks >= 40 || System.currentTimeMillis() - ohneLadebildSeit > 60_000;
 		if (!bereit) return;
 		bereitGemeldet = true;
@@ -190,7 +198,8 @@ public final class Neustart {
 
 		List<String> jvm = new ArrayList<>(ManagementFactory.getRuntimeMXBean().getInputArguments());
 		if (bambusJava != null) for (String s : MixinLive.SCHALTER) if (!jvm.contains(s)) jvm.add(s);
-		jvm.removeIf(a -> a.startsWith("-D" + MARKER + "=") || a.startsWith("-D" + MIT_ZIEL + "=") || a.startsWith("-D" + Startschutz.RETTUNG + "=") || a.startsWith("-Djava.awt.headless="));
+		jvm.removeIf(a -> a.startsWith("-D" + MARKER + "=") || a.startsWith("-D" + MIT_ZIEL + "=") || a.startsWith("-D" + Startschutz.RETTUNG + "=")
+				|| System.getProperty(Hintergrund.KENNUNG) != null && (a.startsWith("-D" + Hintergrund.KENNUNG + "=") || a.startsWith("-D" + Hintergrund.OHNE_MODS + "=")) || a.startsWith("-Djava.awt.headless="));
 		// Minecraft schaltet AWT ohnehin ab; so zeigt Fabric bei Mod-Fehlern kein Fenster, das den Rückfall blockiert
 		jvm.add("-Djava.awt.headless=true");
 		nativesSichern(jvm, arbeit);
@@ -286,7 +295,7 @@ public final class Neustart {
 
 	// ================================================================ Helfer
 
-	private static void merkeAenderungen(List<String[]> um, List<String[]> neu) throws IOException {
+	static void merkeAenderungen(List<String[]> um, List<String[]> neu) throws IOException {
 		List<String> zeilen = new ArrayList<>();
 		for (String[] n : neu) zeilen.add(n[1] + " ist an");
 		for (String[] u : um) zeilen.add(u[2] + " ist aus");

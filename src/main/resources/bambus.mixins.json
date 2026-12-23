@@ -10,6 +10,7 @@
 		"ClientLevelDataMixin",
 		"CameraMixin",
 		"EntityMixin",
+		"FramerateLimitTrackerMixin",
 		"GuiMixin",
 		"ItemInHandRendererMixin",
 		"JoinMultiplayerScreenAccessor",
@@ -17,11 +18,14 @@
 		"MinecraftMixin",
 		"ModelPartMixin",
 		"MouseHandlerMixin",
+		"MusicManagerMixin",
 		"OptionInstanceAccessor",
+		"OptionsMixin",
 		"HumanoidModelMixin",
 		"PlayerModelMixin",
 		"ScreenEffectRendererMixin",
-		"TastenRegistryMixin"
+		"TastenRegistryMixin",
+		"WindowMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0
