@@ -2,13 +2,10 @@ package de.bambus.launcher;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
-import javax.swing.JFileChooser;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -138,7 +135,7 @@ final class SeiteMods extends JPanel {
 				java.nio.file.Files.createDirectories(l.installer.modsOrdner);
 				java.awt.Desktop.getDesktop().open(l.installer.modsOrdner.toFile());
 			} catch (Exception ex) {
-				JOptionPane.showMessageDialog(l, Sprache.t("Mods-Ordner: " + l.installer.modsOrdner));
+				Meldung.zeige(l, Sprache.t("Mods-Ordner: " + l.installer.modsOrdner), Sprache.t("Bambus Launcher"), Meldung.Art.INFO);
 			}
 		});
 
@@ -270,14 +267,14 @@ final class SeiteMods extends JPanel {
 
 	/** CurseForge gibt Mods nur mit einem eigenen (kostenlosen) API-Schlüssel heraus. */
 	private boolean frageSchluessel() {
-		Object eingabe = JOptionPane.showInputDialog(l, Sprache.t("CurseForge verlangt einen eigenen API-Schlüssel (kostenlos):\n"
+		String eingabe = Meldung.eingabe(l, Sprache.t("CurseForge verlangt einen eigenen API-Schlüssel (kostenlos):\n"
 						+ "1. Auf console.curseforge.com anmelden\n2. Unter „API keys“ den Schlüssel kopieren\n3. Hier einfügen\n\n"
 						+ "Der Schlüssel bleibt nur auf diesem Computer."),
-				Sprache.t("CurseForge-Schlüssel"), JOptionPane.PLAIN_MESSAGE, null, null, mods.curseforgeSchluessel());
+				Sprache.t("CurseForge-Schlüssel"), mods.curseforgeSchluessel());
 		if (eingabe == null) {
 			return false;
 		}
-		mods.setzeCurseforgeSchluessel(eingabe.toString());
+		mods.setzeCurseforgeSchluessel(eingabe);
 		return mods.hatCurseforge();
 	}
 
@@ -315,9 +312,8 @@ final class SeiteMods extends JPanel {
 	}
 
 	private String frageName(String titel, String vorschlag) {
-		Object eingabe = JOptionPane.showInputDialog(l, Sprache.t("Name des Profils:"), Sprache.t(titel),
-				JOptionPane.PLAIN_MESSAGE, null, null, vorschlag);
-		String name = eingabe == null ? "" : eingabe.toString().trim();
+		String eingabe = Meldung.eingabe(l, Sprache.t("Name des Profils:"), Sprache.t(titel), vorschlag);
+		String name = eingabe == null ? "" : eingabe.trim();
 		return name.isEmpty() ? null : name;
 	}
 
@@ -366,11 +362,11 @@ final class SeiteMods extends JPanel {
 	private void profilLoeschen() {
 		ModVerwaltung.Profil p = offen();
 		if (mods.profile().size() <= 1) {
-			JOptionPane.showMessageDialog(l, Sprache.t("Das letzte Profil kann nicht gelöscht werden."));
+			Meldung.zeige(l, Sprache.t("Das letzte Profil kann nicht gelöscht werden."), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG);
 			return;
 		}
-		if (JOptionPane.showConfirmDialog(l, Sprache.t("Profil „" + p.name + "“ löschen?"), Sprache.t("Profil löschen"),
-				JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+		if (Meldung.frage(l, Sprache.t("Profil „" + p.name + "“ löschen?"), Sprache.t("Profil löschen"),
+				"LÖSCHEN", "ABBRECHEN", Meldung.Art.WARNUNG)) {
 			mods.loescheProfil(p.id);
 			zurListe();
 		}
@@ -456,17 +452,17 @@ final class SeiteMods extends JPanel {
 						try {
 							mods.schalteEigene(m, an);
 						} catch (Exception ex) {
-							JOptionPane.showMessageDialog(l, Sprache.t("Umschalten fehlgeschlagen: " + ex.getMessage()));
+							Meldung.zeige(l, Sprache.t("Umschalten fehlgeschlagen: " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG);
 						}
 						SwingUtilities.invokeLater(this::baueInstalliert);
 					},
 					() -> {
-						if (JOptionPane.showConfirmDialog(l, Sprache.t("„" + m.name() + "“ löschen?"), Sprache.t("Mod entfernen"),
-								JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+						if (Meldung.frage(l, Sprache.t("„" + m.name() + "“ löschen?"), Sprache.t("Mod entfernen"),
+								"LÖSCHEN", "ABBRECHEN", Meldung.Art.WARNUNG)) {
 							try {
 								mods.loescheEigene(m);
 							} catch (Exception ex) {
-								JOptionPane.showMessageDialog(l, Sprache.t("Löschen fehlgeschlagen: " + ex.getMessage()));
+								Meldung.zeige(l, Sprache.t("Löschen fehlgeschlagen: " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG);
 							}
 							baueInstalliert();
 						}
@@ -520,7 +516,7 @@ final class SeiteMods extends JPanel {
 				l.installer.letzteHinweise = mods.installiere(f, 0, 100);
 				ModAutofix.ablauf(l, l.installer, mods, f, false);
 			} catch (Exception ex) {
-				SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(l, Sprache.t("Prüfen fehlgeschlagen: " + ex.getMessage())));
+				SwingUtilities.invokeLater(() -> Meldung.zeige(l, Sprache.t("Prüfen fehlgeschlagen: " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG));
 			} finally {
 				SwingUtilities.invokeLater(() -> {
 					pruefKnopf.setEnabled(true);
@@ -534,18 +530,11 @@ final class SeiteMods extends JPanel {
 	}
 
 	private void dateiHinzufuegen() {
-		JFileChooser wahl = new JFileChooser();
-		wahl.setDialogTitle("Fabric-Mod (.jar) für Minecraft " + mods.versionOffen() + " auswählen");
-		wahl.setFileFilter(new FileNameExtensionFilter("Minecraft-Mod (*.jar)", "jar"));
-		wahl.setMultiSelectionEnabled(true);
-		if (wahl.showOpenDialog(l) != JFileChooser.APPROVE_OPTION) {
-			return;
-		}
-		for (File f : wahl.getSelectedFiles()) {
+		for (File f : DateiWahl.mehrere(l, "Fabric-Mod (.jar) für Minecraft " + mods.versionOffen() + " auswählen", "jar")) {
 			try {
 				mods.kopiereEigene(f.toPath());
 			} catch (Exception ex) {
-				JOptionPane.showMessageDialog(l, Sprache.t(f.getName() + ": " + ex.getMessage()));
+				Meldung.zeige(l, Sprache.t(f.getName() + ": " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG);
 			}
 		}
 		baueInstalliert();
@@ -674,7 +663,7 @@ final class SeiteMods extends JPanel {
 		return p;
 	}
 
-	static JScrollPane scroll(JPanel inhalt, int x, int y, int b, int h) {
+	static JScrollPane scroll(javax.swing.JComponent inhalt, int x, int y, int b, int h) {
 		JScrollPane sp = new JScrollPane(inhalt, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 		sp.setBounds(x, y, b, h);
 		sp.setOpaque(false);

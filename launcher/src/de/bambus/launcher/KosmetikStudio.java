@@ -2,11 +2,9 @@ package de.bambus.launcher;
 
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
-import javax.swing.JColorChooser;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.Timer;
@@ -15,7 +13,6 @@ import javax.swing.event.DocumentListener;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.FileDialog;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -45,7 +42,7 @@ final class KosmetikStudio extends JDialog {
 	private static final int RX = 372;                               // rechte Spalte
 
 	/** Neon-Farbpalette für die schnelle Auswahl. */
-	private static final int[] PALETTE = {
+	static final int[] PALETTE = {
 			0x3DFF8A, 0x00E5FF, 0xFF2BD6, 0xB06BFF, 0xFFD54A, 0xFF8A3D,
 			0xFF4D6D, 0x39FF14, 0x2B6BFF, 0xFFFFFF, 0x8A9BB0, 0x0A0F17,
 	};
@@ -263,16 +260,11 @@ final class KosmetikStudio extends JDialog {
 	}
 
 	private void bildWaehlen() {
-		FileDialog fd = new FileDialog(this, rezept.cape ? "Bild für dein Cape wählen" : "Bild für deine Flügel wählen", FileDialog.LOAD);
-		fd.setFilenameFilter((dir, name) -> {
-			String n = name.toLowerCase();
-			return n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".gif") || n.endsWith(".bmp");
-		});
-		fd.setVisible(true);
-		if (fd.getFile() == null) {
+		File f = DateiWahl.oeffnen(this, Sprache.t(rezept.cape ? "Bild für dein Cape wählen" : "Bild für deine Flügel wählen"),
+				"png", "jpg", "jpeg", "gif", "bmp");
+		if (f == null) {
 			return;
 		}
-		File f = new File(fd.getDirectory(), fd.getFile());
 		try {
 			BufferedImage b = ImageIO.read(f);
 			if (b == null) {
@@ -307,7 +299,7 @@ final class KosmetikStudio extends JDialog {
 			dispose();
 			fertig.accept(new String[]{art, id});
 		} catch (Exception ex) {
-			JOptionPane.showMessageDialog(this, Sprache.t("Speichern fehlgeschlagen:\n" + ex.getMessage()), Sprache.t("Kosmetik-Studio"), JOptionPane.ERROR_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Speichern fehlgeschlagen:\n" + ex.getMessage()), Sprache.t("Kosmetik-Studio"), Meldung.Art.FEHLER);
 		}
 	}
 
@@ -557,7 +549,7 @@ final class KosmetikStudio extends JDialog {
 					if (row < 2 && col >= 0 && col < 6) {
 						setzen.accept(new Color(PALETTE[row * 6 + col]));
 					} else {
-						Color c = JColorChooser.showDialog(KosmetikStudio.this, titel, quelle.farbe());
+						Color c = Farbmischer.waehle(KosmetikStudio.this, Sprache.t(titel), quelle.farbe());
 						if (c != null) {
 							setzen.accept(c);
 						}

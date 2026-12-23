@@ -1,6 +1,5 @@
 package de.bambus.launcher;
 
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import de.bambus.quests.Quests;
 
@@ -171,18 +170,13 @@ final class SeiteQuests extends JPanel {
 			if (s == null || f.gekauft(id)) return;
 			int preis = Integer.parseInt(s[3]);
 			if (f.blaetter() < preis) {
-				JOptionPane.showMessageDialog(this,
-						Sprache.t("Dafür fehlen dir noch") + " " + (preis - f.blaetter()) + " " + Sprache.t("Blätter."),
-						Sprache.t("Shop"), JOptionPane.INFORMATION_MESSAGE);
+				Meldung.zeige(this, Sprache.t("Dafür fehlen dir noch") + " " + (preis - f.blaetter()) + " " + Sprache.t("Blätter."), Sprache.t("Shop"), Meldung.Art.INFO);
 				return;
 			}
-			int antwort = JOptionPane.showConfirmDialog(this,
+			if (!Meldung.frage(this,
 					Sprache.t(s[2]) + " " + Sprache.t("für") + " " + preis + " " + Sprache.t("Blätter freischalten?"),
-					Sprache.t("Shop"), JOptionPane.YES_NO_OPTION);
-			if (antwort != JOptionPane.YES_OPTION || !f.kaufe(id)) return;
-			JOptionPane.showMessageDialog(this,
-					Sprache.t(s[2]) + " " + Sprache.t("ist freigeschaltet – du findest es in der GARDEROBE."),
-					Sprache.t("Shop"), JOptionPane.INFORMATION_MESSAGE);
+					Sprache.t("Shop"), "FREISCHALTEN", "ABBRECHEN") || !f.kaufe(id)) return;
+			Meldung.zeige(this, Sprache.t(s[2]) + " " + Sprache.t("ist freigeschaltet – du findest es in der GARDEROBE."), Sprache.t("Shop"), Meldung.Art.FERTIG);
 			l.kosmetik.ladeKacheln();
 			SeiteQuests.this.repaint();
 			repaint();
@@ -192,16 +186,13 @@ final class SeiteQuests extends JPanel {
 			String[] s = f.saison();
 			int preis = Integer.parseInt(s[3]);
 			if (f.blaetter() < preis) {
-				JOptionPane.showMessageDialog(this,
-						Sprache.t("Dafür fehlen dir noch") + " " + (preis - f.blaetter()) + " " + Sprache.t("Blätter."),
-						Sprache.t("Saison-Set"), JOptionPane.INFORMATION_MESSAGE);
+				Meldung.zeige(this, Sprache.t("Dafür fehlen dir noch") + " " + (preis - f.blaetter()) + " " + Sprache.t("Blätter."), Sprache.t("Saison-Set"), Meldung.Art.INFO);
 				return;
 			}
-			int antwort = JOptionPane.showConfirmDialog(this,
+			if (!Meldung.frage(this,
 					Sprache.t("Set") + " „" + Sprache.t(s[1]) + "“ " + Sprache.t("für") + " " + preis + " "
 							+ Sprache.t("Blätter freischalten?"),
-					Sprache.t("Saison-Set"), JOptionPane.YES_NO_OPTION);
-			if (antwort != JOptionPane.YES_OPTION || !f.kaufeSaison()) return;
+					Sprache.t("Saison-Set"), "FREISCHALTEN", "ABBRECHEN") || !f.kaufeSaison()) return;
 			l.blaetterMeldung(-preis);
 			l.kosmetik.ladeKacheln();
 			SeiteQuests.this.repaint();

@@ -1,8 +1,8 @@
 package de.bambus.launcher;
 
 import javax.swing.JComponent;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import java.awt.Color;
 import java.awt.BasicStroke;
 import java.awt.Cursor;
 import java.awt.FontMetrics;
@@ -159,22 +159,22 @@ final class SeiteEinstellungen extends JPanel {
 	private void verknuepfung(String ordner, String wo) {
 		try {
 			Installer.erstelleVerknuepfung(ordner);
-			JOptionPane.showMessageDialog(this, Sprache.t("Fertig! Der Bambus Launcher liegt jetzt " + wo + "."), Sprache.t("Verknüpfung"), JOptionPane.INFORMATION_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Fertig! Der Bambus Launcher liegt jetzt " + wo + "."), Sprache.t("Verknüpfung"), Meldung.Art.FERTIG);
 		} catch (Exception ex) {
-			JOptionPane.showMessageDialog(this, Sprache.t("Das hat nicht geklappt:\n" + ex.getMessage()), Sprache.t("Verknüpfung"), JOptionPane.ERROR_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Das hat nicht geklappt:\n" + ex.getMessage()), Sprache.t("Verknüpfung"), Meldung.Art.FEHLER);
 		}
 	}
 
 	private void zuruecksetzen() {
-		int antwort = JOptionPane.showConfirmDialog(this, Sprache.t("Alle Bambus-Einstellungen (Module, HUD-Positionen, Kosmetik) zurücksetzen?"), Sprache.t("Zurücksetzen"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-		if (antwort == JOptionPane.YES_OPTION) {
+		if (Meldung.frage(this, Sprache.t("Alle Bambus-Einstellungen (Module, HUD-Positionen, Kosmetik) zurücksetzen?"), Sprache.t("Zurücksetzen"),
+				"ZURÜCKSETZEN", "ABBRECHEN", Meldung.Art.WARNUNG)) {
 			try {
 				Files.deleteIfExists(l.installer.spielOrdner.resolve("config").resolve("bambus.json"));
 			} catch (Exception ignoriert) {
 				// egal
 			}
 			l.client.laden();
-			JOptionPane.showMessageDialog(this, Sprache.t("Zurückgesetzt. Starte den Launcher neu, damit alle Schalter stimmen."), Sprache.t("Zurücksetzen"), JOptionPane.INFORMATION_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Zurückgesetzt. Starte den Launcher neu, damit alle Schalter stimmen."), Sprache.t("Zurücksetzen"), Meldung.Art.INFO);
 		}
 	}
 
@@ -233,13 +233,10 @@ final class SeiteEinstellungen extends JPanel {
 	 * (höchstens 2560 Pixel breit), damit auch die Mod es im Bambus-Hauptmenü zeigen kann.
 	 */
 	private boolean waehleBild() {
-		javax.swing.JFileChooser w = new javax.swing.JFileChooser();
-		w.setDialogTitle(Sprache.t("Hintergrundbild aussuchen"));
-		w.setAcceptAllFileFilterUsed(false);
-		w.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(Sprache.t("Bilder (PNG, JPG)"), "png", "jpg", "jpeg"));
-		if (w.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) return false;
+		java.io.File datei = DateiWahl.oeffnen(this, Sprache.t("Hintergrundbild aussuchen"), DateiWahl.BILDER);
+		if (datei == null) return false;
 		try {
-			java.awt.image.BufferedImage bild = javax.imageio.ImageIO.read(w.getSelectedFile());
+			java.awt.image.BufferedImage bild = javax.imageio.ImageIO.read(datei);
 			if (bild == null) throw new java.io.IOException("Kein Bild");
 			int max = 2560;
 			if (bild.getWidth() > max) {
@@ -263,9 +260,7 @@ final class SeiteEinstellungen extends JPanel {
 			Hintergründe.setzeBild(bild);
 			return true;
 		} catch (Exception ex) {
-			javax.swing.JOptionPane.showMessageDialog(this,
-					Sprache.t("Das Bild konnte nicht gelesen werden. Probier ein anderes PNG oder JPG."),
-					Sprache.t("Hintergrundbild"), javax.swing.JOptionPane.WARNING_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Das Bild konnte nicht gelesen werden. Probier ein anderes PNG oder JPG."), Sprache.t("Hintergrundbild"), Meldung.Art.WARNUNG);
 			return false;
 		}
 	}
@@ -276,34 +271,13 @@ final class SeiteEinstellungen extends JPanel {
 	 * Die Farben gelten auch im Spiel, weil sie mit in die bambus.json geschrieben werden.
 	 */
 	private boolean mischen() {
-		final int[] farben = {NeonUI.eigeneFarbe(0), NeonUI.eigeneFarbe(1), NeonUI.eigeneFarbe(2)};
 		String[] namen = {"Hauptfarbe", "Akzentfarbe", "Zweite Akzentfarbe"};
-		javax.swing.JPanel teil = new javax.swing.JPanel(new java.awt.GridLayout(0, 1, 0, 8));
-		final javax.swing.JButton[] knoepfe = new javax.swing.JButton[3];
-		for (int i = 0; i < 3; i++) {
-			final int nr = i;
-			javax.swing.JButton k = new javax.swing.JButton(Sprache.t(namen[i]));
-			k.setOpaque(true);
-			k.setBackground(new java.awt.Color(farben[i]));
-			k.setForeground(java.awt.Color.BLACK);
-			k.setFocusPainted(false);
-			k.addActionListener(e -> {
-				java.awt.Color neu = javax.swing.JColorChooser.showDialog(l,
-						Sprache.t(namen[nr]), new java.awt.Color(farben[nr]));
-				if (neu != null) {
-					farben[nr] = neu.getRGB() & 0xFFFFFF;
-					knoepfe[nr].setBackground(neu);
-				}
-			});
-			knoepfe[i] = k;
-			teil.add(k);
-		}
-		teil.add(new javax.swing.JLabel(Sprache.t("Die Farben gelten auch im Spiel.")));
-		if (javax.swing.JOptionPane.showConfirmDialog(l, teil, Sprache.t("Eigene Farben mischen"),
-				javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.PLAIN_MESSAGE)
-				!= javax.swing.JOptionPane.OK_OPTION) {
-			return false;
-		}
+		Color[] start = new Color[namen.length];
+		for (int i = 0; i < start.length; i++) start[i] = new Color(NeonUI.eigeneFarbe(i));
+		Color[] neu = Farbmischer.mische(this, Sprache.t("Eigene Farben mischen"), namen, start, "Die Farben gelten auch im Spiel.");
+		if (neu == null) return false;
+		int[] farben = new int[neu.length];
+		for (int i = 0; i < neu.length; i++) farben[i] = neu[i].getRGB() & 0xFFFFFF;
 		NeonUI.eigeneFarben(farben[0], farben[1], farben[2]);
 		l.client.setze("themaEigen", String.format("%06X,%06X,%06X", farben[0], farben[1], farben[2]));
 		return true;
