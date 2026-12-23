@@ -39,7 +39,8 @@ final class BambusJava {
 	static final List<String> SCHALTER = Collections.unmodifiableList(Arrays.asList(
 			"-XX:+AllowEnhancedClassRedefinition",   // Klassen im laufenden Spiel erweitern
 			"-Djdk.attach.allowAttachSelf=true",     // der Client darf sich selbst den Austausch-Agenten geben
-			"-XX:+EnableDynamicAgentLoading"));      // … ohne Warnung im Protokoll
+			"-XX:+EnableDynamicAgentLoading",        // … ohne Warnung im Protokoll
+			"-XX:MarkSweepDeadRatio=0"));            // keine toten Objekte liegen lassen, sonst kann der Austausch abstürzen
 
 	private BambusJava() {}
 

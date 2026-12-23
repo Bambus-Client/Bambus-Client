@@ -130,6 +130,12 @@ final class Startwerte {
 				}
 				continue;
 			}
+			AbstractInsnNode abfrageEnde = fest ? assertAbfrage(mixin.name, i) : null;
+			if (abfrageEnde != null) {   // „assert“ ist im Spiel aus: immer true statt nachzufragen
+				code.add(new InsnNode(Opcodes.ICONST_1));
+				i = abfrageEnde.getPrevious();
+				continue;
+			}
 			if (op == Opcodes.RETURN) return naechste(i) == null ? new Teil(code, felder) : null;
 			if (!erlaubt(mixin.name, i, fest)) return null;
 			if (i instanceof FieldInsnNode f && (op == Opcodes.PUTFIELD || op == Opcodes.PUTSTATIC)) {
@@ -140,6 +146,21 @@ final class Startwerte {
 			code.add(i.clone(Map.of()));
 		}
 		return null;
+	}
+
+	/**
+	 * Beginnt hier die Abfrage, die Java für jedes {@code assert} anlegt
+	 * ({@code $assertionsDisabled = !Mixin.class.desiredAssertionStatus()})? Dann der Befehl, der das Feld setzt, sonst null.
+	 */
+	private static AbstractInsnNode assertAbfrage(String mixin, AbstractInsnNode i) {
+		if (!(i instanceof LdcInsnNode l) || !(l.cst instanceof Type t) || t.getSort() != Type.OBJECT || !t.getInternalName().equals(mixin)) return null;
+		AbstractInsnNode n = naechste(i);
+		if (!(n instanceof MethodInsnNode m) || !m.name.equals("desiredAssertionStatus")) return null;
+		for (int op : new int[]{Opcodes.IFNE, Opcodes.ICONST_1, Opcodes.GOTO, Opcodes.ICONST_0, Opcodes.PUTSTATIC}) {
+			n = naechste(n);
+			if (n == null || n.getOpcode() != op) return null;
+		}
+		return n;
 	}
 
 	private static boolean erlaubt(String mixin, AbstractInsnNode i, boolean fest) {
@@ -192,6 +213,8 @@ final class Startwerte {
 	}
 
 	private void einbauen(ClassNode k, Teil teil, boolean fest) throws MixinLive.Bedenken {
+		// Keines der Felder da: Die Mod hat dieses Mixin selbst abgeschaltet (Mixin-Plugin) – dann ist nichts nachzuholen
+		if (k.fields.stream().noneMatch(f -> teil.felder.contains(f.name))) return;
 		for (AbstractInsnNode i : teil.code) {
 			if (i instanceof FieldInsnNode f && f.owner.equals(mixin) && feld(k, f) == null) throw new MixinLive.Bedenken("das neue Feld " + f.name + " heißt im Spiel anders");
 		}
@@ -302,6 +325,7 @@ final class Startwerte {
 
 	/** Setzt die festen Werte sofort – so fällt ein Fehler beim Einbau auf und nicht erst mitten im Spiel. */
 	void festSetzen(Class<?> ziel) throws ReflectiveOperationException {
-		if (fest != null) ziel.getDeclaredMethod("bambus$frageFest$" + nummer).invoke(null);
+		String frage = "bambus$frageFest$" + nummer;
+		for (java.lang.reflect.Method m : ziel.getDeclaredMethods()) if (m.getName().equals(frage)) m.invoke(null);   // fehlt bei abgeschalteten Mixins
 	}
 }

@@ -107,6 +107,10 @@ public final class Mods {
 	private static final Map<String, List<String>> GRUND = new HashMap<>();
 	/** Mods mit neuen Inhalten, die auf das Hauptmenü warten: gewählte Datei → alle Dateien (samt Abhängigkeiten). */
 	private static final Map<String, List<String>> WARTET = new LinkedHashMap<>();
+	/** Abgelehnte Mods, bei denen es später doch ohne Neustart gehen kann: gewählte Datei → alle Dateien. */
+	private static final Map<String, List<String>> SPAETER = new LinkedHashMap<>();
+	/** Welche davon seit der letzten Änderung (Hauptmenü betreten, Mod geladen) noch nicht wieder geprüft wurden. */
+	private static final Set<String> UNGEPRUEFT = new LinkedHashSet<>();
 	/** Neu hinzugefügt → Abhängigkeiten, die sie braucht (mitgekommen oder schon vorher da). */
 	private static final Map<String, Set<String>> BRAUCHT = new LinkedHashMap<>();
 	/** Dateien, die nur als Abhängigkeit mitgekommen sind – nur sie räumt {@link #entferne} mit auf. */
@@ -312,6 +316,7 @@ public final class Mods {
 	private static void vergiss(String jar) {
 		GRUND.remove(jar);
 		WARTET.remove(jar);
+		SPAETER.remove(jar);
 		MITGEKOMMEN.remove(jar);
 	}
 
@@ -370,12 +375,25 @@ public final class Mods {
 		LIVE.addAll(jars);
 		GRUND.keySet().removeAll(jars);
 		WARTET.keySet().removeAll(jars);
+		SPAETER.keySet().removeAll(jars);
+		nochmalPruefen();   // vielleicht hat eine andere genau auf diese gewartet
 	}
 
 	/** Merken, warum eine Datei erst nach einem Neustart läuft. */
 	static synchronized void neustartNoetig(String jar, List<String> gruende) {
 		GRUND.put(jar, List.copyOf(gruende));
 		WARTET.remove(jar);
+		SPAETER.remove(jar);
+	}
+
+	/** Diese abgelehnte Mod noch einmal prüfen, sobald sich etwas ändert ({@link #nochmalPruefen}). */
+	static synchronized void spaeterPruefen(List<String> dateien) {
+		SPAETER.put(dateien.get(0), List.copyOf(dateien));
+	}
+
+	/** Die Lage hat sich geändert (Welt verlassen, Mod geladen): abgelehnte Mods sind wieder an der Reihe. */
+	static synchronized void nochmalPruefen() {
+		UNGEPRUEFT.addAll(SPAETER.keySet());
 	}
 
 	/**
@@ -404,17 +422,16 @@ public final class Mods {
 		return !WARTET.isEmpty();
 	}
 
-	/** Alle wartenden Gruppen (erste Datei = gewählte Mod); sie gelten danach nicht mehr als wartend. */
-	static synchronized List<List<String>> wartende() {
-		List<List<String>> l = new ArrayList<>(WARTET.values());
-		WARTET.clear();
-		return l;
-	}
-
-	/** Welche neuen Inhalte eine wartende Mod mitbringt (wie bei der Prüfung gemerkt). */
-	static synchronized List<String> inhalte(String jar) {
-		List<String> g = GRUND.get(jar);
-		return g == null || g.isEmpty() ? List.of("neue Inhalte") : g;
+	/** Die nächste Gruppe, die jetzt (noch einmal) geprüft werden soll (erste Datei = gewählte Mod) – oder null. */
+	static synchronized List<String> naechsteGruppe() {
+		if (!WARTET.isEmpty()) return WARTET.remove(WARTET.keySet().iterator().next());
+		while (!UNGEPRUEFT.isEmpty()) {
+			String jar = UNGEPRUEFT.iterator().next();
+			UNGEPRUEFT.remove(jar);
+			List<String> gruppe = SPAETER.get(jar);
+			if (gruppe != null && !AUS.contains(jar) && gruppe.stream().allMatch(n -> Files.isRegularFile(ordner().resolve(n)))) return gruppe;
+		}
+		return null;
 	}
 
 	/** Lädt diese Datei, sobald das Hauptmenü offen ist (statt nach einem Neustart)? */
