@@ -465,7 +465,7 @@ public class BambusTitelScreen extends Screen {
 			float px = x + b - 22, py = my2 + 13;
 			boolean ue = Neon.ueber(mx, my, Math.round(px), Math.round(py), 14, 14);
 			Ui.icon(g, Musik.spielt ? "pause" : "spielen", px + 2, py + 2, 10, Anim.mische(Ui.leise(), Ui.text(), Ui.weich("titel:musik", ue)));
-			ziele.add("musik", px, py, 14, 14, () -> { if (Musik.spielt) Musik.pause(); else Musik.weiter(); });
+			ziele.add("musik", px, py, 14, 14, Musik::pause);
 		}
 	}
 

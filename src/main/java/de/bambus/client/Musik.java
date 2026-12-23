@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * Was gerade an Musik läuft – über die Windows-Medienwiedergabe (Spotify, Browser und andere Player),
@@ -38,6 +39,8 @@ public final class Musik {
 	/** Wann zuletzt Daten kamen (für eine flüssige Fortschrittsanzeige) und wann das Lied wechselte. */
 	private static volatile long stand, liedWechsel;
 	private static volatile boolean coverDa;
+	/** Bis wann ein Druck auf Pause mehr zählt als die Meldung – der Player braucht dafür einen Moment. */
+	private static volatile long pauseGiltBis;
 	private static String letztesLied = "";
 
 	// werden vom Lese-Thread und vom Spiel-Thread benutzt – darum volatile
@@ -76,7 +79,16 @@ public final class Musik {
 
 	// ================================================================ Steuerung
 
-	public static void pause() { befehl("pause"); }
+	/** Pause oder weiterspielen. Die Anzeige wechselt sofort, das Skript bestätigt kurz danach. */
+	public static void pause() {
+		befehl("pause");
+		if (!laeuftEtwas) return;
+		position = positionJetzt();
+		stand = System.currentTimeMillis();
+		pauseGiltBis = stand + 1500;
+		spielt = !spielt;
+	}
+
 	public static void weiter() { befehl("weiter"); }
 	public static void zurueck() { befehl("zurueck"); }
 
@@ -138,7 +150,9 @@ public final class Musik {
 			} else {
 				String skript;
 				try (InputStream in = Musik.class.getResourceAsStream("/assets/bambus/musik.ps1")) {
-					skript = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+					// ohne Kommentare und Leerzeilen: Windows erlaubt höchstens 32767 Zeichen im Befehl
+					skript = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines()
+							.filter(z -> !z.isBlank() && !z.stripLeading().startsWith("#")).collect(Collectors.joining("\n"));
 				}
 				String kodiert = Base64.getEncoder().encodeToString(skript.getBytes(StandardCharsets.UTF_16LE));
 				befehl.addAll(List.of("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
@@ -224,6 +238,10 @@ public final class Musik {
 			BambusClient.LOGGER.warn("[Musik] {}", fehler);
 			return;
 		}
+		if (o.has("hinweis")) {   // Kleinigkeit (z. B. Cover nicht lesbar) – die Anzeige läuft weiter
+			BambusClient.LOGGER.warn("[Musik] {}", text(o, "hinweis"));
+			return;
+		}
 		if (o.has("leer")) {
 			laeuftEtwas = false;
 			return;
@@ -232,10 +250,13 @@ public final class Musik {
 		kuenstler = text(o, "kuenstler");
 		album = text(o, "album");
 		app = text(o, "app");
-		position = o.has("position") ? o.get("position").getAsDouble() : 0;
 		dauer = o.has("dauer") ? o.get("dauer").getAsDouble() : 0;
-		spielt = o.has("spielt") && o.get("spielt").getAsBoolean();
-		stand = System.currentTimeMillis();
+		boolean gemeldet = o.has("spielt") && o.get("spielt").getAsBoolean();
+		if (gemeldet == spielt || System.currentTimeMillis() >= pauseGiltBis) {
+			position = o.has("position") ? o.get("position").getAsDouble() : 0;
+			spielt = gemeldet;
+			stand = System.currentTimeMillis();
+		}
 		laeuftEtwas = !titel.isEmpty();
 		fehler = "";
 		String lied = titel + "|" + kuenstler;
