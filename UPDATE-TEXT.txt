@@ -1,12 +1,12 @@
 # Das steht im Update-Fenster des Launchers (eine Zeile = ein Punkt, Zeilen mit # werden ignoriert).
 # Das Fenster zeigt etwa 10 Zeilen – jeder Punkt sollte in eine Zeile passen.
 # Ohne diese Datei zeigt das Fenster die letzten Commit-Titel.
+Keine weißen Fenster mehr: Meldungen, Farb- und Dateiauswahl im Bambus-Look
 Garderobe im Launcher neu: große Karten, Anprobe per Mauszeiger
 Alle 11 Umhänge neu als Pixel-Art: Panda, Roboter, Lagerfeuer, Polarfuchs …
 Hüte schöner: runder Zylinder, Krone mit Bügeln, geschwungene Hörner
 Launcher viel kleiner: Updates laden schneller (rund 30 statt 95 MB)
-Emotes neu: Rad mit 3 Seiten, neues Emote-Menü mit Suche und Vorschau
-Emotes knicken jetzt an Ellenbogen und Knien – Winken, Salut u. v. m. neu
+Emotes neu: Rad mit 3 Seiten, Menü mit Suche, knickende Arme und Beine
 Crosshair Indicator und ähnliche Mixin-Mods laden jetzt ohne Neustart
 Startseite: herunterscrollen zeigt deine Profile mit Versionsbild und Mod-Icons
 Autofix meldet sich auch, wenn du über den Minecraft Launcher startest

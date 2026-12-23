@@ -2,7 +2,6 @@ package de.bambus.launcher;
 
 import javax.imageio.ImageIO;
 import javax.swing.JComponent;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BasicStroke;
@@ -267,8 +266,7 @@ final class SeiteMeinSpiel extends JPanel {
 		try {
 			Desktop.getDesktop().open(datei.toFile());
 		} catch (Exception e) {
-			javax.swing.JOptionPane.showMessageDialog(l, Sprache.t("Das Bild liegt hier:") + "\n" + datei,
-					Sprache.t("Bild"), javax.swing.JOptionPane.INFORMATION_MESSAGE);
+			Meldung.zeige(l, Sprache.t("Das Bild liegt hier:") + "\n" + datei, Sprache.t("Bild"), Meldung.Art.INFO);
 		}
 	}
 
@@ -561,15 +559,10 @@ final class SeiteMeinSpiel extends JPanel {
 		}
 
 		private void exportieren() {
-			javax.swing.JFileChooser wahl = new javax.swing.JFileChooser();
-			wahl.setDialogTitle(Sprache.t("Sicherung speichern"));
-			wahl.setSelectedFile(new java.io.File(System.getProperty("user.home"),
-					"Bambus-Sicherung-" + LocalDate.now() + Sicherung.ENDUNG));
-			if (wahl.showSaveDialog(l) != javax.swing.JFileChooser.APPROVE_OPTION) return;
-			Path ziel = wahl.getSelectedFile().toPath();
-			if (!ziel.getFileName().toString().endsWith(Sicherung.ENDUNG)) {
-				ziel = ziel.resolveSibling(ziel.getFileName() + Sicherung.ENDUNG);
-			}
+			java.io.File wahl = DateiWahl.speichern(l, Sprache.t("Sicherung speichern"),
+					"Bambus-Sicherung-" + LocalDate.now() + Sicherung.ENDUNG, Sicherung.ENDUNG.substring(1));
+			if (wahl == null) return;
+			Path ziel = wahl.toPath();
 			try {
 				int n = Sicherung.exportiere(l.installer.spielOrdner, ziel);
 				fehler = false;
@@ -582,12 +575,10 @@ final class SeiteMeinSpiel extends JPanel {
 		}
 
 		private void importieren() {
-			javax.swing.JFileChooser wahl = new javax.swing.JFileChooser();
-			wahl.setDialogTitle(Sprache.t("Sicherung auswählen"));
-			wahl.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Bambus-Sicherung", "bambus"));
-			if (wahl.showOpenDialog(l) != javax.swing.JFileChooser.APPROVE_OPTION) return;
+			java.io.File wahl = DateiWahl.oeffnen(l, Sprache.t("Sicherung auswählen"), Sicherung.ENDUNG.substring(1));
+			if (wahl == null) return;
 			try {
-				Map<String, byte[]> daten = Sicherung.lies(wahl.getSelectedFile().toPath());
+				Map<String, byte[]> daten = Sicherung.lies(wahl.toPath());
 				if (daten == null) {
 					fehler = true;
 					meldung = "Das ist keine Bambus-Sicherung.";
@@ -602,16 +593,12 @@ final class SeiteMeinSpiel extends JPanel {
 						+ Sprache.t("Das ersetzt Einstellungen, Kosmetik und Blätter auf diesem PC.") + "\n"
 						+ Sprache.t("Der jetzige Stand wird vorher automatisch gesichert.") + "\n\n"
 						+ Sprache.t("Jetzt einspielen?");
-				if (javax.swing.JOptionPane.showConfirmDialog(l, frage, Sprache.t("Sicherung einspielen"),
-						javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE)
-						!= javax.swing.JOptionPane.YES_OPTION) {
+				if (!Meldung.frage(l, frage, Sprache.t("Sicherung einspielen"), "EINSPIELEN", "ABBRECHEN", Meldung.Art.WARNUNG)) {
 					return;
 				}
 				Path vorher = Sicherung.spieleEin(l.installer.spielOrdner, daten);
-				javax.swing.JOptionPane.showMessageDialog(l,
-						Sprache.t("Eingespielt. Der Launcher startet jetzt neu.") + "\n\n"
-								+ Sprache.t("Dein alter Stand liegt hier:") + "\n" + vorher.getFileName(),
-						Sprache.t("Sicherung einspielen"), javax.swing.JOptionPane.INFORMATION_MESSAGE);
+				Meldung.zeige(l, Sprache.t("Eingespielt. Der Launcher startet jetzt neu.") + "\n\n"
+								+ Sprache.t("Dein alter Stand liegt hier:") + "\n" + vorher.getFileName(), Sprache.t("Sicherung einspielen"), Meldung.Art.INFO);
 				if (Updater.neuStarten()) {
 					System.exit(0);
 				}
@@ -714,8 +701,7 @@ final class SeiteMeinSpiel extends JPanel {
 					l.installer.letzteHinweise = l.mods.installiere(f, 0, 100);
 					ModAutofix.ablauf(l, l.installer, l.mods, f, false);
 				} catch (Exception ex) {
-					SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(l,
-							Sprache.t("Prüfen fehlgeschlagen: " + ex.getMessage())));
+					SwingUtilities.invokeLater(() -> Meldung.zeige(l, Sprache.t("Prüfen fehlgeschlagen: " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG));
 				} finally {
 					SwingUtilities.invokeLater(() -> {
 						pruefen.setEnabled(true);
@@ -731,27 +717,24 @@ final class SeiteMeinSpiel extends JPanel {
 		private void verdaechtigeAbschalten() {
 			if (befund.modId == null) return;
 			String name = befund.modName != null ? befund.modName : befund.modId;
-			if (JOptionPane.showConfirmDialog(l, Sprache.t("„" + name + "“ abschalten? Die Datei bleibt im Mods-Ordner und lässt sich später wieder anschalten."),
-					Sprache.t("MOD ABSCHALTEN"), JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+			if (!Meldung.frage(l, Sprache.t("„" + name + "“ abschalten? Die Datei bleibt im Mods-Ordner und lässt sich später wieder anschalten."),
+					Sprache.t("MOD ABSCHALTEN"), "ABSCHALTEN", "ABBRECHEN")) return;
 			String ergebnis;
 			try {
 				ergebnis = ModPruefung.abschalten(l.installer, l.mods, befund.modId);
 			} catch (java.io.IOException ex) {
 				ergebnis = null;
 			}
-			JOptionPane.showMessageDialog(l, ergebnis != null ? ergebnis
-					: Sprache.t("Diese Mod habe ich im Mods-Ordner nicht gefunden – bitte unter MODS nachsehen."));
+			Meldung.zeige(l, ergebnis != null ? ergebnis
+					: Sprache.t("Diese Mod habe ich im Mods-Ordner nicht gefunden – bitte unter MODS nachsehen."), Sprache.t("Bambus Launcher"),
+					ergebnis != null ? Meldung.Art.FERTIG : Meldung.Art.WARNUNG);
 			neuLesen();
 		}
 
 		private void zeigeBericht() {
 			if (!befund.gefunden) return;
 			String inhalt = befund.auszug.isEmpty() ? Absturzhilfe.anfang(befund.datei, 40) : befund.auszug;
-			javax.swing.JTextArea t = new javax.swing.JTextArea(inhalt, 22, 78);
-			t.setEditable(false);
-			t.setCaretPosition(0);
-			javax.swing.JOptionPane.showMessageDialog(l, new javax.swing.JScrollPane(t),
-					befund.datei.getFileName().toString(), javax.swing.JOptionPane.PLAIN_MESSAGE);
+			Meldung.bericht(l, befund.datei.getFileName().toString(), inhalt);
 		}
 
 		@Override

@@ -2,15 +2,12 @@ package de.bambus.launcher;
 
 import javax.imageio.ImageIO;
 import javax.swing.JComponent;
-import javax.swing.JFileChooser;
 import javax.swing.JFrame;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.UIManager;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BasicStroke;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -143,12 +140,10 @@ public final class BambusLauncher extends JFrame {
 			l.fortschritt.tagesBonus();               // Blätter fürs Einloggen
 			l.fortschritt.pruefeErfolge(l);
 			if (!l.fortschritt.verlorenerRang.isEmpty()) {
-				javax.swing.JOptionPane.showMessageDialog(l,
-						Sprache.t("Du warst einen Tag nicht da – die Serie ist gerissen.") + "\n"
+				Meldung.zeige(l, Sprache.t("Du warst einen Tag nicht da – die Serie ist gerissen.") + "\n"
 								+ Sprache.t("Dein Rang fällt von") + " " + Sprache.t(l.fortschritt.verlorenerRang) + " "
 								+ Sprache.t("eine Stufe zurück.") + "\n"
-								+ Sprache.t("Deine freigeschaltete Kosmetik behältst du."),
-						Sprache.t("Serie gerissen"), javax.swing.JOptionPane.WARNING_MESSAGE);
+								+ Sprache.t("Deine freigeschaltete Kosmetik behältst du."), Sprache.t("Serie gerissen"), Meldung.Art.WARNUNG);
 			}
 			if (l.fortschritt.begruessungBlaetter > 0) {
 				javax.swing.Timer t = new javax.swing.Timer(900, e -> l.tagesBonusMeldung());
@@ -331,8 +326,7 @@ public final class BambusLauncher extends JFrame {
 	/** Vollbild an oder aus – wirkt sofort, ohne Neustart. */
 	private void vollbildUmschalten() {
 		if (!vollbild && Vollbild.faktor(this) < 1.1) {
-			JOptionPane.showMessageDialog(this, Sprache.t("Dein Bildschirm ist kaum größer als der Launcher – Vollbild bringt hier nichts."),
-					Sprache.t("Vollbild"), JOptionPane.INFORMATION_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Dein Bildschirm ist kaum größer als der Launcher – Vollbild bringt hier nichts."), Sprache.t("Vollbild"), Meldung.Art.INFO);
 			return;
 		}
 		vollbild = !vollbild;
@@ -463,30 +457,26 @@ public final class BambusLauncher extends JFrame {
 
 	void spielen() {
 		if (!Files.isDirectory(installer.mcOrdner)) {
-			JOptionPane.showMessageDialog(this, Sprache.t("Der Minecraft-Ordner wurde nicht gefunden:\n" + installer.mcOrdner
-							+ "\n\nInstalliere zuerst Minecraft (den offiziellen Minecraft Launcher von minecraft.net),\n"
-							+ "melde dich an und starte das Spiel einmal. Danach hier auf SPIELEN klicken."), Sprache.t("Minecraft fehlt"), JOptionPane.WARNING_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Der Minecraft-Ordner wurde nicht gefunden:\n" + installer.mcOrdner
+							+ "\n\nInstalliere zuerst Minecraft (den offiziellen Minecraft Launcher von minecraft.net), "
+							+ "melde dich an und starte das Spiel einmal. Danach hier auf SPIELEN klicken."), Sprache.t("Minecraft fehlt"), Meldung.Art.WARNUNG);
 			return;
 		}
 
 		Path modDatei = null;
 		if (installer.brauchtModDatei()) {
 			// Vorschau-Version: der Spiel-Teil ist noch nicht eingebaut
-			Object[] wahlKnoepfe = {Sprache.t("Verstanden"), Sprache.t("Ich habe die Datei")};
-			int antwort = JOptionPane.showOptionDialog(this, Sprache.t("Das ist eine Vorschau des Bambus Launchers.\n\n"
+			if (!Meldung.frage(this, Sprache.t("Das ist eine Vorschau des Bambus Launchers.\n\n"
 							+ "Du kannst dir schon alles ansehen: Module, Kosmetik mit 3D-Figur, Mods, Server und Einstellungen.\n"
 							+ "Zum Spielen fehlt noch der Spiel-Teil (die Datei bambus-client-" + VERSION + ".jar).\n"
-							+ "Er kommt mit der fertigen Version (Setup für Windows bzw. .dmg für den Mac) automatisch mit."), Sprache.t("Vorschau-Version"), JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, wahlKnoepfe, wahlKnoepfe[0]);
-			if (antwort != 1) {
+							+ "Er kommt mit der fertigen Version (Setup für Windows bzw. .dmg für den Mac) automatisch mit."), Sprache.t("Vorschau-Version"), "Ich habe die Datei", "Verstanden", Meldung.Art.INFO)) {
 				return;
 			}
-			JFileChooser wahl = new JFileChooser();
-			wahl.setDialogTitle("Bambus-Client-Mod auswählen");
-			wahl.setFileFilter(new FileNameExtensionFilter("Minecraft-Mod (*.jar)", "jar"));
-			if (wahl.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+			java.io.File wahl = DateiWahl.oeffnen(this, Sprache.t("Bambus-Client-Mod auswählen"), "jar");
+			if (wahl == null) {
 				return;
 			}
-			modDatei = wahl.getSelectedFile().toPath();
+			modDatei = wahl.toPath();
 		}
 
 		start.beschaeftigt(true);
@@ -532,7 +522,7 @@ public final class BambusLauncher extends JFrame {
 		start.aktualisiere();
 		start.fortschritt("Minecraft startet – viel Spaß, " + konto.name() + "!", 100);
 		if (!installer.letzteHinweise.isEmpty()) {
-			JOptionPane.showMessageDialog(this, Sprache.t("Hinweis zu den Mods:\n• " + String.join("\n• ", installer.letzteHinweise)), Sprache.t("Bambus Client"), JOptionPane.INFORMATION_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Hinweis zu den Mods:\n• " + String.join("\n• ", installer.letzteHinweise)), Sprache.t("Bambus Client"), Meldung.Art.INFO);
 		}
 		setState(ICONIFIED);
 	}
@@ -540,20 +530,20 @@ public final class BambusLauncher extends JFrame {
 	private void fertig(boolean launcherGestartet) {
 		start.beschaeftigt(false);
 		start.aktualisiere();
-		String hinweis = "Im Minecraft Launcher das Profil „" + Installer.PROFIL_NAME + "“ wählen\n"
+		String hinweis = "Im Minecraft Launcher das Profil „" + Installer.PROFIL_NAME + "“ wählen "
 				+ "(unten links neben dem grünen Spielen-Knopf) und auf „Spielen“ klicken.\n\n"
-				+ "War der Minecraft Launcher schon offen? Dann schließe ihn einmal\n"
+				+ "War der Minecraft Launcher schon offen? Dann schließe ihn einmal "
 				+ "und öffne ihn neu, damit er das Bambus-Profil sieht.";
 		if (!installer.letzteHinweise.isEmpty()) {
 			hinweis += "\n\nHinweis zu den Mods:\n• " + String.join("\n• ", installer.letzteHinweise);
 		}
 		if (launcherGestartet) {
 			start.fortschritt("Minecraft wird geöffnet – Profil „Bambus Client“ wählen.", 100);
-			JOptionPane.showMessageDialog(this, Sprache.t("Alles bereit!\n\n" + hinweis), Sprache.t("Bambus Client"), JOptionPane.INFORMATION_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Alles bereit!\n\n" + hinweis), Sprache.t("Bambus Client"), Meldung.Art.FERTIG);
 		} else {
 			start.fortschritt("Bereit – öffne jetzt Minecraft.", 100);
-			JOptionPane.showMessageDialog(this, Sprache.t("Alles bereit! Minecraft konnte ich aber nicht automatisch öffnen.\n"
-							+ "Öffne es bitte selbst.\n\n" + hinweis), Sprache.t("Bambus Client"), JOptionPane.INFORMATION_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Alles bereit! Minecraft konnte ich aber nicht automatisch öffnen.\n"
+							+ "Öffne es bitte selbst.\n\n" + hinweis), Sprache.t("Bambus Client"), Meldung.Art.INFO);
 		}
 	}
 
@@ -561,8 +551,8 @@ public final class BambusLauncher extends JFrame {
 		start.beschaeftigt(false);
 		start.fortschritt("Fehler – siehe Meldung.", 0);
 		String text = ex.getMessage() != null ? ex.getMessage() : ex.toString();
-		JOptionPane.showMessageDialog(this, Sprache.t("Da ist etwas schiefgegangen:\n\n" + text
-						+ "\n\nPrüfe deine Internetverbindung und versuche es noch einmal."), Sprache.t("Bambus Launcher"), JOptionPane.ERROR_MESSAGE);
+		Meldung.zeige(this, Sprache.t("Da ist etwas schiefgegangen:\n\n" + text
+						+ "\n\nPrüfe deine Internetverbindung und versuche es noch einmal."), Sprache.t("Bambus Launcher"), Meldung.Art.FEHLER);
 	}
 
 	void oeffne(Path ordner) {
@@ -570,7 +560,7 @@ public final class BambusLauncher extends JFrame {
 			Files.createDirectories(ordner);
 			Desktop.getDesktop().open(ordner.toFile());
 		} catch (Exception ex) {
-			JOptionPane.showMessageDialog(this, Sprache.t("Der Ordner liegt hier:\n" + ordner), Sprache.t("Ordner"), JOptionPane.INFORMATION_MESSAGE);
+			Meldung.zeige(this, Sprache.t("Der Ordner liegt hier:\n" + ordner), Sprache.t("Ordner"), Meldung.Art.INFO);
 		}
 	}
 
@@ -702,7 +692,7 @@ public final class BambusLauncher extends JFrame {
 				Updater.Release r = Updater.pruefe();
 				if (!Updater.neuer(r)) {
 					updateStatus = "Du hast die neueste Version.";
-					if (manuell) SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, Sprache.t("Du hast schon die neueste Version") + " (" + Updater.versionText() + ").", Sprache.t("Updates"), JOptionPane.INFORMATION_MESSAGE));
+					if (manuell) SwingUtilities.invokeLater(() -> Meldung.zeige(this, Sprache.t("Du hast schon die neueste Version") + " (" + Updater.versionText() + ").", Sprache.t("Updates"), Meldung.Art.FERTIG));
 				} else {
 					Updater.ladeLauncher(r, text -> updateStatus = text);
 					update = r;
@@ -715,7 +705,7 @@ public final class BambusLauncher extends JFrame {
 				}
 			} catch (Exception ex) {
 				updateStatus = "Update-Suche: " + (ex.getMessage() == null ? "keine Verbindung" : ex.getMessage());
-				if (manuell) SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, Sprache.t(updateStatus), Sprache.t("Updates"), JOptionPane.WARNING_MESSAGE));
+				if (manuell) SwingUtilities.invokeLater(() -> Meldung.zeige(this, Sprache.t(updateStatus), Sprache.t("Updates"), Meldung.Art.WARNUNG));
 			}
 			SwingUtilities.invokeLater(() -> { if (einstellungen != null) einstellungen.repaint(); updateChip.repaint(); });
 		}, "Bambus-Updates");

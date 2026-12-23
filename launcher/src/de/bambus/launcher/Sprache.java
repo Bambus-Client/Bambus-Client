@@ -35,11 +35,6 @@ final class Sprache {
 	static void setze(String c) {
 		code = EN.equals(c) ? EN : DE;
 		synchronized (CACHE) { CACHE.clear(); }
-		boolean en = englisch();   // Knöpfe der Standard-Dialoge
-		javax.swing.UIManager.put("OptionPane.yesButtonText", en ? "Yes" : "Ja");
-		javax.swing.UIManager.put("OptionPane.noButtonText", en ? "No" : "Nein");
-		javax.swing.UIManager.put("OptionPane.cancelButtonText", en ? "Cancel" : "Abbrechen");
-		javax.swing.UIManager.put("OptionPane.okButtonText", "OK");
 	}
 
 	/** Übersetzt einen deutschen Text in die gewählte Sprache. */
@@ -639,6 +634,13 @@ final class Sprache {
 
 		// ---------------------------------------------------------------- Versions-Wahl
 		g("NAME & VERSION", "NAME & VERSION"); g("VERSION WÄHLEN", "CHOOSE VERSION"); g("NAME DES PROFILS", "PROFILE NAME");
+		g("ERSETZEN", "REPLACE"); g("Datei ersetzen", "Replace file"); g("gibt es schon. Ersetzen?", "already exists. Replace it?");
+		g("ABSCHALTEN", "TURN OFF"); g("FREISCHALTEN", "UNLOCK"); g("EINSPIELEN", "RESTORE"); g("VORHER", "BEFORE");
+		g("HEX-CODE", "HEX CODE"); g("FERTIGE FARBEN", "READY-MADE COLOURS"); g("Dokumente", "Documents"); g("Bilder", "Pictures");
+		g("Eigener Ordner", "Home folder"); g("Eine Ebene höher", "One level up"); g("Ordner wird gelesen …", "Reading folder …");
+		g("Dieser Ordner lässt sich nicht öffnen.", "This folder can't be opened."); g("Diesen Ort gibt es nicht.", "This place doesn't exist.");
+		g("Hier sind keine passenden Dateien.", "No matching files here.");
+		g("Mit gedrückter Strg-Taste wählst du mehrere aus.", "Hold Ctrl to select several.");
 		g("MINECRAFT-VERSION", "MINECRAFT VERSION"); g("ERSTELLEN", "CREATE"); g("ÜBERNEHMEN", "APPLY"); g("NEUESTE", "NEWEST");
 		g("✓ BAMBUS CLIENT", "✓ BAMBUS CLIENT"); g("NUR FABRIC", "FABRIC ONLY"); g("Bewährt & stabil", "Proven & stable"); g("Alle neuen Features", "All the new features");
 		g("Jede Version hat eigene Mods und eigene Welten – alte Welten bleiben sicher.", "Every version has its own mods and worlds – old worlds stay safe.");

@@ -211,8 +211,8 @@ final class SeiteKosmetik extends JPanel {
 	}
 
 	void loeschen(String id, String name) {
-		int antwort = javax.swing.JOptionPane.showConfirmDialog(l, Sprache.t("„" + name + "“ wirklich löschen?"), Sprache.t("Eigene Kosmetik löschen"), javax.swing.JOptionPane.YES_NO_OPTION);
-		if (antwort != javax.swing.JOptionPane.YES_OPTION) {
+		if (!Meldung.frage(l, Sprache.t("„" + name + "“ wirklich löschen?"), Sprache.t("Eigene Kosmetik löschen"),
+				"LÖSCHEN", "ABBRECHEN", Meldung.Art.WARNUNG)) {
 			return;
 		}
 		try {
@@ -233,7 +233,7 @@ final class SeiteKosmetik extends JPanel {
 			java.nio.file.Files.createDirectories(eigene.ordner().resolve(EigeneKosmetik.FLUEGEL));
 			java.awt.Desktop.getDesktop().open(eigene.ordner().toFile());
 		} catch (Exception ex) {
-			javax.swing.JOptionPane.showMessageDialog(l, Sprache.t("Ordner: " + eigene.ordner()));
+			Meldung.zeige(l, Sprache.t("Ordner: " + eigene.ordner()), Sprache.t("Bambus Launcher"), Meldung.Art.INFO);
 		}
 	}
 
