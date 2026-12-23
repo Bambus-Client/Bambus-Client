@@ -23,10 +23,13 @@ import java.util.concurrent.TimeUnit;
  * (Markierungsdatei), passt der Helfer auf: Stürzt es vorher ab, nimmt er die Änderungen zurück,
  * schreibt eine Notiz für den Client und startet einmal ohne die neuen Mods.</p>
  *
+ * <p>Im Modus „hintergrund“ startet das neue Minecraft sofort und unsichtbar neben dem alten ({@link Hintergrund}).
+ * Erst wenn das alte übergeben und sich beendet hat, geht es wie oben weiter: umbenennen und aufpassen.</p>
+ *
  * <p>Der Plan kommt über die Standardeingabe, nicht über eine Datei: der Startbefehl enthält die
  * Anmeldedaten von Minecraft, die sollen nicht auf der Festplatte landen.</p>
  *
- * <p>Plan-Zeilen (Tab-getrennt): {@code pid}, {@code modus} (neustart|rettung|anwenden), {@code ordner},
+ * <p>Plan-Zeilen (Tab-getrennt): {@code pid}, {@code modus} (neustart|hintergrund|rettung|anwenden), {@code ordner},
  * {@code marker}, {@code notiz}, {@code ausgabe}, {@code neu <datei> <name>}, {@code um <von> <nach> <name>},
  * {@code arg <wert>} …, zum Schluss {@code ende}.</p>
  */
@@ -72,7 +75,13 @@ public final class Neustarter {
 		}
 		log("Plan: " + modus + ", " + neu.size() + " neu, " + um.size() + " umbenennen, warte auf " + pid);
 
-		if (!warte(pid)) {
+		Process spiel = null;
+		if ("hintergrund".equals(modus)) {
+			spiel = starte(befehl, ordner, ausgabe);
+			if (!uebergabe(pid, spiel, marker.getParent())) return;
+			// Stürzt es ab jetzt ab, startet ein ganz normales Minecraft ohne die Änderungen
+			befehl.removeIf(a -> a.startsWith("-Dbambus.hintergrund=") || a.startsWith("-Dfabric.debug.disableModIds="));
+		} else if (!warte(pid)) {
 			log("Minecraft hat sich nicht beendet – breche ab, damit nichts doppelt läuft.");
 			return;
 		}
@@ -85,8 +94,10 @@ public final class Neustarter {
 			return;
 		}
 
-		if (marker != null) Files.deleteIfExists(marker);
-		Process spiel = starte(befehl, ordner, ausgabe);
+		if (spiel == null) {
+			if (marker != null) Files.deleteIfExists(marker);
+			spiel = starte(befehl, ordner, ausgabe);
+		}
 		boolean zurueckgesetzt = false;
 		long frist = System.currentTimeMillis() + AUFPASSEN_MS;
 		while (System.currentTimeMillis() < frist) {
@@ -119,6 +130,34 @@ public final class Neustarter {
 			Thread.sleep(500);
 		}
 		log("Aufpassen beendet.");
+	}
+
+	/**
+	 * Wartet, bis das alte Minecraft an das unsichtbar geladene übergeben und sich beendet hat. false = es kam nicht
+	 * dazu; das neue Spiel ist dann beendet und an den Mods ist nichts geändert.
+	 */
+	private static boolean uebergabe(long alt, Process neu, Path arbeit) throws Exception {
+		Files.write(arbeit.resolve("hintergrund.pid"), String.valueOf(neu.pid()).getBytes(StandardCharsets.UTF_8));
+		Path wechsel = arbeit.resolve("hintergrund.wechsel"), abbruch = arbeit.resolve("hintergrund.abbruch"), geladen = arbeit.resolve("hintergrund.geladen");
+		long frist = System.currentTimeMillis() + AUFPASSEN_MS;
+		while (!Files.exists(wechsel)) {
+			boolean altWeg = !ProcessHandle.of(alt).map(ProcessHandle::isAlive).orElse(false);
+			boolean haengt = System.currentTimeMillis() > frist && !Files.exists(geladen);
+			if (Files.exists(abbruch) || altWeg && !Files.exists(wechsel)) {
+				log("Kein Wechsel – das neue Minecraft wird nicht gebraucht.");
+				neu.destroyForcibly();
+				return false;
+			}
+			if (haengt || !neu.isAlive()) {
+				log(haengt ? "Das neue Minecraft wird nicht fertig." : "Das neue Minecraft ist beim Laden abgestürzt, Code " + neu.exitValue());
+				neu.destroyForcibly();
+				if (!Files.exists(abbruch)) Files.write(arbeit.resolve("hintergrund.gescheitert"), new byte[0]);
+				return false;
+			}
+			Thread.sleep(200);
+		}
+		log("Wechsel zum neuen Minecraft.");
+		return warte(alt);
 	}
 
 	private static boolean warte(long pid) {

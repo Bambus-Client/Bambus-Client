@@ -6,6 +6,7 @@ import de.bambus.client.BambusClient;
 import de.bambus.client.Farben;
 import de.bambus.client.Hinweise;
 import de.bambus.client.Sprache;
+import de.bambus.client.mods.Hintergrund;
 import de.bambus.client.mods.LiveLader;
 import de.bambus.client.mods.Modrinth;
 import de.bambus.client.mods.Mods;
@@ -105,6 +106,8 @@ public class ModBrowserScreen extends Screen {
 	// Neustart
 	private boolean frage;
 	private List<String> probleme = List.of();
+	/** Warum der Neustart nicht im Hintergrund geht (null = er geht). */
+	private String nichtImHintergrund;
 	private long neustartAb;
 	private String meldung;
 	private long meldungZeit;
@@ -539,11 +542,32 @@ public class ModBrowserScreen extends Screen {
 
 	// ------------------------------------------------------------ Fuß
 
+	/** Statt der Neustart-Knöpfe: Ein neues Minecraft lädt schon im Hintergrund. */
+	private void hintergrundFuss(GuiGraphics g, int mx, int my, int y, int h, int rechts) {
+		boolean fertig = Hintergrund.stand() == Hintergrund.Stand.FERTIG;
+		String ziel = Neustart.ziel(minecraft);
+		Ui.rund(g, px + 14, y + 6, 8, 8, 4, fertig ? 0xFF4ADE80 : Ui.akzent());
+		Ui.text(g, font, fertig ? "Neues Minecraft ist bereit" : "Neues Minecraft lädt im Hintergrund … " + Hintergrund.sekunden() + " s",
+				px + 28, y + 3, 0.8f, Ui.text());
+		Ui.text(g, font, !fertig ? "Spiel einfach weiter – Bambus sagt Bescheid" : ziel != null ? "Danach geht es zurück: " + ziel : "Der Wechsel dauert nur einen Moment",
+				px + 28, y + 13, 0.65f, Ui.leise());
+		if (fertig) {
+			int wb = Ui.breite(font, Ui.label("Jetzt wechseln"), 0.85f) + 40;
+			knopf(g, mx, my, "Jetzt wechseln", "neu", Ui.Art.HAUPT, rechts - wb, y, wb, h, true, Hintergrund::wechseln, false);
+			rechts -= wb + 6;
+		}
+		knopf(g, mx, my, "Abbrechen", null, Ui.Art.NORMAL, rechts - 84, y, 84, h, true, Hintergrund::abbrechen, false);
+	}
+
 	private void fuss(GuiGraphics g, int mx, int my) {
 		int y = py + ph - 30, h = 20;
 		Ui.rund(g, px + 12, y - 7, pb - 24, 1, 0, Ui.rand(0));
 		String grund = Neustart.warumNicht();
 		int rechts = px + pb - 12;
+		if (Hintergrund.stand() != Hintergrund.Stand.AUS) {
+			hintergrundFuss(g, mx, my, y, h, rechts);
+			return;
+		}
 		if (aenderungen > 0) {
 			Ui.rund(g, px + 14, y + 6, 8, 8, 4, Ui.akzent());
 			String text = aenderungen == 1 ? "1 Änderung – gilt nach einem Neustart" : aenderungen + " Änderungen – gelten nach einem Neustart";
@@ -581,16 +605,24 @@ public class ModBrowserScreen extends Screen {
 	private void frageStellen() {
 		dateienLaden();
 		probleme = Mods.pruefe();
+		nichtImHintergrund = Hintergrund.warumNicht();
 		frage = true;
 		suche.setFocused(false);
 	}
 
 	private void frageFenster(GuiGraphics g, int mx, int my) {
 		g.fill(0, 0, width, height, 0x88000000);
-		int fb = Math.min(width - 30, 320);
+		int fb = Math.min(width - 30, 340);
+		boolean hintergrund = nichtImHintergrund == null;
 		List<String> zeilen = new ArrayList<>();
 		String ziel = Neustart.ziel(minecraft);
-		zeilen.add("Dauert etwa eine halbe Minute.");
+		if (hintergrund) {
+			zeilen.add("Im Hintergrund: Du spielst weiter, bis das neue Minecraft geladen ist.");
+			zeilen.add("Währenddessen kann das Spiel etwas ruckeln.");
+		} else {
+			zeilen.add(nichtImHintergrund + ".");
+			zeilen.add("Der normale Neustart dauert etwa eine halbe Minute.");
+		}
 		zeilen.add(ziel != null ? "Danach geht es automatisch zurück: " + ziel : "Danach landest du im Hauptmenü.");
 		int fh = 80 + zeilen.size() * 11 + (probleme.isEmpty() ? 0 : 18 + Math.min(4, probleme.size()) * 11);
 		int fx = (width - fb) / 2, fy = (height - fh) / 2;
@@ -616,13 +648,25 @@ public class ModBrowserScreen extends Screen {
 			Ui.text(g, font, Ui.kuerzen(font, "Startet Minecraft nicht, nimmt Bambus die Änderungen zurück.", 0.65f, fb - 28), fx + 14, y + 1, 0.65f, Ui.sehrLeise());
 		}
 		int ky = fy + fh - 30;
-		String los = probleme.isEmpty() ? "Neu starten" : "Trotzdem";
-		int lb = Ui.breite(font, Ui.label(los), 0.85f) + 40;
-		knopf(g, mx, my, los, "neu", probleme.isEmpty() ? Ui.Art.HAUPT : Ui.Art.GEFAHR, fx + fb - 14 - lb, ky, lb, 20, true, () -> {
+		int kx = fx + fb - 14;
+		if (hintergrund) {
+			int hb = Ui.breite(font, Ui.label("Im Hintergrund"), 0.85f) + 40;
+			kx -= hb;
+			knopf(g, mx, my, "Im Hintergrund", "neu", probleme.isEmpty() ? Ui.Art.HAUPT : Ui.Art.GEFAHR, kx, ky, hb, 20, true, () -> {
+				frage = false;
+				String fehler = Hintergrund.starten();
+				if (fehler != null) melde(fehler);
+			}, false);
+			kx -= 6;
+		}
+		String los = hintergrund ? "Sofort" : probleme.isEmpty() ? "Neu starten" : "Trotzdem";
+		int lb = Ui.breite(font, Ui.label(los), 0.85f) + (hintergrund ? 24 : 40);
+		kx -= lb;
+		knopf(g, mx, my, los, hintergrund ? null : "neu", hintergrund ? Ui.Art.NORMAL : probleme.isEmpty() ? Ui.Art.HAUPT : Ui.Art.GEFAHR, kx, ky, lb, 20, true, () -> {
 			frage = false;
 			neustartAb = System.currentTimeMillis();
 		}, false);
-		knopf(g, mx, my, "Abbrechen", null, Ui.Art.NORMAL, fx + fb - 14 - lb - 6 - 84, ky, 84, 20, true, () -> frage = false, false);
+		knopf(g, mx, my, "Abbrechen", null, Ui.Art.NORMAL, kx - 6 - 84, ky, 84, 20, true, () -> frage = false, false);
 	}
 
 	/** Kurzer Abschied, dann beendet sich Minecraft (ein Bild später, damit er zu sehen ist). */

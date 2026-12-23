@@ -176,6 +176,7 @@ public final class Mods {
 		} catch (IOException ignoriert) {
 			// kein Mods-Ordner
 		}
+		for (String n : Hintergrund.ausgelassen()) if (START_AN.remove(n)) START_AUS.add(n);
 	}
 
 	// ================================================================ Dateien
@@ -281,6 +282,7 @@ public final class Mods {
 	/** Mod an- oder ausschalten (je nach Zustand). Gibt eine Fehlermeldung zurück oder null. */
 	public static synchronized String umschalten(Datei d) {
 		if (geschuetzt(d)) return d.name + " bleibt immer an";
+		Hintergrund.abbrechen();   // sonst hält es unter Windows die Datei fest
 		String jar = d.jarName();
 		try {
 			switch (zustand(d)) {
@@ -293,7 +295,7 @@ public final class Mods {
 				case WIRD_AN -> Files.move(d.pfad, d.pfad.resolveSibling(jar + ".disabled"), StandardCopyOption.REPLACE_EXISTING);
 				case NEU -> entferne(d);
 			}
-			uebergeben = false;
+			geaendert();
 			return null;
 		} catch (IOException e) {
 			return "Konnte " + d.name + " nicht ändern: " + e.getMessage();
@@ -350,7 +352,7 @@ public final class Mods {
 		braucht.addAll(mitgekommen);
 		braucht.addAll(schonDa);
 		MITGEKOMMEN.addAll(mitgekommen);
-		uebergeben = false;
+		geaendert();
 	}
 
 	/** Ist diese Datei an, und bleibt sie es auch nach dem Neustart? */
@@ -367,7 +369,7 @@ public final class Mods {
 	static synchronized void einschalten(Datei d) throws IOException {
 		AUS.remove(d.jarName());
 		if (!d.an) Files.move(d.pfad, d.pfad.resolveSibling(d.jarName()), StandardCopyOption.REPLACE_EXISTING);
-		uebergeben = false;
+		geaendert();
 	}
 
 	/** Diese Dateien laufen jetzt – ohne Neustart geladen. */
@@ -403,7 +405,7 @@ public final class Mods {
 	static synchronized void passtNicht(String jar, String grund) {
 		neustartNoetig(jar, List.of(grund));
 		AUS.add(jar);
-		uebergeben = false;
+		geaendert();
 	}
 
 	/** Wird diese Datei beim Beenden ausgeschaltet? */
@@ -608,6 +610,36 @@ public final class Mods {
 			Files.writeString(wunsch, o.toString());
 		} catch (Exception ignoriert) {
 			// dann schaltet der Launcher die Mod beim nächsten Start wieder ein – kein Schaden
+		}
+	}
+
+	/** Der Plan stimmt nicht mehr: Ein im Hintergrund ladendes Spiel hätte noch die alten Mods. */
+	private static void geaendert() {
+		uebergeben = false;
+		Hintergrund.abbrechen();
+	}
+
+	/**
+	 * Mod-Ids, die ein im Hintergrund gestartetes Spiel auslassen muss, weil ihre Dateien noch da liegen – das laufende
+	 * Spiel braucht sie. Liegt eine neuere Version daneben, nimmt Fabric von selbst die. null = eine ältere soll laufen.
+	 */
+	static synchronized List<String> abschaltIds() {
+		List<String> ids = new ArrayList<>();
+		List<Datei> alle = dateien();
+		for (Datei d : alle) {
+			if (!d.an || zustand(d) != Zustand.WIRD_AUS) continue;
+			Datei statt = alle.stream().filter(x -> x.an && zustand(x) != Zustand.WIRD_AUS && x.id.equals(d.id)).findFirst().orElse(null);
+			if (statt == null) ids.add(d.id);
+			else if (!neuer(statt.version, d.version)) return null;
+		}
+		return ids;
+	}
+
+	private static boolean neuer(String a, String b) {
+		try {
+			return Version.parse(a).compareTo(Version.parse(b)) > 0;
+		} catch (Exception e) {
+			return false;
 		}
 	}
 
