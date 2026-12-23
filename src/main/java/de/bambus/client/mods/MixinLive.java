@@ -16,17 +16,29 @@ import net.fabricmc.loader.impl.ModContainerImpl;
 import net.fabricmc.loader.impl.launch.FabricLauncher;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.main.Main;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.object.skull.SkullModelBase;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.network.Connection;
+import net.minecraft.network.PacketListener;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.scores.Scoreboard;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -49,6 +61,7 @@ import org.objectweb.asm.tree.analysis.SourceValue;
 import org.spongepowered.asm.mixin.FabricUtil;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixins;
+import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import org.spongepowered.asm.mixin.transformer.Config;
 
 import java.io.IOException;
@@ -75,6 +88,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -106,12 +120,12 @@ public final class MixinLive {
 
 	/** Schalter, mit denen Minecraft auf der Bambus-Java startet (dieselben wie im Launcher). */
 	static final List<String> SCHALTER = List.of("-XX:+AllowEnhancedClassRedefinition", "-Djdk.attach.allowAttachSelf=true",
-			"-XX:+EnableDynamicAgentLoading");
+			"-XX:+EnableDynamicAgentLoading", "-XX:MarkSweepDeadRatio=0");
 
 	/** Kann dieses Spiel überhaupt Mixins nachladen? null = ja, sonst warum nicht. */
 	public static String grundGegen() {
 		if (!erweiterbar()) {
-			return bambusJava() != null ? "Minecraft läuft noch ohne die Bambus-Java – nach einem Neustart klappt es"
+			return bambusJava() != null ? "Minecraft läuft noch ohne die neue Bambus-Java – nach einem Neustart klappt es"
 					: "Minecraft läuft ohne die Bambus-Java – starte es einmal über SPIELEN im Bambus Launcher";
 		}
 		if (!"intermediary".equals(net.fabricmc.loader.api.FabricLoader.getInstance().getMappingResolver().getCurrentRuntimeNamespace())) {
@@ -120,11 +134,16 @@ public final class MixinLive {
 		return null;
 	}
 
-	/** Läuft Java mit erweitertem Klassen-Austausch (JetBrains Runtime)? */
+	/**
+	 * Läuft Java mit erweitertem Klassen-Austausch (JetBrains Runtime)? Dazu gehört, dass Java beim Aufräumen keine toten
+	 * Objekte liegen lässt (MarkSweepDeadRatio): Der Austausch geht den ganzen Speicher durch, und Java stürzt ab, wenn er
+	 * dort auf ein totes Objekt trifft, dessen Klasse mit der letzten Welt schon entladen wurde.
+	 */
 	static boolean erweiterbar() {
 		try {
 			HotSpotDiagnosticMXBean vm = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
-			return "true".equals(vm.getVMOption("AllowEnhancedClassRedefinition").getValue());
+			return "true".equals(vm.getVMOption("AllowEnhancedClassRedefinition").getValue())
+					&& "0".equals(vm.getVMOption("MarkSweepDeadRatio").getValue());
 		} catch (Throwable t) {
 			return false;   // Option gibt es in diesem Java nicht
 		}
@@ -209,26 +228,9 @@ public final class MixinLive {
 		if (configs.isEmpty() && tweaker.isEmpty()) return new Einbau(false, List.of(), Set.of(), Map.of());
 		FabricLauncher launcher = FabricLauncherBase.getLauncher();
 
-		// 1. Welche Klassen wollen die neuen Mixins umbauen – und geht das bei den schon geladenen gefahrlos?
+		// 1. Vorbereiten, ohne etwas zu verändern
 		Set<String> ziele = new LinkedHashSet<>();
-		boolean modelle = false;
-		Map<String, List<Startwerte>> startwerte = new LinkedHashMap<>();
-		for (Map.Entry<String, ModContainerImpl> e : configs.entrySet()) {
-			for (Path jar : e.getValue().getCodeSourcePaths()) {
-				ModKlassen klassen = new ModKlassen(jar);
-				for (MixinKlasse mixin : mixinKlassen(jar, e.getKey())) {
-					ziele.addAll(mixin.ziele());
-					Startwerte s = startwerte(mixin.klasse(), klassen);
-					if (!s.leer()) for (String z : mixin.ziele()) if (launcher.isClassLoaded(z)) startwerte.computeIfAbsent(z, x -> new ArrayList<>()).add(s);
-				}
-				String grund = bedenken(jar, List.of(e.getKey()));
-				if (MODELLE.equals(grund) && hauptmenue) modelle = true;
-				else if (grund != null) throw new Bedenken(grund);
-			}
-		}
 		for (byte[] t : tweaker) ziele.addAll(tweakerZiele(t));   // wirft, wenn er nicht zu diesem Spiel passt
-		Set<String> geladen = new LinkedHashSet<>();
-		for (String z : ziele) if (launcher.isClassLoaded(z)) geladen.add(z);
 		Instrumentation inst = instrumentation();
 
 		// 2. Access Widener eintragen. Er lockert nur Zugriffe (privat → öffentlich, final → änderbar) und gilt
@@ -248,12 +250,14 @@ public final class MixinLive {
 		}
 
 		Object prozessor = feld(MixinEnvironment.getCurrentEnvironment().getActiveTransformer(), "processor");
+		boolean modelle = false;
+		Map<String, List<Startwerte>> startwerte = new LinkedHashMap<>();
 		try {
 			// Mixin nimmt jeden Config-Namen nur einmal an und übergeht ihn sonst still – dann fehlten die Umbauten
 			if (neu.size() != configs.size()) throw new Bedenken("eine Mixin-Datei mit diesem Namen ist schon angemeldet");
 
 			// 4. Auswählen lassen. Mixin verweigert Ziele, die schon geladen sind – genau die tauschen wir ja aus.
-			if (!neu.isEmpty()) mitUngeladenen(geladen, () -> {
+			if (!neu.isEmpty()) alsWaereNichtsGeladen(() -> {
 				Method select = prozessor.getClass().getDeclaredMethod("select", MixinEnvironment.class);
 				select.setAccessible(true);
 				synchronized (prozessor) {
@@ -262,7 +266,28 @@ public final class MixinLive {
 				return null;
 			});
 
-			// 5. Alle Zielklassen neu bauen (auch die noch nicht geladenen – so fällt ein Fehler jetzt auf und nicht später)
+			// 5. Welche Mixins gelten jetzt wirklich? Ein Mixin-Plugin kann welche abschalten oder erst hier dazugeben.
+			//    Geht der Umbau bei den schon geladenen Klassen gefahrlos?
+			Lebende[] gezaehlt = new Lebende[1];
+			Supplier<Lebende> lebende = () -> gezaehlt[0] == null ? gezaehlt[0] = Lebende.jetzt() : gezaehlt[0];   // nur zählen, wenn es darauf ankommt
+			for (Config c : neu) {
+				for (Path jar : configs.get(c.getName()).getCodeSourcePaths()) {
+					ModKlassen klassen = new ModKlassen(jar);
+					List<MixinKlasse> mixins = geltende(c, klassen);
+					for (MixinKlasse mixin : mixins) {
+						ziele.addAll(mixin.ziele());
+						Startwerte s = startwerte(mixin.klasse(), klassen);
+						if (!s.leer()) for (String z : mixin.ziele()) if (launcher.isClassLoaded(z)) startwerte.computeIfAbsent(z, x -> new ArrayList<>()).add(s);
+					}
+					String grund = bedenken(jar, klassen, mixins, hauptmenue, lebende);
+					if (MODELLE.equals(grund) && hauptmenue) modelle = true;
+					else if (grund != null) throw new Bedenken(grund);
+				}
+			}
+			Set<String> geladen = new LinkedHashSet<>();   // was ab hier noch lädt, bringt die Mixins schon mit
+			for (String z : ziele) if (launcher.isClassLoaded(z)) geladen.add(z);
+
+			// 6. Alle Zielklassen neu bauen (auch die noch nicht geladenen – so fällt ein Fehler jetzt auf und nicht später)
 			ClassLoader knot = MixinLive.class.getClassLoader();
 			for (Map.Entry<String, List<Startwerte>> e : startwerte.entrySet()) {
 				Class<?> ziel = Class.forName(e.getKey(), true, knot);   // erst fertig starten lassen, dann kommen die neuen Felder dazu
@@ -279,7 +304,11 @@ public final class MixinLive {
 				if (geladen.contains(z)) tausch.add(new ClassDefinition(Class.forName(z, false, knot), bytes));
 			}
 
-			// 6. Austauschen – alles auf einmal
+			// 7. Austauschen – alles auf einmal, samt denen, die eine jetzt überschreibbare Methode aufrufen
+			for (String z : new Aufrufer(knot, inst.getAllLoadedClasses()).von(tausch)) {
+				byte[] bytes = bauer.bytes(z);
+				if (bytes != null) tausch.add(new ClassDefinition(Class.forName(z, false, knot), bytes));
+			}
 			if (!tausch.isEmpty()) inst.redefineClasses(tausch.toArray(new ClassDefinition[0]));
 		} catch (Throwable t) {
 			abmelden(neu);
@@ -288,7 +317,7 @@ public final class MixinLive {
 		}
 		Einbau einbau = new Einbau(modelle, neu, ziele, startwerte);
 
-		// 7. Feste Startwerte gleich setzen; die der Objekte kommen beim ersten Zugriff
+		// 8. Feste Startwerte gleich setzen; die der Objekte kommen beim ersten Zugriff
 		try {
 			for (Map.Entry<String, List<Startwerte>> e : startwerte.entrySet()) {
 				for (Startwerte s : e.getValue()) s.festSetzen(Class.forName(e.getKey(), false, MixinLive.class.getClassLoader()));
@@ -349,35 +378,77 @@ public final class MixinLive {
 	 */
 	static final String MODELLE = "baut Figuren und Modelle um";
 
+	/** Wie {@link #MODELLE}, nur gibt es diese Teile im Hauptmenü gar nicht – neu geladen werden muss nichts. */
+	static final String WELT = "baut Welt, Server oder Verbindung um";
+
 	/**
-	 * Was dagegen spricht, diese Mixins im laufenden Spiel einzubauen: null = nichts, {@link #MODELLE} = geht im
-	 * Hauptmenü, sonst ein Grund für den Neustart. Zählt nur für Mixins, deren Zielklasse schon geladen ist – alle
-	 * anderen wirken ganz normal, sobald ihr Ziel lädt.
+	 * Wie {@link #WELT}: Das Mixin gibt schon laufenden Objekten neue Felder. Java muss sie dafür vergrößern und braucht
+	 * dazu eine volle Speicherbereinigung. Die fällt aus, solange ein anderer Thread nativ auf ein Array zugreift – in
+	 * einer Welt packen ständig welche Chunks. Die Objekte blieben dann zu klein und Java stürzte später ab.
 	 */
+	static final String FELDER = "ergänzt Teile, die schon laufen";
+
+	/** Was nur das Hauptmenü braucht und keinen Neustart. */
+	static final Set<String> IM_MENUE = Set.of(MODELLE, WELT, FELDER);
+
+	/** Grund für den Neustart: Es gibt schon Objekte dieser Klassen. In einer Welt kann das im Hauptmenü anders aussehen. */
+	static final String LAEUFT_SCHON = "baut Teile um, die schon laufen";
+
+	/** Grund für den Neustart, an dem auch das Hauptmenü nichts ändert: Der Start der Klasse ist vorbei. */
+	private static final String START_VORBEI = "greift in den Start von Minecraft ein";
+
+	/** Die Prüfung vorab: {@link #bedenken(Path, ModKlassen, List, boolean, Supplier)} für alle Mixins, die in den Configs stehen. */
 	static String bedenken(Path jar, Collection<String> configs) throws IOException {
+		List<MixinKlasse> mixins = new ArrayList<>();
+		for (String config : configs) mixins.addAll(mixinKlassen(jar, config));
+		return bedenken(jar, new ModKlassen(jar), mixins, LiveLader.imHauptmenue(), Lebende::kuerzlich);
+	}
+
+	/**
+	 * Was dagegen spricht, diese Mixins im laufenden Spiel einzubauen: null = nichts, {@link #MODELLE},
+	 * {@link #WELT} oder {@link #FELDER} = geht im Hauptmenü, sonst ein Grund für den Neustart. Zählt nur für Mixins, deren Zielklasse schon
+	 * geladen ist – alle anderen wirken ganz normal, sobald ihr Ziel lädt.
+	 */
+	private static String bedenken(Path jar, ModKlassen klassen, List<MixinKlasse> mixins, boolean hauptmenue, Supplier<Lebende> lebende) throws IOException {
 		FabricLauncher launcher = FabricLauncherBase.getLauncher();
-		ModKlassen klassen = new ModKlassen(jar);
 		LeereFelder felder = new LeereFelder(klassen);
 		String ergebnis = null;
-		for (String config : configs) {
-			for (MixinKlasse mixin : mixinKlassen(jar, config)) {
-				boolean betroffen = false, modelle = true, einmalig = true;
-				for (String z : mixin.ziele()) {
-					if (!launcher.isClassLoaded(z)) continue;
-					betroffen = true;
-					modelle &= modellTeil(z);
-					einmalig &= z.equals(Minecraft.class.getName());
-				}
-				String grund = betroffen ? bedenken(mixin.klasse(), modelle, einmalig, felder, startwerte(mixin.klasse(), klassen)) : null;
-				if (MODELLE.equals(grund)) {
-					ergebnis = MODELLE;
-				} else if (grund != null) {
-					de.bambus.client.BambusClient.LOGGER.info("[Bambus] {} lädt erst nach einem Neustart: {} {}", jar.getFileName(), mixin.klasse().name, grund);
-					return "baut Teile um, die schon laufen";
-				}
+		for (MixinKlasse mixin : mixins) {
+			List<Class<?>> ziele = new ArrayList<>();
+			for (String z : mixin.ziele()) if (launcher.isClassLoaded(z)) ziele.add(geladene(z));
+			if (ziele.isEmpty()) continue;
+			if (ziele.contains(Main.class)) return START_VORBEI;   // läuft genau einmal, ganz am Anfang
+			if (!hauptmenue && neueFelder(mixin.klasse())) ergebnis = staerker(ergebnis, FELDER);
+			boolean modelle = teile(ziele, NEU_GEBAUT);
+			boolean einmalig = ziele.equals(List.of(Minecraft.class));
+			Startwerte start = startwerte(mixin.klasse(), klassen);
+			String grund = bedenken(mixin.klasse(), modelle, einmalig, felder, start);
+			if (grund == null) continue;
+			if (MODELLE.equals(grund)) {
+				ergebnis = staerker(ergebnis, MODELLE);
+				continue;
 			}
+			// Stört nur, dass es schon Objekte gibt? Dann nachsehen, ob es wirklich welche gibt.
+			boolean nurObjekte = MODELLE.equals(bedenken(mixin.klasse(), true, einmalig, felder, start));
+			if (nurObjekte && lebende.get().keine(ziele)) continue;
+			String art = !nurObjekte ? START_VORBEI : !hauptmenue && teile(ziele, NUR_IN_DER_WELT) ? WELT : LAEUFT_SCHON;
+			if (!WELT.equals(art)) {
+				de.bambus.client.BambusClient.LOGGER.info("[Bambus] {} lädt nicht ohne Neustart: {} {}", jar.getFileName(), mixin.klasse().name, grund);
+			}
+			if (START_VORBEI.equals(art)) return art;
+			ergebnis = staerker(ergebnis, art);
 		}
 		return ergebnis;
+	}
+
+	private static boolean neueFelder(ClassNode mixin) {
+		return mixin.fields.stream().anyMatch(f -> (f.access & Opcodes.ACC_STATIC) == 0 && !annotiert(f.visibleAnnotations, f.invisibleAnnotations, SHADOW));
+	}
+
+	/** Von zwei Ergebnissen das, das mehr verlangt. */
+	private static String staerker(String a, String b) {
+		List<String> rang = List.of(FELDER, WELT, MODELLE, LAEUFT_SCHON);
+		return a == null || rang.indexOf(b) > rang.indexOf(a) ? b : a;
 	}
 
 	/**
@@ -386,9 +457,10 @@ public final class MixinLive {
 	 * Lesen auf „leer“ prüft – dann baut sie ihre Daten beim ersten Gebrauch selbst auf ({@link LeereFelder}).
 	 * Startwerte, die das Mixin selbst mitbringt, holt Bambus nach ({@link Startwerte}). Liest die Mod ein anderes
 	 * Feld, ohne zu prüfen (FerriteCore stürzt so beim nächsten Block ab), oder braucht sie ihren
-	 * Konstruktor, geht es nur bei Teilen, die nach dem Hauptmenü ohnehin frisch entstehen ({@link #MODELLE});
-	 * sonst bleibt es beim Neustart. Ausnahme: Einhänger im Konstruktor von Minecraft selbst – das Objekt gibt es
-	 * einmal und es ist fertig gebaut, der Einhänger läuft live also nie (die Mod verpasst nur ihre Start-Schritte,
+	 * Konstruktor, geht es nur bei Teilen, die nach dem Hauptmenü ohnehin frisch entstehen ({@link #MODELLE}) oder
+	 * von denen es gerade kein einziges Objekt gibt ({@link Lebende}); sonst bleibt es beim Neustart.
+	 * Ausnahme: Einhänger im Konstruktor von Minecraft selbst – das Objekt gibt es einmal und es ist fertig gebaut,
+	 * der Einhänger läuft live also nie (die Mod verpasst nur ihre Start-Schritte,
 	 * z. B. Hinweise oder das Umstellen alter Einstellungen); neue Objekte entstehen dabei nicht.
 	 */
 	private static String bedenken(ClassNode mixin, boolean modelle, boolean einmalig, LeereFelder felder, Startwerte start) throws IOException {
@@ -427,14 +499,21 @@ public final class MixinLive {
 			Model.class, ModelPart.class, SpecialModelRenderer.class, EntityRenderState.class, BlockEntityRenderState.class,
 			SkullModelBase.State.class, Entity.class, BlockEntity.class);
 
-	private static boolean modellTeil(String klasse) {
+	/** Teile, die es nur in einer Welt oder auf einem Server gibt – im Hauptmenü ist kein einziges davon übrig. */
+	private static final List<Class<?>> NUR_IN_DER_WELT = List.of(Level.class, ChunkAccess.class, LevelChunkSection.class,
+			PalettedContainer.class, MinecraftServer.class, Connection.class, PacketListener.class, AbstractContainerMenu.class,
+			Scoreboard.class, LevelLightEngine.class, Particle.class);
+
+	private static boolean teile(List<Class<?>> klassen, List<Class<?>> arten) {
+		return klassen.stream().allMatch(k -> arten.stream().anyMatch(art -> art.isAssignableFrom(k)));
+	}
+
+	private static Class<?> geladene(String klasse) {
 		try {
-			Class<?> c = Class.forName(klasse, false, MixinLive.class.getClassLoader());   // ist schon geladen
-			for (Class<?> teil : NEU_GEBAUT) if (teil.isAssignableFrom(c)) return true;
-		} catch (Throwable unbekannt) {
-			// dann nicht
+			return Class.forName(klasse, false, MixinLive.class.getClassLoader());
+		} catch (ClassNotFoundException e) {
+			throw new IllegalStateException(e);   // ist schon geladen
 		}
-		return false;
 	}
 
 	/** Tut der Konstruktor nichts außer den der Oberklasse aufzurufen? (Feld-Startwerte stünden dahinter) */
@@ -791,6 +870,21 @@ public final class MixinLive {
 		return klassen;
 	}
 
+	/** Die Mixins einer angemeldeten Config, die Mixin wirklich anwenden wird – samt denen, die ein Plugin beisteuert. */
+	private static List<MixinKlasse> geltende(Config config, ModKlassen klassen) throws ReflectiveOperationException, IOException, Bedenken {
+		Set<IMixinInfo> infos = new LinkedHashSet<>();
+		for (String liste : new String[]{"mixins", "pendingMixins"}) infos.addAll(MixinLive.<List<IMixinInfo>>feld(config.getConfig(), liste));
+		List<MixinKlasse> mixins = new ArrayList<>();
+		for (IMixinInfo info : infos) {
+			ClassNode klasse = klassen.alle().get(info.getClassRef());
+			if (klasse == null) throw new Bedenken("bringt Umbauten mit, die sich nicht prüfen lassen");
+			Set<String> ziele = new LinkedHashSet<>();
+			for (String z : info.getTargetClasses()) ziele.add(z.replace('/', '.'));
+			mixins.add(new MixinKlasse(klasse, ziele));
+		}
+		return mixins;
+	}
+
 	/** Die Namens-Tabelle (Refmap) einer Config: Mixin-Klasse → {Name im Quelltext → Laufzeit-Name}. */
 	private static JsonObject refmap(FileSystem fs, JsonObject config) throws IOException {
 		if (!config.has("refmap")) return new JsonObject();
@@ -873,17 +967,17 @@ public final class MixinLive {
 		Object los() throws Exception;
 	}
 
-	/** Lässt den Fabric-Launcher während der Arbeit behaupten, diese Klassen seien noch nicht geladen. */
-	private static void mitUngeladenen(Set<String> klassen, Arbeit arbeit) throws Exception {
+	/**
+	 * Lässt den Fabric-Launcher während der Arbeit behaupten, noch keine Klasse sei geladen. Mixin lehnt geladene Ziele
+	 * sonst ab – auch die von Mixins, die ein Plugin erst währenddessen anmeldet.
+	 */
+	private static void alsWaereNichtsGeladen(Arbeit arbeit) throws Exception {
 		Field f = FabricLauncherBase.class.getDeclaredField("launcher");
 		f.setAccessible(true);
 		FabricLauncher echt = (FabricLauncher) f.get(null);
 		FabricLauncher vorgabe = (FabricLauncher) Proxy.newProxyInstance(FabricLauncher.class.getClassLoader(), new Class<?>[]{FabricLauncher.class},
 				(p, m, args) -> {
-					if (m.getName().equals("isClassLoaded") && args != null && args.length == 1
-							&& klassen.contains(String.valueOf(args[0]).replace('/', '.'))) {
-						return false;
-					}
+					if (m.getName().equals("isClassLoaded")) return false;
 					try {
 						return m.invoke(echt, args);
 					} catch (InvocationTargetException e) {
@@ -931,7 +1025,7 @@ public final class MixinLive {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static <T> T feld(Object o, String name) throws ReflectiveOperationException {
+	static <T> T feld(Object o, String name) throws ReflectiveOperationException {
 		for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass()) {
 			try {
 				Field f = k.getDeclaredField(name);

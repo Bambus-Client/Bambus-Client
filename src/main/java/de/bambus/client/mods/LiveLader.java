@@ -98,6 +98,8 @@ public final class LiveLader {
 
 	/** Gerade laufen die Einstiegspunkte einer live geladenen Mod (für Tastenkürzel, siehe Mixin). */
 	private static volatile boolean laedt;
+	/** So endet der Grund, wenn eine Abhängigkeit fehlt – sie kann noch dazukommen. */
+	private static final String LAEUFT_NOCH_NICHT = ", das noch nicht läuft";
 	/** Die Mod ruft Teile von Minecraft oder Fabric auf, die es hier nicht gibt – daran ändert auch ein Neustart nichts. */
 	private static final String PASST_NICHT = "nicht für Minecraft " + de.bambus.client.BambusClient.MINECRAFT + " gebaut";
 	/** Mods, deren Live-Start fehlschlug: Ihre Klassen sind schon geladen, ein zweiter Versuch liefe nur halb. */
@@ -114,8 +116,16 @@ public final class LiveLader {
 	 */
 	public static Pruefung pruefeDateien(List<String> namen) {
 		Pruefung p = pruefe(pfade(namen));
-		if (!p.gruende().isEmpty()) Mods.neustartNoetig(namen.get(0), p.gruende());
+		if (!p.gruende().isEmpty()) {
+			Mods.neustartNoetig(namen.get(0), p.gruende());
+			if (p.gruende().stream().allMatch(g -> kannSichAendern(g, imHauptmenue()))) Mods.spaeterPruefen(namen);
+		}
 		return p;
+	}
+
+	/** Kann dieser Grund wegfallen, ohne dass Minecraft neu startet – im Hauptmenü oder wenn eine andere Mod geladen ist? */
+	private static boolean kannSichAendern(String grund, boolean hauptmenue) {
+		return grund.endsWith(LAEUFT_NOCH_NICHT) || !hauptmenue && grund.endsWith(MixinLive.LAEUFT_SCHON);
 	}
 
 	/**
@@ -143,22 +153,71 @@ public final class LiveLader {
 				&& !(mc.screen instanceof ConnectScreen) && mc.getOverlay() == null;
 	}
 
-	/** Jeden Tick: Mods, die auf das Hauptmenü gewartet haben, jetzt laden. */
+	/** So viele Ticks muss das Hauptmenü ruhig offen sein – bis dahin hat Minecraft die alte Welt ganz losgelassen. */
+	private static final int RUHE = 20;
+	private static int ruhig;
+	private static boolean warWeg;
+	private static volatile boolean prueft;
+
+	/**
+	 * Jeden Tick: Im Hauptmenü Mods laden, die darauf gewartet haben, und abgelehnte noch einmal prüfen – eine nach der
+	 * anderen, denn die eine kann die andere brauchen. Geprüft wird im Hintergrund, geladen im Render-Thread.
+	 */
 	public static void tick(Minecraft mc) {
-		if (!Mods.wartetEtwas() || !imHauptmenue()) return;
-		for (List<String> namen : Mods.wartende()) {
-			String name = namen.get(0);
+		if (!imHauptmenue()) {
+			ruhig = 0;
+			warWeg |= mc.level != null;
+			return;
+		}
+		if (prueft || ++ruhig < RUHE) return;
+		if (warWeg) {
+			warWeg = false;
+			Weltreste.loslassen(mc);
+			Mods.nochmalPruefen();
+		}
+		boolean versprochen = Mods.wartetEtwas();   // wartende kommen vor abgelehnten an die Reihe
+		List<String> namen = Mods.naechsteGruppe();
+		if (namen == null) return;
+		prueft = true;
+		Thread t = new Thread(() -> {
+			Pruefung p = null;
 			try {
-				name = Jar.lies(Mods.ordner().resolve(namen.get(0))).meta.getName();
-			} catch (Throwable ignoriert) {
-				// dann der Dateiname
+				p = pruefeDateien(namen);
+			} catch (Throwable unerwartet) {
+				de.bambus.client.BambusClient.LOGGER.warn("[Bambus] {} ließ sich nicht prüfen", namen.get(0), unerwartet);
 			}
-			Pruefung inhalte = new Pruefung(List.of(), Mods.inhalte(namen.get(0)));   // schon geprüft: nur neue Inhalte
-			if (ladeDateien(namen, inhalte) == null) {
-				Hinweise.zeige("mods", "Ohne Neustart geladen", name, 0xFF4ADE80);
-			} else if (Mods.wirdAus(namen.get(0))) {
-				Hinweise.zeige("mods", "Mod passt nicht", name + ": " + PASST_NICHT, 0xFFFF5A6E);
-			}
+			Pruefung ergebnis = p;
+			mc.execute(() -> {
+				prueft = false;
+				if (ergebnis != null && ergebnis.gruende().isEmpty()) ladeImMenue(namen, ergebnis);
+				else if (versprochen) Hinweise.zeige("mods", "Braucht doch einen Neustart", name(namen), 0xFFFBBF24);
+			});
+		}, "Bambus Mod-Prüfung");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	private static void ladeImMenue(List<String> namen, Pruefung pruefung) {
+		if (!imHauptmenue()) {   // inzwischen einer Welt beigetreten: beim nächsten Mal
+			Mods.imMenue(namen, pruefung.inhalte());
+			return;
+		}
+		String name = name(namen);
+		if (ladeDateien(namen, pruefung) == null) {
+			Hinweise.zeige("mods", "Ohne Neustart geladen", name, 0xFF4ADE80);
+		} else if (Mods.wirdAus(namen.get(0))) {
+			Hinweise.zeige("mods", "Mod passt nicht", name + ": " + PASST_NICHT, 0xFFFF5A6E);
+		} else {
+			Hinweise.zeige("mods", "Braucht doch einen Neustart", name, 0xFFFBBF24);
+		}
+	}
+
+	/** Name der gewählten Mod für Hinweise. */
+	private static String name(List<String> namen) {
+		try {
+			return Jar.lies(Mods.ordner().resolve(namen.get(0))).meta.getName();
+		} catch (Throwable unlesbar) {
+			return namen.get(0);
 		}
 	}
 
@@ -295,7 +354,7 @@ public final class LiveLader {
 			if (!meta.getMixinConfigs(EnvType.CLIENT).isEmpty()) {
 				String gegen = MixinLive.grundGegen();
 				if (gegen == null) gegen = MixinLive.bedenken(pfad, meta.getMixinConfigs(EnvType.CLIENT));
-				if (MixinLive.MODELLE.equals(gegen)) g.add(gegen);   // geht im Hauptmenü
+				if (gegen != null && MixinLive.IM_MENUE.contains(gegen)) g.add(gegen);   // geht im Hauptmenü
 				else if (gegen != null) g.add("verändert Minecraft-Code beim Start (Mixins) – " + gegen);
 			}
 			if (meta.getClassTweaker() != null) {
@@ -310,7 +369,7 @@ public final class LiveLader {
 			for (ModDependency d : meta.getDependencies()) {
 				Version da = mitgebracht.containsKey(d.getModId()) ? mitgebracht.get(d.getModId())
 						: fl.getModContainer(d.getModId()).map(c -> c.getMetadata().getVersion()).orElse(null);
-				if (d.getKind() == ModDependency.Kind.DEPENDS && da == null) g.add("braucht " + d.getModId() + ", das noch nicht läuft");
+				if (d.getKind() == ModDependency.Kind.DEPENDS && da == null) g.add("braucht " + d.getModId() + LAEUFT_NOCH_NICHT);
 				else if (d.getKind() == ModDependency.Kind.DEPENDS && !d.matches(da)) g.add("braucht eine andere Version von " + d.getModId() + " (da ist " + da.getFriendlyString() + ")");
 				if (d.getKind() == ModDependency.Kind.BREAKS && da != null && d.matches(da)) g.add("verträgt sich nicht mit " + d.getModId());
 			}
@@ -382,7 +441,8 @@ public final class LiveLader {
 				"net/fabricmc/fabric/api/event/registry/DynamicRegistries", "legt neue Spiel-Register an",
 				"net/fabricmc/fabric/api/itemgroup/v1/FabricItemGroup", "fügt Kreativ-Tabs hinzu",
 				"net/fabricmc/fabric/api/networking/v1/PayloadTypeRegistry", "nutzt eigene Netzwerk-Pakete",
-				"net/fabricmc/fabric/api/biome/", "verändert die Welterzeugung");
+				"net/fabricmc/fabric/api/biome/", "verändert die Welterzeugung",
+				"net/fabricmc/fabric/api/client/rendering/v1/hud/HudStatusBarHeightRegistry", "ordnet die HUD-Leisten beim Start an");
 
 		/** Gründe, die nur das Hauptmenü brauchen statt eines Neustarts (siehe {@link OffeneRegister}). */
 		static final Set<String> IM_MENUE = Set.of(
@@ -393,7 +453,11 @@ public final class LiveLader {
 				// ohne Verbindung sicher: die nächste Verbindung kennt die neuen Pakete von Anfang an
 				"nutzt eigene Netzwerk-Pakete",
 				// ohne Welt zeichnet niemand Figuren; danach baut das Neuladen der Ressourcen alle Modelle frisch
-				MixinLive.MODELLE);
+				MixinLive.MODELLE,
+				// Welt, Server und Verbindung gibt es dort nicht; die nächsten entstehen schon mit der Mod
+				MixinLive.WELT,
+				// ohne Welt ist es still genug, damit Java die Objekte sicher vergrößert
+				MixinLive.FELDER);
 
 		/** Art von Spielinhalt → Grund; zählt für die Klasse und alle Unterklassen (als Oberklasse oder per „new“). */
 		final Map<Class<?>, String> arten = new LinkedHashMap<>();
@@ -541,7 +605,7 @@ public final class LiveLader {
 	 */
 	private static String lade(List<Path> jars, boolean register) {
 		List<ModContainerImpl> neu = new ArrayList<>();
-		boolean assets = false;
+		boolean assets = false, zeichner = false;
 		// 1. Alles vorbereiten, ohne etwas zu verändern – schlägt hier etwas fehl, bleibt das Spiel unberührt
 		FabricLoaderImpl loader;
 		FabricLauncher launcher;
@@ -564,6 +628,7 @@ public final class LiveLader {
 				ModCandidateImpl kandidat = (ModCandidateImpl) plain.invoke(null, List.of(p), j.meta, false, List.of());
 				neu.add(new ModContainerImpl(kandidat));
 				assets |= j.assets;
+				zeichner |= j.klassen.values().stream().anyMatch(k -> k.klassen.contains(GuiZeichner.FABRIC));
 			}
 			if (register) offen = OffeneRegister.oeffnen();
 		} catch (Throwable t) {
@@ -618,6 +683,7 @@ public final class LiveLader {
 		laedt = true;
 		String fehler = null;
 		try {
+			if (zeichner) rueckweg.zeichner = new GuiZeichner();
 			for (EntrypointContainer<ModInitializer> e : loader.getEntrypointContainers("main", ModInitializer.class)) {
 				if (eigene.contains(e.getProvider())) e.getEntrypoint().onInitialize();
 			}
@@ -626,6 +692,7 @@ public final class LiveLader {
 			}
 			// Was sich für „Spiel ist gestartet“ angemeldet hat, verpasst diesen Moment sonst
 			for (Object h : neueHandler(ClientLifecycleEvents.CLIENT_STARTED, vorher)) ((ClientLifecycleEvents.ClientStarted) h).onClientStarted(mc);
+			if (zeichner) rueckweg.zeichner.eintragen();
 		} catch (Throwable t) {
 			fehler = rueckweg.los(fehltImSpiel(t) ? PASST_NICHT : "Startfehler: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage()), t);
 		} finally {
@@ -652,6 +719,7 @@ public final class LiveLader {
 		private final OffeneRegister offen;
 		private final Map<Object, Map<Object, Object>> ereignisse = ereignisse();
 		MixinLive.Einbau einbau;
+		GuiZeichner zeichner;
 
 		Rueckweg(List<ModContainerImpl> neu, List<ModContainerImpl> mods, Map<String, ModContainerImpl> modMap,
 				 Map<String, Object> adapter, EntrypointStorage einstiege, OffeneRegister offen) {
@@ -674,6 +742,7 @@ public final class LiveLader {
 			schritt("Einstiegspunkte", this::einstiegeZurueck);
 			schritt("Ereignisse", this::ereignisseZurueck);
 			schritt("Tastenkürzel", LiveLader::tastenZurueck);
+			if (zeichner != null) schritt("GUI-Zeichner", zeichner::verwerfen);
 			if (einbau != null) schritt("Mixins", einbau::zuruecknehmen);
 			if (offen != null) offen.close();
 			return grund;
