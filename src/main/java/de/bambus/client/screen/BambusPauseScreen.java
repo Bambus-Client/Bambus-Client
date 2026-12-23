@@ -271,7 +271,7 @@ public class BambusPauseScreen extends PauseScreen {
 		Ui.text(g, font, Ui.kuerzen(font, Musik.kuenstler, 0.7f, tb), tx, cy + 12, 0.7f, Ui.leise());
 		// Steuerung
 		String[] sym = {"zurueck", Musik.spielt ? "pause" : "spielen", "vor"};
-		Runnable[] akt = {Musik::zurueck, () -> { if (Musik.spielt) Musik.pause(); else Musik.weiter(); }, Musik::weiter};
+		Runnable[] akt = {Musik::zurueck, Musik::pause, Musik::weiter};
 		float sx = tx - 3;
 		for (int i = 0; i < 3; i++) {
 			float gr = i == 1 ? 11 : 9;
