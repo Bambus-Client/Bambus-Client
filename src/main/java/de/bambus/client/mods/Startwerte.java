@@ -52,12 +52,14 @@ final class Startwerte {
 	private record Teil(InsnList code, Set<String> felder) {}
 
 	private final String mixin;
+	private final Set<String> eigene;   // Felder, die in der Mixin-Klasse selbst stehen
 	private final Teil objekt, fest;   // null = nichts zu tun oder nicht nachholbar
 	private final boolean objektGeht, festGeht;
 	private final int nummer = NUMMER.incrementAndGet();
 
-	private Startwerte(String mixin, Teil objekt, boolean objektGeht, Teil fest, boolean festGeht) {
-		this.mixin = mixin;
+	private Startwerte(ClassNode mixin, Teil objekt, boolean objektGeht, Teil fest, boolean festGeht) {
+		this.mixin = mixin.name;
+		this.eigene = mixin.fields.stream().map(f -> f.name).collect(java.util.stream.Collectors.toSet());
 		this.objekt = objekt;
 		this.objektGeht = objektGeht;
 		this.fest = fest;
@@ -84,7 +86,7 @@ final class Startwerte {
 		if (objekt != null && !nurHier(mixin, objekt.felder, modKlassen)) objekt = null;
 		Teil fest = klasse && start != null ? lies(mixin, start, true, fremd) : null;
 		if (fest != null && !nurHier(mixin, fest.felder, modKlassen)) fest = null;
-		return new Startwerte(mixin.name, objekt == null || objekt.felder.isEmpty() ? null : objekt, objekt != null,
+		return new Startwerte(mixin, objekt == null || objekt.felder.isEmpty() ? null : objekt, objekt != null,
 				fest == null || fest.felder.isEmpty() ? null : fest, fest != null);
 	}
 
@@ -216,7 +218,8 @@ final class Startwerte {
 		// Keines der Felder da: Die Mod hat dieses Mixin selbst abgeschaltet (Mixin-Plugin) – dann ist nichts nachzuholen
 		if (k.fields.stream().noneMatch(f -> teil.felder.contains(f.name))) return;
 		for (AbstractInsnNode i : teil.code) {
-			if (i instanceof FieldInsnNode f && f.owner.equals(mixin) && feld(k, f) == null) throw new MixinLive.Bedenken("das neue Feld " + f.name + " heißt im Spiel anders");
+			// Steht das Feld gar nicht im Mixin, ist es aus der Oberklasse geerbt – dort findet Java es auch von hier aus
+			if (i instanceof FieldInsnNode f && f.owner.equals(mixin) && eigene.contains(f.name) && feld(k, f) == null) throw new MixinLive.Bedenken("das neue Feld " + f.name + " heißt im Spiel anders");
 		}
 		for (FieldNode f : k.fields) if (teil.felder.contains(f.name)) f.access &= ~Opcodes.ACC_FINAL;   // wird jetzt außerhalb von Konstruktor und Klassenstart gesetzt
 
