@@ -188,6 +188,18 @@ public final class Neustart {
 		return b;
 	}
 
+	/** Derselbe Start noch einmal, nur auf der Bambus-Java – kein Neustart, also auch ohne dessen Kennung. */
+	static List<String> befehlMitBambusJava() throws IOException {
+		List<String> start = Arrays.asList(FabricLoader.getInstance().getLaunchArguments(false));
+		List<String> quickPlay = new ArrayList<>();
+		for (int i = 0; i + 1 < start.size(); i++) {
+			if (QUICK_PLAY.contains(start.get(i)) && !start.get(i + 1).startsWith("--")) quickPlay.addAll(start.subList(i, i + 2));
+		}
+		List<String> b = befehl(quickPlay);
+		b.removeIf(a -> a.startsWith("-D" + MARKER + "=") || a.startsWith("-D" + MIT_ZIEL + "="));
+		return b;
+	}
+
 	/** Derselbe Befehl, mit dem dieses Minecraft gestartet wurde – mit neuem Quick-Play-Ziel. */
 	static List<String> befehl(List<String> quickPlay) throws IOException {
 		Path arbeit = Mods.arbeitsOrdner();
