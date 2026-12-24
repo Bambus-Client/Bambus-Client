@@ -3,11 +3,11 @@
 # Ohne diese Datei zeigt das Fenster die letzten Commit-Titel.
 Fehler behoben: Statistik, Helligkeit und Quest-Fortschritt gehen nicht mehr verloren
 Sodium & Co. laden unsichtbar im Hintergrund, während du weiterspielst
-Viel mehr Mixin-Mods laden im Hauptmenü ohne Neustart, z. B. Entity Culling
+Mixin-Mods wie Crosshair Indicator laden ohne Neustart, auch über den Minecraft Launcher
 Media Player repariert: Album-Cover ist da, Pause-Knopf reagiert sofort
 Keine weißen Fenster mehr: Meldungen, Farb- und Dateiauswahl im Bambus-Look
 Garderobe im Launcher neu: große Karten, Anprobe per Mauszeiger
 Alle 11 Umhänge neu als Pixel-Art: Panda, Roboter, Lagerfeuer, Polarfuchs …
 Emotes neu: Rad mit 3 Seiten, Menü mit Suche, knickende Arme und Beine
 Startseite: herunterscrollen zeigt deine Profile mit Versionsbild und Mod-Icons
-Autofix meldet sich auch, wenn du über den Minecraft Launcher startest
+Ladebildschirm beim Server-Beitritt: Logo sitzt mittig und springt nicht mehr

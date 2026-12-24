@@ -6,12 +6,14 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.ProgressScreen;
 import net.minecraft.client.gui.screens.Screen;
+
+import java.util.List;
 
 /**
  * Ladebildschirm im Bambus-Stil beim Betreten einer Welt bzw. eines Servers.
@@ -30,6 +32,9 @@ public final class Ladebildschirm {
 			"Neue Bambus-Versionen kommen automatisch über den Launcher",
 	};
 
+	/** Höhe des Logos: ein Vielfaches seiner 18 Pixelreihen, damit es scharf bleibt. */
+	private static final int LOGO = 54;
+
 	private static long seit;
 
 	private Ladebildschirm() {}
@@ -45,7 +50,7 @@ public final class Ladebildschirm {
 				if (!BambusClient.config.ladebildschirm) return;
 				zeichne(g, client, s);
 				// Knöpfe der Minecraft-Seite wieder obendrauf zeichnen, damit man sie sieht
-				for (AbstractWidget w : Screens.getButtons(s)) {
+				for (AbstractButton w : knoepfe(s)) {
 					w.render(g, mx, my, delta);
 				}
 			});
@@ -54,16 +59,22 @@ public final class Ladebildschirm {
 
 	/** Mitte des Inhalts (Logo bis Ladebalken), so gewählt, dass darunter Knöpfe und Tipp Platz haben. */
 	private static int mitte(int h, int knoepfe) {
-		int unten = 104 + knoepfe * 24;               // vom Bezugspunkt bis unter den letzten Knopf
+		// Immer Platz für einen Knopf: sonst springt das Logo zwischen „Verbinden“ (mit „Abbrechen“) und „Welt laden“
+		int unten = 104 + Math.max(1, knoepfe) * 24;    // vom Bezugspunkt bis unter den letzten Knopf
 		int cy = Math.min(h / 2 - 34, h - 40 - unten);  // Tipp und Hinweis brauchen unten 40
 		return Math.max(40, cy);                        // Logo nicht aus dem Bild schieben
 	}
 
+	/** Nur echte Knöpfe – das Textfeld mancher Minecraft-Seiten wiederholt bloß den Status und läge über dem Tipp. */
+	private static List<AbstractButton> knoepfe(Screen s) {
+		return Screens.getButtons(s).stream().filter(AbstractButton.class::isInstance).map(AbstractButton.class::cast).toList();
+	}
+
 	private static void knoepfeAnordnen(Screen s) {
-		java.util.List<AbstractWidget> knoepfe = Screens.getButtons(s);
+		List<AbstractButton> knoepfe = knoepfe(s);
 		if (knoepfe.isEmpty()) return;
 		int y = mitte(s.height, knoepfe.size()) + 100;   // unter dem Ladebalken
-		for (AbstractWidget w : knoepfe) {
+		for (AbstractButton w : knoepfe) {
 			w.setWidth(Math.min(w.getWidth(), 160));
 			w.setX(s.width / 2 - w.getWidth() / 2);
 			w.setY(y);
@@ -96,13 +107,9 @@ public final class Ladebildschirm {
 
 		// Logo mit sanftem Pulsieren
 		float puls = 0.5f + 0.5f * (float) Math.sin(sek * 3);
-		int anzahlKnoepfe = Screens.getButtons(s).size();
+		int anzahlKnoepfe = knoepfe(s).size();
 		int cy = mitte(h, anzahlKnoepfe);
-		g.pose().pushMatrix();
-		g.pose().translate(b / 2f - 20, cy - 26);
-		g.pose().scale(2f, 2f);
-		Neon.logo(g, 0, 0, 24);
-		g.pose().popMatrix();
+		Neon.logo(g, b / 2 - Neon.logoBreite(LOGO) / 2, cy - 2 - LOGO / 2, LOGO);   // mitten im Rahmen
 		Neon.leuchtRahmen(g, b / 2 - 34, cy - 34, 68, 64, Farben.alpha(Farben.NEON, (int) (90 + 120 * puls)), 0.4f + 0.6f * puls);
 
 		String titel = "BAMBUS";

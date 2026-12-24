@@ -47,6 +47,7 @@ public final class Startschutz implements PreLaunchEntrypoint {
 
 	@Override
 	public void onPreLaunch() {
+		JavaWechsel.pruefe();
 		// Beim Schnell-Neustart passt schon der Neustarter auf
 		if (System.getProperty(Neustart.MARKER) != null && System.getProperty(RETTUNG) == null) return;
 		Runtime.getRuntime().addShutdownHook(new Thread(Startschutz::beimBeenden, "Bambus Startschutz"));

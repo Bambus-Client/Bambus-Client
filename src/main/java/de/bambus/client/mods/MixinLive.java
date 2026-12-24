@@ -125,7 +125,7 @@ public final class MixinLive {
 	/** Kann dieses Spiel überhaupt Mixins nachladen? null = ja, sonst warum nicht. */
 	public static String grundGegen() {
 		if (!erweiterbar()) {
-			return bambusJava() != null ? "Minecraft läuft noch ohne die neue Bambus-Java – nach einem Neustart klappt es"
+			return bambusJava() != null ? "noch ohne neue Bambus-Java"
 					: "Minecraft läuft ohne die Bambus-Java – starte es einmal über SPIELEN im Bambus Launcher";
 		}
 		if (!"intermediary".equals(net.fabricmc.loader.api.FabricLoader.getInstance().getMappingResolver().getCurrentRuntimeNamespace())) {
