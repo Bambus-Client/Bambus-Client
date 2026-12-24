@@ -564,6 +564,7 @@ public class ModBrowserScreen extends Screen {
 		Ui.rund(g, px + 12, y - 7, pb - 24, 1, 0, Ui.rand(0));
 		String grund = Neustart.warumNicht();
 		int rechts = px + pb - 12;
+		if (Hintergrund.nimmVerworfen()) melde(Sprache.t(Hintergrund.VERWORFEN));
 		if (Hintergrund.stand() != Hintergrund.Stand.AUS) {
 			hintergrundFuss(g, mx, my, y, h, rechts);
 			return;

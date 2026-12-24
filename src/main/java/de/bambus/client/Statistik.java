@@ -2,10 +2,10 @@ package de.bambus.client;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import de.bambus.client.mods.Hintergrund;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,6 +28,7 @@ public final class Statistik {
 		return FabricLoader.getInstance().getConfigDir().resolve("bambus-statistik.json");
 	}
 
+	/** Beim Start – und beim Wechsel zum im Hintergrund geladenen Spiel noch einmal, mit dem neuesten Stand. */
 	public static void laden() {
 		try {
 			if (Files.exists(datei())) {
@@ -45,11 +46,9 @@ public final class Statistik {
 	}
 
 	public static void speichern() {
+		if (!Hintergrund.amZug()) return;   // sonst überschriebe das eine Spiel den Stand des anderen
 		try {
-			Files.createDirectories(datei().getParent());
-			try (Writer w = Files.newBufferedWriter(datei(), StandardCharsets.UTF_8)) {
-				GSON.toJson(daten, w);
-			}
+			BambusConfig.schreibeSicher(datei(), GSON.toJson(daten));
 		} catch (Exception e) {
 			BambusClient.LOGGER.warn("Statistik nicht speicherbar: {}", e.toString());
 		}

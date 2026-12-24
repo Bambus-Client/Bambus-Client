@@ -2,6 +2,7 @@ package de.bambus.client.mods;
 
 import de.bambus.client.BambusClient;
 import de.bambus.client.Hinweise;
+import de.bambus.client.Statistik;
 import de.bambus.client.screen.BambusTitelScreen;
 import de.bambus.client.screen.KlassischerTitelScreen;
 import de.bambus.client.screen.ModBrowserScreen;
@@ -30,11 +31,11 @@ import java.util.concurrent.TimeUnit;
  * <ul>
  * <li>{@link #PID} – der {@link Neustarter} hat das neue Spiel gestartet</li>
  * <li>{@link #GELADEN} – das neue Spiel steht im Hauptmenü und wartet</li>
- * <li>{@link #GESCHEITERT} – das neue Spiel ist beim Laden abgestürzt</li>
  * <li>{@link #WECHSEL} – das alte Spiel hat die Welt verlassen, das neue ist dran</li>
  * <li>{@link #DA} – das Fenster des neuen Spiels ist zu sehen, das alte kann weg</li>
  * <li>{@link #ABBRUCH} – das neue Spiel wird nicht mehr gebraucht</li>
  * </ul>
+ * <p>Beendet sich der Neustarter, bevor gewechselt wurde, ist das neue Spiel beim Laden gescheitert.</p>
  */
 public final class Hintergrund {
 
@@ -43,7 +44,7 @@ public final class Hintergrund {
 	/** Steht im Startbefehl des neuen Spiels. */
 	static final String KENNUNG = "bambus.hintergrund";
 	static final String OHNE_MODS = "fabric.debug.disableModIds";
-	static final String PID = "hintergrund.pid", GELADEN = "hintergrund.geladen", GESCHEITERT = "hintergrund.gescheitert",
+	static final String PID = "hintergrund.pid", GELADEN = "hintergrund.geladen",
 			WECHSEL = "hintergrund.wechsel", DA = "hintergrund.da", ABBRUCH = "hintergrund.abbruch";
 	/** Dateinamen der Mods, die das neue Spiel auslässt (sie werden erst nach dem Wechsel umbenannt). */
 	private static final String OHNE = "hintergrund.ohne";
@@ -64,6 +65,11 @@ public final class Hintergrund {
 	/** Lädt dieses Minecraft gerade unsichtbar? */
 	public static boolean versteckt() {
 		return versteckt;
+	}
+
+	/** Ist dies das Minecraft, in dem man spielt? Nur dann darf es Spielstände schreiben. */
+	public static boolean amZug() {
+		return !versteckt && !abgegeben;
 	}
 
 	/** Wartet dieses Minecraft fertig geladen auf den Wechsel (dann genügen wenige Bilder pro Sekunde)? */
@@ -114,6 +120,7 @@ public final class Hintergrund {
 		// Was man inzwischen im alten Spiel umgestellt hat
 		mc.options.load();
 		BambusClient.einstellungenNeuLesen(mc);
+		Statistik.laden();
 		if (zahl(z, 7) != 0) Fenster.vollbild(mc);
 		schreibe(DA, List.of("da"));
 
@@ -132,6 +139,13 @@ public final class Hintergrund {
 	private static volatile Stand stand = Stand.AUS;
 	private static long seit;
 	private static boolean wechselGewuenscht;
+	/** Der {@link Neustarter}, der auf das neue Spiel aufpasst. */
+	private static Process helfer;
+	/** Das neue Spiel hat übernommen. */
+	private static volatile boolean abgegeben;
+
+	public static final String VERWORFEN = "Mods geändert – starte neu";
+	private static volatile boolean verworfen;
 
 	public static Stand stand() {
 		return stand;
@@ -159,7 +173,9 @@ public final class Hintergrund {
 		if (grund != null) return grund;
 		try {
 			Files.createDirectories(Mods.arbeitsOrdner());
-			for (String n : new String[]{PID, GELADEN, GESCHEITERT, WECHSEL, DA, ABBRUCH}) Files.deleteIfExists(datei(n));
+			// Ein eben abgebrochener Neustart muss ganz weg sein, sonst hält sein Helfer den neuen für seinen eigenen
+			if (helfer != null && !helfer.waitFor(3, TimeUnit.SECONDS)) return "Der letzte Neustart wird noch beendet – versuch es gleich noch einmal";
+			for (String n : new String[]{PID, GELADEN, WECHSEL, DA, ABBRUCH}) Files.deleteIfExists(datei(n));
 			List<String[]> um = Mods.umbenennungen();
 			List<String> ohne = new ArrayList<>();
 			for (String[] u : um) ohne.add(Path.of(u[0]).getFileName().toString());
@@ -169,10 +185,14 @@ public final class Hintergrund {
 			String ids = String.join(",", Mods.abschaltIds());
 			if (!ids.isEmpty()) befehl.add(1, "-D" + OHNE_MODS + "=" + ids);
 			befehl.add(1, "-D" + KENNUNG + "=1");
-			Neustart.starteHelfer("hintergrund", befehl, um, Mods.neueDateien());
+			helfer = Neustart.starteHelfer("hintergrund", befehl, um, Mods.neueDateien());
 		} catch (IOException e) {
 			return "Neustart nicht möglich: " + e.getMessage();
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return "Neustart nicht möglich";
 		}
+		verworfen = false;
 		seit = System.currentTimeMillis();
 		stand = Stand.LAEDT;
 		return null;
@@ -194,6 +214,20 @@ public final class Hintergrund {
 		}
 	}
 
+	/** Die Mods haben sich geändert: Das neue Spiel hätte noch die alten – schließen und Bescheid sagen. */
+	static void verwerfen() {
+		if (stand == Stand.AUS) return;
+		abbrechen();
+		verworfen = true;
+	}
+
+	/** Wurde das neue Spiel gerade {@linkplain #verwerfen() verworfen}? Sagt es nur einmal. */
+	public static boolean nimmVerworfen() {
+		boolean ja = verworfen;
+		verworfen = false;
+		return ja;
+	}
+
 	/** Beim nächsten Tick hinüberwechseln (nicht mitten im Zeichnen). */
 	public static void wechseln() {
 		wechselGewuenscht = stand == Stand.FERTIG;
@@ -204,16 +238,15 @@ public final class Hintergrund {
 			tickVersteckt(mc);
 			return;
 		}
+		if (!(mc.screen instanceof ModBrowserScreen) && nimmVerworfen()) Hinweise.zeige("mods", "Neustart gestoppt", VERWORFEN, 0xFFFFC857);
 		if (stand == Stand.AUS) return;
 		if (stand == Stand.LAEDT && Files.exists(datei(GELADEN))) {
 			stand = Stand.FERTIG;
 			// Im Mods-Fenster steht es schon, dort läge der Hinweis nur über dem Knopf
 			if (mc.level != null && !(mc.screen instanceof ModBrowserScreen)) Hinweise.zeige("mods", "Neues Minecraft ist bereit", "Zum Wechseln Mods-Fenster öffnen", 0xFF4ADE80);
 		}
-		if (Files.exists(datei(GESCHEITERT))) {
-			stand = Stand.AUS;
-			wechselGewuenscht = false;
-			Hinweise.zeige("mods", "Minecraft startet mit diesen Mods nicht", "Du spielst einfach weiter – schalte die letzte Mod aus", 0xFFFF5A6E);
+		if (!helfer.isAlive()) {
+			gescheitert("Schalte die letzte Mod aus");
 			return;
 		}
 		// Im Hauptmenü verpasst man nichts: gleich hinüber
@@ -222,16 +255,24 @@ public final class Hintergrund {
 		if (stand == Stand.FERTIG && (wechselGewuenscht || imHauptmenue)) hinueber(mc);
 	}
 
+	private static void gescheitert(String text) {
+		ProcessHandle neu = neuesSpiel();   // läuft nur noch, wenn der Helfer ausgefallen ist
+		if (neu != null) neu.destroyForcibly();
+		stand = Stand.AUS;
+		wechselGewuenscht = false;
+		Hinweise.zeige("mods", "Minecraft startet nicht", text, 0xFFFF5A6E);
+	}
+
 	private static void hinueber(Minecraft mc) {
 		wechselGewuenscht = false;
 		ProcessHandle neu = neuesSpiel();
-		if (neu == null) return;   // gerade abgestürzt – der Helfer meldet es gleich
+		if (neu == null) return;   // gerade abgestürzt – der Helfer beendet sich gleich
 		String[] ziel = Neustart.zielTeile(mc);
 		int[] lage = Fenster.lage(mc);
+		List<String[]> um;
 		try {
-			List<String[]> um = Mods.umbenennungen();
+			um = Mods.umbenennungen();
 			Neustart.merkeAenderungen(um, Mods.neueDateien());
-			Mods.wuenscheFuerLauncher(um);
 		} catch (IOException e) {
 			Hinweise.zeige("mods", "Wechsel nicht möglich", String.valueOf(e.getMessage()), 0xFFFF5A6E);
 			abbrechen();
@@ -240,8 +281,15 @@ public final class Hintergrund {
 		mc.options.save();
 		BambusClient.config.speichern();
 		if (mc.level != null) mc.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);   // speichert die Welt und gibt sie frei
+		// Das Speichern kann dauern: Ist das neue Spiel inzwischen weg, bleibt man in diesem
+		if (!neu.isAlive() || !helfer.isAlive()) {
+			gescheitert(WIEDER_HINEIN);
+			return;
+		}
 
-		Mods.setzeUebergeben();
+		Statistik.speichern();
+		abgegeben = true;
+		Mods.setzeUebergeben(true);
 		stand = Stand.AUS;
 		List<String> zeilen = new ArrayList<>(List.of(ziel));
 		for (int l : lage) zeilen.add(String.valueOf(l));
@@ -255,8 +303,26 @@ public final class Hintergrund {
 				break;
 			}
 		}
+		if (!neu.isAlive() && !Files.exists(datei(DA)) && helferFertig()) {   // abgestürzt, bevor der Helfer den Wechsel sah
+			abgegeben = false;
+			Mods.setzeUebergeben(false);
+			gescheitert(WIEDER_HINEIN);
+			return;
+		}
+		Mods.wuenscheFuerLauncher(um);
 		Fenster.verstecken(mc);
 		mc.stop();
+	}
+
+	private static final String WIEDER_HINEIN = "Geh einfach wieder hinein";
+
+	/** Hat der Helfer aufgegeben? Hat er den Wechsel noch gesehen, startet er selbst ein Minecraft ohne die Änderungen. */
+	private static boolean helferFertig() {
+		try {
+			return helfer.waitFor(2, TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			return false;
+		}
 	}
 
 	private static ProcessHandle neuesSpiel() {

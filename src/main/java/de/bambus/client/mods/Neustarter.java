@@ -78,7 +78,12 @@ public final class Neustarter {
 		Process spiel = null;
 		if ("hintergrund".equals(modus)) {
 			spiel = starte(befehl, ordner, ausgabe);
-			if (!uebergabe(pid, spiel, marker.getParent())) return;
+			try {
+				if (!uebergabe(pid, spiel, marker.getParent())) return;
+			} catch (Exception e) {
+				spiel.destroyForcibly();
+				throw e;
+			}
 			// Stürzt es ab jetzt ab, startet ein ganz normales Minecraft ohne die Änderungen
 			befehl.removeIf(a -> a.startsWith("-Dbambus.hintergrund=") || a.startsWith("-Dfabric.debug.disableModIds="));
 		} else if (!warte(pid)) {
@@ -134,7 +139,8 @@ public final class Neustarter {
 
 	/**
 	 * Wartet, bis das alte Minecraft an das unsichtbar geladene übergeben und sich beendet hat. false = es kam nicht
-	 * dazu; das neue Spiel ist dann beendet und an den Mods ist nichts geändert.
+	 * dazu; das neue Spiel ist dann beendet und an den Mods ist nichts geändert. Das alte Spiel merkt es daran, dass
+	 * sich dieser Helfer beendet.
 	 */
 	private static boolean uebergabe(long alt, Process neu, Path arbeit) throws Exception {
 		Files.write(arbeit.resolve("hintergrund.pid"), String.valueOf(neu.pid()).getBytes(StandardCharsets.UTF_8));
@@ -151,7 +157,6 @@ public final class Neustarter {
 			if (haengt || !neu.isAlive()) {
 				log(haengt ? "Das neue Minecraft wird nicht fertig." : "Das neue Minecraft ist beim Laden abgestürzt, Code " + neu.exitValue());
 				neu.destroyForcibly();
-				if (!Files.exists(abbruch)) Files.write(arbeit.resolve("hintergrund.gescheitert"), new byte[0]);
 				return false;
 			}
 			Thread.sleep(200);

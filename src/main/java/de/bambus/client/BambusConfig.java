@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -270,21 +269,22 @@ public class BambusConfig {
 		}
 	}
 
-	/** Speichert sicher: erst in eine Zwischendatei, dann in einem Schritt austauschen – nie eine halbe Datei. */
+	/** Erst in eine Zwischendatei schreiben, dann in einem Schritt austauschen – nie eine halbe Datei. */
+	static void schreibeSicher(Path ziel, String text) throws java.io.IOException {
+		Files.createDirectories(ziel.getParent());
+		Path tmp = ziel.resolveSibling(ziel.getFileName() + ".speichern");
+		Files.writeString(tmp, text, StandardCharsets.UTF_8);
+		try {
+			Files.move(tmp, ziel, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+		} catch (java.io.IOException e) {
+			Files.move(tmp, ziel, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		}
+	}
+
 	public void speichern() {
 		synchronized (SCHLOSS) {
 			try {
-				Path ziel = datei();
-				Files.createDirectories(ziel.getParent());
-				Path tmp = ziel.resolveSibling("bambus.json.speichern");
-				try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
-					GSON.toJson(this, w);
-				}
-				try {
-					Files.move(tmp, ziel, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-				} catch (java.io.IOException e) {
-					Files.move(tmp, ziel, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-				}
+				schreibeSicher(datei(), alsJson());
 				bekannteAenderung = aenderungszeit();
 			} catch (Exception e) {
 				System.err.println("[Bambus] Einstellungen konnten nicht gespeichert werden: " + e);

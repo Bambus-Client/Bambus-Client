@@ -423,12 +423,14 @@ final class ModVerwaltung {
 
 	// ================================================================ CurseForge-Schlüssel
 
+	static final String CF_SCHLUESSEL = "curseforgeSchluessel";
+
 	String curseforgeSchluessel() {
-		return str(daten.get("curseforgeSchluessel"), "").trim();
+		return str(daten.get(CF_SCHLUESSEL), "").trim();
 	}
 
 	void setzeCurseforgeSchluessel(String schluessel) {
-		daten.put("curseforgeSchluessel", schluessel == null ? "" : schluessel.trim());
+		daten.put(CF_SCHLUESSEL, schluessel == null ? "" : schluessel.trim());
 		speichern();
 	}
 
@@ -546,7 +548,8 @@ final class ModVerwaltung {
 		for (Projekt p : extras(profilId)) {
 			if (istAn(profilId, p.slug)) l.add(new ModBild(p.titel, p.icon != null ? p.icon : iconAdresse(p.slug), null));
 		}
-		for (EigeneMod m : eigeneMods(installer.startOrdner(versionDesProfils(profilId)).resolve("mods"))) {
+		String version = versionDesProfils(profilId);
+		for (EigeneMod m : eigeneMods(installer.startOrdner(version).resolve("mods"), version)) {
 			if (m.an) l.add(new ModBild(m.name(), null, m.datei));
 		}
 		for (String[] m : EMPFOHLEN) {
@@ -679,9 +682,9 @@ final class ModVerwaltung {
 	// ================================================================ Eigene .jar-Dateien
 
 	/** Dateinamen, die Bambus selbst verwaltet (nicht als "eigene Mod" anzeigen). */
-	private Set<String> verwalteteDateien() {
+	private Set<String> verwalteteDateien(String version) {
 		Set<String> s = new LinkedHashSet<>();
-		for (Object v : installiertMap(versionOffen()).values()) {
+		for (Object v : installiertMap(version).values()) {
 			if (v instanceof String) {
 				s.add((String) v);
 			}
@@ -690,15 +693,16 @@ final class ModVerwaltung {
 	}
 
 	List<EigeneMod> eigeneMods() {
-		return eigeneMods(installer.modsOrdner);
+		return eigeneMods(installer.modsOrdner, versionOffen());
 	}
 
-	private List<EigeneMod> eigeneMods(Path ordner) {
+	/** Eigene Mods im Ordner einer Minecraft-Version. */
+	private List<EigeneMod> eigeneMods(Path ordner, String version) {
 		List<EigeneMod> l = new ArrayList<>();
 		if (!Files.isDirectory(ordner)) {
 			return l;
 		}
-		Set<String> verwaltet = verwalteteDateien();
+		Set<String> verwaltet = verwalteteDateien(version);
 		try (DirectoryStream<Path> ds = Files.newDirectoryStream(ordner)) {
 			for (Path p : ds) {
 				String n = p.getFileName().toString();

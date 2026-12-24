@@ -282,7 +282,7 @@ public final class Mods {
 	/** Mod an- oder ausschalten (je nach Zustand). Gibt eine Fehlermeldung zurück oder null. */
 	public static synchronized String umschalten(Datei d) {
 		if (geschuetzt(d)) return d.name + " bleibt immer an";
-		Hintergrund.abbrechen();   // sonst hält es unter Windows die Datei fest
+		Hintergrund.verwerfen();   // sonst hält es unter Windows die Datei fest
 		String jar = d.jarName();
 		try {
 			switch (zustand(d)) {
@@ -616,7 +616,7 @@ public final class Mods {
 	/** Der Plan stimmt nicht mehr: Ein im Hintergrund ladendes Spiel hätte noch die alten Mods. */
 	private static void geaendert() {
 		uebergeben = false;
-		Hintergrund.abbrechen();
+		Hintergrund.verwerfen();
 	}
 
 	/**
@@ -647,8 +647,8 @@ public final class Mods {
 		return uebergeben;
 	}
 
-	static void setzeUebergeben() {
-		uebergeben = true;
+	static void setzeUebergeben(boolean ja) {
+		uebergeben = ja;
 	}
 
 	/** Gibt es Abschaltungen, die nach dem Beenden noch erledigt werden müssen? */

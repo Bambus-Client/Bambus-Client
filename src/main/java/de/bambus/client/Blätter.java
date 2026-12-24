@@ -34,7 +34,12 @@ public final class Blätter {
 	private static boolean letzteGesetzt;
 	private static float hoechsterFall;
 	private static boolean leiterDabei, eimerDabei;
-	private static int killsBeiWeltstart;
+	/** So viele von {@link Kampf#killsSpieler} sind schon bei der Quest angekommen. */
+	private static int gezaehlteKills;
+	/** Angefangene Blöcke – ein Tick Sprinten sind nur etwa 0,28. */
+	private static double sprintRest, flugRest;
+	/** War es im letzten Tick schon so? Gezählt wird nur, wenn es neu beginnt. */
+	private static boolean warTief, warNether, warCombo;
 
 	private Blätter() {}
 
@@ -283,8 +288,8 @@ public final class Blätter {
 			double dx = p.getX() - letzteX, dz = p.getZ() - letzteZ;
 			double weg = Math.sqrt(dx * dx + dz * dz);
 			if (weg > 0.01 && weg < 20) {   // Sprünge beim Teleportieren nicht mitzählen
-				if (p.isSprinting()) zaehle("sprint1000", stand("sprint1000") + (int) Math.round(weg));
-				if (p.isFallFlying()) zaehle("elytra500", stand("elytra500") + (int) Math.round(weg));
+				if (p.isSprinting()) sprintRest = strecke("sprint1000", sprintRest + weg);
+				if (p.isFallFlying()) flugRest = strecke("elytra500", flugRest + weg);
 			}
 		}
 		letzteX = p.getX();
@@ -313,10 +318,27 @@ public final class Blätter {
 		}
 
 		// Tiefe, Nether, Kills, Combo
-		if (p.getY() <= -58) schaffe("tief");
-		if (mc.level != null && mc.level.dimension().identifier().getPath().contains("nether")) schaffe("nether");
-		zaehle("kills5", Math.max(0, Kampf.killsSpieler - killsBeiWeltstart));
-		if (Kampf.combo >= 5) schaffe("combo5");
+		boolean tief = p.getY() <= (warTief ? -50 : -58);   // ein paar Stufen hoch und wieder runter zählt nicht neu
+		if (tief && !warTief) schaffe("tief");
+		warTief = tief;
+		boolean nether = mc.level != null && mc.level.dimension().identifier().getPath().contains("nether");
+		if (nether && !warNether) schaffe("nether");
+		warNether = nether;
+		boolean combo = Kampf.combo >= 5;
+		if (combo && !warCombo) schaffe("combo5");
+		warCombo = combo;
+		if (Kampf.killsSpieler > gezaehlteKills) {
+			zaehle("kills5", stand("kills5") + Kampf.killsSpieler - gezaehlteKills);
+			gezaehlteKills = Kampf.killsSpieler;
+			BambusClient.config.speichern();
+		}
+	}
+
+	/** Zählt die ganzen Blöcke und gibt den angefangenen zurück. */
+	private static double strecke(String id, double weg) {
+		int ganze = (int) weg;
+		if (ganze > 0) zaehle(id, stand(id) + ganze);
+		return weg - ganze;
 	}
 
 	private static void sturzEnde() {
@@ -344,24 +366,21 @@ public final class Blätter {
 		c.speichern();
 	}
 
-	/** Beim Betreten einer Welt: Kill-Zähler als Startpunkt merken. */
+	/** Beim Betreten einer Welt: Sturz und Strecke fangen neu an. */
 	public static void weltBetreten() {
 		stelleUm();
-		killsBeiWeltstart = Kampf.killsSpieler;
 		sturzEnde();
 		letzteGesetzt = false;
 	}
 
-	/** Nachricht aus dem Chat prüfen – viele Server schreiben beim Sieg „Victory“ oder „gewonnen“. */
+	/** Meldung des Servers prüfen – viele schreiben beim Sieg „Victory“ oder „gewonnen“. */
 	public static void nachricht(String text) {
-		if (text == null) return;
-		String t = text.toLowerCase(Locale.ROOT);
-		boolean sieg = t.contains("victory") || t.contains("you won") || t.contains("winner")
-				|| t.contains("gewonnen") || t.contains("sieg!") || t.contains("1. platz")
-				|| t.contains("gewinner") || t.contains("du hast gewonnen");
-		if (sieg) schaffe("sieg");
-		// Minecraft meldet den besiegten Drachen als Fortschritt „Das Ende befreien“ / „Free the End“
-		if (t.contains("free the end") || t.contains("das ende befreien")) erfolgDrache();
+		Minecraft mc = Minecraft.getInstance();
+		if (text == null || mc.player == null || mc.getConnection() == null) return;
+		String ich = mc.player.getGameProfile().name();
+		List<String> spieler = mc.getConnection().getOnlinePlayers().stream().map(i -> i.getProfile().name()).toList();
+		if (Chatzeile.sieg(text, ich, spieler)) schaffe("sieg");
+		if (Chatzeile.drache(text, ich, spieler)) erfolgDrache();
 	}
 
 	/** Erfolg „Drachentöter“ (einmalig, kein Tages-Quest). */

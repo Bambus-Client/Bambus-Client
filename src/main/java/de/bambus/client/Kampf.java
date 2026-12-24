@@ -19,6 +19,9 @@ public final class Kampf {
 
 	private static final long COMBO_ZEIT = 3000, ZIEL_ZEIT = 5000;
 
+	/** So nah war ein Gegner, der im Kampf verschwindet, wirklich noch da. */
+	private static final double NAH = 16;
+
 	public static int combo, besteCombo;
 	public static double reach = -1;
 	public static long letzterTreffer;
@@ -130,7 +133,7 @@ public final class Kampf {
 					schadenZeit = jetzt;
 				}
 				zielLebenVorher = leben;
-				if (!zielGezaehlt && (ziel.isDeadOrDying() || !ziel.isAlive()) && jetzt - letzterTreffer < COMBO_ZEIT) {
+				if (!zielGezaehlt && besiegt(mc, p) && jetzt - letzterTreffer < COMBO_ZEIT) {
 					zielGezaehlt = true;
 					kills++;
 					boolean istSpieler = ziel instanceof Player;
@@ -151,6 +154,16 @@ public final class Kampf {
 			Statistik.tod();
 		}
 		warTot = tot;
+	}
+
+	/**
+	 * Tot – oder vom Server aus dem Kampf genommen: Viele Minispiele setzen Besiegte um, statt sie sterben zu lassen.
+	 * Wer sich ausloggt (nicht mehr in der Spielerliste) oder außer Sicht gerät, ist nicht besiegt.
+	 */
+	private static boolean besiegt(Minecraft mc, LocalPlayer p) {
+		if (ziel.isDeadOrDying() || ziel.getRemovalReason() == Entity.RemovalReason.KILLED) return true;
+		return ziel.isRemoved() && ziel instanceof Player && mc.getConnection() != null
+				&& mc.getConnection().getPlayerInfo(ziel.getUUID()) != null && ziel.distanceToSqr(p) < NAH * NAH;
 	}
 
 	public static boolean zielAktiv() {

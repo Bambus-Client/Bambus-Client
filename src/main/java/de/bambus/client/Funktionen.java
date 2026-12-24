@@ -144,6 +144,29 @@ public final class Funktionen {
 		}
 	}
 
+	// ------------------------------------------- Speichern der Einstellungen
+
+	private static Runnable danach;
+
+	/** Während Minecraft options.txt schreibt (an = true), stehen dort die eigenen Werte statt der von Zoom und Fullbright. */
+	public static void eigeneWerte(boolean an) {
+		if (!an) {
+			if (danach != null) danach.run();
+			danach = null;
+			return;
+		}
+		if (alteFov == null && alteGamma == null) return;
+		net.minecraft.client.Options o = Minecraft.getInstance().options;
+		int fov = o.fov().get();
+		double gamma = o.gamma().get();
+		danach = () -> {
+			setzeOhnePruefung(o.fov(), fov);
+			setzeOhnePruefung(o.gamma(), gamma);
+		};
+		if (alteFov != null) setzeOhnePruefung(o.fov(), alteFov);
+		if (alteGamma != null) setzeOhnePruefung(o.gamma(), alteGamma);
+	}
+
 	// ------------------------------------------------- Toggle Sprint / Sneak
 
 	public static void sprintUndSchleichenAnwenden(Minecraft mc) {
