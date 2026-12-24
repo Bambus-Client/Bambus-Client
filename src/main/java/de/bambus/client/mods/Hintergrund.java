@@ -144,7 +144,7 @@ public final class Hintergrund {
 	/** Das neue Spiel hat übernommen. */
 	private static volatile boolean abgegeben;
 
-	public static final String VERWORFEN = "Mods geändert – starte neu, wenn du fertig bist";
+	public static final String VERWORFEN = "Mods geändert – starte neu";
 	private static volatile boolean verworfen;
 
 	public static Stand stand() {
@@ -238,7 +238,7 @@ public final class Hintergrund {
 			tickVersteckt(mc);
 			return;
 		}
-		if (!(mc.screen instanceof ModBrowserScreen) && nimmVerworfen()) Hinweise.zeige("mods", "Neues Minecraft lädt nicht weiter", VERWORFEN, 0xFFFFC857);
+		if (!(mc.screen instanceof ModBrowserScreen) && nimmVerworfen()) Hinweise.zeige("mods", "Neustart gestoppt", VERWORFEN, 0xFFFFC857);
 		if (stand == Stand.AUS) return;
 		if (stand == Stand.LAEDT && Files.exists(datei(GELADEN))) {
 			stand = Stand.FERTIG;
@@ -246,7 +246,7 @@ public final class Hintergrund {
 			if (mc.level != null && !(mc.screen instanceof ModBrowserScreen)) Hinweise.zeige("mods", "Neues Minecraft ist bereit", "Zum Wechseln Mods-Fenster öffnen", 0xFF4ADE80);
 		}
 		if (!helfer.isAlive()) {
-			gescheitert("Du spielst einfach weiter – schalte die letzte Mod aus");
+			gescheitert("Schalte die letzte Mod aus");
 			return;
 		}
 		// Im Hauptmenü verpasst man nichts: gleich hinüber
@@ -260,7 +260,7 @@ public final class Hintergrund {
 		if (neu != null) neu.destroyForcibly();
 		stand = Stand.AUS;
 		wechselGewuenscht = false;
-		Hinweise.zeige("mods", "Minecraft startet mit diesen Mods nicht", text, 0xFFFF5A6E);
+		Hinweise.zeige("mods", "Minecraft startet nicht", text, 0xFFFF5A6E);
 	}
 
 	private static void hinueber(Minecraft mc) {
@@ -314,7 +314,7 @@ public final class Hintergrund {
 		mc.stop();
 	}
 
-	private static final String WIEDER_HINEIN = "Deine Welt ist gespeichert – geh einfach wieder hinein";
+	private static final String WIEDER_HINEIN = "Geh einfach wieder hinein";
 
 	/** Hat der Helfer aufgegeben? Hat er den Wechsel noch gesehen, startet er selbst ein Minecraft ohne die Änderungen. */
 	private static boolean helferFertig() {
