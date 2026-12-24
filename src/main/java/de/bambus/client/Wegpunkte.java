@@ -41,9 +41,10 @@ public final class Wegpunkte {
 				p.y = Integer.parseInt(t[2]);
 				p.z = Integer.parseInt(t[3]);
 				p.farbe = Integer.parseInt(t[4], 16);
-				p.ort = t[5];
-				p.dimension = t[6];
-				p.sichtbar = t.length < 8 || !"0".equals(t[7]);
+				int ende = Math.max(7, t.length - 1);   // ein Weltname darf selbst „|“ enthalten
+				p.ort = String.join("|", java.util.Arrays.copyOfRange(t, 5, ende - 1));
+				p.dimension = t[ende - 1];
+				p.sichtbar = t.length < 8 || !"0".equals(t[ende]);
 				return p;
 			} catch (NumberFormatException e) {
 				return null;

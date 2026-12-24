@@ -47,7 +47,7 @@ public final class Quests {
 			{"mlg_leiter", "Leiter-MLG", "Fang einen Sturz ab 8 Blöcken mit einer Leiter ab", "70", "1"},
 			{"mlg_wasser", "Wasser-MLG", "Fang einen Sturz ab 8 Blöcken mit Wasser ab", "55", "1"},
 			{"kills5", "Jäger", "Besiege 5 Spieler", "70", "5"},
-			{"combo5", "Combo-Meister", "Lande eine 5er-Combo", "45", "5"},
+			{"combo5", "Combo-Meister", "Lande eine 5er-Combo", "45", "1"},
 			{"fall20", "Harter Aufprall", "Überlebe einen Sturz aus 20 Blöcken", "35", "1"},
 			{"tief", "Tiefgräber", "Grab hinunter bis Höhe Y −58", "30", "1"},
 			{"nether", "Höllentor", "Betritt den Nether", "30", "1"},

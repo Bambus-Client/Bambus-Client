@@ -106,7 +106,7 @@ public final class Neustart {
 			merkeAenderungen(um, neu);
 			Mods.wuenscheFuerLauncher(um);
 			starteHelfer("neustart", befehl, um, neu);
-			Mods.setzeUebergeben();
+			Mods.setzeUebergeben(true);
 		} catch (IOException e) {
 			return "Neustart nicht möglich: " + e.getMessage();
 		}
@@ -122,7 +122,7 @@ public final class Neustart {
 			List<String[]> um = Mods.umbenennungen();
 			Mods.wuenscheFuerLauncher(um);
 			starteHelfer("anwenden", List.of(), um, List.of());
-			Mods.setzeUebergeben();
+			Mods.setzeUebergeben(true);
 		} catch (IOException e) {
 			System.err.println("[Bambus] Mods konnten nicht abgeschaltet werden: " + e);
 		}
@@ -303,7 +303,7 @@ public final class Neustart {
 	}
 
 	/** Startet den Neustarter als eigenen Prozess (aus einer Kopie seiner Klasse) und gibt ihm den Plan. */
-	static void starteHelfer(String modus, List<String> befehl, List<String[]> um, List<String[]> neu) throws IOException {
+	static Process starteHelfer(String modus, List<String> befehl, List<String[]> um, List<String[]> neu) throws IOException {
 		Path arbeit = Mods.arbeitsOrdner();
 		Path klassen = arbeit.resolve("helfer");
 		Path klasse = klassen.resolve("de/bambus/client/mods/Neustarter.class");
@@ -334,6 +334,7 @@ public final class Neustart {
 		try (Writer w = new OutputStreamWriter(p.getOutputStream(), StandardCharsets.UTF_8)) {
 			w.write(plan.toString());
 		}
+		return p;
 	}
 
 	private static void zeile(StringBuilder plan, String... teile) throws IOException {

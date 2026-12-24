@@ -144,7 +144,7 @@ public class BambusClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(BambusClient::tick);
 
-		// Quests: Welt betreten und Nachrichten mitlesen (Siege erkennen)
+		// Quests: Welt betreten und Meldungen des Servers mitlesen (Siege erkennen)
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			Blätter.weltBetreten();
 			if (client.getCurrentServer() != null && !client.isLocalServer()) {   // fürs Hauptmenü: „zuletzt gespielt“
@@ -153,8 +153,6 @@ public class BambusClient implements ClientModInitializer {
 			client.execute(() -> Profile.serverBetreten(client));   // Server-Profil laden (im Spiel-Faden)
 		});
 		ClientReceiveMessageEvents.GAME.register((nachricht, ueberlagerung) -> Blätter.nachricht(nachricht.getString()));
-		ClientReceiveMessageEvents.CHAT.register((nachricht, unterschrieben, absender, art, zeit) ->
-				Blätter.nachricht(nachricht.getString()));
 		Statistik.laden();
 		Kampf.killHoerer = (opfer, spieler) -> {
 			Kosmetik.killEffekt(opfer);
@@ -178,6 +176,7 @@ public class BambusClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			Musik.stoppe();
 			DiscordStatus.trennen();
+			Statistik.speichern();
 			de.bambus.client.mods.Neustart.beimBeenden();   // abgeschaltete Mods umbenennen, sobald Minecraft weg ist
 		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
@@ -315,7 +314,7 @@ public class BambusClient implements ClientModInitializer {
 	private static void tick(Minecraft mc) {
 		mc.getWindow().setTitle(FENSTERTITEL);
 		de.bambus.client.mods.Hintergrund.tick(mc);
-		if (de.bambus.client.mods.Hintergrund.versteckt()) return;   // lädt nur und wartet auf den Wechsel
+		if (!de.bambus.client.mods.Hintergrund.amZug()) return;   // lädt nur und wartet auf den Wechsel – oder hat ihn hinter sich
 		de.bambus.client.mods.Neustart.tick(mc);
 		// Lädt schon ein neues Minecraft mit allen Änderungen, wären die Mods hier doppelte Arbeit
 		if (de.bambus.client.mods.Hintergrund.stand() == de.bambus.client.mods.Hintergrund.Stand.AUS) de.bambus.client.mods.LiveLader.tick(mc);

@@ -22,14 +22,16 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * Eine Datei mit allem, was Bambus auf diesem PC ausmacht – zum Mitnehmen auf einen anderen PC.
- * Drin: Einstellungen und HUD, Blätter und Quests, freigeschaltete und selbst gemachte Kosmetik,
+ * Drin: Einstellungen und HUD, Blätter, Quests und Statistik, freigeschaltete und selbst gemachte Kosmetik,
  * Mod-Profile, Server, Einstellungs-Profile, Hintergrundbild und die Tastenbelegung.
- * Nicht drin: Welten, Screenshots, Mods (die lädt der Launcher wieder) und das Microsoft-Konto.
+ * Nicht drin: Welten, Screenshots, Mods (die lädt der Launcher wieder) und das Microsoft-Konto
+ * und der CurseForge-Schlüssel (er ist geheim, die Datei soll man weitergeben können).
  */
 final class Sicherung {
 
 	static final String ENDUNG = ".bambus";
 	private static final String KENNUNG = "bambus-sicherung/1";
+	private static final String MODS = "config/bambus-mods.json", STATISTIK = "config/bambus-statistik.json";
 	private static final long HOECHSTENS = 60L * 1024 * 1024;   // mehr ist sicher keine Sicherung
 
 	/** Was in einer Sicherung steckt – zum Anzeigen vor dem Einspielen. */
@@ -47,7 +49,7 @@ final class Sicherung {
 	private static List<String> dateien(Path spielOrdner) throws IOException {
 		List<String> aus = new ArrayList<>();
 		String[] einzeln = {
-				"config/bambus.json", "config/bambus-mods.json",
+				"config/bambus.json", MODS, STATISTIK,
 				"config/bambus-profil-1.json", "config/bambus-profil-2.json", "config/bambus-profil-3.json",
 				"config/bambus-hintergrund.png", "launcher.properties",
 		};
@@ -87,10 +89,31 @@ final class Sicherung {
 					+ "datum=" + new SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date()) + "\n"
 					+ "launcher=" + BambusLauncher.VERSION + "\n";
 			schreibe(zip, "inhalt.txt", kopf.getBytes(StandardCharsets.UTF_8));
-			for (String d : liste) schreibe(zip, "dateien/" + d, Files.readAllBytes(spielOrdner.resolve(d)));
+			for (String d : liste) {
+				byte[] inhalt = Files.readAllBytes(spielOrdner.resolve(d));
+				schreibe(zip, "dateien/" + d, d.equals(MODS) ? mitSchluessel(inhalt, null) : inhalt);
+			}
 			if (tasten != null) schreibe(zip, "tasten.txt", tasten.getBytes(StandardCharsets.UTF_8));
 		}
 		return liste.size() + (tasten != null ? 1 : 0);
+	}
+
+	/** Die Mod-Profile mit diesem CurseForge-Schlüssel (null = ohne). */
+	private static byte[] mitSchluessel(byte[] mods, Object schluessel) throws IOException {
+		Map<String, Object> o = modProfile(mods);
+		if (o == null) throw new IOException("bambus-mods.json ist beschädigt");
+		if (schluessel == null) o.remove(ModVerwaltung.CF_SCHLUESSEL);
+		else o.put(ModVerwaltung.CF_SCHLUESSEL, schluessel);
+		return Json.write(o).getBytes(StandardCharsets.UTF_8);
+	}
+
+	/** null = kein gültiges JSON. */
+	private static Map<String, Object> modProfile(byte[] mods) {
+		try {
+			return Json.objekt(Json.parse(new String(mods, StandardCharsets.UTF_8)));
+		} catch (RuntimeException e) {
+			return null;
+		}
 	}
 
 	private static void schreibe(ZipOutputStream zip, String name, byte[] daten) throws IOException {
@@ -172,7 +195,12 @@ final class Sicherung {
 			if (!ziel.startsWith(spielOrdner.normalize()) || !erlaubt(rel)) continue;   // nichts außerhalb, nichts Fremdes
 			Files.createDirectories(ziel.getParent());
 			Path tmp = ziel.resolveSibling(ziel.getFileName() + ".neu");
-			Files.write(tmp, e.getValue());
+			byte[] inhalt = e.getValue();
+			if (rel.equals(MODS) && Files.isRegularFile(ziel)) {   // der eigene Schlüssel bleibt
+				Map<String, Object> jetzt = modProfile(Files.readAllBytes(ziel));
+				if (jetzt != null && jetzt.get(ModVerwaltung.CF_SCHLUESSEL) != null) inhalt = mitSchluessel(inhalt, jetzt.get(ModVerwaltung.CF_SCHLUESSEL));
+			}
+			Files.write(tmp, inhalt);
 			Files.move(tmp, ziel, StandardCopyOption.REPLACE_EXISTING);
 		}
 		byte[] tasten = daten.get("tasten.txt");
@@ -182,7 +210,7 @@ final class Sicherung {
 
 	/** Nur Dateien, die eine Sicherung auch schreiben würde. */
 	private static boolean erlaubt(String rel) {
-		return rel.equals("config/bambus.json") || rel.equals("config/bambus-mods.json")
+		return rel.equals("config/bambus.json") || rel.equals(MODS) || rel.equals(STATISTIK)
 				|| rel.matches("config/bambus-profil-[123]\\.json")
 				|| rel.equals("config/bambus-hintergrund.png") || rel.equals("launcher.properties")
 				|| (rel.startsWith("config/bambus-kosmetik/") && !rel.contains(".."));
