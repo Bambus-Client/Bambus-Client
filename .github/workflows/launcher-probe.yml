@@ -25,6 +25,7 @@ jobs:
       - name: Was sehen die Bedienhilfen?
         shell: powershell
         run: |
+          $ErrorActionPreference = 'Continue'
           Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing, Accessibility
           Add-Type -ReferencedAssemblies Accessibility -TypeDefinition @'
           using System; using System.Runtime.InteropServices; using Accessibility; using System.Text;
@@ -32,8 +33,9 @@ jobs:
             [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
             [DllImport("oleacc.dll")] public static extern int AccessibleObjectFromWindow(IntPtr h, uint id, ref Guid g, [MarshalAs(UnmanagedType.Interface)] out object o);
             [DllImport("oleacc.dll")] static extern int AccessibleChildren(IAccessible p, int s, int n, [Out] object[] c, out int g);
-            public static IAccessible Wurzel(IntPtr h) { Guid g = new Guid("618736e0-3c3d-11cf-810c-00aa00389b71"); object o; AccessibleObjectFromWindow(h, 0xFFFFFFFC, ref g, out o); return o as IAccessible; }
-            public static void Baum(IAccessible a, int t, StringBuilder b) {
+            static IAccessible Wurzel(IntPtr h) { Guid g = new Guid("618736e0-3c3d-11cf-810c-00aa00389b71"); object o; AccessibleObjectFromWindow(h, 0xFFFFFFFC, ref g, out o); return o as IAccessible; }
+            public static string Text(IntPtr h) { StringBuilder b = new StringBuilder(); Baum(Wurzel(h), 0, b); return b.ToString(); }
+            static void Baum(IAccessible a, int t, StringBuilder b) {
               if (a == null || t > 40 || b.Length > 14000) return;
               string n = null, d = null; object r = null, st = null; int x = 0, y = 0, w = 0, h = 0;
               try { n = a.get_accName(0); } catch {} try { r = a.get_accRole(0); } catch {} try { d = a.get_accDefaultAction(0); } catch {} try { st = a.get_accState(0); } catch {}
@@ -63,10 +65,10 @@ jobs:
           }
           "=== UIA vorher"; Zeige
           "Inhalt-Fenster $inhalt"
-          "=== MSAA"; $sb = New-Object System.Text.StringBuilder; [W]::Baum([W]::Wurzel($inhalt), 0, $sb); $sb.ToString()
+          "=== MSAA"; [W]::Text($inhalt)
           [W]::SendMessage($inhalt, 0x3D, [IntPtr]::Zero, [IntPtr]1) | Out-Null
           Start-Sleep 3
-          "=== MSAA nach 3 s"; $sb = New-Object System.Text.StringBuilder; [W]::Baum([W]::Wurzel($inhalt), 0, $sb); $sb.ToString()
+          "=== MSAA nach 3 s"; [W]::Text($inhalt)
           "=== UIA danach"; Zeige
           Bild a
           "=== UiSettings"; (Get-Content "$env:APPDATA\.minecraft\launcher_ui_state.json" | Select-String UiSettings).Line
