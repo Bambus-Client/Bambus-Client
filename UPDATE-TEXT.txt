@@ -2,11 +2,11 @@
 # Das Fenster zeigt etwa 10 Zeilen – jeder Punkt sollte in eine Zeile passen.
 # Ohne diese Datei zeigt das Fenster die letzten Commit-Titel.
 Launcher neu: Leiste oben, großes Startbild, Profile als Kacheln
-Neu: Style Manager – fertige Styles wählen oder eigene speichern
+Neuer Mod-Manager: Suche, Filter, Bilder, Kategorien, .jar einfach hineinziehen
+Style Manager: Launcher „Neu“ oder „Wie davor“, fertige und eigene Styles
 Neu: Kosmetik-Shop im ruhigen Design – deine Figur probiert alles vorher an
 Neues Fadenkreuz-Modul: Vorlagen, Treffer-Marker, Angriffs-Anzeige
 Fehler behoben: Statistik, Helligkeit und Quest-Fortschritt gehen nicht mehr verloren
-Sodium & Co. laden unsichtbar im Hintergrund, während du weiterspielst
 Media Player repariert: Album-Cover ist da, Pause-Knopf reagiert sofort
 Keine weißen Fenster mehr: Meldungen, Farb- und Dateiauswahl im Bambus-Look
 Flügel und Umhänge neu als Pixel-Art – jeder Flügel mit eigener Form

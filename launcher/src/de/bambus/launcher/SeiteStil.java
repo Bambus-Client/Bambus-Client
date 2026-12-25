@@ -16,11 +16,12 @@ import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Style Manager: fertige und selbst gespeicherte Styles, darunter alles zum Anpassen (Hintergrund, Farbe, Knöpfe, Design). */
+/** Style Manager: Aufbau des Launchers, fertige und eigene Styles, darunter alles zum Anpassen (Hintergrund, Farbe, Knöpfe, Design). */
 final class SeiteStil extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
 	private static final int SPALTEN = 5, ABSTAND = 10, KARTE_B = (B - (SPALTEN - 1) * ABSTAND) / SPALTEN, KARTE_H = 90;
+	private static final int AUFBAU_B = (B - ABSTAND) / 2;
 	private static final int MAX_NAME = 20;
 
 	private final BambusLauncher l;
@@ -39,7 +40,13 @@ final class SeiteStil extends JPanel {
 
 	private void baue() {
 		inhalt.removeAll();
-		int y = titel("STYLES", 0), i = 0;
+		int y = titel("LAUNCHER", 0), i = 0;
+		AufbauKarte oben = new AufbauKarte(Aufbau.OBEN, "Neu", "Leiste oben, großes Startbild"), links = new AufbauKarte(Aufbau.LINKS, "Wie davor", "Leiste links, alte Startseite");
+		oben.setBounds(0, y, AUFBAU_B, KARTE_H);
+		links.setBounds(AUFBAU_B + ABSTAND, y, AUFBAU_B, KARTE_H);
+		inhalt.add(oben);
+		inhalt.add(links);
+		y = titel("STYLES", y + KARTE_H + 16);
 		for (Stil s : Stil.FERTIG) lege(new StilKarte(s, false), i++, y);
 		for (Stil s : l.stile) lege(new StilKarte(s, true), i++, y);
 		lege(new SpeicherKarte(), i++, y);
@@ -154,6 +161,18 @@ final class SeiteStil extends JPanel {
 		l.stile.removeIf(s -> s.name.equalsIgnoreCase(kurz));
 		l.stile.add(aktuell(kurz));
 		uebernommen();
+	}
+
+	/** Merkt sich den Aufbau und bietet den Neustart an, der ihn zeigt. */
+	private void waehleAufbau(String neu) {
+		if (neu.equals(l.aufbau)) return;
+		l.aufbau = neu;
+		uebernommen();
+		if (neu.equals(Aufbau.LINKS) == Aufbau.MIT_LEISTE_LINKS) return;   // zurück zu dem, der gerade läuft
+		if (Meldung.frage(this, Sprache.t("Der andere Launcher erscheint nach einem Neustart. Jetzt neu starten?"), Sprache.t("Launcher wechseln"),
+				"NEU STARTEN", "SPÄTER") && !l.jetztNeuStarten()) {
+			Meldung.zeige(this, Sprache.t("Bitte schließe den Launcher und öffne ihn wieder."), Sprache.t("Launcher wechseln"), Meldung.Art.INFO);
+		}
 	}
 
 	private void loesche(Stil s) {
@@ -318,6 +337,59 @@ final class SeiteStil extends JPanel {
 			g.setColor(Color.WHITE);
 			g.setFont(NeonUI.passendeSchrift(g, NeonUI.neu ? NeonUI.titel(13) : NeonUI.mono(10), Sprache.ruhig(Sprache.t(text)), b - 20));
 			g.drawString(text, 10, h - 11);
+		}
+	}
+
+	/** Ein Aufbau des Launchers als kleine Skizze. */
+	private final class AufbauKarte extends Kachel {
+		private final String id, name, text;
+
+		AufbauKarte(String id, String name, String text) {
+			this.id = id;
+			this.name = name;
+			this.text = text;
+		}
+
+		@Override
+		void klick(int x, int y) {
+			waehleAufbau(id);
+		}
+
+		@Override
+		boolean gewaehlt() {
+			return id.equals(l.aufbau);
+		}
+
+		@Override
+		void male(Graphics2D g, int b, int h) {
+			int sx = 12, sy = 12, sb = 118, sh = h - 24;
+			Graphics2D s = (Graphics2D) g.create(sx, sy, sb, sh);
+			zeichneVorschau(s, l.hintergrund, NeonUI.themaFarben(NeonUI.thema()), sb, sh);
+			boolean links = id.equals(Aufbau.LINKS);
+			s.setColor(new Color(6, 11, 15, 200));
+			s.fillRect(0, 0, links ? 28 : sb, links ? sh : 11);
+			for (int i = 0; i < 4; i++) {   // Einträge der Leiste
+				s.setColor(i == 0 ? NeonUI.NEON : new Color(255, 255, 255, 120));
+				s.fillRoundRect(links ? 5 : 8 + i * 17, links ? 10 + i * 10 : 4, links ? 18 : 12, 3, 3, 3);
+			}
+			s.setColor(new Color(255, 255, 255, 200));
+			s.fillRoundRect(links ? 38 : 8, links ? 10 : 20, 40, 6, 6, 6);
+			s.setColor(NeonUI.NEON);
+			s.fillRoundRect(links ? 84 : 8, links ? 46 : 32, 26, 9, 5, 5);
+			s.setColor(new Color(20, 30, 38, 220));
+			for (int i = 0; i < 3; i++) s.fillRoundRect(links ? 38 + i * 25 : 8 + i * 36, links ? 24 : 48, links ? 22 : 32, 13, 4, 4);
+			s.dispose();
+			g.setStroke(new BasicStroke(1f));
+			g.setColor(new Color(255, 255, 255, 50));
+			g.drawRect(sx, sy, sb - 1, sh - 1);
+			int tx = sx + sb + 18;
+			g.setFont(NeonUI.titel(16));
+			g.setColor(NeonUI.TEXT);
+			g.drawString(name, tx, h / 2 - 4);
+			g.setFont(NeonUI.normal(12));
+			g.setColor(NeonUI.GRAU);
+			g.drawString(NeonUI.passend(g, text, b - tx - 40), tx, h / 2 + 17);
+			if (gewaehlt()) NeonUI.icon(g, "haken", b - 34, h / 2 - 9, 18, NeonUI.NEON);
 		}
 	}
 

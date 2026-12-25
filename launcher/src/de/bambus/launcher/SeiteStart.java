@@ -1,9 +1,7 @@
 package de.bambus.launcher;
 
-import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -14,7 +12,6 @@ import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,41 +19,26 @@ import java.util.List;
  * Startseite über dem Bild: links groß das aktive Profil mit SPIELEN, unten die Profile als Reihe von Kacheln –
  * darunter (herunterscrollen) alle Profile als Karten.
  */
-final class SeiteStart extends JPanel {
+final class SeiteStart extends Startseite {
 
-	/** Hier beginnen „Deine Profile“ – so hoch ist die Startseite selbst. */
-	static final int PROFILE_Y = BambusLauncher.HOEHE - BambusLauncher.KOPF;
 	private static final int X = 64, B = BambusLauncher.BREITE - 2 * X;
 	private static final int TITEL_Y = 176, KNOPF_Y = 232, KNOPF_H = 54, STATUS_Y = KNOPF_Y + KNOPF_H + 32;
 	private static final int REIHE_H = 122, REIHE_Y = PROFILE_Y - REIHE_H - 52, KACHELN = 4, ABSTAND = 14;
 
-	private final BambusLauncher l;
-	private final NeonUI.SpielKnopf spielen = new NeonUI.SpielKnopf("SPIELEN");
 	/** ▾ neben SPIELEN: Profil zum Spielen auswählen. */
 	private final ProfilPfeil pfeil = new ProfilPfeil();
-	private JPopupMenu auswahl;
 
-	private String status = "";
-	private int prozent = 0;
-	private boolean beschaeftigt = false;
-
-	/** Kacheln der Reihe unten und die Karten aller Profile. */
-	private final JPanel reihe = new JPanel(null), profile = new JPanel(null);
-	private int modAnzahl;
+	/** Kacheln der Reihe unten. */
+	private final JPanel reihe = new JPanel(null);
 	private final Rectangle tipp = new Rectangle(X, 22, 660, 40);
 	private final Rectangle tippZu = new Rectangle(tipp.x + tipp.width - 34, tipp.y + 6, 28, 28);
 	private boolean ueberTippZu;
 
 	SeiteStart(BambusLauncher l) {
-		this.l = l;
-		setOpaque(false);
-		setLayout(null);
-
+		super(l);
 		spielen.setFont(NeonUI.titel(20));
 		spielen.setBounds(X - 6, KNOPF_Y - 6, 212 + 13, KNOPF_H + 13);   // rundum Platz für den Schatten des Knopfs
 		spielen.setToolTipText("Anmeldung nur über dein Microsoft-Konto im offiziellen Minecraft Launcher – Bambus sieht nie dein Passwort.");
-		spielen.addActionListener(e -> l.spielen());
-		add(spielen);
 		pfeil.setBounds(X + 212 + 6, KNOPF_Y, 48, KNOPF_H);
 		add(pfeil);
 		ModsKnopf modsKnopf = new ModsKnopf();
@@ -70,8 +52,6 @@ final class SeiteStart extends JPanel {
 		neu.setBounds(X + B - 160, PROFILE_Y + 30, 160, 36);
 		neu.addActionListener(e -> l.modsSeite.neuesProfil());
 		add(neu);
-		profile.setOpaque(false);
-		add(profile);
 
 		MouseAdapter maus = new MouseAdapter() {
 			@Override
@@ -96,32 +76,10 @@ final class SeiteStart extends JPanel {
 		aktualisiere();
 	}
 
-	void aktualisiere() {
-		baueProfile();
-		if (beschaeftigt) {
-			return;
-		}
-		if (!Files.isDirectory(l.installer.mcOrdner)) {
-			status = "Minecraft nicht gefunden – installiere zuerst Minecraft.";
-		} else if (!l.installer.bambusPasst()) {
-			status = "Profil für Minecraft " + l.installer.version() + " – startet ohne Bambus-Mod.";
-		} else if (l.installer.modSchonInstalliert()) {
-			status = "System bereit. Klicke auf SPIELEN.";
-		} else {
-			status = "Erster Start: Alles wird automatisch eingerichtet.";
-		}
-		repaint();
-	}
-
-	private void baueProfile() {
-		modAnzahl = l.mods.modsVon(l.mods.aktivesProfil()).size();
+	@Override
+	void baue() {
 		baueReihe();
-		profile.removeAll();
-		int h = ProfilKarte.lege(l, profile, l.mods.profileSortiert(), 0, 0, B, this::aktualisiere);
-		profile.setBounds(X, PROFILE_Y + 92, B, h);
-		setPreferredSize(new java.awt.Dimension(BambusLauncher.BREITE - 10, Math.max(2 * PROFILE_Y, PROFILE_Y + 92 + h + 16)));
-		revalidate();
-		if (l.modsSeite != null) l.modsSeite.fehlendeIconsSuchen();
+		legeProfile(X, PROFILE_Y + 92, B);
 	}
 
 	/** Die ersten Profile (das aktive ist immer dabei), bei wenigen dazu „Neues Profil“, rechts der Weg zu allen. */
@@ -147,124 +105,10 @@ final class SeiteStart extends JPanel {
 		reihe.add(mehr);
 	}
 
-	boolean istBeschaeftigt() {
-		return beschaeftigt;
-	}
-
+	@Override
 	void beschaeftigt(boolean ja) {
-		beschaeftigt = ja;
-		spielen.setEnabled(!ja);
+		super.beschaeftigt(ja);
 		pfeil.setEnabled(!ja);
-		repaint();
-	}
-
-	void fortschritt(String text, int p) {
-		status = text;
-		prozent = p;
-		repaint();
-	}
-
-	// ============================================================ Profil-Auswahl
-
-	private boolean auswahlOffen() {
-		return auswahl != null && auswahl.isVisible();
-	}
-
-	/** Liste aller Profile unter dem SPIELEN-Knopf; ein Klick macht das Profil zum aktiven. */
-	private void zeigeAuswahl() {
-		if (auswahlOffen()) {
-			auswahl.setVisible(false);
-			return;
-		}
-		auswahl = new JPopupMenu();
-		auswahl.setBackground(NeonUI.FELD);
-		auswahl.setBorder(BorderFactory.createLineBorder(NeonUI.neu ? new Color(0x36414B) : NeonUI.NEON, 1));
-		auswahl.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
-			@Override public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) { repaint(); }
-			@Override public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) { spaeterNeuZeichnen(); }
-			@Override public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) { spaeterNeuZeichnen(); }
-		});
-		int breite = 330;
-		for (ModVerwaltung.Profil p : l.mods.profileSortiert()) {
-			auswahl.add(new AuswahlZeile(p, breite));
-		}
-		auswahl.add(new AuswahlZeile(null, breite));
-		auswahl.show(this, X, KNOPF_Y + KNOPF_H + 6);
-	}
-
-	private void spaeterNeuZeichnen() {
-		javax.swing.SwingUtilities.invokeLater(this::repaint);
-	}
-
-	/** Eine Zeile der Profil-Auswahl (p == null: „Profile verwalten“). */
-	private final class AuswahlZeile extends JComponent {
-		private final ModVerwaltung.Profil p;
-		private boolean ueber;
-
-		AuswahlZeile(ModVerwaltung.Profil p, int breite) {
-			this.p = p;
-			setPreferredSize(new java.awt.Dimension(breite, p == null ? 34 : 50));
-			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			addMouseListener(new MouseAdapter() {
-				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
-				@Override public void mouseExited(MouseEvent e) { ueber = false; repaint(); }
-				@Override public void mouseReleased(MouseEvent e) {
-					auswahl.setVisible(false);
-					if (AuswahlZeile.this.p == null) {
-						l.zeige("mods");
-					} else {
-						l.modsSeite.waehleAktiv(AuswahlZeile.this.p.id);
-						aktualisiere();
-					}
-				}
-			});
-		}
-
-		@Override
-		protected void paintComponent(Graphics graphics) {
-			Graphics2D g = NeonUI.glatt(graphics);
-			int b = getWidth(), h = getHeight();
-			g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
-			g.fillRect(0, 0, b, h);
-			if (p == null) {
-				g.setColor(NeonUI.LINIE);
-				g.fillRect(0, 0, b, 1);
-				g.setFont(NeonUI.mono(11));
-				g.setColor(ueber ? NeonUI.CYAN : NeonUI.GRAU);
-				g.drawString("PROFILE VERWALTEN →", 14, h / 2 + 4);
-				g.dispose();
-				return;
-			}
-			boolean aktiv = p.id.equals(l.mods.aktivesProfil());
-			if (aktiv) {
-				g.setColor(NeonUI.NEON);
-				g.fillRect(0, 8, 3, h - 16);
-			}
-			// Bild der Minecraft-Version (Titelbild zum Release)
-			VersionsBild.zeichne(g, p.version, 10, 7, 58, h - 14, 8, this);
-			g.setColor(new Color(255, 255, 255, aktiv ? 90 : 36));
-			g.setStroke(new BasicStroke(1f));
-			g.draw(new RoundRectangle2D.Float(10.5f, 7.5f, 57, h - 15, 8, 8));
-			int tx = 78;
-			g.setFont(NeonUI.titel(14));
-			g.setColor(aktiv ? NeonUI.NEON : NeonUI.TEXT);
-			g.drawString(NeonUI.passend(g, p.name, b - tx - 96), tx, 22);
-			g.setFont(NeonUI.normal(10));
-			g.setColor(NeonUI.GRAU);
-			g.drawString(Sprache.t(p.mods + (p.mods == 1 ? " Mod" : " Mods") + (p.mitBambus() ? " · mit Bambus" : " · ohne Bambus")), tx, 38);
-			Color farbe = p.mitBambus() ? NeonUI.NEON : NeonUI.CYAN;
-			g.setFont(NeonUI.mono(10));
-			int vb = g.getFontMetrics().stringWidth(p.version) + 12;
-			g.setColor(NeonUI.alpha(farbe, 30));
-			g.fillRect(b - vb - 34, (h - 18) / 2, vb, 18);
-			g.setColor(farbe);
-			NeonUI.zentriert(g, p.version, b - vb - 34, (h - 18) / 2, vb, 18);
-			if (aktiv) {
-				g.setFont(NeonUI.titel(14));
-				g.drawString("✓", b - 22, h / 2 + 5);
-			}
-			g.dispose();
-		}
 	}
 
 	// ============================================================ Bauteile
@@ -275,7 +119,7 @@ final class SeiteStart extends JPanel {
 		ProfilPfeil() {
 			super("");
 			setToolTipText("Profil zum Spielen auswählen");
-			addActionListener(e -> zeigeAuswahl());
+			addActionListener(e -> zeigeAuswahl(X, KNOPF_Y + KNOPF_H + 6, false));
 		}
 
 		@Override
@@ -329,7 +173,7 @@ final class SeiteStart extends JPanel {
 				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
 				@Override public void mouseExited(MouseEvent e) { ueber = false; repaint(); }
 				@Override public void mouseClicked(MouseEvent e) {
-					if (beschaeftigt || p.id.equals(l.mods.aktivesProfil())) return;
+					if (istBeschaeftigt() || p.id.equals(l.mods.aktivesProfil())) return;
 					l.modsSeite.waehleAktiv(p.id);
 					aktualisiere();
 				}
@@ -437,15 +281,6 @@ final class SeiteStart extends JPanel {
 		g.drawString(pflichthinweis(), X, PROFILE_Y - 20);
 		String version = "Bambus " + BambusLauncher.VERSION + "  ·  Fabric " + Installer.LOADER_VERSION;
 		g.drawString(version, X + B - g.getFontMetrics().stringWidth(version), PROFILE_Y - 20);
-	}
-
-	static String pflichthinweis() {
-		return Sprache.t("Kein offizielles Minecraft-Produkt.") + " " + Sprache.t("Nicht von Mojang oder Microsoft genehmigt") + " "
-				+ Sprache.t("oder mit ihnen verbunden.");
-	}
-
-	private boolean tippSichtbar() {
-		return BambusLauncher.istWindows() && !l.taskleisteTippGesehen;
 	}
 
 	/** Hinweis: So kommt der Launcher in die Windows-Taskleiste. */

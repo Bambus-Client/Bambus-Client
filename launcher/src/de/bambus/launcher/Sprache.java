@@ -68,7 +68,7 @@ final class Sprache {
 
 	static {
 		for (String w : ("FPS FPS-Boost HUD HD RGB ID API CPS 3D PvP Hex-Code API-Schlüssel PvP-Texturpaket Azure-App-ID Client-ID "
-				+ "Minecraft Bambus Fabric Microsoft Modrinth Blockbench CurseForge Discord Client Manager "
+				+ "Minecraft Bambus Fabric Microsoft Modrinth Blockbench CurseForge Discord Client Manager Schließen "
 				+ "Minecraft-Version Minecraft-Versionen Minecraft-Name Minecraft-Launcher").split(" ")) {
 			FEST.put(w.toUpperCase(Locale.ROOT), w);
 		}
@@ -80,11 +80,11 @@ final class Sprache {
 			"SPIEL", "SPRACHE", "STARTMENÜ", "TAGE", "VERSION", "ÄNDERN", "ÄNDERUNGEN"));
 
 	/**
-	 * Neues Design: feste Texte in Großbuchstaben normal schreiben („MODS HINZUFÜGEN“ → „Mods hinzufügen“). Nur
+	 * Neues Design mit der Leiste oben: feste Texte in Großbuchstaben normal schreiben („MODS HINZUFÜGEN“ → „Mods hinzufügen“). Nur
 	 * bekannte Oberflächen-Texte – Namen von Spielern, Profilen und Servern bleiben, wie sie sind.
 	 */
 	static String ruhig(String s) {
-		if (!NeonUI.neu || s == null || s.length() < 2 || !s.equals(s.toUpperCase(Locale.GERMAN))) return s;
+		if (!NeonUI.neu || Aufbau.MIT_LEISTE_LINKS || s == null || s.length() < 2 || !s.equals(s.toUpperCase(Locale.GERMAN))) return s;
 		synchronized (RUHIG) {
 			String r = RUHIG.get(s);
 			if (r == null) {
@@ -147,7 +147,7 @@ final class Sprache {
 		g("Fertigen Style wählen oder selbst bauen – Hintergrund und Farbe gelten auch im Spiel.", "Pick a ready-made style or build your own – background and colour also apply in game.");
 		g("Ozean", "Ocean"); g("Regenbogen", "Rainbow"); g("ANZEIGE", "DISPLAY"); g("AUSSEHEN", "LOOK"); g("UPDATES", "UPDATES");
 		g("Sprache", "Language"); g("Schriftgröße", "Text size"); g("Bambus-Symbol anlegen", "Create a Bambus icon");
-		g("Styles, Hintergrund, Farben, Play-Button und Design", "Styles, background, colours, play button and design");
+		g("Launcher neu oder wie davor, Styles, Hintergrund, Farben und Design", "New or previous launcher, styles, background, colours and design");
 		g("Alle Profile", "All profiles"); g("Mods und Version dieses Profils einstellen", "Set up this profile's mods and version");
 		g("Rang", "Rank"); g("Einstellungen", "Settings"); g("Helfer", "Helper"); g("Neuigkeiten", "News");
 		g("Mit Microsoft anmelden", "Sign in with Microsoft"); g("Profile", "Profiles");
@@ -407,6 +407,25 @@ final class Sprache {
 				"Sign-in only via your Microsoft account in the official Minecraft Launcher – Bambus never sees your password.");
 		g("▶ SPIELEN", "▶ PLAY"); g("+ DAZU", "+ ADD"); g("✓ DRIN", "✓ ADDED");
 		g("Mods suchen – z. B. Sodium, Iris, Zoom …", "Search mods – e.g. Sodium, Iris, Zoom …");
+		g("Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links", "Choose your launcher: “New” with a top bar or “Like before” with a side bar");
+		g("Mod-Manager: installierte Mods suchen und filtern, Bilder ansehen, .jar hineinziehen", "Mod manager: search and filter installed mods, view pictures, drop in a .jar");
+		g("LAUNCHER", "LAUNCHER"); g("Neu", "New"); g("Wie davor", "Like before"); g("Leiste oben, großes Startbild", "Top bar, big home picture");
+		g("Leiste links, alte Startseite", "Side bar, previous home page"); g("Launcher wechseln", "Switch launcher"); g("NEU STARTEN", "RESTART"); g("SPÄTER", "LATER");
+		g("Der andere Launcher erscheint nach einem Neustart. Jetzt neu starten?", "The other launcher appears after a restart. Restart now?");
+		g("Bitte schließe den Launcher und öffne ihn wieder.", "Please close the launcher and open it again.");
+		g("ALLE", "ALL"); g("AN", "ON"); g("AUS", "OFF"); g("ALLE AN", "ALL ON"); g("ALLE AUS", "ALL OFF"); g("NÜTZLICH", "USEFUL");
+		g("OPTIK", "LOOKS"); g("SPIELMECHANIK", "MECHANICS"); g("ABENTEUER", "ADVENTURE"); g("WELTEN", "WORLDS"); g("MOBS", "MOBS");
+		g("AUSRÜSTUNG", "EQUIPMENT"); g("LAGER", "STORAGE"); g("CHAT", "SOCIAL"); g("BELIEBT", "POPULAR"); g("AKTUALISIERT", "UPDATED");
+		g("ENTFERNEN", "REMOVE"); g("AUSSCHALTEN", "TURN OFF"); g("Einschalten", "Turn on"); g("Ausschalten", "Turn off"); g("Version wählen", "Choose version");
+		g("Installierte Mods suchen …", "Search installed mods …"); g("Keine passende Mod in diesem Profil.", "No matching mod in this profile.");
+		g("Alle angezeigten Mods einschalten", "Turn on all mods shown"); g("Alle angezeigten Mods ausschalten", "Turn off all mods shown");
+		g("Alle angezeigten Mods ausschalten?", "Turn off all mods shown?"); g("Mods ausschalten", "Turn off mods");
+		g("Beschreibung und Bilder ansehen", "View description and pictures"); g("Aus dem Profil entfernen", "Remove from this profile");
+		g("oder .jar hierher ziehen", "or drop a .jar here"); g("Nicht hinzugefügt", "Not added"); g("keine Fabric-Mod", "not a Fabric mod");
+		g("Suche läuft …", "Searching …"); g("Seite der Mod", "Mod page"); g("Seite der Mod im Browser öffnen", "Open the mod's page in your browser");
+		g("Beschreibung konnte nicht geladen werden. Internet prüfen.", "The description could not be loaded. Check your internet.");
+		g("Diese Datei ist bei Modrinth nicht bekannt – mehr Angaben gibt es nicht.", "Modrinth doesn't know this file – there are no further details.");
+		teil(" · Klick zeigt Bilder und Beschreibung", " · click for pictures and description");
 		g("Profil zum Spielen auswählen", "Choose the profile to play");
 		g("Dieses Profil aktivieren und Minecraft starten", "Activate this profile and start Minecraft");
 		g("Jedes Profil hat eigene Mods und eine eigene Minecraft-Version.", "Every profile has its own mods and its own Minecraft version.");

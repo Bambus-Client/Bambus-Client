@@ -35,17 +35,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
-/** Der Bambus Launcher: Leiste oben, darunter die Seiten. */
+/** Der Bambus Launcher: eine Leiste (oben oder links, siehe {@link Aufbau}) und daneben die Seiten. */
 public final class BambusLauncher extends JFrame {
 
 	static final String VERSION = "3.4.0";
 
-	static final int BREITE = 1120;
-	static final int HOEHE = 680;
-	/** Höhe der Leiste oben; darunter liegen die Seiten. */
-	static final int KOPF = 64;
-	/** Alle Seiten außer der Startseite stehen mittig: hier beginnt ihr Inhalt, und so breit ist er. */
-	static final int SEITE_B = 880, SEITE_X = (BREITE - SEITE_B) / 2;
+	/** Einstellungen des Launchers, im Spielordner. */
+	static final String EINSTELLUNGEN = "launcher.properties";
+
+	static final int BREITE = Aufbau.MIT_LEISTE_LINKS ? 1160 : 1120;
+	/** Höhe der Zeile oben; darunter liegen die Seiten – im einen wie im anderen Aufbau gleich hoch. */
+	static final int KOPF = Aufbau.MIT_LEISTE_LINKS ? 46 : 64;
+	static final int HOEHE = 616 + KOPF;
+	/** Hier beginnt die Fläche der Seiten, und so breit ist sie. */
+	static final int INHALT_X = Aufbau.MIT_LEISTE_LINKS ? LeisteLinks.BREITE : 0, INHALT_B = BREITE - INHALT_X;
+	/** Alle Seiten außer der Startseite stehen darin mittig: hier beginnt ihr Inhalt, und so breit ist er. */
+	static final int SEITE_B = 880, SEITE_X = (INHALT_B - SEITE_B) / 2;
 
 	/** Seiten in der Leiste oben: {Seite, Name}. Der Rest liegt rechts als Symbol ({@link SymbolKnopf}). */
 	private static final String[][] SEITEN = {
@@ -56,9 +61,11 @@ public final class BambusLauncher extends JFrame {
 	final ClientEinstellungen client = new ClientEinstellungen(installer.spielOrdner);
 	final ModVerwaltung mods = new ModVerwaltung(installer);
 	final MicrosoftKonto konto = new MicrosoftKonto();
-	private final Path launcherDatei = installer.spielOrdner.resolve("launcher.properties");
+	private final Path launcherDatei = installer.spielOrdner.resolve(EINSTELLUNGEN);
 
 	int ramGb = 4;
+	/** Gewählter {@link Aufbau} – gilt ab dem nächsten Start. */
+	String aufbau = Aufbau.MIT_LEISTE_LINKS ? Aufbau.LINKS : Aufbau.OBEN;
 	boolean autoUpdate = true;
 	String hintergrund = "bambuswald";
 	/** Selbst gespeicherte Styles aus dem Style Manager. */
@@ -70,6 +77,8 @@ public final class BambusLauncher extends JFrame {
 	boolean vollbild = false;
 	/** Die ganze Oberfläche; im Vollbild liegt sie in einer {@link Vollbild.Lupe}. */
 	private Hintergrund wurzel;
+	/** Nur im vorherigen Aufbau, sonst null. */
+	private LeisteLinks leiste;
 	private FensterKnopf vollKnopf;
 	volatile Updater.Release update;
 	volatile String updateStatus = "";
@@ -84,7 +93,7 @@ public final class BambusLauncher extends JFrame {
 	private final KontoKnopf kontoKnopf = new KontoKnopf();
 
 	final ModIcons icons = new ModIcons(installer.spielOrdner.resolve("cache").resolve("mod-icons"), this::repaint);
-	final SeiteStart start;
+	final Startseite start;
 	/** Die Startseite lässt sich nach unten zu den Profilen scrollen. */
 	private final JScrollPane startScroll;
 	final SeiteKosmetik kosmetik;
@@ -172,33 +181,27 @@ public final class BambusLauncher extends JFrame {
 		wurzel.setPreferredSize(new Dimension(BREITE, HOEHE));
 		setContentPane(wurzel);
 
-		// Leiste oben: links die Seiten, rechts Blätter, Symbole, Konto und Fensterknöpfe
-		for (String[] s : SEITEN) {
-			NavPunkt p = new NavPunkt(s[0], s[1]);
-			nav.add(p);
-			wurzel.add(p);
-		}
 		FensterKnopf zu = new FensterKnopf("✕", () -> System.exit(0));
 		vollKnopf = new FensterKnopf(VOLLBILD, this::vollbildUmschalten);
 		FensterKnopf min = new FensterKnopf("—", () -> setState(ICONIFIED));
 		blaetterChip = new BlaetterChip();
 		updateChip = new UpdateChip();
 		updateChip.setVisible(false);
-		JComponent[] rechts = {zu, vollKnopf, min, kontoKnopf, new SymbolKnopf("einstellungen", "einstellungen", "Einstellungen"),
-				new SymbolKnopf("stil", "farbe", "Style Manager"), new SymbolKnopf("helfer", "hilfe", "Helfer"), new SymbolKnopf("neu", "funkeln", "Neuigkeiten"), blaetterChip, updateChip};
-		int[] breiten = {36, 36, 36, 36, 36, 36, 36, 36, 70, 88}, luecken = {12, 0, 0, 10, 6, 0, 0, 0, 2, 4};
-		int x = BREITE;
-		for (int i = 0; i < rechts.length; i++) {
-			x -= luecken[i] + breiten[i];
-			rechts[i].setBounds(x, (KOPF - 36) / 2, breiten[i], 36);
-			wurzel.add(rechts[i]);
+		if (Aufbau.MIT_LEISTE_LINKS) {
+			leiste = new LeisteLinks(this);
+			leiste.setBounds(0, 0, LeisteLinks.BREITE, HOEHE);
+			wurzel.add(leiste);
+			reihe(30, new JComponent[] {zu, vollKnopf, min, kontoKnopf, blaetterChip, updateChip},
+					new int[] {40, 40, 40, 200, 132, 146}, new int[] {8, 4, 4, 8, 8, 8});
+		} else {
+			baueLeisteOben(zu, min);
 		}
 
 		// Seiten
 		Startbild.melde("Seiten werden vorbereitet …", 55);
 		inhalt.setOpaque(false);
-		inhalt.setBounds(0, KOPF, BREITE, HOEHE - KOPF);
-		start = new SeiteStart(this);
+		inhalt.setBounds(INHALT_X, KOPF, INHALT_B, HOEHE - KOPF);
+		start = Aufbau.MIT_LEISTE_LINKS ? new SeiteStartLinks(this) : new SeiteStart(this);
 		kosmetik = new SeiteKosmetik(this);
 		einstellungen = new SeiteEinstellungen(this);
 		installer.mods = mods;
@@ -213,8 +216,8 @@ public final class BambusLauncher extends JFrame {
 		inhalt.add(meinSpielSeite, "meinspiel");
 		helferSeite = new SeiteHelfer(this);
 		inhalt.add(helferSeite, "helfer");
-		startScroll = SeiteMods.scroll(start, 0, 0, BREITE, HOEHE - KOPF);
-		SanftScroll.rasten(startScroll, SeiteStart.PROFILE_Y);
+		startScroll = SeiteMods.scroll(start, 0, 0, INHALT_B, HOEHE - KOPF);
+		SanftScroll.rasten(startScroll, Startseite.PROFILE_Y);
 		startScroll.getViewport().addChangeListener(e -> wurzel.repaint());   // das Bild dahinter blendet beim Scrollen aus
 		inhalt.add(startScroll, "start");
 		inhalt.add(kosmetik, "kosmetik");
@@ -263,6 +266,29 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
+	/** Links die Seiten (ihre Plätze vergibt {@link #neuGestalten}), rechts Blätter, Symbole, Konto und Fensterknöpfe. */
+	private void baueLeisteOben(FensterKnopf zu, FensterKnopf min) {
+		for (String[] s : SEITEN) {
+			NavPunkt p = new NavPunkt(s[0], s[1]);
+			nav.add(p);
+			wurzel.add(p);
+		}
+		reihe(36, new JComponent[] {zu, vollKnopf, min, kontoKnopf, new SymbolKnopf("einstellungen", "einstellungen", "Einstellungen"),
+				new SymbolKnopf("stil", "farbe", "Style Manager"), new SymbolKnopf("helfer", "hilfe", "Helfer"),
+				new SymbolKnopf("neu", "funkeln", "Neuigkeiten"), blaetterChip, updateChip},
+				new int[] {36, 36, 36, 36, 36, 36, 36, 36, 70, 88}, new int[] {12, 0, 0, 10, 6, 0, 0, 0, 2, 4});
+	}
+
+	/** Reiht Bauteile von rechts nach links in die Zeile oben; luecken = Abstand rechts von jedem. */
+	private void reihe(int hoehe, JComponent[] teile, int[] breiten, int[] luecken) {
+		int x = BREITE;
+		for (int i = 0; i < teile.length; i++) {
+			x -= luecken[i] + breiten[i];
+			teile[i].setBounds(x, (KOPF - hoehe) / 2, breiten[i], hoehe);
+			wurzel.add(teile[i]);
+		}
+	}
+
 	/**
 	 * Entwickler-Konto? Dann ist alle Kosmetik frei. Zählt nur ein echtes Konto: die eigene Microsoft-Anmeldung
 	 * oder das angemeldete Konto im offiziellen Minecraft Launcher – nicht ein eingetippter Skin-Name.
@@ -306,7 +332,10 @@ public final class BambusLauncher extends JFrame {
 		if (animation.getDelay() != ziel) animation.setDelay(ziel);
 		inhalt.repaint();
 		if (updateChip != null && updateChip.isVisible()) updateChip.repaint();
-		if (NeonUI.rgb()) wurzel.repaint(0, 0, BREITE, KOPF);
+		if (NeonUI.rgb()) {
+			wurzel.repaint(0, 0, BREITE, KOPF);
+			if (leiste != null) leiste.repaint();
+		}
 	}
 
 	/** Text des Vollbild-Knopfs – gezeichnet wird ein Symbol. */
@@ -406,8 +435,17 @@ public final class BambusLauncher extends JFrame {
 		modsSeite.oeffneProfil(id);
 	}
 
+	/** Kennung der Seite, die gerade offen ist. */
+	String seite() {
+		return seite;
+	}
+
 	/** Leiste oben neu verteilen und alles neu zeichnen – nach einem Wechsel von Sprache, Schriftgröße oder Farbe. */
 	void neuGestalten() {
+		if (leiste != null) {   // links haben die Einträge feste Plätze
+			repaint();
+			return;
+		}
 		Graphics2D g = NeonUI.glatt(new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics());
 		g.setFont(NeonUI.titel(20));
 		int x = SCHRIFTZUG_X + g.getFontMetrics().stringWidth(schriftzug()) + 14, texte = 0;
@@ -621,6 +659,7 @@ public final class BambusLauncher extends JFrame {
 			{
 				Properties p = new Properties();
 				p.setProperty("ram", String.valueOf(ramGb));
+				p.setProperty(Aufbau.SCHLUESSEL, aufbau);
 				p.setProperty("taskleisteTipp", String.valueOf(taskleisteTippGesehen));
 				p.setProperty("autoUpdate", String.valueOf(autoUpdate));
 				p.setProperty("hintergrund", hintergrund);
@@ -790,13 +829,16 @@ public final class BambusLauncher extends JFrame {
 			int b = getWidth(), h = getHeight();
 			g.setColor(NeonUI.HG);
 			g.fillRect(0, 0, b, h);
-			if ("start".equals(seite)) startBild(g, b, h);
-			else auslauf(g, b, h);
-
-			NeonUI.logo(g, 22, (KOPF - 36) / 2, 36);
-			g.setFont(NeonUI.titel(20));
-			g.setColor(NeonUI.TEXT);
-			g.drawString(schriftzug(), SCHRIFTZUG_X, KOPF / 2 + 7);
+			if (Aufbau.MIT_LEISTE_LINKS) {
+				LeisteLinks.hintergrund(g, hintergrund, seite, b, h);
+			} else {
+				if ("start".equals(seite)) startBild(g, b, h);
+				else auslauf(g, b, h);
+				NeonUI.logo(g, 22, (KOPF - 36) / 2, 36);
+				g.setFont(NeonUI.titel(20));
+				g.setColor(NeonUI.TEXT);
+				g.drawString(schriftzug(), SCHRIFTZUG_X, KOPF / 2 + 7);
+			}
 
 			g.setColor(NeonUI.neu ? new Color(255, 255, 255, 34) : NeonUI.alpha(NeonUI.NEON, 70));
 			g.setStroke(new BasicStroke(1f));
@@ -813,7 +855,7 @@ public final class BambusLauncher extends JFrame {
 			g.fillRect(0, h / 2, b, h - h / 2);
 			g.setPaint(new GradientPaint(0, 0, NeonUI.alpha(NeonUI.HG, 150), 0, 130, NeonUI.alpha(NeonUI.HG, 0)));   // Leiste oben gut lesbar
 			g.fillRect(0, 0, b, 130);
-			float weg = startScroll == null ? 0 : Math.min(1f, startScroll.getViewport().getViewPosition().y / (float) SeiteStart.PROFILE_Y);
+			float weg = startScroll == null ? 0 : Math.min(1f, startScroll.getViewport().getViewPosition().y / (float) Startseite.PROFILE_Y);
 			if (weg > 0) {
 				g.setColor(NeonUI.alpha(NeonUI.HG, Math.round(225 * weg)));
 				g.fillRect(0, 0, b, h);
@@ -853,9 +895,22 @@ public final class BambusLauncher extends JFrame {
 		protected void paintComponent(java.awt.Graphics graphics) {
 			Graphics2D g = NeonUI.glatt(graphics);
 			int b = getWidth(), h = getHeight();
+			String zahl = String.valueOf(fortschritt.blaetter());
+			if (Aufbau.MIT_LEISTE_LINKS) {
+				LeisteLinks.chip(g, b, h, ueber, ueber ? NeonUI.NEON : NeonUI.alpha(NeonUI.NEON, 110));
+				SeiteQuests.blattSaison(g, 16, h / 2 - 3, 14);
+				g.setFont(NeonUI.mono(12));
+				g.setColor(NeonUI.TEXT);
+				g.drawString(zahl, 30, h / 2 + 4);
+				String rang = Sprache.t(fortschritt.rangName()).toUpperCase();
+				g.setFont(NeonUI.mono(9));
+				g.setColor(NeonUI.GRAU);
+				g.drawString(rang, b - 10 - g.getFontMetrics().stringWidth(rang), h / 2 + 4);
+				g.dispose();
+				return;
+			}
 			if (ueber) leisteFlaeche(g, b, h, false);
 			g.setFont(NeonUI.titel(14));
-			String zahl = String.valueOf(fortschritt.blaetter());
 			int x = (b - g.getFontMetrics().stringWidth(zahl) - 20) / 2;
 			SeiteQuests.blattSaison(g, x + 7, h / 2 - 3, 14);
 			g.setColor(NeonUI.TEXT);
@@ -934,6 +989,17 @@ public final class BambusLauncher extends JFrame {
 		@Override
 		protected void paintComponent(Graphics graphics) {
 			Graphics2D g = NeonUI.glatt(graphics);
+			if (Aufbau.MIT_LEISTE_LINKS) {
+				Color farbe = konto.angemeldet() ? NeonUI.NEON : konto.freigeschaltet() ? NeonUI.CYAN : NeonUI.GRAU;
+				LeisteLinks.chip(g, getWidth(), getHeight(), ueber, ueber ? farbe : NeonUI.LINIE);
+				g.setColor(farbe);
+				g.fillOval(12, getHeight() / 2 - 4, 8, 8);
+				g.setFont(NeonUI.mono(11));
+				g.setColor(konto.angemeldet() ? NeonUI.TEXT : NeonUI.GRAU);
+				g.drawString(NeonUI.passend(g, konto.angemeldet() ? konto.name() : "MICROSOFT · ANMELDEN", getWidth() - 38), 28, getHeight() / 2 + 4);
+				g.dispose();
+				return;
+			}
 			RoundRectangle2D form = new RoundRectangle2D.Float(3, 3, 30, 30, 10, 10);
 			if (gesicht != null) {
 				g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);

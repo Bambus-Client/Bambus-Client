@@ -4,7 +4,6 @@ import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.BasicStroke;
@@ -33,42 +32,19 @@ final class SeiteMods extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, VB = BambusLauncher.SEITE_B;
 	private static final int HB = (VB - 16) / 2, RX = X + HB + 16;   // halbe Breite und Beginn der rechten Hälfte
-	private static final int ZEILE = 44;
-	/** Suchtreffer: zwei Spalten, Kartenbreite und Zeilenhöhe. */
-	private static final int TB = (VB - 10) / 2, TZ = 66;
 
 	private final BambusLauncher l;
 	private final ModVerwaltung mods;
 	private final BoostKarte boost;
-	/** Suchleiste mit Lupe und Platzhalter, solange nichts eingetippt ist. */
-	private final JTextField suchFeld = new NeonUI.Feld(15) {
-		@Override
-		protected void paintComponent(Graphics graphics) {
-			super.paintComponent(graphics);
-			Graphics2D g = NeonUI.glatt(graphics);
-			if (getText().isEmpty()) {
-				g.setFont(NeonUI.normal(14));
-				g.setColor(NeonUI.alpha(NeonUI.GRAU, 150));
-				g.drawString(Sprache.t("Mods suchen – z. B. Sodium, Iris, Zoom …"), getInsets().left, getHeight() / 2 + 5);
-			}
-			g.dispose();
-		}
-	};
 	private final JPanel profilListe = liste();
-	private final JPanel installiert = liste();
-	private final JPanel treffer = liste();
-	private final NeonUI.UmrissKnopf quelleModrinth, quelleCurseforge, schluesselKnopf;
-	private String quelle = ModVerwaltung.MODRINTH;
-	private String suchStatus = "";
-	private int suchLauf;                               // nur das Ergebnis der letzten Suche anzeigen
-	private boolean geladen;
+	private final ModListe installiert;
+	private final ModSuche entdecken;
 	/** Mods, nach deren Icon gerade gefragt wird. */
 	private final Set<String> iconGefragt = new HashSet<>();
 
 	/** Bauteile der Profil-Liste bzw. des geöffneten Profils – je nach Ansicht sichtbar. */
 	private final List<JComponent> listeTeile = new ArrayList<>();
 	private final List<JComponent> profilTeile = new ArrayList<>();
-	private final List<JComponent> entdeckenTeile = new ArrayList<>();
 	private List<JComponent> sammeln;
 	/** Ansicht: Profil-Liste, geöffnetes Profil oder „Mods hinzufügen“. */
 	private static final int LISTE = 0, PROFIL = 1, ENTDECKEN = 2;
@@ -76,6 +52,8 @@ final class SeiteMods extends JPanel {
 	private final Map<String, NeonUI.UmrissKnopf> sortKnoepfe = new HashMap<>();
 	private NeonUI.UmrissKnopf ansichtKnopf, aktivierenKnopf, pruefKnopf;
 	private boolean profilOffen;
+	/** Minecraft-Version, zu der die Treffer der Suche passen. */
+	private String sucheFuer = "";
 
 	SeiteMods(BambusLauncher l) {
 		this.l = l;
@@ -127,7 +105,12 @@ final class SeiteMods extends JPanel {
 		NeonUI.UmrissKnopf hinzu = knopf("+  MODS HINZUFÜGEN", NeonUI.NEON, RX, 154, HB, 58, this::zeigeEntdecken);
 		hinzu.setFont(NeonUI.titel(16));
 		hinzu.setToolTipText("Mods bei Modrinth oder CurseForge suchen – mit Icons");
-		teil(scroll(installiert, X, 256, VB + 14, 276));
+		installiert = new ModListe(l, 314, () -> {
+			boost.repaint();
+			baueProfile();
+		});
+		installiert.setBounds(X, 226, VB + 14, 314);
+		teil(installiert);
 		knopf("+ MOD-DATEI", NeonUI.GRAU, X, 554, 150, 36, this::dateiHinzufuegen);
 		knopf("ORDNER ÖFFNEN", NeonUI.GRAU, X + 158, 554, 150, 36, () -> {
 			try {
@@ -149,27 +132,41 @@ final class SeiteMods extends JPanel {
 		teil(profilSpielen);
 
 		// ---- Ansicht 3: Mods hinzufügen (Modrinth / CurseForge mit Icons und Suche)
-		sammeln = entdeckenTeile;
-		knopf("← ZUM PROFIL", NeonUI.CYAN, X, 104, 128, 32, () -> zeigeAnsicht(PROFIL)).setToolTipText("Zurück zum Profil");
-		quelleModrinth = knopf("MODRINTH", NeonUI.NEON, X + 140, 104, 110, 32, () -> waehleQuelle(ModVerwaltung.MODRINTH));
-		quelleCurseforge = knopf("CURSEFORGE", NeonUI.GRAU, X + 256, 104, 110, 32, () -> waehleQuelle(ModVerwaltung.CURSEFORGE));
-		schluesselKnopf = knopf("SCHLÜSSEL", NeonUI.GRAU, X + 372, 104, 108, 32, () -> {
-			if (frageSchluessel()) suche();
+		entdecken = new ModSuche(l, 498, () -> {
+			installiert.aktualisiere();
+			zeigeAnsicht(PROFIL);
+		}, () -> {
+			boost.repaint();
+			baueProfile();
 		});
-		schluesselKnopf.setToolTipText("CurseForge-API-Schlüssel eintragen oder ändern");
-		schluesselKnopf.setVisible(false);
-		suchFeld.setBounds(X, 144, VB - 100, 36);
-		suchFeld.setFont(NeonUI.normal(14));
-		suchFeld.setToolTipText("Mod-Name eingeben und Enter drücken");
-		suchFeld.addActionListener(e -> suche());
-		teil(suchFeld);
-		knopf("SUCHEN", NeonUI.CYAN, X + VB - 92, 144, 92, 36, this::suche);
-		teil(scroll(treffer, X, 214, VB + 14, 388));
+		entdecken.setBounds(X, 104, VB + 14, 498);
+		add(entdecken);
 		sammeln = null;
 
 		baueProfile();
-		zeigeTreffer(new ArrayList<>());
+		setTransferHandler(new ModAblage());
 		zeigeAnsicht(false);
+	}
+
+	/** .jar-Dateien lassen sich direkt auf ein geöffnetes Profil ziehen. */
+	private final class ModAblage extends javax.swing.TransferHandler {
+		@Override
+		public boolean canImport(TransferSupport s) {
+			return ansicht == PROFIL && s.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.javaFileListFlavor);
+		}
+
+		@Override
+		@SuppressWarnings("unchecked")
+		public boolean importData(TransferSupport s) {
+			if (!canImport(s)) return false;
+			try {
+				List<File> dateien = (List<File>) s.getTransferable().getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor);
+				SwingUtilities.invokeLater(() -> nimmDateien(dateien));   // erst loslassen, dann vielleicht eine Meldung zeigen
+				return true;
+			} catch (Exception e) {
+				return false;
+			}
+		}
 	}
 
 	private <T extends JComponent> T teil(T c) {
@@ -188,18 +185,15 @@ final class SeiteMods extends JPanel {
 		profilOffen = neu != LISTE;
 		for (JComponent c : listeTeile) c.setVisible(neu == LISTE);
 		for (JComponent c : profilTeile) c.setVisible(neu == PROFIL);
-		for (JComponent c : entdeckenTeile) c.setVisible(neu == ENTDECKEN);
-		schluesselKnopf.setVisible(neu == ENTDECKEN && ModVerwaltung.CURSEFORGE.equals(quelle));
+		entdecken.setVisible(neu == ENTDECKEN);
 		aktivierenKnopf.setVisible(neu == PROFIL && !mods.offenesProfil().equals(mods.aktivesProfil()));
 		repaint();
 	}
 
 	/** Seite „Mods hinzufügen“ des geöffneten Profils. */
 	private void zeigeEntdecken() {
-		zeigeTreffer(letzteTreffer);   // Häkchen passen zum geöffneten Profil
 		zeigeAnsicht(ENTDECKEN);
-		if (!geladen) suche();         // beim ersten Öffnen: die beliebtesten Mods
-		SwingUtilities.invokeLater(suchFeld::requestFocusInWindow);
+		entdecken.oeffne();
 	}
 
 	/** Profil aktivieren und Minecraft starten (der Fortschritt erscheint auf der Startseite). */
@@ -224,9 +218,11 @@ final class SeiteMods extends JPanel {
 
 	/** Öffnet ein Profil: erst jetzt lassen sich seine Mods einstellen. */
 	void oeffneProfil(String id) {
+		if (!mods.versionDesProfils(id).equals(sucheFuer)) entdecken.verwerfen();
+		sucheFuer = mods.versionDesProfils(id);
 		mods.oeffne(id);
 		l.belohne("profil");
-		baueInstalliert();
+		installiert.neuesProfil();
 		boost.repaint();
 		zeigeAnsicht(PROFIL);
 	}
@@ -243,33 +239,6 @@ final class SeiteMods extends JPanel {
 		k.setBounds(x, y, b, h);
 		k.addActionListener(e -> aktion.run());
 		return teil(k);
-	}
-
-	// ============================================================ Quelle
-
-	private void waehleQuelle(String neu) {
-		if (ModVerwaltung.CURSEFORGE.equals(neu) && !mods.hatCurseforge() && !frageSchluessel()) {
-			return;
-		}
-		quelle = neu;
-		boolean cf = ModVerwaltung.CURSEFORGE.equals(quelle);
-		quelleModrinth.setzeFarbe(cf ? NeonUI.GRAU : NeonUI.NEON);
-		quelleCurseforge.setzeFarbe(cf ? NeonUI.NEON : NeonUI.GRAU);
-		schluesselKnopf.setVisible(cf);
-		suche();
-	}
-
-	/** CurseForge gibt Mods nur mit einem eigenen (kostenlosen) API-Schlüssel heraus. */
-	private boolean frageSchluessel() {
-		String eingabe = Meldung.eingabe(l, Sprache.t("CurseForge verlangt einen eigenen API-Schlüssel (kostenlos):\n"
-						+ "1. Auf console.curseforge.com anmelden\n2. Unter „API keys“ den Schlüssel kopieren\n3. Hier einfügen\n\n"
-						+ "Der Schlüssel bleibt nur auf diesem Computer."),
-				Sprache.t("CurseForge-Schlüssel"), mods.curseforgeSchluessel());
-		if (eingabe == null) {
-			return false;
-		}
-		mods.setzeCurseforgeSchluessel(eingabe);
-		return mods.hatCurseforge();
 	}
 
 	// ============================================================ Profile
@@ -339,9 +308,9 @@ final class SeiteMods extends JPanel {
 		if (neu == null) return;
 		if (neu.equals(p.version)) return;
 		mods.setzeVersion(p.id, neu);
-		suchStatus = "";
+		sucheFuer = neu;
+		entdecken.verwerfen();
 		aktualisiere();
-		suche();
 	}
 
 	private void profilUmbenennen() {
@@ -366,108 +335,7 @@ final class SeiteMods extends JPanel {
 		}
 	}
 
-	// ============================================================ Suche
-
-	private List<ModVerwaltung.Projekt> letzteTreffer = new ArrayList<>();
-
-	private void suche() {
-		geladen = true;
-		l.icons.nochmalVersuchen();
-		final String text = suchFeld.getText().trim();
-		final String wo = quelle;
-		final String name = ModVerwaltung.CURSEFORGE.equals(wo) ? "CurseForge" : "Modrinth";
-		final int lauf = ++suchLauf;
-		suchStatus = "Suche auf " + name + " …";
-		zeigeTreffer(new ArrayList<>());
-		Thread t = new Thread(() -> {
-			List<ModVerwaltung.Projekt> ergebnis = new ArrayList<>();
-			String status;
-			try {
-				ergebnis = mods.suche(text, wo);
-				status = ergebnis.isEmpty() ? "Nichts gefunden für Minecraft " + mods.versionOffen() + "." : "";
-			} catch (Exception ex) {
-				boolean schluessel = String.valueOf(ex.getMessage()).contains("(403)") || String.valueOf(ex.getMessage()).contains("(401)");
-				status = schluessel ? "CurseForge lehnt den Schlüssel ab – bitte unter SCHLÜSSEL prüfen."
-						: "Keine Verbindung zu " + name + ". Internet prüfen.";
-			}
-			final List<ModVerwaltung.Projekt> fertig = ergebnis;
-			final String meldung = status;
-			SwingUtilities.invokeLater(() -> {
-				if (lauf == suchLauf) {
-					suchStatus = meldung;
-					zeigeTreffer(fertig);
-				}
-			});
-		}, "Mod-Suche");
-		t.setDaemon(true);
-		t.start();
-	}
-
-	private void zeigeTreffer(List<ModVerwaltung.Projekt> ergebnis) {
-		letzteTreffer = ergebnis;
-		treffer.removeAll();
-		int y = 0, spalte = 0;
-		for (ModVerwaltung.Projekt p : ergebnis) {
-			boolean schon = mods.istExtra(p.slug) || ModVerwaltung.istEmpfohlen(p.slug);
-			TrefferZeile z = new TrefferZeile(p, schon);
-			z.setBounds(spalte * (TB + 10), y, TB, TZ - 6);
-			treffer.add(z);
-			if (++spalte == 2) {
-				spalte = 0;
-				y += TZ;
-			}
-		}
-		if (spalte == 1) y += TZ;
-		treffer.setPreferredSize(new Dimension(VB, Math.max(y, 10)));
-		treffer.revalidate();
-		treffer.repaint();
-		repaint();
-	}
-
 	// ============================================================ Installiert
-
-	private void baueInstalliert() {
-		installiert.removeAll();
-		int y = 0;
-		for (ModVerwaltung.Projekt p : mods.extras()) {
-			boolean cf = ModVerwaltung.CURSEFORGE.equals(p.quelle());
-			y = zeile(y, new ModZeile(p.titel, p.beschreibung, cf ? "CURSEFORGE" : "MODRINTH", cf ? CF_FARBE : NeonUI.CYAN,
-					mods.istAn(p.slug), p.slug, p.icon, an -> { mods.setzeAn(p.slug, an); baueProfile(); },
-					() -> { mods.entferne(p.slug); baueInstalliert(); baueProfile(); }).mitVersion(p.titel));
-		}
-		for (final String[] m : ModVerwaltung.EMPFOHLEN) {
-			boolean fps = "FPS".equals(m[3]);
-			y = zeile(y, new ModZeile(m[1], m[2], fps ? "FPS" : "MENÜ", fps ? NeonUI.NEON : NeonUI.CYAN, mods.istAn(m[0]),
-					m[0], null, an -> { mods.setzeAn(m[0], an); boost.repaint(); baueProfile(); }, null).mitVersion(m[1]));
-		}
-		for (ModVerwaltung.EigeneMod m : mods.eigeneMods()) {
-			y = zeile(y, new ModZeile(m.name(), m.datei.getFileName().toString(), "DATEI", NeonUI.PINK, m.an, null, null,
-					an -> {
-						try {
-							mods.schalteEigene(m, an);
-						} catch (Exception ex) {
-							Meldung.zeige(l, Sprache.t("Umschalten fehlgeschlagen: " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG);
-						}
-						SwingUtilities.invokeLater(this::baueInstalliert);
-					},
-					() -> {
-						if (Meldung.frage(l, Sprache.t("„" + m.name() + "“ löschen?"), Sprache.t("Mod entfernen"),
-								"LÖSCHEN", "ABBRECHEN", Meldung.Art.WARNUNG)) {
-							try {
-								mods.loescheEigene(m);
-							} catch (Exception ex) {
-								Meldung.zeige(l, Sprache.t("Löschen fehlgeschlagen: " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG);
-							}
-							baueInstalliert();
-						}
-					}).ausDatei(m.datei));
-		}
-		installiert.setPreferredSize(new Dimension(VB, Math.max(y, 10)));
-		installiert.revalidate();
-		installiert.repaint();
-		fehlendeIconsSuchen();
-		repaint();
-	}
 
 	/** Für Mods ohne gespeichertes Icon nachfragen (im Hintergrund) – klappt es nicht, beim nächsten Anzeigen wieder. */
 	void fehlendeIconsSuchen() {
@@ -488,12 +356,6 @@ final class SeiteMods extends JPanel {
 		}, "Mod-Icons suchen");
 		t.setDaemon(true);
 		t.start();
-	}
-
-	private int zeile(int y, ModZeile z) {
-		z.setBounds(0, y, VB, ZEILE - 4);
-		installiert.add(z);
-		return y + ZEILE;
 	}
 
 	/** Profil aktivieren, Mods einrichten und prüfen – im Hintergrund, mit Autofix-Fenster. */
@@ -524,42 +386,29 @@ final class SeiteMods extends JPanel {
 	}
 
 	private void dateiHinzufuegen() {
-		for (File f : DateiWahl.mehrere(l, "Fabric-Mod (.jar) für Minecraft " + mods.versionOffen() + " auswählen", "jar")) {
+		nimmDateien(DateiWahl.mehrere(l, "Fabric-Mod (.jar) für Minecraft " + mods.versionOffen() + " auswählen", "jar"));
+	}
+
+	/** Kopiert Fabric-Mods in den Mods-Ordner; alles andere wird genannt und übergangen. */
+	private void nimmDateien(List<File> dateien) {
+		StringBuilder fehler = new StringBuilder();
+		for (File f : dateien) {
 			try {
+				if (ModDatei.lies(f.toPath()) == null) throw new java.io.IOException(Sprache.t("keine Fabric-Mod"));
 				mods.kopiereEigene(f.toPath());
 			} catch (Exception ex) {
-				Meldung.zeige(l, Sprache.t(f.getName() + ": " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG);
+				fehler.append(fehler.length() > 0 ? "\n" : "").append(f.getName()).append(": ").append(ex.getMessage());
 			}
 		}
-		baueInstalliert();
+		aktualisiere();
+		if (fehler.length() > 0) Meldung.zeige(l, fehler.toString(), Sprache.t("Nicht hinzugefügt"), Meldung.Art.WARNUNG);
 	}
 
 	void aktualisiere() {
 		baueProfile();
-		baueInstalliert();
+		installiert.aktualisiere();
 		boost.repaint();
 		zeigeAnsicht(ansicht);
-	}
-
-	// ============================================================ Icons
-
-	private static final Color CF_FARBE = new Color(0xFF8A3D);
-
-	/** Mod-Icon zeichnen – solange es lädt (oder wenn es keins gibt) den Anfangsbuchstaben. */
-	private void icon(Graphics2D g, String schluessel, String adresse, java.nio.file.Path datei, String name, int x, int y, int groesse, Color farbe) {
-		String url = adresse != null ? adresse : schluessel == null ? null : mods.iconAdresse(schluessel);
-		java.awt.image.BufferedImage bild = datei != null ? l.icons.ausDatei(datei) : l.icons.icon(url);
-		if (bild == null) {
-			avatar(g, name, x, y, groesse, farbe);
-			return;
-		}
-		Object alt = g.getRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION);
-		g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-		java.awt.Shape clip = g.getClip();
-		NeonUI.schneide(g, new RoundRectangle2D.Float(x, y, groesse, groesse, 10, 10));
-		g.drawImage(bild, x, y, groesse, groesse, null);
-		g.setClip(clip);
-		if (alt != null) g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, alt);
 	}
 
 	// ============================================================ Zeichnen
@@ -603,7 +452,9 @@ final class SeiteMods extends JPanel {
 			NeonUI.zentriert(g, "✓ AKTIV", ax, 104, 92, 32);
 		}
 
-		ueberschrift(g, "INSTALLIERTE MODS", X, 242);
+		g.setFont(NeonUI.normal(12));
+		g.setColor(NeonUI.GRAU);
+		g.drawString(NeonUI.passend(g, "oder .jar hierher ziehen", 176), X + 480, 577);
 		g.dispose();
 	}
 
@@ -614,13 +465,9 @@ final class SeiteMods extends JPanel {
 		NeonUI.leuchtText(g, "MODS HINZUFÜGEN", X, 62, NeonUI.TEXT, 1);
 		g.setFont(NeonUI.normal(13));
 		g.setColor(NeonUI.GRAU);
-		g.drawString(kuerze(g, "Für „" + p.name + "“ · Fabric-Mods für Minecraft " + p.version + " · „+“ fügt die Mod hinzu",
+		g.drawString(kuerze(g, "Für „" + p.name + "“ · Fabric-Mods für Minecraft " + p.version + " · Klick zeigt Bilder und Beschreibung",
 				VB - 250), X, 84);
 		versionsSchild(g, p, X + VB, 36);
-		g.setFont(NeonUI.normal(12));
-		g.setColor(NeonUI.GRAU);
-		String status = suchStatus.isEmpty() ? (letzteTreffer.isEmpty() ? "" : letzteTreffer.size() + " Mods") : suchStatus;
-		g.drawString(kuerze(g, status, VB), X + 2, 204);
 	}
 
 	/** Schild mit der Minecraft-Version eines Profils. */
@@ -637,12 +484,6 @@ final class SeiteMods extends JPanel {
 		g.setColor(NeonUI.GRAU);
 		String unten = p.mitBambus() ? "mit Bambus Client" : "ohne Bambus Client";
 		g.drawString(unten, x + b - g.getFontMetrics().stringWidth(unten), y + 42);
-	}
-
-	private static void ueberschrift(Graphics2D g, String text, int x, int y) {
-		g.setFont(NeonUI.neu ? NeonUI.titel(16) : NeonUI.mono(12));
-		g.setColor(NeonUI.neu ? NeonUI.TEXT : NeonUI.NEON);
-		g.drawString(text, x, y);
 	}
 
 	private static JPanel liste() {
@@ -830,15 +671,6 @@ final class SeiteMods extends JPanel {
 		return en ? tage + " days ago" : "vor " + tage + " Tagen";
 	}
 
-	/** Quadrat mit dem Anfangsbuchstaben – ersetzt ein Symbolbild. */
-	private static void avatar(Graphics2D g, String name, int x, int y, int groesse, Color farbe) {
-		g.setColor(NeonUI.alpha(farbe, 40));
-		g.fillRoundRect(x, y, groesse, groesse, 10, 10);
-		g.setFont(NeonUI.titel(15));
-		g.setColor(farbe);
-		NeonUI.zentriert(g, anfangsbuchstabe(name), x, y, groesse, groesse);
-	}
-
 	/** FPS-Boost-Karte: schaltet alle Leistungs-Mods des Profils gemeinsam. */
 	private final class BoostKarte extends JComponent {
 		private boolean ueber;
@@ -879,244 +711,6 @@ final class SeiteMods extends JPanel {
 			NeonUI.schalter(g, sx, sy, sb, sh, an, NeonUI.NEON);
 			g.dispose();
 		}
-	}
-
-	/** Eine Mod-Zeile mit Schalter (und optional ✕ zum Entfernen). */
-	private static final int VERSION_B = 118;
-
-	/** „mc1.21.11-0.8.13-fabric“ → „0.8.13“: Minecraft-Version und Loader weglassen, sie stehen schon im Profil. */
-	static String kurzeVersion(String nummer, String mc) {
-		String v = nummer.replace("mc" + mc, "").replace(mc, "").replaceAll("(?i)[-+_]?fabric", "")
-				.replaceAll("[-+_]{2,}", "-").replaceAll("^[-+_.]+|[-+_.]+$", "");
-		return v.isEmpty() ? nummer : v;
-	}
-
-	private final class ModZeile extends JComponent {
-		private final String titel, text, marke, schluessel, iconAdresse;
-		private final Color farbe;
-		private final NeonUI.SchalterKarte.Aenderung aenderung;
-		private final Runnable entfernen;
-		private boolean an, ueber, ueberVersion;
-		/** Mod-Name fürs Versionsfenster – null: keine Versionswahl (eigene .jar). */
-		private String versionTitel;
-		/** Mod-Datei, aus der das Icon kommt (nur bei eigenen .jar). */
-		private java.nio.file.Path datei;
-
-		ModZeile(String titel, String text, String marke, Color farbe, boolean an, String schluessel, String iconAdresse,
-				 NeonUI.SchalterKarte.Aenderung aenderung, Runnable entfernen) {
-			this.schluessel = schluessel;
-			this.iconAdresse = iconAdresse;
-			this.titel = titel;
-			this.text = text;
-			this.marke = marke;
-			this.farbe = farbe;
-			this.an = an;
-			this.aenderung = aenderung;
-			this.entfernen = entfernen;
-			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			setToolTipText(text);
-			MouseAdapter maus = new MouseAdapter() {
-				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
-				@Override public void mouseExited(MouseEvent e) { ueber = false; ueberVersion = false; repaint(); }
-				@Override public void mouseMoved(MouseEvent e) {
-					boolean v = versionKnopf().contains(e.getPoint());
-					if (v != ueberVersion) { ueberVersion = v; repaint(); }
-				}
-				@Override public void mouseClicked(MouseEvent e) {
-					if (versionKnopf().contains(e.getPoint())) {
-						ModVersionWahl.waehle(l, mods, ModZeile.this.schluessel, versionTitel, () -> baueInstalliert());
-						return;
-					}
-					if (ModZeile.this.entfernen != null && e.getX() > getWidth() - 88 && e.getX() < getWidth() - 62) {
-						ModZeile.this.entfernen.run();
-						return;
-					}
-					ModZeile.this.an = !ModZeile.this.an;
-					ModZeile.this.aenderung.neu(ModZeile.this.an);
-					repaint();
-				}
-			};
-			addMouseListener(maus);
-			addMouseMotionListener(maus);
-		}
-
-		/** Mit Knopf zur Versionswahl (für Mods von Modrinth und CurseForge). */
-		ModZeile mitVersion(String modName) {
-			versionTitel = modName;
-			return this;
-		}
-
-		ModZeile ausDatei(java.nio.file.Path datei) {
-			this.datei = datei;
-			return this;
-		}
-
-		private java.awt.Rectangle versionKnopf() {
-			if (versionTitel == null) return new java.awt.Rectangle();
-			return new java.awt.Rectangle(getWidth() - 96 - VERSION_B, (getHeight() - 24) / 2, VERSION_B, 24);
-		}
-
-		void setAn(boolean an) {
-			this.an = an;
-			repaint();
-		}
-
-		@Override
-		protected void paintComponent(Graphics graphics) {
-			Graphics2D g = NeonUI.glatt(graphics);
-			int b = getWidth(), h = getHeight();
-			RoundRectangle2D form = new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 10, 10);
-			g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
-			g.fill(form);
-			g.setColor(an && !NeonUI.neu ? NeonUI.alpha(farbe, 140) : NeonUI.LINIE);
-			g.setStroke(new BasicStroke(1.2f));
-			g.draw(form);
-			if (an && !NeonUI.neu) {
-				g.setColor(farbe);
-				g.fillRoundRect(1, 8, 3, h - 18, 3, 3);
-			}
-			// Icon, darunter nichts – Titel oben, Herkunft + Beschreibung unten
-			icon(g, schluessel, iconAdresse, datei, titel, 10, (h - 28) / 2, 28, an ? farbe : NeonUI.GRAU);
-			int tx = 46;
-			int textB = b - tx - 64 - (entfernen != null ? 26 : 0) - (versionTitel != null ? VERSION_B + 12 : 0);
-			g.setFont(NeonUI.titel(13));
-			g.setColor(an ? NeonUI.TEXT : new Color(0x9AA8BC));
-			g.drawString(kuerze(g, titel, textB), tx, 17);
-			g.setFont(NeonUI.mono(9));
-			int mb = g.getFontMetrics().stringWidth(Sprache.t(marke)) + 8;
-			g.setColor(NeonUI.alpha(farbe, 40));
-			g.fillRoundRect(tx, 23, mb, 13, 6, 6);
-			g.setColor(farbe);
-			g.drawString(marke, tx + 4, 32);
-			g.setFont(NeonUI.normal(11));
-			g.setColor(NeonUI.GRAU);
-			g.drawString(kuerze(g, text, textB - mb - 6), tx + mb + 6, 32);
-			if (entfernen != null) {
-				g.setFont(NeonUI.mono(12));
-				g.setColor(NeonUI.GRAU);
-				g.drawString("✕", b - 80, h / 2 + 5);
-			}
-			// Version: „Automatisch“ oder die fest gewählte
-			if (versionTitel != null) {
-				java.awt.Rectangle r = versionKnopf();
-				String[] fest = mods.festeVersion(schluessel);
-				RoundRectangle2D pille = new RoundRectangle2D.Float(r.x, r.y, r.width, r.height, r.height, r.height);
-				g.setColor(ueberVersion ? NeonUI.KARTE_HOVER : fest != null ? NeonUI.alpha(NeonUI.CYAN, 30) : NeonUI.alpha(Color.WHITE, 8));
-				g.fill(pille);
-				g.setStroke(new BasicStroke(1f));
-				g.setColor(fest != null ? NeonUI.alpha(NeonUI.CYAN, ueberVersion ? 220 : 150) : ueberVersion ? NeonUI.alpha(Color.WHITE, 90) : NeonUI.LINIE);
-				g.draw(pille);
-				g.setFont(NeonUI.normal(11));
-				g.setColor(fest != null ? NeonUI.CYAN : ueberVersion ? NeonUI.TEXT : NeonUI.GRAU);
-				String v = kuerze(g, fest != null ? kurzeVersion(fest[1], mods.versionOffen()) : Sprache.t("Automatisch"), r.width - 30);
-				g.drawString(v, r.x + 11, r.y + 16);
-				g.drawString("▾", r.x + r.width - 16, r.y + 16);
-			}
-			// Schalter
-			int sb = 40, sh = 20, sx = b - sb - 12, sy = (h - sh) / 2;
-			NeonUI.schalter(g, sx, sy, sb, sh, an, farbe);
-			g.dispose();
-		}
-	}
-
-	/** Suchtreffer mit Knopf zum Hinzufügen. */
-	private final class TrefferZeile extends JComponent {
-		private final ModVerwaltung.Projekt p;
-		private boolean drin, ueber;
-
-		TrefferZeile(ModVerwaltung.Projekt p, boolean drin) {
-			this.p = p;
-			this.drin = drin;
-			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			setToolTipText(p.beschreibung);
-			addMouseListener(new MouseAdapter() {
-				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
-				@Override public void mouseExited(MouseEvent e) { ueber = false; repaint(); }
-				@Override public void mouseClicked(MouseEvent e) {
-					if (!TrefferZeile.this.drin) {
-						mods.fuegeHinzu(TrefferZeile.this.p);
-						TrefferZeile.this.drin = true;
-						baueProfile();
-						repaint();
-					}
-				}
-			});
-		}
-
-		@Override
-		protected void paintComponent(Graphics graphics) {
-			Graphics2D g = NeonUI.glatt(graphics);
-			int b = getWidth(), h = getHeight();
-			boolean cf = ModVerwaltung.CURSEFORGE.equals(p.quelle());
-			RoundRectangle2D form = new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 12, 12);
-			g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
-			g.fill(form);
-			if (ueber && !drin && !NeonUI.neu) {
-				NeonUI.leuchten(g, form, NeonUI.alpha(NeonUI.CYAN, 200), 2);
-			} else {
-				g.setColor(drin && !NeonUI.neu ? NeonUI.alpha(NeonUI.NEON, 120) : NeonUI.LINIE);
-				g.draw(form);
-			}
-			int is = 44, ix = 10, iy = (h - is) / 2;
-			icon(g, p.slug, p.icon, null, p.titel, ix, iy, is, cf ? CF_FARBE : NeonUI.CYAN);
-			int tx = ix + is + 12, textB = b - tx - 88;
-			g.setFont(NeonUI.titel(14));
-			g.setColor(NeonUI.TEXT);
-			g.drawString(kuerze(g, p.titel, textB), tx, 22);
-			g.setFont(NeonUI.normal(11));
-			g.setColor(NeonUI.GRAU);
-			String[] zeilen = zweiZeilen(g, Sprache.t(p.beschreibung), textB);
-			g.drawString(zeilen[0], tx, 38);
-			g.drawString(zeilen[1], tx, 52);
-			// rechts: Downloads und Knopf
-			g.setFont(NeonUI.mono(9));
-			String dl = downloads(p.downloads);
-			if (!dl.isEmpty()) {
-				g.setColor(NeonUI.alpha(NeonUI.GRAU, 200));
-				String t = "↓ " + dl;
-				g.drawString(t, b - 12 - g.getFontMetrics().stringWidth(t), 20);
-			}
-			int kb = 62, kh = 24, kx = b - kb - 10, ky = h - kh - 9;
-			RoundRectangle2D k = new RoundRectangle2D.Float(kx, ky, kb, kh, 8, 8);
-			if (drin) {
-				g.setColor(NeonUI.alpha(NeonUI.NEON, 30));
-				g.fill(k);
-				g.setColor(NeonUI.NEON);
-				g.setFont(NeonUI.mono(10));
-				NeonUI.zentriert(g, "✓ DRIN", kx, ky, kb, kh);
-			} else {
-				if (NeonUI.neu) {
-					NeonUI.hauptKnopf(g, k, ueber, false);
-				} else {
-					g.setColor(ueber ? NeonUI.CYAN : NeonUI.alpha(NeonUI.CYAN, 30));
-					g.fill(k);
-				}
-				g.setColor(NeonUI.neu ? Color.WHITE : ueber ? NeonUI.DUNKEL : NeonUI.CYAN);
-				g.setFont(NeonUI.mono(11));
-				NeonUI.zentriert(g, "+ DAZU", kx, ky, kb, kh);
-			}
-			g.dispose();
-		}
-	}
-
-	/** Text auf höchstens zwei Zeilen umbrechen (zweite Zeile mit „…“ gekürzt). */
-	private static String[] zweiZeilen(Graphics2D g, String text, int max) {
-		java.awt.FontMetrics fm = g.getFontMetrics();
-		if (text == null) return new String[]{"", ""};
-		if (fm.stringWidth(text) <= max) return new String[]{text, ""};
-		int bruch = text.length();
-		while (bruch > 0 && fm.stringWidth(text.substring(0, bruch)) > max) bruch--;
-		int leer = text.lastIndexOf(' ', bruch);
-		if (leer > bruch / 2) bruch = leer;
-		String rest = text.substring(bruch).trim();
-		while (rest.length() > 1 && fm.stringWidth(rest + "…") > max) rest = rest.substring(0, rest.length() - 1);
-		return new String[]{text.substring(0, bruch), rest.equals(text.substring(bruch).trim()) ? rest : rest + "…"};
-	}
-
-	private static String downloads(long n) {
-		if (n >= 1_000_000) return String.format("%.1f", n / 1e6).replace('.', ',') + " Mio.";
-		if (n >= 1_000) return (n / 1000) + " Tsd.";
-		return n > 0 ? String.valueOf(n) : "";
 	}
 
 	private static String kuerze(Graphics2D g, String s, int max) {

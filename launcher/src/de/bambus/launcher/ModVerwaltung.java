@@ -58,15 +58,16 @@ final class ModVerwaltung {
 	 * bei Modrinth der Projekt-Slug, bei CurseForge „cf:“ + Projektnummer.
 	 */
 	static final class Projekt {
-		final String slug, titel, beschreibung, icon;
+		final String slug, titel, beschreibung, icon, autor;
 		final long downloads;
 
-		Projekt(String slug, String titel, String beschreibung, long downloads, String icon) {
+		Projekt(String slug, String titel, String beschreibung, long downloads, String icon, String autor) {
 			this.slug = slug;
 			this.titel = titel;
 			this.beschreibung = beschreibung;
 			this.downloads = downloads;
 			this.icon = icon == null || icon.isEmpty() ? null : icon;
+			this.autor = autor;
 		}
 
 		String quelle() {
@@ -536,7 +537,7 @@ final class ModVerwaltung {
 			Map<String, Object> p = Json.objekt(e.getValue());
 			if (p != null) {
 				l.add(new Projekt(e.getKey(), str(p.get("titel"), e.getKey()), str(p.get("beschreibung"), ""), 0,
-						str(p.get("icon"), null)));
+						str(p.get("icon"), null), ""));
 			}
 		}
 		return l;
@@ -573,7 +574,7 @@ final class ModVerwaltung {
 		return str(map("icons").get(slug), null);
 	}
 
-	void fuegeHinzu(Projekt p) {
+	private void fuegeHinzu(Projekt p) {
 		Map<String, Object> eintrag = new LinkedHashMap<>();
 		eintrag.put("titel", p.titel);
 		eintrag.put("beschreibung", p.beschreibung);
@@ -583,7 +584,7 @@ final class ModVerwaltung {
 		speichern();
 	}
 
-	void entferne(String slug) {
+	private void entferne(String slug) {
 		map("extra").remove(slug);
 		map("an").remove(slug);
 		map("versionen").remove(slug);
@@ -675,8 +676,26 @@ final class ModVerwaltung {
 		return iso.length() >= 10 ? iso.substring(8, 10) + "." + iso.substring(5, 7) + "." + iso.substring(0, 4) : "";
 	}
 
-	boolean istExtra(String slug) {
-		return map("extra").containsKey(slug);
+	/** Ist die Mod im geöffneten Profil? Empfohlene Mods zählen nur, wenn sie an sind. */
+	boolean istDrin(String slug) {
+		return map("extra").containsKey(slug) || istEmpfohlen(slug) && istAn(slug);
+	}
+
+	/** Mod ins geöffnete Profil nehmen (eine empfohlene wird eingeschaltet). */
+	void nimm(Projekt p) {
+		if (istEmpfohlen(p.slug)) setzeAn(p.slug, true); else fuegeHinzu(p);
+	}
+
+	/** Mod aus dem geöffneten Profil nehmen (eine empfohlene wird ausgeschaltet). */
+	void nimmHeraus(String slug) {
+		if (istEmpfohlen(slug)) setzeAn(slug, false); else entferne(slug);
+	}
+
+	/** Mod-Datei, die Bambus zuletzt für diese Mod geladen hat – null, solange noch keine da ist. */
+	Path dateiVon(String slug) {
+		Object name = installiertMap(versionOffen()).get(slug);
+		Path datei = name instanceof String ? installer.modsOrdner.resolve((String) name) : null;
+		return datei != null && Files.isRegularFile(datei) ? datei : null;
 	}
 
 	// ================================================================ Eigene .jar-Dateien
@@ -737,29 +756,134 @@ final class ModVerwaltung {
 
 	// ================================================================ Modrinth
 
-	/** Sucht Fabric-Mods für die Minecraft-Version des Clients – bei Modrinth oder CurseForge. */
-	List<Projekt> suche(String text, String quelle) throws IOException {
-		return CURSEFORGE.equals(quelle) ? sucheCurseforge(text) : suche(text);
+	/** So viele Mods holt eine Such-Anfrage auf einmal. */
+	private static final int SEITE = 40;
+
+	/** Sortierung der Suche. „Beliebt“ heißt mit Suchtext: am besten passend. */
+	static final String BELIEBT = "beliebt", NEU = "neu", AKTUALISIERT = "aktualisiert";
+
+	/** Eine Seite Suchtreffer und wie viele es insgesamt gibt. */
+	static final class Treffer {
+		final List<Projekt> mods = new ArrayList<>();
+		long gesamt;
+		/** Ab hier geht die nächste Seite los (zählt auch ausgelassene Treffer mit). */
+		int weiter;
 	}
 
-	/** Modrinth-Suche; ohne Suchtext die beliebtesten Mods. */
-	List<Projekt> suche(String text) throws IOException {
-		String facets = "[[\"categories:fabric\"],[\"versions:" + versionOffen() + "\"],[\"project_type:mod\"]]";
-		String url = API + "search?limit=40&index=" + (text.isEmpty() ? "downloads" : "relevance")
-				+ "&query=" + enc(text) + "&facets=" + enc(facets);
-		Map<String, Object> antwort = Json.objekt(Json.parse(new String(Installer.lade(url), StandardCharsets.UTF_8)));
-		List<Projekt> l = new ArrayList<>();
-		if (antwort == null) return l;
-		List<Object> treffer = Json.liste(antwort.get("hits"));
-		if (treffer == null) return l;
-		for (Object o : treffer) {
-			Map<String, Object> h = Json.objekt(o);
-			if (h == null) continue;
-			Object dl = h.get("downloads");
-			l.add(new Projekt(str(h.get("slug"), ""), str(h.get("title"), "?"), str(h.get("description"), ""),
-					dl instanceof Number ? ((Number) dl).longValue() : 0, str(h.get("icon_url"), null)));
+	/**
+	 * Sucht Fabric-Mods für die Minecraft-Version des geöffneten Profils.
+	 *
+	 * @param kategorie Modrinth-Kategorie (z. B. „optimization“) oder null; CurseForge kennt sie nicht
+	 * @param ab        so viele Treffer überspringen (zum Nachladen)
+	 */
+	Treffer suche(String text, String quelle, String sortierung, String kategorie, int ab) throws IOException {
+		return CURSEFORGE.equals(quelle) ? sucheCurseforge(text, sortierung, ab) : sucheModrinth(text, sortierung, kategorie, ab);
+	}
+
+	private Treffer sucheModrinth(String text, String sortierung, String kategorie, int ab) throws IOException {
+		StringBuilder facets = new StringBuilder("[[\"categories:fabric\"],[\"versions:" + versionOffen() + "\"],[\"project_type:mod\"]");
+		if (kategorie != null) {
+			facets.append(",[\"categories:").append(kategorie).append("\"]");
+		} else if (text.isEmpty()) {
+			facets.append(",[\"categories!=library\"]");   // Bibliotheken kommen von selbst mit, wenn eine Mod sie braucht
 		}
-		return l;
+		String index = NEU.equals(sortierung) ? "newest" : AKTUALISIERT.equals(sortierung) ? "updated" : text.isEmpty() ? "downloads" : "relevance";
+		String url = API + "search?limit=" + SEITE + "&offset=" + ab + "&index=" + index + "&query=" + enc(text) + "&facets=" + enc(facets + "]");
+		Map<String, Object> antwort = Json.objekt(Json.parse(new String(Installer.lade(url), StandardCharsets.UTF_8)));
+		Treffer t = new Treffer();
+		List<Object> liste = antwort == null ? null : Json.liste(antwort.get("hits"));
+		if (liste == null) return t;
+		t.gesamt = zahl(antwort.get("total_hits"));
+		t.weiter = ab + liste.size();
+		for (Object o : liste) {
+			Map<String, Object> h = Json.objekt(o);
+			if (h == null || FABRIC_API_ID.equals(h.get("project_id"))) continue;   // ist immer dabei
+			t.mods.add(new Projekt(str(h.get("slug"), ""), str(h.get("title"), "?"), str(h.get("description"), ""),
+					zahl(h.get("downloads")), str(h.get("icon_url"), null), str(h.get("author"), "")));
+		}
+		return t;
+	}
+
+	/** Alles, was das Detailfenster über eine Mod zeigt. */
+	static final class Details {
+		String titel, kurz, text = "", autor = "", icon, seite, aktualisiert = "";
+		long downloads;
+		/** Bilder der Mod: {kleine Adresse, große Adresse}. */
+		final List<String[]> bilder = new ArrayList<>();
+	}
+
+	/** Beschreibung, Bilder und Zahlen einer Mod. Darf im Hintergrund laufen. */
+	Details details(String slug) throws IOException {
+		return slug.startsWith(CF) ? detailsCurseforge(slug.substring(CF.length())) : detailsModrinth(slug);
+	}
+
+	private static Details detailsModrinth(String slug) throws IOException {
+		Map<String, Object> p = Json.objekt(frage("project/" + enc(slug)));
+		if (p == null) throw new IOException("Unerwartete Antwort");
+		Details d = new Details();
+		d.titel = str(p.get("title"), slug);
+		d.kurz = str(p.get("description"), "");
+		d.text = str(p.get("body"), "");
+		d.icon = str(p.get("icon_url"), null);
+		d.seite = "https://modrinth.com/mod/" + enc(str(p.get("slug"), slug));
+		d.aktualisiert = datum(str(p.get("updated"), ""));
+		d.downloads = zahl(p.get("downloads"));
+		List<Object> bilder = Json.liste(p.get("gallery"));
+		if (bilder != null) {
+			for (Object o : bilder) {
+				Map<String, Object> b = Json.objekt(o);
+				if (b == null || !(b.get("url") instanceof String)) continue;
+				String[] adressen = {(String) b.get("url"), str(b.get("raw_url"), (String) b.get("url"))};
+				if (Boolean.TRUE.equals(b.get("featured"))) d.bilder.add(0, adressen); else d.bilder.add(adressen);
+			}
+		}
+		try {
+			List<Object> leute = Json.liste(frage("project/" + enc(slug) + "/members"));
+			if (leute != null) for (Object o : leute) {
+				Map<String, Object> m = Json.objekt(o), nutzer = m == null ? null : Json.objekt(m.get("user"));
+				if (nutzer == null) continue;
+				boolean leitet = Boolean.TRUE.equals(m.get("is_owner")) || str(m.get("role"), "").matches("Owner|Project Lead");
+				if (d.autor.isEmpty() || leitet) d.autor = str(nutzer.get("username"), "");
+			}
+		} catch (IOException ohneAutor) {
+			// die Mod lässt sich auch so ansehen
+		}
+		return d;
+	}
+
+	private Details detailsCurseforge(String nummer) throws IOException {
+		Map<String, Object> antwort = Json.objekt(cf("mods/" + enc(nummer))), p = antwort == null ? null : Json.objekt(antwort.get("data"));
+		if (p == null) throw new IOException("Unerwartete Antwort");
+		Details d = new Details();
+		d.titel = str(p.get("name"), nummer);
+		d.kurz = str(p.get("summary"), "");
+		d.aktualisiert = datum(str(p.get("dateModified"), ""));
+		d.downloads = zahl(p.get("downloadCount"));
+		Map<String, Object> logo = Json.objekt(p.get("logo")), links = Json.objekt(p.get("links"));
+		d.icon = logo == null ? null : str(logo.get("thumbnailUrl"), null);
+		d.seite = links == null ? null : str(links.get("websiteUrl"), null);
+		d.autor = ersterAutor(p);
+		List<Object> bilder = Json.liste(p.get("screenshots"));
+		if (bilder != null) for (Object o : bilder) {
+			Map<String, Object> b = Json.objekt(o);
+			if (b == null || !(b.get("url") instanceof String)) continue;
+			d.bilder.add(new String[]{str(b.get("thumbnailUrl"), (String) b.get("url")), (String) b.get("url")});
+		}
+		Map<String, Object> text = Json.objekt(cf("mods/" + enc(nummer) + "/description"));
+		if (text != null) d.text = str(text.get("data"), "");
+		return d;
+	}
+
+	private static String ersterAutor(Map<String, Object> projekt) {
+		List<Object> autoren = Json.liste(projekt.get("authors"));
+		Map<String, Object> a = autoren == null || autoren.isEmpty() ? null : Json.objekt(autoren.get(0));
+		return a == null ? "" : str(a.get("name"), "");
+	}
+
+	/** Modrinth-Projekt, aus dem eine selbst hinzugefügte Datei stammt – null, wenn Modrinth sie nicht kennt. */
+	String projektZurDatei(Path datei) throws IOException {
+		Map<String, Object> v = versionZurDatei(datei);
+		return v == null ? null : str(v.get("project_id"), null);
 	}
 
 	/**
@@ -826,23 +950,28 @@ final class ModVerwaltung {
 				StandardCharsets.UTF_8));
 	}
 
-	/** CurseForge-Suche (Fabric-Mods für die Minecraft-Version); ohne Suchtext die beliebtesten. */
-	private List<Projekt> sucheCurseforge(String text) throws IOException {
-		Map<String, Object> antwort = Json.objekt(cf("mods/search?gameId=432&classId=6&modLoaderType=4&pageSize=40"
-				+ "&sortField=" + (text.isEmpty() ? "6" : "1") + "&sortOrder=desc"
+	private Treffer sucheCurseforge(String text, String sortierung, int ab) throws IOException {
+		// Sortierung bei CurseForge: 1 = empfohlen, 3 = zuletzt aktualisiert, 6 = Downloads, 11 = Erscheinungsdatum
+		int feld = NEU.equals(sortierung) ? 11 : AKTUALISIERT.equals(sortierung) ? 3 : text.isEmpty() ? 6 : 1;
+		Map<String, Object> antwort = Json.objekt(cf("mods/search?gameId=432&classId=6&modLoaderType=4&pageSize=" + SEITE + "&index=" + ab
+				+ "&sortField=" + feld + "&sortOrder=desc"
 				+ "&gameVersion=" + enc(versionOffen()) + "&searchFilter=" + enc(text)));
-		List<Projekt> l = new ArrayList<>();
-		List<Object> treffer = antwort == null ? null : Json.liste(antwort.get("data"));
-		if (treffer == null) return l;
-		for (Object o : treffer) {
+		Treffer t = new Treffer();
+		List<Object> liste = antwort == null ? null : Json.liste(antwort.get("data"));
+		if (liste == null) return t;
+		Map<String, Object> seiten = Json.objekt(antwort.get("pagination"));
+		t.weiter = ab + liste.size();
+		t.gesamt = seiten == null ? t.weiter : zahl(seiten.get("totalCount"));
+		for (Object o : liste) {
 			Map<String, Object> h = Json.objekt(o);
 			if (h == null || !(h.get("id") instanceof Number)) continue;
-			Object dl = h.get("downloadCount");
+			String nummer = String.valueOf(((Number) h.get("id")).longValue());
+			if (CF_FABRIC_API.equals(nummer)) continue;
 			Map<String, Object> logo = Json.objekt(h.get("logo"));
-			l.add(new Projekt(CF + ((Number) h.get("id")).longValue(), str(h.get("name"), "?"), str(h.get("summary"), ""),
-					dl instanceof Number ? ((Number) dl).longValue() : 0, logo == null ? null : str(logo.get("thumbnailUrl"), null)));
+			t.mods.add(new Projekt(CF + nummer, str(h.get("name"), "?"), str(h.get("summary"), ""),
+					zahl(h.get("downloadCount")), logo == null ? null : str(logo.get("thumbnailUrl"), null), ersterAutor(h)));
 		}
-		return l;
+		return t;
 	}
 
 	/** Neueste stabile Datei (sonst neueste überhaupt) eines CurseForge-Projekts für Fabric + MC_VERSION. */
