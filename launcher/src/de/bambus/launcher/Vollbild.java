@@ -27,7 +27,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 
 /**
- * Vollbild: Der Launcher ist auf 1000 × 640 Punkte gebaut. Im Vollbild zeichnet die {@link Lupe} die ganze
+ * Vollbild: Der Launcher ist auf eine feste Größe gebaut ({@link BambusLauncher#BREITE} × {@link BambusLauncher#HOEHE}). Im Vollbild zeichnet die {@link Lupe} die ganze
  * Oberfläche vergrößert und mittig – Schrift und Formen werden in der neuen Größe gezeichnet und bleiben
  * scharf. Mausereignisse rechnet sie auf die Oberfläche zurück, Neuzeichnen und Tooltips auf den Bildschirm.
  * Weil Java dafür nicht neu starten muss, wirkt das Umschalten sofort.
@@ -70,7 +70,7 @@ final class Vollbild {
 	}
 
 	/**
-	 * Zeigt die Oberfläche (wurzel, 1000 × 640) vergrößert und mittig; der Rand bekommt die Hintergrundfarbe.
+	 * Zeigt die Oberfläche (wurzel) vergrößert und mittig; der Rand bekommt die Hintergrundfarbe.
 	 * Die Bauteile behalten ihre gewohnten Koordinaten – nur Zeichnen und Maus werden umgerechnet.
 	 */
 	static final class Lupe extends JComponent {

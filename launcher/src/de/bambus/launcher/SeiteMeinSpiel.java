@@ -38,7 +38,7 @@ import java.util.stream.Stream;
  */
 final class SeiteMeinSpiel extends JPanel {
 
-	private static final int X = 40, B = 696;
+	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
 	private static final String[][] BEREICHE = {
 			{"bilder", "BILDER"}, {"zeit", "SPIELZEIT"}, {"tasten", "TASTEN"}, {"hilfe", "PROBLEME"},
 			{"sicherung", "SICHERUNG"},
@@ -64,14 +64,14 @@ final class SeiteMeinSpiel extends JPanel {
 		for (int i = 0; i < BEREICHE.length; i++) {
 			final String id = BEREICHE[i][0];
 			NeonUI.UmrissKnopf k = new NeonUI.UmrissKnopf(BEREICHE[i][1], id.equals(offen) ? NeonUI.NEON : NeonUI.GRAU);
-			k.setBounds(X + i * 140, 100, 132, 34);
+			k.setBounds(X + i * 140, 102, 132, 34);
 			k.addActionListener(e -> zeigeBereich(id));
 			reiter.add(k);
 			add(k);
 		}
 
 		inhalt.setOpaque(false);
-		inhalt.setBounds(X - 4, 150, B + 14, 436);
+		inhalt.setBounds(X - 4, 154, B + 14, 446);
 		bilder = new Bilder();
 		zeit = new Spielzeit();
 		tasten = new Tasten();
@@ -314,7 +314,7 @@ final class SeiteMeinSpiel extends JPanel {
 					{"INSGESAMT", dauer(gesamt)},
 			};
 			for (int i = 0; i < kacheln.length; i++) {
-				int x = i * 234, b = 222, h = 78;
+				int b = (B - 24) / 3, x = 4 + i * (b + 12), h = 78;
 				RoundRectangle2D form = new RoundRectangle2D.Float(x, 0, b, h, 12, 12);
 				g.setColor(NeonUI.KARTE);
 				g.fill(form);
@@ -332,18 +332,18 @@ final class SeiteMeinSpiel extends JPanel {
 			// Balken der letzten 14 Tage
 			g.setFont(NeonUI.mono(10));
 			g.setColor(NeonUI.NEON);
-			g.drawString(Sprache.t("LETZTE 14 TAGE"), 0, 118);
+			g.drawString(Sprache.t("LETZTE 14 TAGE"), 4, 118);
 			int hoechst = 1;
 			for (int i = 0; i < 14; i++) hoechst = Math.max(hoechst, tage.getOrDefault(heute.minusDays(i).toString(), 0));
-			int bx = 4, by = 132, bh = 150, bb = 44;
+			int bb = (B + 6) / 14 - 6, bx = 4, by = 132, bh = 190;
 			for (int i = 13; i >= 0; i--) {
 				LocalDate tag = heute.minusDays(i);
 				int min = tage.getOrDefault(tag.toString(), 0);
 				int x = bx + (13 - i) * (bb + 6);
 				int hoehe = Math.max(min > 0 ? 3 : 1, bh * min / hoechst);
-				g.setColor(new Color(0x18212F));
+				g.setColor(NeonUI.neu ? NeonUI.KARTE : new Color(0x18212F));
 				g.fillRoundRect(x, by, bb - 8, bh, 4, 4);
-				g.setColor(i == 0 ? NeonUI.CYAN : NeonUI.alpha(NeonUI.NEON, 200));
+				g.setColor(NeonUI.neu ? i == 0 ? NeonUI.NEON : NeonUI.flaeche() : i == 0 ? NeonUI.CYAN : NeonUI.alpha(NeonUI.NEON, 200));
 				g.fillRoundRect(x, by + bh - hoehe, bb - 8, hoehe, 4, 4);
 				g.setFont(NeonUI.mono(9));
 				g.setColor(NeonUI.alpha(NeonUI.GRAU, 200));
@@ -356,7 +356,7 @@ final class SeiteMeinSpiel extends JPanel {
 
 			g.setFont(NeonUI.normal(11));
 			g.setColor(NeonUI.alpha(NeonUI.GRAU, 200));
-			g.drawString(NeonUI.passend(g, "Gezählt wird nur die Zeit mit Bambus im Spiel. Alle 10 Minuten gibt es dafür Blätter.", B), 0, by + bh + 46);
+			g.drawString(NeonUI.passend(g, "Gezählt wird nur die Zeit mit Bambus im Spiel. Alle 10 Minuten gibt es dafür Blätter.", B), 4, by + bh + 46);
 			g.dispose();
 		}
 	}
@@ -789,7 +789,7 @@ final class SeiteMeinSpiel extends JPanel {
 	}
 
 	/** Text auf mehrere Zeilen verteilen, ohne Wörter zu zerschneiden. */
-	private static List<String> umbrich(Graphics2D g, String text, int breite) {
+	static List<String> umbrich(Graphics2D g, String text, int breite) {
 		List<String> aus = new ArrayList<>();
 		StringBuilder zeile = new StringBuilder();
 		for (String wort : Sprache.t(text).split(" ")) {

@@ -70,7 +70,7 @@ final class KosmetikKarte extends JComponent {
 		boolean aktiv = seite.istAngezogen(id), probe = seite.istAnprobe(id), gesperrt = seite.istGesperrt(id);
 		RoundRectangle2D form = new RoundRectangle2D.Float(1, 1, b - 2, h - 2, RUND, RUND);
 
-		g.setColor(ueber ? new Color(0x13203A) : new Color(0x0D1626));
+		g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
 		g.fill(form);
 		if (!aus && !istNeu()) {   // Farbe des Stücks als Licht hinter dem Bild
 			g.setPaint(new RadialGradientPaint(mx, BILD_H * 0.55f, b * 0.72f, new float[]{0, 1},
@@ -79,7 +79,7 @@ final class KosmetikKarte extends JComponent {
 		}
 		bild(g, mx, aus);
 
-		g.setPaint(new GradientPaint(0, BILD_H - 14, new Color(9, 15, 26, 0), 0, BILD_H + 12, new Color(9, 15, 26, 215)));
+		g.setPaint(new GradientPaint(0, BILD_H - 14, NeonUI.alpha(NeonUI.HG, 0), 0, BILD_H + 12, NeonUI.alpha(NeonUI.HG, 200)));
 		g.fill(new RoundRectangle2D.Float(1, BILD_H - 14, b - 2, h - BILD_H + 13, RUND, RUND));
 
 		g.setFont(NeonUI.titel(13));

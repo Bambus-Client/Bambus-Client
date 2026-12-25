@@ -123,11 +123,10 @@ final class ModAutofix extends JDialog {
 	private void zeichne(Graphics2D g) {
 		g.setColor(NeonUI.HG);
 		g.fillRect(0, 0, B, H);
-		NeonUI.gitter(g, 0, 0, B, H, 24, NeonUI.alpha(NeonUI.NEON, 8));
 		boolean ok = probleme.isEmpty(), abgeschaltet = false;
 		for (String e : erledigt) abgeschaltet |= e.startsWith("○");
 		Color farbe = ok ? NeonUI.NEON : NeonUI.PINK;
-		NeonUI.leuchten(g, new RoundRectangle2D.Float(1, 1, B - 3, H - 3, 18, 18), farbe, 2);
+		NeonUI.fensterRahmen(g, B, H, farbe);
 		g.setFont(NeonUI.mono(12));
 		g.setColor(farbe);
 		g.drawString("● " + Sprache.t("AUTOFIX"), 40, 44);

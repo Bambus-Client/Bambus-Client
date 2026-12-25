@@ -1,6 +1,5 @@
 package de.bambus.launcher;
 
-import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -26,10 +25,10 @@ import java.util.concurrent.Executors;
 /** SERVER: Lieblingsserver mit Live-Status (Spieler, Ping, Beschreibung). Landen im Spiel in der Mehrspieler-Liste. */
 final class SeiteServer extends JPanel {
 
-	private static final int X = 40, B = 696, KARTE_H = 78;
+	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B, KARTE_H = 84;
 
 	private final BambusLauncher l;
-	private final JTextField feld = new JTextField() {
+	private final JTextField feld = new NeonUI.Feld(11) {
 		@Override
 		protected void paintComponent(Graphics gr) {
 			super.paintComponent(gr);
@@ -57,26 +56,21 @@ final class SeiteServer extends JPanel {
 		setOpaque(false);
 		setLayout(null);
 
-		feld.setBounds(X, 104, 380, 36);
-		feld.setBackground(NeonUI.FELD);
-		feld.setForeground(NeonUI.TEXT);
-		feld.setCaretColor(NeonUI.NEON);
+		feld.setBounds(X, 104, B - 332, 38);
 		feld.setFont(NeonUI.normal(13));
-		feld.setBorder(BorderFactory.createCompoundBorder(
-				BorderFactory.createLineBorder(NeonUI.LINIE, 1, true), BorderFactory.createEmptyBorder(4, 10, 4, 10)));
 		feld.addActionListener(e -> hinzufuegen());
 		add(feld);
 		NeonUI.UmrissKnopf neu = new NeonUI.UmrissKnopf("+ HINZUFÜGEN", NeonUI.NEON);
-		neu.setBounds(X + 392, 104, 146, 36);
+		neu.setBounds(X + B - 320, 104, 154, 38);
 		neu.addActionListener(e -> hinzufuegen());
 		add(neu);
 		NeonUI.UmrissKnopf auf = new NeonUI.UmrissKnopf("⟳ AKTUALISIEREN", NeonUI.CYAN);
-		auf.setBounds(X + 550, 104, 146, 36);
+		auf.setBounds(X + B - 154, 104, 154, 38);
 		auf.addActionListener(e -> { abfragen(); l.belohne("server"); });
 		add(auf);
 
 		liste.setOpaque(false);
-		JScrollPane sp = SeiteMods.scroll(liste, X - 4, 160, B + 14, 400);
+		JScrollPane sp = SeiteMods.scroll(liste, X - 4, 170, B + 14, 400);
 		add(sp);
 		neuAufbauen();
 
@@ -155,10 +149,16 @@ final class SeiteServer extends JPanel {
 
 	/** Kleines Schild mit Rahmen (für die Profil-Auswahl unten auf der Karte). */
 	private static void schild(Graphics2D g, int x, int y, int b, String text, Color farbe, boolean ueber) {
-		g.setColor(ueber ? NeonUI.alpha(farbe, 40) : NeonUI.alpha(farbe, 16));
-		g.fillRoundRect(x, y, b, 18, 6, 6);
-		g.setColor(ueber ? farbe : NeonUI.alpha(farbe, 130));
-		g.drawRoundRect(x, y, b, 18, 6, 6);
+		if (NeonUI.neu) {
+			g.setColor(new Color(255, 255, 255, ueber ? 34 : 14));
+			g.fillRoundRect(x, y, b, 18, 9, 9);
+			farbe = farbe == NeonUI.GRAU && ueber ? NeonUI.TEXT : farbe;
+		} else {
+			g.setColor(ueber ? NeonUI.alpha(farbe, 40) : NeonUI.alpha(farbe, 16));
+			g.fillRect(x, y, b, 18);
+			g.setColor(ueber ? farbe : NeonUI.alpha(farbe, 130));
+			g.drawRect(x, y, b, 18);
+		}
 		g.setFont(NeonUI.mono(9));
 		g.setColor(farbe);
 		NeonUI.zentriert(g, NeonUI.passend(g, text, b - 8), x, y, b, 18);
@@ -289,9 +289,9 @@ final class SeiteServer extends JPanel {
 		g.drawString("Live-Status, ★ heftet oben an, Ziehen am linken Rand ändert die Reihenfolge.", X, 86);
 		g.setFont(NeonUI.normal(11));
 		g.setColor(hinweis.startsWith("Das sieht") ? new Color(0xFFB0C4) : NeonUI.NEON);
-		g.drawString(hinweis, X, 154);
+		g.drawString(hinweis, X, 161);
 		g.setColor(NeonUI.alpha(NeonUI.GRAU, 180));
-		g.drawString("Abfrage wie in der Mehrspieler-Liste: Es wird nur der öffentliche Status gelesen, ohne Anmeldung.", X, 586);
+		g.drawString("Abfrage wie in der Mehrspieler-Liste: Es wird nur der öffentliche Status gelesen, ohne Anmeldung.", X, 596);
 		g.dispose();
 	}
 
@@ -404,7 +404,7 @@ final class SeiteServer extends JPanel {
 			g.fill(form);
 			g.setStroke(new BasicStroke(greifY >= 0 ? 2f : 1.2f));
 			g.setColor(greifY >= 0 ? NeonUI.CYAN
-					: online ? NeonUI.alpha(NeonUI.NEON, ueber ? 160 : 90) : NeonUI.LINIE);
+					: online && !NeonUI.neu ? NeonUI.alpha(NeonUI.NEON, ueber ? 160 : 90) : NeonUI.LINIE);
 			g.draw(form);
 
 			// Symbol des Servers (oder Platzhalter)
@@ -479,8 +479,8 @@ final class SeiteServer extends JPanel {
 			String modId = l.mods.profilFuerServer(adr);
 			String modName = "aktives";
 			for (ModVerwaltung.Profil p : l.mods.profile()) if (p.id.equals(modId)) modName = p.name;
-			schild(g, b - 330, 56, 94, ep < 0 ? "PROFIL: –" : "PROFIL: " + PROFIL_NAMEN[ep], ep >= 0 ? NeonUI.NEON : NeonUI.GRAU, ueberUnten == 1);
-			schild(g, b - 232, 56, 122, "MODS: " + modName, modId != null ? NeonUI.CYAN : NeonUI.GRAU, ueberUnten == 2);
+			schild(g, b - 330, 56, 94, (NeonUI.neu ? "Profil: " : "PROFIL: ") + (ep < 0 ? "–" : PROFIL_NAMEN[ep]), ep >= 0 ? NeonUI.NEON : NeonUI.GRAU, ueberUnten == 1);
+			schild(g, b - 232, 56, 122, (NeonUI.neu ? "Mods: " : "MODS: ") + Sprache.t(modName), modId != null ? NeonUI.CYAN : NeonUI.GRAU, ueberUnten == 2);
 			schild(g, b - 106, 56, 32, "▶", NeonUI.NEON, ueberUnten == 3);
 
 			// Anheften

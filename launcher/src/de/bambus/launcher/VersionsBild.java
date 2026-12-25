@@ -84,7 +84,7 @@ final class VersionsBild {
 	static void zeichne(Graphics2D g, String version, int x, int y, int b, int h, int rund, Component neuZeichnen) {
 		Shape alt = g.getClip();
 		Shape form = new RoundRectangle2D.Float(x, y, b, h, rund, rund);
-		g.clip(form);
+		NeonUI.schneide(g, form);
 		BufferedImage i = bild(version, neuZeichnen);
 		if (i != null) {
 			double s = Math.max(b / (double) i.getWidth(), h / (double) i.getHeight());

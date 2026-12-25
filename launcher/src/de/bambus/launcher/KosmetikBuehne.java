@@ -111,6 +111,11 @@ final class KosmetikBuehne extends JPanel {
 		if (!s.standard && name.getText().isEmpty()) name.setText(s.name);
 	}
 
+	/** Gesicht des Skins (8 × 8 Pixel). */
+	BufferedImage gesicht() {
+		return gesicht;
+	}
+
 	void setzeStatus(String status) {
 		skinStatus = status;
 	}
@@ -175,10 +180,10 @@ final class KosmetikBuehne extends JPanel {
 		bewege();
 
 		RoundRectangle2D form = new RoundRectangle2D.Float(1, 1, b - 2, h - 2, RUND, RUND);
-		g.setPaint(new GradientPaint(0, 0, new Color(0x111D30), 0, h, new Color(0x070C15)));
+		g.setPaint(new GradientPaint(0, 0, NeonUI.KARTE_HOVER, 0, h, NeonUI.neu ? NeonUI.FELD : new Color(0x070C15)));
 		g.fill(form);
 		Shape alt = g.getClip();
-		g.clip(form);
+		NeonUI.schneide(g, form);
 		g.setPaint(new RadialGradientPaint(b / 2f, h * 0.42f, b * 0.78f, new float[]{0, 1},
 				new Color[]{NeonUI.alpha(licht, 78), NeonUI.alpha(licht, 0)}));
 		g.fillRect(0, 0, b, h);
@@ -221,7 +226,7 @@ final class KosmetikBuehne extends JPanel {
 
 	private void skinZeile(Graphics2D g, int b, int h) {
 		RoundRectangle2D feld = new RoundRectangle2D.Float(14, h - FUSS + 13, b - 28, 40, 14, 14);
-		g.setColor(new Color(4, 8, 14, 190));
+		g.setColor(NeonUI.alpha(NeonUI.HG, 200));
 		g.fill(feld);
 		g.setStroke(new BasicStroke(1.2f));
 		g.setColor(name.isFocusOwner() ? NeonUI.alpha(NeonUI.NEON, 190) : new Color(255, 255, 255, 28));
@@ -310,7 +315,7 @@ final class KosmetikBuehne extends JPanel {
 		protected void paintComponent(Graphics graphics) {
 			Graphics2D g = NeonUI.glatt(graphics);
 			int b = getWidth(), h = getHeight();
-			g.setColor(new Color(9, 15, 26, 238));
+			g.setColor(NeonUI.alpha(NeonUI.HG, 238));
 			g.fill(new RoundRectangle2D.Float(2, 0, b - 4, h - 2, RUND, RUND));
 			g.setFont(NeonUI.titel(14));
 			g.setColor(NeonUI.TEXT);

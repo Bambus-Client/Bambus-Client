@@ -31,10 +31,10 @@ final class SeiteKosmetik extends JPanel {
 	static final int CAPES = 0, FLUEGEL = 1, PARTIKEL = 2, HUETE = 3, KILL = 4, SPUR = 5;
 	static final String NEU = "+neu";
 
-	private static final int X = 40, OBEN = 104, UNTEN = 572;
-	private static final int BUEHNE_B = 288;
-	private static final int R_X = X + BUEHNE_B + 18, R_B = 392;
-	private static final int REITER_H = 58, KARTEN_Y = OBEN + REITER_H + 44, SPALTEN = 3, ABSTAND = 10, LEISTE = 10;
+	private static final int X = BambusLauncher.SEITE_X, OBEN = 104, UNTEN = 594;
+	private static final int BUEHNE_B = 304;
+	private static final int R_X = X + BUEHNE_B + 18, R_B = BambusLauncher.SEITE_B - BUEHNE_B - 18;
+	private static final int REITER_H = 58, KARTEN_Y = OBEN + REITER_H + 44, SPALTEN = 4, ABSTAND = 10, LEISTE = 10;
 
 	/** Namen der Arten für das Quest-System (Preise und Start-Set). */
 	private static final String[] ART_NAMEN = {"cape", "fluegel", "partikel", "hut", "killeffekt", "spur"};
@@ -167,6 +167,7 @@ final class SeiteKosmetik extends JPanel {
 		skinSchmal = s.schmal;
 		bilder.setzeSkin(s.bild, s.schmal);
 		buehne.setzeSkin(s, status);
+		l.setzeGesicht(buehne.gesicht());
 		repaint();
 	}
 
@@ -492,7 +493,7 @@ final class SeiteKosmetik extends JPanel {
 			int b = getWidth(), h = getHeight();
 			boolean offen = art == nummer;
 			RoundRectangle2D form = new RoundRectangle2D.Float(1, 1, b - 2, h - 2, 14, 14);
-			g.setColor(new Color(0x0D1626));
+			g.setColor(NeonUI.KARTE);
 			g.fill(form);
 			g.setColor(offen ? NeonUI.alpha(NeonUI.NEON, 48) : new Color(255, 255, 255, ueber ? 20 : 0));
 			g.fill(form);
@@ -533,7 +534,7 @@ final class SeiteKosmetik extends JPanel {
 		protected void paintComponent(Graphics graphics) {
 			Graphics2D g = NeonUI.glatt(graphics);
 			int b = getWidth(), h = getHeight();
-			g.setColor(an ? NeonUI.alpha(NeonUI.NEON, 60) : new Color(13, 22, 38, ueber ? 255 : 190));
+			g.setColor(an ? NeonUI.alpha(NeonUI.NEON, 60) : ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
 			g.fillRoundRect(0, 0, b, h, 12, 12);
 			g.setColor(an ? NeonUI.NEON : ueber ? NeonUI.TEXT : new Color(0xB8C4D4));
 			g.setFont(NeonUI.normal(11));

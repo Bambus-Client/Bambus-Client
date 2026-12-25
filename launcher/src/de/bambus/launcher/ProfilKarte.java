@@ -23,7 +23,7 @@ import java.util.List;
  */
 final class ProfilKarte extends JComponent {
 
-	private static final int SPALTEN = 2, ABSTAND = 14, HOEHE = 196, RUND = 18, ICON = 24;
+	private static final int SPALTEN = 3, ABSTAND = 14, HOEHE = 196, RUND = 18, ICON = 24;
 	private static final Color DUNKEL = new Color(6, 11, 15);
 
 	private final BambusLauncher l;
@@ -62,7 +62,7 @@ final class ProfilKarte extends JComponent {
 		addMouseMotionListener(maus);
 	}
 
-	/** Legt für jedes Profil eine Karte in das Feld (zwei Spalten). Gibt die Unterkante zurück. */
+	/** Legt für jedes Profil eine Karte in das Feld (drei Spalten). Gibt die Unterkante zurück. */
 	static int lege(BambusLauncher l, JPanel ziel, List<ModVerwaltung.Profil> profile, int x, int y, int breite, Runnable geaendert) {
 		int b = (breite - (SPALTEN - 1) * ABSTAND) / SPALTEN;
 		for (int i = 0; i < profile.size(); i++) {
@@ -182,7 +182,7 @@ final class ProfilKarte extends JComponent {
 				continue;
 			}
 			Shape alt = g.getClip();
-			g.clip(form);
+			NeonUI.schneide(g, form);
 			g.drawImage(bild, x, y, groesse, groesse, null);
 			g.setClip(alt);
 		}

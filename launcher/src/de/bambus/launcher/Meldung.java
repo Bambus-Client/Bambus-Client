@@ -35,7 +35,7 @@ final class Meldung extends BambusFenster {
 	private Meldung(Component eltern, String titel, Art art) {
 		super(eltern, titel);
 		this.art = art;
-		farbe = art == Art.WARNUNG ? GELB : art == Art.FEHLER ? ROT : art == Art.FRAGE ? NeonUI.CYAN : NeonUI.NEON;
+		farbe = art == Art.WARNUNG ? GELB : art == Art.FEHLER ? ROT : art == Art.FRAGE && !NeonUI.neu ? NeonUI.CYAN : NeonUI.NEON;
 	}
 
 	/** Hinweis mit einem OK-Knopf. */

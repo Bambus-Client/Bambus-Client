@@ -22,8 +22,8 @@ final class NeonUI {
 
 	private NeonUI() {}
 
-	static final Color HG = new Color(0x05070D);
-	static final Color SEITENLEISTE = new Color(0x080C14);
+	/** Grund der Seiten und Fenster. */
+	static Color HG = new Color(0x05070D);
 	static Color KARTE = new Color(0x0B1322);
 	static Color KARTE_HOVER = new Color(0x112038);
 	static Color LINIE = new Color(0x1A2A40);
@@ -33,24 +33,30 @@ final class NeonUI {
 	// ================================================================ Design
 
 	/**
-	 * Neues Design (wie Hauptmenü, Pause-Menü und Mod-Menü im Spiel): Poppins statt Pixelschrift,
-	 * runde Ecken, durchscheinende Karten über dem Bambuswald, kein Neon-Leuchten. Gleiche Einstellung
-	 * wie im Spiel („neuesDesign“ in der bambus.json); wird beim Start gesetzt.
+	 * Neues Design: ruhiger dunkler Grund, deckende Karten mit feiner Kante, Poppins statt Pixelschrift, normale
+	 * Groß- und Kleinschreibung ({@link Sprache#ruhig}) und nur eine Farbe – für das, was gewählt oder wichtig ist.
+	 * Gleiche Einstellung wie im Spiel („neuesDesign“ in der bambus.json); wird beim Start gesetzt.
 	 */
 	static boolean neu;
 
 	static void setzeDesign(boolean neuesDesign) {
 		neu = neuesDesign;
 		if (neu) {
-			KARTE = new Color(12, 20, 30, 205);
-			KARTE_HOVER = new Color(22, 34, 48, 220);
-			LINIE = new Color(255, 255, 255, 30);
-			FELD = new Color(0x111B27);
+			HG = new Color(0x11171C);
+			KARTE = new Color(0x1A2229);
+			KARTE_HOVER = new Color(0x222D36);
+			LINIE = new Color(255, 255, 255, 26);
+			FELD = new Color(0x151C22);
+			GRAU = new Color(0x8D9AAD);
 		}
 	}
 	static final Color TEXT = new Color(0xE6F1FF);
-	static final Color GRAU = new Color(0x7D8DA6);
+	static Color GRAU = new Color(0x7D8DA6);
 	static final Color DUNKEL = new Color(0x04110A);
+	/** Schrift auf ruhigen Knöpfen und Reitern (heller beim Drüberfahren). */
+	static final Color LEISE = new Color(0xB8C4D4);
+	/** Löschen, Zurücksetzen und andere heikle Knöpfe im neuen Design. */
+	private static final Color HEIKEL = new Color(0xFF7D8E);
 
 	// Akzentfarben – nicht final, weil das Farbthema sie ändert (gleiche Themen wie im Spiel)
 	static Color NEON = new Color(0x3DFF8A);
@@ -92,6 +98,27 @@ final class NeonUI {
 		return new Color(THEMA_FARBEN[Math.floorMod(t, THEMEN.length)][0]);
 	}
 
+	/** Haupt-, Akzent- und zweite Akzentfarbe eines Themas. */
+	static Color[] themaFarben(int t) {
+		int[] f = THEMA_FARBEN[Math.floorMod(t, THEMEN.length)];
+		return new Color[] {new Color(f[0]), new Color(f[1]), new Color(f[2])};
+	}
+
+	/** Zeichnet etwas in anderen Farben, ohne das Thema zu wechseln (nur im Oberflächen-Thread). */
+	static void mitFarben(Color[] farben, Runnable zeichne) {
+		Color haupt = NEON, akzent = CYAN, zweit = PINK;
+		NEON = farben[0];
+		CYAN = farben[1];
+		PINK = farben[2];
+		try {
+			zeichne.run();
+		} finally {
+			NEON = haupt;
+			CYAN = akzent;
+			PINK = zweit;
+		}
+	}
+
 	/** Setzt die Farben des Themas. Bei RGB jedes Bild aufrufen, dann dreht sich die Farbe langsam weiter. */
 	static void themaAnwenden(int t) {
 		thema = Math.floorMod(t, THEMEN.length);
@@ -105,6 +132,30 @@ final class NeonUI {
 			CYAN = new Color(THEMA_FARBEN[thema][1]);
 			PINK = new Color(THEMA_FARBEN[thema][2]);
 		}
+	}
+
+	private static Color flaecheAus, flaeche;
+
+	/** Hauptfarbe als Knopffläche, abgedunkelt für weiße Schrift. */
+	static Color flaeche() {
+		if (!NEON.equals(flaecheAus)) {
+			flaeche = dunkel(NEON);
+			flaecheAus = NEON;
+		}
+		return flaeche;
+	}
+
+	/** Dunkelt eine Farbe so weit ab, dass weiße Schrift darauf gut lesbar ist. */
+	private static Color dunkel(Color f) {
+		while (helligkeit(f) > 0.2) f = mische(f, Color.BLACK, 0.06f);
+		return f;
+	}
+
+	/** Wahrgenommene Helligkeit nach WCAG (0 = schwarz, 1 = weiß). */
+	private static double helligkeit(Color c) {
+		double[] k = {c.getRed() / 255.0, c.getGreen() / 255.0, c.getBlue() / 255.0};
+		for (int i = 0; i < 3; i++) k[i] = k[i] <= 0.03928 ? k[i] / 12.92 : Math.pow((k[i] + 0.055) / 1.055, 2.4);
+		return 0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2];
 	}
 
 	static boolean rgb() { return THEMEN[thema].equals("RGB"); }
@@ -211,7 +262,7 @@ final class NeonUI {
 
 	/** Text (schon übersetzt) so kürzen, dass er in die Breite passt – mit „…“ am Ende. */
 	static String passend(Graphics2D g, String text, int max) {
-		String t = Sprache.englisch() ? Sprache.t(text) : text;
+		String t = Sprache.ruhig(Sprache.t(text));
 		FontMetrics fm = g.getFontMetrics();
 		if (fm.stringWidth(t) <= max) return t;
 		while (t.length() > 1 && fm.stringWidth(t + "…") > max) t = t.substring(0, t.length() - 1);
@@ -343,7 +394,9 @@ final class NeonUI {
 
 	static void zentriert(Graphics2D g, String text, int x, int y, int b, int h) {
 		FontMetrics fm = g.getFontMetrics();
-		g.drawString(text, x + (b - fm.stringWidth(text)) / 2, y + (h - fm.getHeight()) / 2 + fm.getAscent());
+		// Poppins hat oben viel Luft: dort an der Höhe der Großbuchstaben ausrichten (70 % der Schriftgröße)
+		int grundlinie = neu ? Math.round((h + g.getFont().getSize2D() * 0.7f) / 2) : (h - fm.getHeight()) / 2 + fm.getAscent();
+		g.drawString(text, x + (b - fm.stringWidth(text)) / 2, y + grundlinie);
 	}
 
 	/**
@@ -429,7 +482,7 @@ final class NeonUI {
 		return false;
 	}
 
-	private static Color mische(Color a, Color b, float t) {
+	static Color mische(Color a, Color b, float t) {
 		return new Color(Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),
 				Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
 				Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t));
@@ -437,11 +490,50 @@ final class NeonUI {
 
 	// =================================================================== Bauteile
 
+	/** Hauptknopf im neuen Design: ruhige Fläche in der Hauptfarbe, beim Drüberfahren heller, beim Drücken dunkler. */
+	static void hauptKnopf(Graphics2D g, Shape form, boolean ueber, boolean druck) {
+		g.setColor(druck ? mische(flaeche(), Color.BLACK, 0.15f) : ueber ? mische(flaeche(), Color.WHITE, 0.12f) : flaeche());
+		g.fill(form);
+	}
+
+	/** Aussehen des SPIELEN-Knopfs, wählbar im Style Manager: {id, Name}. */
+	static final String[][] SPIELKNOEPFE = {{"glas", "GLAS"}, {"flaeche", "GEFÜLLT"}, {"verlauf", "VERLAUF"}};
+	static String spielKnopf = SPIELKNOEPFE[0][0];
+	/** Style Manager: Karten und Knöpfe mit geraden statt runden Ecken. */
+	static boolean kantig;
+
+	/** Ob abgerundete Formen wirklich rund gezeichnet werden (Klassisch und „Kantig“: eckig). */
+	static boolean rund() {
+		return neu && !kantig;
+	}
+
+	/** Begrenzt das Zeichnen auf diese Form – mit den Ecken, die gerade gelten. */
+	static void schneide(Graphics2D g, Shape form) {
+		g.clip(rund() ? form : form.getBounds2D());
+	}
+
+	/** Fläche des SPIELEN-Knopfs im gewählten Aussehen. */
+	static void spielFlaeche(Graphics2D g, RoundRectangle2D form, boolean ueber, boolean druck) {
+		spielFlaeche(g, form, spielKnopf, NEON, CYAN, ueber, druck);
+	}
+
+	static void spielFlaeche(Graphics2D g, RoundRectangle2D form, String art, Color haupt, Color akzent, boolean ueber, boolean druck) {
+		if ("flaeche".equals(art) || "verlauf".equals(art)) {
+			Color links = dunkel(haupt), rechts = "verlauf".equals(art) ? dunkel(akzent) : links;
+			Color ton = druck ? Color.BLACK : Color.WHITE;
+			float staerke = druck ? 0.15f : ueber ? 0.12f : 0;
+			g.setPaint(new GradientPaint((float) form.getX(), 0, mische(links, ton, staerke), (float) form.getMaxX(), 0, mische(rechts, ton, staerke)));
+			g.fill(form);
+			return;
+		}
+		glasKnopf(g, form, haupt, ueber, druck);
+	}
+
 	/**
-	 * Hauptknopf im neuen Design: durchscheinende Fläche in der Farbe, oben ein heller Schimmer,
-	 * feiner farbiger Rand und weicher Schatten. Beim Drüberfahren kräftiger, beim Drücken sinkt er ein.
+	 * Durchscheinende Fläche in der Farbe, oben ein heller Schimmer, feiner farbiger Rand und weicher Schatten.
+	 * Beim Drüberfahren kräftiger, beim Drücken sinkt sie ein.
 	 */
-	static void glasKnopf(Graphics2D g, RoundRectangle2D form, Color farbe, boolean ueber, boolean druck) {
+	private static void glasKnopf(Graphics2D g, RoundRectangle2D form, Color farbe, boolean ueber, boolean druck) {
 		RoundRectangle2D f = druck ? new RoundRectangle2D.Double(form.getX() + 1, form.getY() + 1,
 				form.getWidth() - 2, form.getHeight() - 2, form.getArcWidth(), form.getArcHeight()) : form;
 		if (!druck) {   // weicher Schatten
@@ -470,6 +562,52 @@ final class NeonUI {
 		g.drawString(text, x, y + 1);
 		g.setColor(farbe);
 		g.drawString(text, x, y);
+	}
+
+	/** Rahmen eines eigenen Fensters: Klassisch mit Gitter und Leuchtrand, sonst nur eine feine Kante. */
+	static void fensterRahmen(Graphics2D g, int b, int h, Color farbe) {
+		if (!neu) gitter(g, 0, 0, b, h, 24, alpha(farbe, 8));
+		RoundRectangle2D rand = new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 18, 18);
+		if (!neu) {
+			leuchten(g, rand, farbe, 2);
+			return;
+		}
+		g.setStroke(new BasicStroke(1f));
+		g.setColor(new Color(255, 255, 255, 46));
+		g.draw(rand);
+	}
+
+	/** Karte: ruhige Fläche mit feiner Kante. */
+	static void karte(Graphics2D g, int x, int y, int b, int h) {
+		RoundRectangle2D form = new RoundRectangle2D.Float(x + 0.5f, y + 0.5f, b - 1, h - 1, 16, 16);
+		g.setColor(KARTE);
+		g.fill(form);
+		g.setStroke(new BasicStroke(1f));
+		g.setColor(LINIE);
+		g.draw(form);
+	}
+
+	/** Eingabefeld mit runder Fläche und feiner Kante. */
+	static class Feld extends javax.swing.JTextField {
+		Feld(int rand) {
+			setOpaque(false);
+			setBorder(javax.swing.BorderFactory.createEmptyBorder(4, rand, 4, 10));
+			setForeground(TEXT);
+			setCaretColor(NEON);
+		}
+
+		@Override
+		protected void paintComponent(Graphics graphics) {
+			Graphics2D g = glatt(graphics);
+			RoundRectangle2D form = new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 1, getHeight() - 1, 12, 12);
+			g.setColor(FELD);
+			g.fill(form);
+			g.setStroke(new BasicStroke(1f));
+			g.setColor(isFocusOwner() ? alpha(NEON, 150) : LINIE);
+			g.draw(form);
+			g.dispose();
+			super.paintComponent(graphics);
+		}
 	}
 
 	/** Basis: Knopf mit Hover-Erkennung und Handcursor. */
@@ -505,26 +643,22 @@ final class NeonUI {
 			int b = getWidth();
 			int h = getHeight();
 			RoundRectangle2D form = new RoundRectangle2D.Float(8, 8, b - 17, h - 17, 14, 14);
-			if (neu) {   // neues Design: Glas mit Schimmer in der Themafarbe, weiße Schrift
-				form = new RoundRectangle2D.Float(6, 6, b - 13, h - 13, 18, 18);
+			if (neu) {
+				form = new RoundRectangle2D.Float(6, 6, b - 13, h - 13, 18, 18);   // außen Platz für den Schatten
 				if (isEnabled()) {
 					boolean druck = getModel().isPressed();
-					glasKnopf(g, form, NEON, ueber, druck);
+					spielFlaeche(g, form, ueber, druck);
 					g.setFont(getFont());
 					FontMetrics fm = g.getFontMetrics();
-					String t = Sprache.t(getText());
-					int is = Math.max(14, fm.getAscent() - 2), gesamt = is + 10 + fm.stringWidth(t);
-					int sx = (b - gesamt) / 2, dy = druck ? 1 : 0;
+					int is = Math.max(14, fm.getAscent() - 3), sx = (b - is - 10 - fm.stringWidth(getText())) / 2, dy = druck ? 1 : 0;
 					icon(g, "spielen", sx, (h - is) / 2 + 1 + dy, is, new Color(0, 0, 0, 80));
 					icon(g, "spielen", sx, (h - is) / 2 + dy, is, Color.WHITE);
-					schattenTextWeich(g, t, sx + is + 10, (h - fm.getHeight()) / 2 + fm.getAscent() + dy, Color.WHITE);
+					schattenTextWeich(g, getText(), sx + is + 10, Math.round((h + g.getFont().getSize2D() * 0.7f) / 2) + dy, Color.WHITE);
 				} else {
 					g.setColor(KARTE);
 					g.fill(form);
-					g.setColor(LINIE);
-					g.draw(form);
 					g.setColor(GRAU);
-					g.setFont(mono(15));
+					g.setFont(normal(14));
 					zentriert(g, wartenText, 0, 0, b, h);
 				}
 				g.dispose();
@@ -572,15 +706,19 @@ final class NeonUI {
 			Graphics2D g = glatt(graphics);
 			Color farbe = rolle == 1 ? NEON : rolle == 2 ? CYAN : rolle == 3 ? PINK : fest;
 			RoundRectangle2D form = new RoundRectangle2D.Float(2, 2, getWidth() - 5, getHeight() - 5, 10, 10);
-			if (neu) {   // neues Design: Glasknopf, die Farbe zeigt nur der Text und ein feiner Rand
-				boolean gewaehlt = farbe != GRAU;
-				g.setColor(ueber ? KARTE_HOVER : gewaehlt ? alpha(farbe, 34) : KARTE);
-				g.fill(form);
-				g.setStroke(new BasicStroke(1f));
-				g.setColor(gewaehlt ? alpha(farbe, ueber ? 220 : 150) : ueber ? new Color(255, 255, 255, 70) : LINIE);
-				g.draw(form);
-				g.setColor(gewaehlt ? (ueber ? TEXT : farbe) : ueber ? TEXT : new Color(0xB8C4D4));
-				g.setFont(passendeSchrift(g, getFont(), Sprache.t(getText()), getWidth() - 14));
+			if (neu) {   // Hauptfarbe = gewählt oder wichtig: gefüllt; alles andere bleibt ruhig
+				form = new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 1, getHeight() - 1, 12, 12);
+				if (rolle == 1) {
+					hauptKnopf(g, form, ueber, getModel().isPressed());
+				} else {
+					g.setColor(ueber ? KARTE_HOVER : KARTE);
+					g.fill(form);
+					g.setStroke(new BasicStroke(1f));
+					g.setColor(LINIE);
+					g.draw(form);
+				}
+				g.setColor(rolle == 1 ? Color.WHITE : rolle == 3 ? HEIKEL : ueber ? TEXT : LEISE);
+				g.setFont(passendeSchrift(g, getFont(), Sprache.ruhig(Sprache.t(getText())), getWidth() - 14));
 				zentriert(g, getText(), 0, 0, getWidth(), getHeight());
 				g.dispose();
 				return;
@@ -711,6 +849,16 @@ final class NeonUI {
 			else g.fillRect(kx, sy + 3, sh - 6, sh - 6);
 			g.dispose();
 		}
+	}
+
+	/** Schalter: Bahn mit Knopf, an = Hauptfarbe (bzw. die übergebene Farbe). */
+	static void schalter(Graphics2D g, int x, int y, int b, int h, boolean an, Color farbe) {
+		g.setColor(an ? neu ? flaeche() : alpha(farbe, 70) : new Color(neu ? 0x36414B : 0x1E2A3C));
+		g.fill(new RoundRectangle2D.Float(x, y, b, h, h, h));
+		int k = h - 6, kx = an ? x + b - k - 3 : x + 3;
+		g.setColor(an ? neu ? Color.WHITE : farbe : neu ? LEISE : GRAU);
+		if (neu) g.fillOval(kx, y + 3, k, k);
+		else g.fillRect(kx, y + 3, k, k);
 	}
 
 	/** Kleiner Schalter ohne Karte (z. B. neben einer Überschrift). */

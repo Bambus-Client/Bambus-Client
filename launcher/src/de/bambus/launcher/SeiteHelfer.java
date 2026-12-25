@@ -3,7 +3,6 @@ package de.bambus.launcher;
 import de.bambus.helfer.HelferWissen;
 import de.bambus.helfer.Rezepte;
 
-import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JScrollBar;
@@ -31,9 +30,9 @@ import java.util.Map;
 /** HELFER: Offline-Hilfe-Chat zum Client und zu Minecraft (keine KI, kein Internet). */
 final class SeiteHelfer extends JPanel {
 
-	private static final int X = 40, B = 696;
-	private static final int CHAT_Y = 168, CHAT_H = 338;
-	private static final int BLASE_MAX = 470;
+	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
+	private static final int CHAT_Y = 174, CHAT_H = 352;
+	private static final int BLASE_MAX = 600;
 
 	private final BambusLauncher l;
 	private final JPanel verlauf = new JPanel(null);
@@ -43,7 +42,7 @@ final class SeiteHelfer extends JPanel {
 	private boolean tippt;
 	private String chipSprache = "";
 
-	private final JTextField feld = new JTextField() {
+	private final JTextField feld = new NeonUI.Feld(13) {
 		@Override
 		protected void paintComponent(Graphics gr) {
 			super.paintComponent(gr);
@@ -66,17 +65,12 @@ final class SeiteHelfer extends JPanel {
 		scroll = SeiteMods.scroll(verlauf, X - 4, CHAT_Y, B + 14, CHAT_H);
 		add(scroll);
 
-		feld.setBounds(X, 522, B - 136, 38);
-		feld.setBackground(NeonUI.FELD);
-		feld.setForeground(NeonUI.TEXT);
-		feld.setCaretColor(NeonUI.NEON);
+		feld.setBounds(X - 6, 540, B - 124, 40);
 		feld.setFont(NeonUI.normal(13));
-		feld.setBorder(BorderFactory.createCompoundBorder(
-				BorderFactory.createLineBorder(NeonUI.alpha(NeonUI.NEON, 110), 1, true), BorderFactory.createEmptyBorder(4, 12, 4, 12)));
 		feld.addActionListener(e -> senden(feld.getText()));
 		add(feld);
 		NeonUI.UmrissKnopf los = new NeonUI.UmrissKnopf("SENDEN  ➤", NeonUI.NEON);
-		los.setBounds(X + B - 124, 522, 124, 38);
+		los.setBounds(X + B - 118, 540, 124, 40);
 		los.addActionListener(e -> senden(feld.getText()));
 		add(los);
 
@@ -99,17 +93,17 @@ final class SeiteHelfer extends JPanel {
 		}
 		String[] v = Sprache.englisch() ? HelferWissen.VORSCHLAEGE_EN : HelferWissen.VORSCHLAEGE_DE;
 		Font f = NeonUI.normal(12);
-		FontMetrics fm = getFontMetrics(f);
+		FontMetrics fm = messen(f);
 		int x = X, y = 104;
 		for (String s : v) {
-			int b = fm.stringWidth(s) + 26;
+			int b = fm.stringWidth(s) + 24;
 			if (x + b > X + B) { x = X; y += 32; }
 			if (y > 136) break;
 			Chip c = new Chip(s);
 			c.setBounds(x, y, b, 26);
 			chips.add(c);
 			add(c);
-			x += b + 8;
+			x += b + 6;
 		}
 		revalidate();
 		repaint();
@@ -197,10 +191,11 @@ final class SeiteHelfer extends JPanel {
 		NeonUI.leuchtText(g, "HELFER", X, 62, NeonUI.TEXT, 1);
 		int tb = g.getFontMetrics().stringWidth(Sprache.t("HELFER"));
 		g.setFont(NeonUI.mono(10));
+		int ob = g.getFontMetrics().stringWidth("OFFLINE") + 20;
 		g.setColor(NeonUI.alpha(NeonUI.NEON, 34));
-		g.fillRoundRect(X + tb + 14, 40, 70, 22, 11, 11);
+		g.fillRoundRect(X + tb + 14, 40, ob, 22, 11, 11);
 		g.setColor(NeonUI.NEON);
-		g.drawString("OFFLINE", X + tb + 24, 55);
+		NeonUI.zentriert(g, "OFFLINE", X + tb + 14, 40, ob, 22);
 		g.setFont(NeonUI.normal(13));
 		g.setColor(NeonUI.GRAU);
 		g.drawString("Frag mich alles zum Bambus Client und zu Minecraft – ganz ohne Internet.", X, 86);
@@ -215,7 +210,7 @@ final class SeiteHelfer extends JPanel {
 
 		g.setFont(NeonUI.normal(10));
 		g.setColor(NeonUI.alpha(NeonUI.GRAU, 170));
-		g.drawString("Der Helfer ist keine echte KI: Er kennt feste Antworten und kann sich irren. Alles bleibt auf deinem Computer.", X, 580);
+		g.drawString("Der Helfer ist keine echte KI: Er kennt feste Antworten und kann sich irren. Alles bleibt auf deinem Computer.", X, 600);
 		g.dispose();
 	}
 
@@ -223,6 +218,14 @@ final class SeiteHelfer extends JPanel {
 	private static Graphics2D roh(Graphics graphics) {
 		Graphics2D g = NeonUI.glatt(graphics);
 		return g instanceof ÜbersetzteGrafik ? new ÜbersetzteGrafik((Graphics2D) ((ÜbersetzteGrafik) g).innen(), false) : g;
+	}
+
+	/** Misst genau so, wie {@link #roh} zeichnet – die Maße der Komponente runden jeden Buchstaben und passen nicht dazu. */
+	private static FontMetrics messen(Font f) {
+		Graphics2D g = roh(new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB).createGraphics());
+		FontMetrics fm = g.getFontMetrics(f);
+		g.dispose();
+		return fm;
 	}
 
 	private static List<String> umbrechen(FontMetrics fm, String text, int max) {
@@ -290,7 +293,7 @@ final class SeiteHelfer extends JPanel {
 
 		Dimension groesse() {
 			if (tippen) return new Dimension(links() + 70, 40);
-			FontMetrics fm = getFontMetrics(NeonUI.normal(13));
+			FontMetrics fm = messen(NeonUI.normal(13));
 			List<String> zeilen = umbrechen(fm, text, BLASE_MAX - 2 * PAD);
 			int breite = 0;
 			for (String z : zeilen) breite = Math.max(breite, fm.stringWidth(z));
@@ -301,7 +304,7 @@ final class SeiteHelfer extends JPanel {
 			}
 			if (eintrag != null && !eintrag.aktionen.isEmpty()) {
 				h += 38;
-				FontMetrics km = getFontMetrics(NeonUI.mono(11));
+				FontMetrics km = messen(NeonUI.mono(11));
 				int kb = 0;
 				for (String[] a : eintrag.aktionen) kb += km.stringWidth(Sprache.englisch() ? a[1] : a[0]) + 34 + 8;
 				breite = Math.max(breite, kb);
@@ -324,11 +327,11 @@ final class SeiteHelfer extends JPanel {
 				NeonUI.logo(g, (AVATAR - NeonUI.logoBreite(AVATAR - 10)) / 2, 5, AVATAR - 10);
 			}
 			RoundRectangle2D form = new RoundRectangle2D.Float(lx + 0.5f, 0.5f, b - lx - 2, h - 2, 16, 16);
-			g.setColor(helfer ? new Color(0x101A24) : NeonUI.alpha(NeonUI.CYAN, 34));
+			g.setColor(NeonUI.neu ? helfer ? NeonUI.KARTE_HOVER : NeonUI.flaeche() : helfer ? new Color(0x101A24) : NeonUI.alpha(NeonUI.CYAN, 34));
 			g.fill(form);
 			g.setStroke(new BasicStroke(1.2f));
 			g.setColor(NeonUI.alpha(farbe, helfer ? 90 : 140));
-			g.draw(form);
+			if (!NeonUI.neu) g.draw(form);
 
 			if (tippen) {
 				double t = System.currentTimeMillis() / 160.0;

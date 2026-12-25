@@ -12,7 +12,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
-import java.awt.geom.RoundRectangle2D;
 import java.net.URI;
 
 /** Microsoft-Konto: App-ID eintragen, anmelden (Gerätecode), abmelden, Direktstart an/aus. */
@@ -134,8 +133,7 @@ final class MicrosoftDialog extends JDialog {
 	private void zeichne(Graphics2D g) {
 		g.setColor(NeonUI.HG);
 		g.fillRect(0, 0, B, H);
-		NeonUI.gitter(g, 0, 0, B, H, 24, NeonUI.alpha(NeonUI.CYAN, 8));
-		NeonUI.leuchten(g, new RoundRectangle2D.Float(1, 1, B - 3, H - 3, 18, 18), NeonUI.CYAN, 2);
+		NeonUI.fensterRahmen(g, B, H, NeonUI.CYAN);
 		g.setFont(NeonUI.titel(26));
 		NeonUI.leuchtText(g, "MICROSOFT-KONTO", 40, 54, NeonUI.TEXT, 1);
 		g.setFont(NeonUI.normal(13));

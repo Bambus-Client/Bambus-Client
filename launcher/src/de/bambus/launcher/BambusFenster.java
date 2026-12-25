@@ -18,7 +18,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.geom.RoundRectangle2D;
 
 /**
  * Grundlage der kleinen Fenster im Bambus-Look (Meldungen, Farbmischer, Dateiauswahl): ohne Rahmen des
@@ -116,10 +115,9 @@ abstract class BambusFenster extends JDialog {
 		int b = getWidth(), h = getHeight();
 		g.setColor(NeonUI.HG);
 		g.fillRect(0, 0, b, h);
-		NeonUI.gitter(g, 0, 0, b, h, 24, NeonUI.alpha(farbe, 8));
-		NeonUI.leuchten(g, new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 18, 18), farbe, 2);
+		NeonUI.fensterRahmen(g, b, h, farbe);
 		g.setFont(NeonUI.mono(12));
 		g.setColor(farbe);
-		g.drawString(NeonUI.passend(g, "● " + titel.toUpperCase(), b - RAND - 70), RAND, TITEL_Y);
+		g.drawString(NeonUI.passend(g, "● " + (NeonUI.neu ? titel : titel.toUpperCase()), b - RAND - 70), RAND, TITEL_Y);
 	}
 }

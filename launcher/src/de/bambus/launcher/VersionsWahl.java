@@ -154,11 +154,10 @@ final class VersionsWahl extends JDialog {
 	private void zeichne(Graphics2D g) {
 		g.setColor(NeonUI.HG);
 		g.fillRect(0, 0, B, H);
-		NeonUI.gitter(g, 0, 0, B, H, 24, NeonUI.alpha(NeonUI.NEON, 8));
-		NeonUI.leuchten(g, new RoundRectangle2D.Float(1, 1, B - 3, H - 3, 18, 18), NeonUI.NEON, 2);
+		NeonUI.fensterRahmen(g, B, H, NeonUI.NEON);
 		g.setFont(NeonUI.mono(12));
 		g.setColor(NeonUI.NEON);
-		g.drawString("● " + Sprache.t(titel).toUpperCase(), 40, 44);
+		g.drawString("● " + (NeonUI.neu ? Sprache.t(titel) : Sprache.t(titel).toUpperCase()), 40, 44);
 		g.setFont(NeonUI.titel(26));
 		NeonUI.leuchtText(g, Sprache.t(name != null ? "NAME & VERSION" : "VERSION WÄHLEN"), 40, 80, NeonUI.TEXT, 1);
 		g.setFont(NeonUI.mono(11));
@@ -214,7 +213,7 @@ final class VersionsWahl extends JDialog {
 			// Hintergrund: das Bild, mit dem Mojang die Version veröffentlicht hat – unten abgedunkelt für die Schrift
 			VersionsBild.zeichne(g, versionen.get(versionen.size() - 1), 0, 0, b - 1, h - 1, 14, this);
 			java.awt.Shape clip = g.getClip();
-			g.clip(new RoundRectangle2D.Float(0, 0, b - 1, h - 1, 14, 14));
+			NeonUI.schneide(g, new RoundRectangle2D.Float(0, 0, b - 1, h - 1, 14, 14));
 			g.setPaint(new java.awt.GradientPaint(0, 0, new Color(5, 9, 14, aktiv ? 25 : ueber ? 40 : 75),
 					0, h, new Color(5, 9, 14, aktiv ? 215 : 235)));
 			g.fillRect(0, 0, b, h);

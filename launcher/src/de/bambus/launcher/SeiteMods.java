@@ -31,18 +31,17 @@ import java.util.Set;
  */
 final class SeiteMods extends JPanel {
 
-	private static final int X = 40, HB = 340;          // linke Hälfte: installiert
-	private static final int RX = 396;                  // rechte Hälfte: entdecken (gleich breit)
-	private static final int VB = HB * 2 + 16;          // volle Breite
+	private static final int X = BambusLauncher.SEITE_X, VB = BambusLauncher.SEITE_B;
+	private static final int HB = (VB - 16) / 2, RX = X + HB + 16;   // halbe Breite und Beginn der rechten Hälfte
 	private static final int ZEILE = 44;
 	/** Suchtreffer: zwei Spalten, Kartenbreite und Zeilenhöhe. */
-	private static final int TB = (VB - 10 - 10) / 2, TZ = 66;
+	private static final int TB = (VB - 10) / 2, TZ = 66;
 
 	private final BambusLauncher l;
 	private final ModVerwaltung mods;
 	private final BoostKarte boost;
 	/** Suchleiste mit Lupe und Platzhalter, solange nichts eingetippt ist. */
-	private final JTextField suchFeld = new JTextField() {
+	private final JTextField suchFeld = new NeonUI.Feld(15) {
 		@Override
 		protected void paintComponent(Graphics graphics) {
 			super.paintComponent(graphics);
@@ -92,45 +91,45 @@ final class SeiteMods extends JPanel {
 		};
 		for (int i = 0; i < sortierungen.length; i++) {
 			final String nach = sortierungen[i][0];
-			NeonUI.UmrissKnopf k = knopf(sortierungen[i][1], NeonUI.GRAU, X + 70 + i * 84, 104, 80, 28, () -> {
+			NeonUI.UmrissKnopf k = knopf(sortierungen[i][1], NeonUI.GRAU, X + 84 + i * 88, 102, 82, 32, () -> {
 				mods.setzeProfilSortierung(nach);
 				baueProfile();
 			});
 			sortKnoepfe.put(nach, k);
 		}
-		ansichtKnopf = knopf("KACHELN", NeonUI.CYAN, X + 70 + 4 * 84 + 10, 104, 96, 28, () -> {
+		ansichtKnopf = knopf("KACHELN", NeonUI.CYAN, X + 84 + 4 * 88 + 10, 102, 92, 32, () -> {
 			mods.setzeProfilAnsicht(ModVerwaltung.ALS_LISTE.equals(mods.profilAnsicht()) ? ModVerwaltung.ALS_KACHELN : ModVerwaltung.ALS_LISTE);
 			baueProfile();
 		});
 		ansichtKnopf.setToolTipText("Zwischen Liste und Kacheln wechseln");
-		knopf("+ NEUES PROFIL", NeonUI.NEON, X + VB - 150, 104, 150, 28, this::neuesProfil);
-		teil(scroll(profilListe, X, 144, VB, 430));
+		knopf("+ NEUES PROFIL", NeonUI.NEON, X + VB - 150, 102, 150, 32, this::neuesProfil);
+		teil(scroll(profilListe, X, 148, VB + 14, 452));
 
 		// ---- Ansicht 2: ein geöffnetes Profil
 		sammeln = profilTeile;
-		knopf("← PROFILE", NeonUI.CYAN, X, 104, 104, 30, this::zurListe).setToolTipText("Zurück zur Liste aller Profile");
-		int kx = X + VB - 5 * 80 - 4 * 4;
-		aktivierenKnopf = knopf("AKTIVIEREN", NeonUI.NEON, kx, 104, 80, 30, () -> {
+		knopf("← PROFILE", NeonUI.CYAN, X, 104, 112, 32, this::zurListe).setToolTipText("Zurück zur Liste aller Profile");
+		int kx = X + VB - 5 * 92 - 4 * 8;
+		aktivierenKnopf = knopf("AKTIVIEREN", NeonUI.NEON, kx, 104, 92, 32, () -> {
 			mods.setzeAktivesProfil(mods.offenesProfil());
 			aktualisiere();
 		});
 		aktivierenKnopf.setToolTipText("Mit diesem Profil spielen");
-		knopf("NAME", NeonUI.GRAU, kx + 84, 104, 80, 30, this::profilUmbenennen).setToolTipText("Profil umbenennen");
-		knopf("VERSION", NeonUI.CYAN, kx + 168, 104, 80, 30, this::profilVersion)
+		knopf("NAME", NeonUI.GRAU, kx + 100, 104, 92, 32, this::profilUmbenennen).setToolTipText("Profil umbenennen");
+		knopf("VERSION", NeonUI.CYAN, kx + 200, 104, 92, 32, this::profilVersion)
 				.setToolTipText("Minecraft-Version dieses Profils ändern");
-		knopf("KOPIE", NeonUI.GRAU, kx + 252, 104, 80, 30, this::profilKopieren).setToolTipText("Profil mit allen Mods kopieren");
-		knopf("LÖSCHEN", NeonUI.PINK, kx + 336, 104, 80, 30, this::profilLoeschen).setToolTipText("Profil löschen");
+		knopf("KOPIE", NeonUI.GRAU, kx + 300, 104, 92, 32, this::profilKopieren).setToolTipText("Profil mit allen Mods kopieren");
+		knopf("LÖSCHEN", NeonUI.PINK, kx + 400, 104, 92, 32, this::profilLoeschen).setToolTipText("Profil löschen");
 
 		// ---- installierte Mods (volle Breite), darüber FPS-Boost und MODS HINZUFÜGEN
 		boost = new BoostKarte();
-		boost.setBounds(X, 194, HB, 56);
+		boost.setBounds(X, 154, HB, 58);
 		teil(boost);
-		NeonUI.UmrissKnopf hinzu = knopf("+  MODS HINZUFÜGEN", NeonUI.NEON, RX, 198, HB, 48, this::zeigeEntdecken);
+		NeonUI.UmrissKnopf hinzu = knopf("+  MODS HINZUFÜGEN", NeonUI.NEON, RX, 154, HB, 58, this::zeigeEntdecken);
 		hinzu.setFont(NeonUI.titel(16));
 		hinzu.setToolTipText("Mods bei Modrinth oder CurseForge suchen – mit Icons");
-		teil(scroll(installiert, X, 256, VB, 270));
-		knopf("+ MOD-DATEI", NeonUI.PINK, X, 540, 150, 32, this::dateiHinzufuegen);
-		knopf("ORDNER ÖFFNEN", NeonUI.GRAU, X + 158, 540, 150, 32, () -> {
+		teil(scroll(installiert, X, 256, VB + 14, 276));
+		knopf("+ MOD-DATEI", NeonUI.GRAU, X, 554, 150, 36, this::dateiHinzufuegen);
+		knopf("ORDNER ÖFFNEN", NeonUI.GRAU, X + 158, 554, 150, 36, () -> {
 			try {
 				java.nio.file.Files.createDirectories(l.installer.modsOrdner);
 				java.awt.Desktop.getDesktop().open(l.installer.modsOrdner.toFile());
@@ -139,38 +138,33 @@ final class SeiteMods extends JPanel {
 			}
 		});
 
-		pruefKnopf = knopf("MODS PRÜFEN", NeonUI.CYAN, X + 316, 540, 150, 32, this::modsPruefen);
+		pruefKnopf = knopf("MODS PRÜFEN", NeonUI.CYAN, X + 316, 554, 150, 36, this::modsPruefen);
 		pruefKnopf.setToolTipText("Profil aktivieren, Mods einrichten und auf Probleme prüfen (Autofix)");
 
 		NeonUI.SpielKnopf profilSpielen = new NeonUI.SpielKnopf("SPIELEN");
 		profilSpielen.setFont(NeonUI.titel(18));
-		profilSpielen.setBounds(X + VB - 214, 528, 222, 56);
+		profilSpielen.setBounds(X + VB - 214, 540, 221, 63);
 		profilSpielen.setToolTipText("Dieses Profil aktivieren und Minecraft starten");
 		profilSpielen.addActionListener(e -> spielenMit(mods.offenesProfil()));
 		teil(profilSpielen);
 
 		// ---- Ansicht 3: Mods hinzufügen (Modrinth / CurseForge mit Icons und Suche)
 		sammeln = entdeckenTeile;
-		knopf("← ZUM PROFIL", NeonUI.CYAN, X, 104, 128, 30, () -> zeigeAnsicht(PROFIL)).setToolTipText("Zurück zum Profil");
-		quelleModrinth = knopf("MODRINTH", NeonUI.NEON, X + 140, 104, 110, 30, () -> waehleQuelle(ModVerwaltung.MODRINTH));
-		quelleCurseforge = knopf("CURSEFORGE", NeonUI.GRAU, X + 254, 104, 110, 30, () -> waehleQuelle(ModVerwaltung.CURSEFORGE));
-		schluesselKnopf = knopf("SCHLÜSSEL", NeonUI.GRAU, X + 368, 104, 108, 30, () -> {
+		knopf("← ZUM PROFIL", NeonUI.CYAN, X, 104, 128, 32, () -> zeigeAnsicht(PROFIL)).setToolTipText("Zurück zum Profil");
+		quelleModrinth = knopf("MODRINTH", NeonUI.NEON, X + 140, 104, 110, 32, () -> waehleQuelle(ModVerwaltung.MODRINTH));
+		quelleCurseforge = knopf("CURSEFORGE", NeonUI.GRAU, X + 256, 104, 110, 32, () -> waehleQuelle(ModVerwaltung.CURSEFORGE));
+		schluesselKnopf = knopf("SCHLÜSSEL", NeonUI.GRAU, X + 372, 104, 108, 32, () -> {
 			if (frageSchluessel()) suche();
 		});
 		schluesselKnopf.setToolTipText("CurseForge-API-Schlüssel eintragen oder ändern");
 		schluesselKnopf.setVisible(false);
 		suchFeld.setBounds(X, 144, VB - 100, 36);
-		suchFeld.setBackground(NeonUI.FELD);
-		suchFeld.setForeground(NeonUI.TEXT);
-		suchFeld.setCaretColor(NeonUI.NEON);
 		suchFeld.setFont(NeonUI.normal(14));
 		suchFeld.setToolTipText("Mod-Name eingeben und Enter drücken");
-		suchFeld.setBorder(BorderFactory.createCompoundBorder(
-				BorderFactory.createLineBorder(NeonUI.LINIE, 1, true), BorderFactory.createEmptyBorder(4, 14, 4, 10)));
 		suchFeld.addActionListener(e -> suche());
 		teil(suchFeld);
 		knopf("SUCHEN", NeonUI.CYAN, X + VB - 92, 144, 92, 36, this::suche);
-		teil(scroll(treffer, X, 210, VB, 368));
+		teil(scroll(treffer, X, 214, VB + 14, 388));
 		sammeln = null;
 
 		baueProfile();
@@ -288,7 +282,7 @@ final class SeiteMods extends JPanel {
 		}
 		boolean kacheln = ModVerwaltung.ALS_KACHELN.equals(mods.profilAnsicht());
 		ansichtKnopf.setText(kacheln ? "LISTE" : "KACHELN");
-		int b = VB - 10, hoehe;
+		int b = VB, hoehe;
 		List<ModVerwaltung.Profil> liste = mods.profileSortiert();
 		if (kacheln) {
 			hoehe = ProfilKarte.lege(l, profilListe, liste, 0, 0, b, () -> { });
@@ -424,7 +418,7 @@ final class SeiteMods extends JPanel {
 			}
 		}
 		if (spalte == 1) y += TZ;
-		treffer.setPreferredSize(new Dimension(VB - 10, Math.max(y, 10)));
+		treffer.setPreferredSize(new Dimension(VB, Math.max(y, 10)));
 		treffer.revalidate();
 		treffer.repaint();
 		repaint();
@@ -468,7 +462,7 @@ final class SeiteMods extends JPanel {
 						}
 					}).ausDatei(m.datei));
 		}
-		installiert.setPreferredSize(new Dimension(VB - 10, Math.max(y, 10)));
+		installiert.setPreferredSize(new Dimension(VB, Math.max(y, 10)));
 		installiert.revalidate();
 		installiert.repaint();
 		fehlendeIconsSuchen();
@@ -497,7 +491,7 @@ final class SeiteMods extends JPanel {
 	}
 
 	private int zeile(int y, ModZeile z) {
-		z.setBounds(0, y, VB - 10, ZEILE - 4);
+		z.setBounds(0, y, VB, ZEILE - 4);
 		installiert.add(z);
 		return y + ZEILE;
 	}
@@ -561,12 +555,11 @@ final class SeiteMods extends JPanel {
 		}
 		Object alt = g.getRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION);
 		g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-		g.setColor(NeonUI.KARTE);
-		g.fillRect(x, y, groesse, groesse);
+		java.awt.Shape clip = g.getClip();
+		NeonUI.schneide(g, new RoundRectangle2D.Float(x, y, groesse, groesse, 10, 10));
 		g.drawImage(bild, x, y, groesse, groesse, null);
+		g.setClip(clip);
 		if (alt != null) g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, alt);
-		g.setColor(NeonUI.alpha(farbe, 110));
-		g.drawRect(x, y, groesse - 1, groesse - 1);
 	}
 
 	// ============================================================ Zeichnen
@@ -594,23 +587,23 @@ final class SeiteMods extends JPanel {
 		ModVerwaltung.Profil p = offen();
 		boolean aktiv = p.id.equals(mods.aktivesProfil());
 		g.setFont(NeonUI.titel(30));
-		String titel = NeonUI.passend(g, p.name.toUpperCase(java.util.Locale.ROOT), VB - 40);
+		String titel = NeonUI.passend(g, NeonUI.neu ? p.name : p.name.toUpperCase(java.util.Locale.ROOT), VB - 240);
 		NeonUI.leuchtText(g, titel, X, 62, NeonUI.TEXT, 1);
 		g.setFont(NeonUI.normal(13));
 		g.setColor(aktiv ? NeonUI.NEON : NeonUI.GRAU);
 		g.drawString(NeonUI.passend(g, aktiv ? "● Aktives Profil – wird beim nächsten SPIELEN eingerichtet."
 				: "○ Nicht aktiv – mit AKTIVIEREN spielst du mit diesem Profil.", VB - 250), X, 84);
-		versionsSchild(g, p, X + VB - 230, 50);
+		versionsSchild(g, p, X + VB, 36);
 		if (aktiv) {
 			g.setFont(NeonUI.mono(11));
-			int ax = X + VB - 5 * 80 - 4 * 4;
-			g.setColor(NeonUI.alpha(NeonUI.NEON, 40));
-			g.fillRect(ax, 104, 80, 30);
+			int ax = X + VB - 5 * 92 - 4 * 8;
+			g.setColor(NeonUI.alpha(NeonUI.NEON, 34));
+			g.fillRoundRect(ax, 104, 92, 32, 12, 12);
 			g.setColor(NeonUI.NEON);
-			NeonUI.zentriert(g, "✓ AKTIV", ax, 104, 80, 30);
+			NeonUI.zentriert(g, "✓ AKTIV", ax, 104, 92, 32);
 		}
 
-		ueberschrift(g, "INSTALLIERTE MODS", X, 184);
+		ueberschrift(g, "INSTALLIERTE MODS", X, 242);
 		g.dispose();
 	}
 
@@ -623,38 +616,33 @@ final class SeiteMods extends JPanel {
 		g.setColor(NeonUI.GRAU);
 		g.drawString(kuerze(g, "Für „" + p.name + "“ · Fabric-Mods für Minecraft " + p.version + " · „+“ fügt die Mod hinzu",
 				VB - 250), X, 84);
-		versionsSchild(g, p, X + VB - 230, 50);
+		versionsSchild(g, p, X + VB, 36);
 		g.setFont(NeonUI.normal(12));
 		g.setColor(NeonUI.GRAU);
 		String status = suchStatus.isEmpty() ? (letzteTreffer.isEmpty() ? "" : letzteTreffer.size() + " Mods") : suchStatus;
-		g.drawString(kuerze(g, status, VB), X + 2, 200);
+		g.drawString(kuerze(g, status, VB), X + 2, 204);
 	}
 
 	/** Schild mit der Minecraft-Version eines Profils. */
-	private static void versionsSchild(Graphics2D g, ModVerwaltung.Profil p, int x, int y) {
+	private static void versionsSchild(Graphics2D g, ModVerwaltung.Profil p, int rechts, int y) {
 		String text = "MINECRAFT " + p.version;
 		Color farbe = p.mitBambus() ? NeonUI.NEON : NeonUI.CYAN;
 		g.setFont(NeonUI.mono(12));
-		int b = g.getFontMetrics().stringWidth(text) + 20;
+		int b = g.getFontMetrics().stringWidth(text) + 20, x = rechts - b;
 		g.setColor(NeonUI.alpha(farbe, 30));
-		g.fillRect(x, y, b, 24);
-		g.setColor(NeonUI.alpha(farbe, 150));
-		g.drawRect(x, y, b - 1, 23);
+		g.fillRoundRect(x, y, b, 24, 12, 12);
 		g.setColor(farbe);
 		NeonUI.zentriert(g, text, x, y, b, 24);
 		g.setFont(NeonUI.normal(11));
 		g.setColor(NeonUI.GRAU);
 		String unten = p.mitBambus() ? "mit Bambus Client" : "ohne Bambus Client";
-		g.drawString(unten, x + b - g.getFontMetrics().stringWidth(unten), y + 40);
+		g.drawString(unten, x + b - g.getFontMetrics().stringWidth(unten), y + 42);
 	}
 
 	private static void ueberschrift(Graphics2D g, String text, int x, int y) {
-		g.setFont(NeonUI.mono(12));
-		g.setColor(NeonUI.NEON);
+		g.setFont(NeonUI.neu ? NeonUI.titel(16) : NeonUI.mono(12));
+		g.setColor(NeonUI.neu ? NeonUI.TEXT : NeonUI.NEON);
 		g.drawString(text, x, y);
-		int tb = g.getFontMetrics().stringWidth(text);
-		g.setColor(NeonUI.LINIE);
-		g.fillRect(x + tb + 12, y - 4, Math.max(0, Math.min(120, HB - tb - 12)), 1);
 	}
 
 	private static JPanel liste() {
@@ -673,7 +661,13 @@ final class SeiteMods extends JPanel {
 		sp.getVerticalScrollBar().setPreferredSize(new Dimension(6, 0));
 		sp.getVerticalScrollBar().setOpaque(false);
 		sp.getVerticalScrollBar().setUI(new BasicScrollBarUI() {
-			@Override protected void configureScrollBarColors() { thumbColor = NeonUI.alpha(NeonUI.NEON, 120); trackColor = new Color(0, 0, 0, 0); }
+			@Override protected void paintTrack(Graphics g, JComponent c, java.awt.Rectangle r) { }
+			@Override protected void paintThumb(Graphics graphics, JComponent c, java.awt.Rectangle r) {
+				Graphics2D g = NeonUI.glatt(graphics);
+				g.setColor(NeonUI.neu ? new Color(255, 255, 255, isDragging ? 120 : 60) : NeonUI.alpha(NeonUI.NEON, 120));
+				g.fillRoundRect(r.x, r.y, r.width, r.height, r.width, r.width);
+				g.dispose();
+			}
 			@Override protected javax.swing.JButton createDecreaseButton(int o) { return leer(); }
 			@Override protected javax.swing.JButton createIncreaseButton(int o) { return leer(); }
 			private javax.swing.JButton leer() { javax.swing.JButton k = new javax.swing.JButton(); k.setPreferredSize(new Dimension(0, 0)); return k; }
@@ -734,12 +728,12 @@ final class SeiteMods extends JPanel {
 
 		/** Fläche des AKTIVIEREN-Knopfs bzw. des AKTIV-Abzeichens. */
 		private java.awt.Rectangle knopf() {
-			return new java.awt.Rectangle(getWidth() - 236, (getHeight() - 28) / 2, 104, 28);
+			return new java.awt.Rectangle(getWidth() - 236, (getHeight() - 32) / 2, 108, 32);
 		}
 
 		/** Fläche des SPIELEN-Knopfs. */
 		private java.awt.Rectangle spielenKnopf() {
-			return new java.awt.Rectangle(getWidth() - 122, (getHeight() - 28) / 2, 108, 28);
+			return new java.awt.Rectangle(getWidth() - 122, (getHeight() - 32) / 2, 108, 32);
 		}
 
 		@Override
@@ -750,15 +744,11 @@ final class SeiteMods extends JPanel {
 			RoundRectangle2D form = new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 10, 10);
 			g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
 			g.fill(form);
-			g.setColor(aktiv ? NeonUI.NEON : ueber ? NeonUI.alpha(NeonUI.CYAN, 150) : NeonUI.LINIE);
+			g.setColor(aktiv ? NeonUI.NEON : ueber ? new Color(255, 255, 255, 70) : NeonUI.LINIE);
 			g.setStroke(new BasicStroke(1.2f));
 			g.draw(form);
 			java.awt.Rectangle k = knopf();
 
-			if (aktiv) {
-				g.setColor(NeonUI.NEON);
-				g.fillRect(1, 10, 3, h - 21);
-			}
 			versionsBild(g, 14, (h - 40) / 2, 64, 40);
 			g.setFont(NeonUI.titel(15));
 			g.setColor(NeonUI.TEXT);
@@ -774,7 +764,7 @@ final class SeiteMods extends JPanel {
 			java.awt.Rectangle sp = spielenKnopf();
 			RoundRectangle2D sf = new RoundRectangle2D.Float(sp.x, sp.y, sp.width, sp.height, 8, 8);
 			if (NeonUI.neu) {
-				NeonUI.glasKnopf(g, new RoundRectangle2D.Float(sp.x, sp.y, sp.width, sp.height, 12, 12), NeonUI.NEON, ueberSpielen, false);
+				NeonUI.spielFlaeche(g, new RoundRectangle2D.Float(sp.x, sp.y, sp.width, sp.height, 12, 12), ueberSpielen, false);
 				g.setColor(Color.WHITE);
 			} else if (ueberSpielen) {
 				g.setPaint(new java.awt.GradientPaint(sp.x, 0, NeonUI.NEON, sp.x + sp.width, 0, NeonUI.CYAN));
@@ -792,15 +782,14 @@ final class SeiteMods extends JPanel {
 			// Aktiv-Abzeichen oder AKTIVIEREN-Knopf
 			g.setFont(NeonUI.mono(11));
 			if (aktiv) {
-				g.setColor(NeonUI.alpha(NeonUI.NEON, 40));
-				g.fillRect(k.x, k.y, k.width, k.height);
+				g.setColor(NeonUI.alpha(NeonUI.NEON, 34));
+				g.fillRoundRect(k.x, k.y, k.width, k.height, 12, 12);
 				g.setColor(NeonUI.NEON);
 				NeonUI.zentriert(g, "✓ AKTIV", k.x, k.y, k.width, k.height);
 			} else {
-				g.setColor(ueberKnopf ? NeonUI.alpha(NeonUI.NEON, 50) : NeonUI.alpha(NeonUI.NEON, 14));
-				g.fillRect(k.x, k.y, k.width, k.height);
-				g.setColor(NeonUI.alpha(NeonUI.NEON, ueberKnopf ? 255 : 140));
-				g.drawRect(k.x, k.y, k.width - 1, k.height - 1);
+				g.setColor(new Color(255, 255, 255, ueberKnopf ? 34 : 14));
+				g.fillRoundRect(k.x, k.y, k.width, k.height, 12, 12);
+				g.setColor(ueberKnopf ? NeonUI.TEXT : NeonUI.LEISE);
 				NeonUI.zentriert(g, "AKTIVIEREN", k.x, k.y, k.width, k.height);
 			}
 			g.dispose();
@@ -812,9 +801,9 @@ final class SeiteMods extends JPanel {
 		Color farbe = p.mitBambus() ? NeonUI.NEON : NeonUI.CYAN;
 		g.setFont(NeonUI.mono(10));
 		int b = g.getFontMetrics().stringWidth(p.version) + 14;
-		g.setColor(NeonUI.alpha(farbe, 28));
-		g.fillRect(x - b, y, b, 18);
-		g.setColor(farbe);
+		g.setColor(NeonUI.neu ? new Color(255, 255, 255, 18) : NeonUI.alpha(farbe, 28));
+		g.fillRoundRect(x - b, y, b, 18, 9, 9);
+		g.setColor(NeonUI.neu ? NeonUI.TEXT : farbe);
 		NeonUI.zentriert(g, p.version, x - b, y, b, 18);
 	}
 
@@ -844,9 +833,7 @@ final class SeiteMods extends JPanel {
 	/** Quadrat mit dem Anfangsbuchstaben – ersetzt ein Symbolbild. */
 	private static void avatar(Graphics2D g, String name, int x, int y, int groesse, Color farbe) {
 		g.setColor(NeonUI.alpha(farbe, 40));
-		g.fillRect(x, y, groesse, groesse);
-		g.setColor(NeonUI.alpha(farbe, 150));
-		g.drawRect(x, y, groesse - 1, groesse - 1);
+		g.fillRoundRect(x, y, groesse, groesse, 10, 10);
 		g.setFont(NeonUI.titel(15));
 		g.setColor(farbe);
 		NeonUI.zentriert(g, anfangsbuchstabe(name), x, y, groesse, groesse);
@@ -873,27 +860,23 @@ final class SeiteMods extends JPanel {
 			Graphics2D g = NeonUI.glatt(graphics);
 			boolean an = mods.fpsBoost();
 			int b = getWidth(), h = getHeight();
-			RoundRectangle2D form = new RoundRectangle2D.Float(3, 3, b - 7, h - 7, 14, 14);
+			RoundRectangle2D form = new RoundRectangle2D.Float(0.5f, 0.5f, b - 1, h - 1, 14, 14);
 			g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
 			g.fill(form);
-			if (an) {
+			if (an && !NeonUI.neu) {
 				double p = NeonUI.puls();
 				NeonUI.leuchten(g, form, NeonUI.alpha(NeonUI.NEON, (int) (150 + 100 * p)), 3);
 			} else {
 				g.setColor(NeonUI.LINIE);
 				g.draw(form);
 			}
-			g.setFont(NeonUI.titel(20));
-			NeonUI.leuchtText(g, "⚡ FPS-BOOST", 16, 27, an ? NeonUI.NEON : NeonUI.GRAU, an ? 1 : 0);
-			g.setFont(NeonUI.normal(10));
+			g.setFont(NeonUI.titel(NeonUI.neu ? 17 : 20));
+			NeonUI.leuchtText(g, "⚡ FPS-BOOST", 16, 28, an ? NeonUI.neu ? NeonUI.TEXT : NeonUI.NEON : NeonUI.GRAU, an ? 1 : 0);
+			g.setFont(NeonUI.normal(12));
 			g.setColor(NeonUI.GRAU);
 			g.drawString(an ? "An · bis zu doppelte FPS, weniger Ruckler" : "Aus · Klicken für mehr FPS", 16, 44);
 			int sb = 54, sh = 26, sx = b - sb - 20, sy = (h - sh) / 2;
-			RoundRectangle2D bahn = new RoundRectangle2D.Float(sx, sy, sb, sh, sh, sh);
-			g.setColor(an ? NeonUI.alpha(NeonUI.NEON, 70) : new Color(0x1E2A3C));
-			g.fill(bahn);
-			g.setColor(an ? NeonUI.NEON : NeonUI.GRAU);
-			g.fillRect(an ? sx + sb - sh + 4 : sx + 4, sy + 4, sh - 8, sh - 8);
+			NeonUI.schalter(g, sx, sy, sb, sh, an, NeonUI.NEON);
 			g.dispose();
 		}
 	}
@@ -985,10 +968,10 @@ final class SeiteMods extends JPanel {
 			RoundRectangle2D form = new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 10, 10);
 			g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
 			g.fill(form);
-			g.setColor(an ? NeonUI.alpha(farbe, 140) : NeonUI.LINIE);
+			g.setColor(an && !NeonUI.neu ? NeonUI.alpha(farbe, 140) : NeonUI.LINIE);
 			g.setStroke(new BasicStroke(1.2f));
 			g.draw(form);
-			if (an) {
+			if (an && !NeonUI.neu) {
 				g.setColor(farbe);
 				g.fillRoundRect(1, 8, 3, h - 18, 3, 3);
 			}
@@ -1002,7 +985,7 @@ final class SeiteMods extends JPanel {
 			g.setFont(NeonUI.mono(9));
 			int mb = g.getFontMetrics().stringWidth(Sprache.t(marke)) + 8;
 			g.setColor(NeonUI.alpha(farbe, 40));
-			g.fillRect(tx, 23, mb, 12);
+			g.fillRoundRect(tx, 23, mb, 13, 6, 6);
 			g.setColor(farbe);
 			g.drawString(marke, tx + 4, 32);
 			g.setFont(NeonUI.normal(11));
@@ -1031,11 +1014,7 @@ final class SeiteMods extends JPanel {
 			}
 			// Schalter
 			int sb = 40, sh = 20, sx = b - sb - 12, sy = (h - sh) / 2;
-			RoundRectangle2D bahn = new RoundRectangle2D.Float(sx, sy, sb, sh, sh, sh);
-			g.setColor(an ? NeonUI.alpha(farbe, 70) : new Color(0x1E2A3C));
-			g.fill(bahn);
-			g.setColor(an ? farbe : NeonUI.GRAU);
-			g.fillRect(an ? sx + sb - sh + 3 : sx + 3, sy + 3, sh - 6, sh - 6);
+			NeonUI.schalter(g, sx, sy, sb, sh, an, farbe);
 			g.dispose();
 		}
 	}
@@ -1072,15 +1051,15 @@ final class SeiteMods extends JPanel {
 			RoundRectangle2D form = new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 12, 12);
 			g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
 			g.fill(form);
-			if (ueber && !drin) {
+			if (ueber && !drin && !NeonUI.neu) {
 				NeonUI.leuchten(g, form, NeonUI.alpha(NeonUI.CYAN, 200), 2);
 			} else {
-				g.setColor(drin ? NeonUI.alpha(NeonUI.NEON, 120) : NeonUI.LINIE);
+				g.setColor(drin && !NeonUI.neu ? NeonUI.alpha(NeonUI.NEON, 120) : NeonUI.LINIE);
 				g.draw(form);
 			}
 			int is = 44, ix = 10, iy = (h - is) / 2;
 			icon(g, p.slug, p.icon, null, p.titel, ix, iy, is, cf ? CF_FARBE : NeonUI.CYAN);
-			int tx = ix + is + 12, textB = b - tx - 80;
+			int tx = ix + is + 12, textB = b - tx - 88;
 			g.setFont(NeonUI.titel(14));
 			g.setColor(NeonUI.TEXT);
 			g.drawString(kuerze(g, p.titel, textB), tx, 22);
@@ -1097,7 +1076,7 @@ final class SeiteMods extends JPanel {
 				String t = "↓ " + dl;
 				g.drawString(t, b - 12 - g.getFontMetrics().stringWidth(t), 20);
 			}
-			int kb = 54, kh = 24, kx = b - kb - 10, ky = h - kh - 9;
+			int kb = 62, kh = 24, kx = b - kb - 10, ky = h - kh - 9;
 			RoundRectangle2D k = new RoundRectangle2D.Float(kx, ky, kb, kh, 8, 8);
 			if (drin) {
 				g.setColor(NeonUI.alpha(NeonUI.NEON, 30));
@@ -1106,9 +1085,13 @@ final class SeiteMods extends JPanel {
 				g.setFont(NeonUI.mono(10));
 				NeonUI.zentriert(g, "✓ DRIN", kx, ky, kb, kh);
 			} else {
-				g.setColor(ueber ? NeonUI.CYAN : NeonUI.alpha(NeonUI.CYAN, 30));
-				g.fill(k);
-				g.setColor(ueber ? NeonUI.DUNKEL : NeonUI.CYAN);
+				if (NeonUI.neu) {
+					NeonUI.hauptKnopf(g, k, ueber, false);
+				} else {
+					g.setColor(ueber ? NeonUI.CYAN : NeonUI.alpha(NeonUI.CYAN, 30));
+					g.fill(k);
+				}
+				g.setColor(NeonUI.neu ? Color.WHITE : ueber ? NeonUI.DUNKEL : NeonUI.CYAN);
 				g.setFont(NeonUI.mono(11));
 				NeonUI.zentriert(g, "+ DAZU", kx, ky, kb, kh);
 			}
