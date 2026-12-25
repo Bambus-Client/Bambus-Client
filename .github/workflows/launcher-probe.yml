@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        art: [schalter, wecken]
+        art: [wecken]
     steps:
       - name: Launcher installieren und öffnen
         shell: powershell
@@ -27,57 +27,6 @@ jobs:
           $exe = "${env:ProgramFiles(x86)}\Minecraft Launcher\MinecraftLauncher.exe"
           if ('${{ matrix.art }}' -eq 'schalter') { Start-Process $exe -ArgumentList '--force-renderer-accessibility' } else { Start-Process $exe }
           Start-Sleep 60
-      - name: Was sehen die Bedienhilfen?
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Continue'
-          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing, Accessibility
-          Add-Type -ReferencedAssemblies Accessibility -TypeDefinition @'
-          using System; using System.Runtime.InteropServices; using Accessibility; using System.Text;
-          public static class W {
-            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
-            [DllImport("oleacc.dll")] public static extern int AccessibleObjectFromWindow(IntPtr h, uint id, ref Guid g, [MarshalAs(UnmanagedType.Interface)] out object o);
-            [DllImport("oleacc.dll")] static extern int AccessibleChildren(IAccessible p, int s, int n, [Out] object[] c, out int g);
-            static IAccessible Wurzel(IntPtr h) { Guid g = new Guid("618736e0-3c3d-11cf-810c-00aa00389b71"); object o; AccessibleObjectFromWindow(h, 0xFFFFFFFC, ref g, out o); return o as IAccessible; }
-            public static string Text(IntPtr h) { StringBuilder b = new StringBuilder(); Baum(Wurzel(h), 0, b); return b.ToString(); }
-            static void Baum(IAccessible a, int t, StringBuilder b) {
-              if (a == null || t > 40 || b.Length > 14000) return;
-              string n = null, d = null; object r = null, st = null; int x = 0, y = 0, w = 0, h = 0;
-              try { n = a.get_accName(0); } catch {} try { r = a.get_accRole(0); } catch {} try { d = a.get_accDefaultAction(0); } catch {} try { st = a.get_accState(0); } catch {}
-              try { a.accLocation(out x, out y, out w, out h, 0); } catch {}
-              if (!string.IsNullOrEmpty(n) || !string.IsNullOrEmpty(d)) b.AppendLine(new string(' ', t) + "rolle=" + r + " name='" + n + "' aktion='" + d + "' status=" + st + " " + x + "," + y + " " + w + "x" + h);
-              int c = 0; try { c = a.accChildCount; } catch {} if (c <= 0) return;
-              object[] k = new object[c]; int g; if (AccessibleChildren(a, 0, c, k, out g) < 0) return;
-              for (int i = 0; i < g; i++) Baum(k[i] as IAccessible, t + 1, b);
-            }
-          }
-          '@
-          function Bild($n) {
-            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
-            [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
-            $k = New-Object System.Drawing.Bitmap $b, 700, 525
-            $m = New-Object System.IO.MemoryStream; $k.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
-            "BILD $n " + [Convert]::ToBase64String($m.ToArray())
-          }
-          $A = [System.Windows.Automation.AutomationElement]; $alle = [System.Windows.Automation.Condition]::TrueCondition
-          function Zeige {
-            $f = $A::RootElement.FindFirst('Children', (New-Object System.Windows.Automation.PropertyCondition $A::ClassNameProperty, 'MCLWindow'))
-            foreach ($e in $f.FindAll('Descendants', $alle)) {
-              $c = $e.Current; "  $($c.ControlType.ProgrammaticName) id='$($c.AutomationId)' name='$($c.Name)' class='$($c.ClassName)' $($c.BoundingRectangle) [$(($e.GetSupportedPatterns() | ForEach-Object ProgrammaticName) -join ',')]"
-              if ($c.ClassName -eq 'Chrome_RenderWidgetHostHWND') { $script:inhalt = [IntPtr]$c.NativeWindowHandle }
-            }
-          }
-          "=== UIA vorher"; Zeige
-          $f = $A::RootElement.FindFirst('Children', (New-Object System.Windows.Automation.PropertyCondition $A::ClassNameProperty, 'MCLWindow'))
-          $fenster = @([IntPtr]$f.Current.NativeWindowHandle) + @($f.FindAll('Descendants', $alle) | Where-Object { $_.Current.NativeWindowHandle } | ForEach-Object { [IntPtr]$_.Current.NativeWindowHandle })
-          foreach ($runde in 1, 2) {
-            foreach ($h in $fenster) { [W]::SendMessage($h, 0x3D, [IntPtr]::Zero, [IntPtr]1) | Out-Null; "=== MSAA $runde $h"; [W]::Text($h) }
-            Start-Sleep 3
-          }
-          "=== UIA danach"; Zeige
-          "=== Startzeile"; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*type=renderer*' -and $_.Name -like 'Minecraft*' } | ForEach-Object { $_.CommandLine }
-          exit 0
       - name: Oberfläche ansehen
         if: matrix.art == 'wecken'
         shell: python
@@ -93,11 +42,9 @@ jobs:
               try: t[n] = (zlib.decompressobj(-15).decompress(d[q:q + 30000000]) if g(8, 2) == 8 else d[q:q + g(18, 4)]).decode('utf-8', 'replace')
               except Exception as e: print(n, e)
           print('DATEIEN', len(t), sum(map(len, t.values())))
-          for muster, davor, danach, max_ in [('bigCTAButton', 500, 500, 4), ('game-play-button', 500, 500, 4), ('lastVisitedPage', 250, 350, 8), ('#008542', 100, 200, 3), ('PrimaryBackground', 100, 500, 2)]:
-              k = 0
-              for n, s in t.items():
-                  for m in re.finditer(re.escape(muster), s):
-                      if k >= max_: break
-                      k += 1; print('##', muster, n, s[max(0, m.start() - davor):m.end() + danach].replace('\n', ' '))
-          for n, s in t.items():
-              if 'Einstellungen' in s and 'language' in n: print('## DEUTSCH', n, re.findall(r'"(?:Play|Install|Update|Play anyway|I understand[^"]*|Launching|Running)":\["[^"]*"', s))
+          import gzip, base64
+          wahl = {n: x for n, x in t.items() if 'launcher-language' not in n and re.search('bigCTAButton|lastVisitedPage|keepLauncherOpen|understand the risks|instanceState', x)}
+          print({n: len(x) for n, x in wahl.items()})
+          for n, x in wahl.items():
+              b = base64.b64encode(gzip.compress(x.encode())).decode()
+              for i in range(0, len(b), 6000): print('@@', n.split('/')[-1], b[i:i + 6000])
