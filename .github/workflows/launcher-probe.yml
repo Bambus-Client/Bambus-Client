@@ -21,8 +21,8 @@ jobs:
           Start-Process msiexec -ArgumentList '/i', "$env:TEMP\mc.msi", '/qn' -Wait
           Start-Process "${env:ProgramFiles(x86)}\Minecraft Launcher\MinecraftLauncher.exe"
           New-Item -ItemType Directory -Force aus\de | Out-Null
-          Get-ChildItem launcher\src, gemeinsam, probe -Recurse -Filter *.java | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' } | Set-Content quellen.txt
-          javac -nowarn -encoding UTF-8 -d aus '@quellen.txt'
+          javac -nowarn -encoding UTF-8 -d aus -sourcepath "launcher/src;gemeinsam/src;gemeinsam" probe/Probe.java
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           Copy-Item launcher\resources\* aus -Recurse
           Start-Sleep 25
       - name: Ablauf mit dem echten Launcher

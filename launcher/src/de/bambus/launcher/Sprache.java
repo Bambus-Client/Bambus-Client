@@ -407,6 +407,7 @@ final class Sprache {
 				"Sign-in only via your Microsoft account in the official Minecraft Launcher – Bambus never sees your password.");
 		g("▶ SPIELEN", "▶ PLAY"); g("+ DAZU", "+ ADD"); g("✓ DRIN", "✓ ADDED");
 		g("Mods suchen – z. B. Sodium, Iris, Zoom …", "Search mods – e.g. Sodium, Iris, Zoom …");
+		g("SPIELEN startet von allein (Windows): Der Minecraft Launcher geht auf und schließt sich wieder", "PLAY starts by itself (Windows): the Minecraft Launcher opens and closes again");
 		g("Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links", "Choose your launcher: “New” with a top bar or “Like before” with a side bar");
 		g("Mod-Manager: installierte Mods suchen und filtern, Bilder ansehen, .jar hineinziehen", "Mod manager: search and filter installed mods, view pictures, drop in a .jar");
 		g("LAUNCHER", "LAUNCHER"); g("Neu", "New"); g("Wie davor", "Like before"); g("Leiste oben, großes Startbild", "Top bar, big home picture");

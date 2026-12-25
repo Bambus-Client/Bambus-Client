@@ -11,7 +11,8 @@ Diese Seite erklärt, wie der Bambus Client die Regeln von Mojang einhält und w
 - Der Bambus Launcher fragt **niemals** nach E-Mail-Adresse oder Passwort.
 - Es gibt **keinen** Offline- oder „gecrackten“ Modus. Spielen geht nur mit einem gekauften Minecraft: Java Edition.
 - **Standard:** Bambus richtet das Profil „Bambus Client“ ein und öffnet den **offiziellen Minecraft Launcher**.
-  Angemeldet wird dort.
+  Angemeldet wird dort. Unter Windows drückt Bambus dort über die Bedienhilfen des Systems einmal auf „Spielen“; Hinweise
+  des Launchers (z. B. zu veränderten Installationen) bestätigt der Spieler selbst. Konto und Passwort sieht Bambus nicht.
 - **Optional – eigene Microsoft-Anmeldung (oben rechts „MICROSOFT · ANMELDEN“):** Der Spieler meldet sich auf der
   offiziellen Microsoft-Seite an (microsoft.com/link, Gerätecode). Bambus bekommt nur Zugangs-Tokens
   (Microsoft → Xbox Live → Minecraft), prüft, dass das Konto Minecraft: Java Edition besitzt, und startet das Spiel

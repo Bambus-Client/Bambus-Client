@@ -49,8 +49,9 @@ Die Seiten stehen in der Leiste oben. Zu den wichtigsten gehören:
 - **EINSTELLUNGEN** (Zahnrad oben rechts) – Arbeitsspeicher (2–16 GB), Sprache, Ordner öffnen, Updates, Zurücksetzen
 
 Beim Klick auf **SPIELEN** richtet der Launcher Fabric + Fabric API + Bambus Client in einem eigenen Spielordner
-(`.minecraft/bambus-client`) ein, legt das Profil **„Bambus Client“** an und öffnet Minecraft.
-Dort das Profil wählen und auf Spielen klicken. Die Anmeldung läuft wie immer sicher über dein Microsoft-Konto.
+(`.minecraft/bambus-client`) ein, legt das Profil **„Bambus Client“** an und öffnet den Minecraft Launcher.
+**Windows:** Bambus drückt dort selbst auf „Spielen“ und der Minecraft Launcher schließt sich, sobald das Spiel startet.
+**Mac und Linux:** im Minecraft Launcher einmal auf „Spielen“ klicken. Die Anmeldung läuft wie immer sicher über dein Microsoft-Konto.
 
 **Optional:** Mit eigener Microsoft-Anmeldung (oben rechts im Launcher) startet SPIELEN Minecraft direkt – ohne den
 offiziellen Launcher. Dafür braucht es eine von Mojang freigegebene Azure-App; die Schritte stehen in
