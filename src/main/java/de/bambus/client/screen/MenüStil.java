@@ -51,8 +51,13 @@ public enum MenüStil {
 
 	/** Am Anfang jedes Menü-Bildes: Farbthema und danach die Flächen und Akzente des Stils setzen. */
 	public static void anwenden() {
+		anwenden(von(BambusClient.config.menueStil));
+	}
+
+	/** Wie {@link #anwenden()}, aber mit festem Stil – für Fenster mit eigenem Aussehen (danach wieder {@link #anwenden()}). */
+	public static void anwenden(MenüStil stil) {
 		Farben.themaAnwenden(BambusClient.config.thema);   // setzt auch die Bambus-Flächen zurück
-		aktiv = von(BambusClient.config.menueStil);
+		aktiv = stil;
 		switch (aktiv) {
 			case CLEAN -> {
 				int thema = Farben.NEON;
