@@ -1,4 +1,5 @@
 ## Neu in Version 3.4.0
+- Shop in neuem, ruhigem Design: links die Kategorien, in der Mitte die Startseite „Entdecken“ mit großem Saison-Banner und je einer Reihe pro Kategorie, rechts deine Figur in groß. Dunkelgraue Flächen und glatte Schrift statt Neon.
 - Kosmetik-Shop: ein eigenes Fenster mit allen Umhängen, Flügeln, Partikeln, Hüten, Kill-Effekten, Pfeil-Spuren und Emotes. Deine Figur probiert jedes Stück vor dem Kauf an (ziehen dreht sie). Dazu Suche, Filter, Sortierung nach Preis und das Saison-Set. Du öffnest ihn im Mod-Menü, im Haupt- und Pause-Menü, in der Garderobe und im HUD-Editor. Bezahlt wird nur mit Blättern aus den Quests.
 - Fadenkreuz als Modul: 8 Formen, 8 fertige Vorlagen, Größe, Dicke, Lücke, Umrandung, Punkt und Deckkraft. Neu sind Treffer-Marker, Angriffs-Anzeige (Balken oder Ring), eigene Farbe am Gegner und ein Fadenkreuz, das sich mitbewegt. Die Vorschau zeigt es auf Himmel, Gras und im Dunkeln.
 - Mod-Menü aufgeräumt: Der Reiter „Funktionen“ ist weg. Zoom, Freelook, Fullbright, Zeit & Wetter, Scoreboard, Bossbar und der Rest stehen jetzt unter „Module“ (Kategorie „Extras“), lassen sich suchen und als Favorit merken.
