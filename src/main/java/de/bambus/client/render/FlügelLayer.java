@@ -19,9 +19,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Bambus-Flügel (3D, seit 3.3): Jeder Flügel besteht aus 24 schmalen, überlappenden Streifen, die sich
- * einzeln biegen – so entstehen beim Schlagen keine Lücken. Die Deckfedern (Ebene "vorne") liegen etwas
- * vor und hinter den Schwungfedern (Ebene "hinten"), die Vorderkante ist ein echter 3D-Knochen und ein
- * Gelenkstück führt in den Rücken. Ein Glanzstreifen läuft über den Flügel.
+ * einzeln biegen – so entstehen beim Schlagen keine Lücken. Die Ebene "vorne" liegt etwas vor und hinter der
+ * Ebene "hinten"; bei Flügeln mit Knochen ist die Vorderkante ein echter 3D-Knochen und ein Gelenkstück führt
+ * in den Rücken. Ein Glanzstreifen läuft über den Flügel.
  * Blockbench-Stil (Einstellung fluegelBlock): dieselben Flügel eckig wie ein Minecraft-Modell – vier starre
  * Platten mit groben Pixeln und kantigen Knochen-Würfeln statt der weichen Streifen.
  * Selbst erstellte Flügel (ein Bild im alten Format) werden weiter mit zwei Flächen gezeichnet.
@@ -88,7 +88,7 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	private void neueFluegel(PoseStack poseStack, SubmitNodeCollector sammler, int licht, AvatarRenderState zustand,
 							 LocalPlayer spieler, String id, Kosmetik.FluegelForm form) {
-		bewege(zustand, spieler);
+		bewege(zustand, spieler, form.tempo());
 		int l = form.leuchtet() ? VOLL_HELL : licht;
 		float zeit = zustand.ageInTicks / 20f;
 		float glanzBand = ((zeit * 0.45f) % 1.6f - 0.3f) * WTW;
@@ -134,10 +134,10 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 			}
 		}
 
-		sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(Kosmetik.fluegelEbene(id, "hinten")), hinten::zeichne);
-		sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(Kosmetik.fluegelEbene(id, "vorne")), vorne::zeichne);
+		sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutout(Kosmetik.fluegelEbene(id, "hinten")), hinten::zeichneBeidseitig);
+		sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutout(Kosmetik.fluegelEbene(id, "vorne")), vorne::zeichneBeidseitig);
 		if (!knochen.leer()) {
-			sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(WEISS), knochen::zeichne);
+			sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutout(WEISS), knochen::zeichneBeidseitig);
 		}
 	}
 
@@ -152,7 +152,7 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	 */
 	private void blockFluegel(PoseStack poseStack, SubmitNodeCollector sammler, int licht, AvatarRenderState zustand,
 							  LocalPlayer spieler, String id, Kosmetik.FluegelForm form) {
-		bewege(zustand, spieler);
+		bewege(zustand, spieler, form.tempo());
 		int l = form.leuchtet() ? VOLL_HELL : licht;
 		boolean umhang = CapeLayer.zeigtUmhang(spieler, Kosmetik.outfit(zustand));
 		float sb = WTW / NB;          // Plattenbreite in px
@@ -170,20 +170,22 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 			Rahmen m = wurzel.kopie().schiebe(0, -kante(form, 0) * PX, 0);
 			for (int s = 0; s < NB; s++) {
-				float u0 = s / (float) NB, u1 = (s + 1) / (float) NB;
+				float w = s == NB - 1 ? sb : sb + OV * 1.5f;   // etwas unter die nächste Platte, damit am Scharnier kein Spalt bleibt
+				float u0 = s / (float) NB, u1 = u0 + w / WTW;
 				// drei Lagen ergeben eine dicke Platte; jede zweite Platte ist etwas dunkler (kantiger Look)
 				float hell = s % 2 == 0 ? 1.0f : 0.93f;
-				flaeche(platten, ziel, m, 0, 0, sb, WTH, PLATTE, u0, 0, u1, 1, Geometrie.grau(hell), l);
-				flaeche(platten, ziel, m, 0, 0, sb, WTH, 0, u0, 0, u1, 1, Geometrie.grau(hell * 0.9f), l);
-				flaeche(platten, ziel, m, 0, 0, sb, WTH, -PLATTE, u0, 0, u1, 1, Geometrie.grau(hell * 0.8f), l);
+				flaeche(platten, ziel, m, 0, 0, w, WTH, PLATTE, u0, 0, u1, 1, Geometrie.grau(hell), l);
+				flaeche(platten, ziel, m, 0, 0, w, WTH, 0, u0, 0, u1, 1, Geometrie.grau(hell * 0.9f), l);
+				flaeche(platten, ziel, m, 0, 0, w, WTH, -PLATTE, u0, 0, u1, 1, Geometrie.grau(hell * 0.8f), l);
 
-				// Knochen: ein gerader Würfel pro Platte
+				// Knochen: ein Würfel pro Platte
 				float x0 = s * sb / PX, x1 = (s + 1) * sb / PX;
 				if (form.dicke() > 0 && x0 < form.knochenBis()) {
 					float xe = Math.min(x1, form.knochenBis());
-					float y = (kante(form, x0) + kante(form, xe)) / 2f * PX;
+					float y0 = kante(form, x0) * PX, y1 = kante(form, xe) * PX, lang = (xe - x0) * PX;
 					float t = form.dicke() * 2 * PX * 1.5f * (1 - 0.4f * s / (float) NB);
-					quader(knochen, ziel, m.kopie().schiebe(0, y, 0), (xe - x0) * PX, t, true, form, l);
+					quader(knochen, ziel, m.kopie().schiebe(0, y0, 0).dreheZ((float) Math.toDegrees(Math.atan2(y1 - y0, lang))),
+							(float) Math.hypot(lang, y1 - y0), t, true, form, l);
 				}
 
 				// Scharnier zur nächsten Platte: Summe der Biegungen der HD-Streifen in dieser Platte
@@ -197,9 +199,9 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 			}
 		}
 
-		sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(Kosmetik.fluegelBlock(id)), platten::zeichne);
+		sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutout(Kosmetik.fluegelBlock(id)), platten::zeichneBeidseitig);
 		if (!knochen.leer()) {
-			sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(WEISS), knochen::zeichne);
+			sammler.submitCustomGeometry(poseStack, RenderTypes.entityCutout(WEISS), knochen::zeichneBeidseitig);
 		}
 	}
 
@@ -223,9 +225,16 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		for (int i = 0; i < 4; i++) {
 			ziel.setze(pos, i * 3);
 		}
+		// überwiegend von oben beleuchtet: die Farben bleiben kräftig, egal wie der Flügel gerade steht
 		float[] n = new float[3];
 		m.richtung(0, 0, 1, n, 0);
-		n[2] = -n[2];
+		n[0] *= 0.35f;
+		n[1] = n[1] * 0.35f - 1;
+		n[2] *= -0.35f;
+		float lang = (float) Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+		for (int i = 0; i < 3; i++) {
+			n[i] /= lang;
+		}
 		g.add(pos, new float[]{u0, v0, u1, v0, u1, v1, u0, v1}, n, farbe, licht);
 	}
 
@@ -260,7 +269,7 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	}
 
 	/** Bewegung: Schlagen beim Laufen/Springen/Fliegen, Gleiten im Stand, Anlegen beim Schleichen. */
-	private static void bewege(AvatarRenderState zustand, LocalPlayer spieler) {
+	private static void bewege(AvatarRenderState zustand, LocalPlayer spieler, float eigenesTempo) {
 		long jetzt = System.nanoTime();
 		float dt = zuletzt == 0 ? 0 : Math.min(0.05f, Math.max(0, (jetzt - zuletzt) / 1e9f));
 		zuletzt = jetzt;
@@ -282,7 +291,7 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		} else {
 			modus = 1; tempo = 1.0f;
 		}
-		phase += dt * 5.2f * tempo;
+		phase += dt * 5.2f * tempo * eigenesTempo;
 		float p = phase;
 		float[] ziel;
 		if (modus == 0) {
@@ -371,6 +380,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 				.setUv(u, v)
 				.setOverlay(OverlayTexture.NO_OVERLAY)
 				.setLight(licht)
-				.setNormal(pose, 0.0f, 0.0f, 1.0f);
+				.setNormal(pose, 0.0f, 0.0f, Math.signum(x));   // gespiegelte Seite umdrehen, damit beide Flügel gleich hell sind
 	}
 }

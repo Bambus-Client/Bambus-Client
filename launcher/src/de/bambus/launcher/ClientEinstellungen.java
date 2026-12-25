@@ -122,6 +122,20 @@ final class ClientEinstellungen {
 		}
 	}
 
+	/** Höhe der Schulter im Bild der 3D-Flügel, 0 (oben) bis 64 (wie der erste Punkt der Kante in Kosmetik.FORMEN). */
+	static double fluegelSchulter(String id) {
+		switch (id == null ? "" : id) {
+			case "nachtschwinge": return 30;
+			case "seraph": return 32;
+			case "sakura": return 34;
+			case "kristall": case "aurora": return 36;
+			case "drache": case "cyber": case "schmetterling": case "bambus": return 38;
+			case "phoenix": return 40;
+			case "engel": return 47;
+			default: return 12;
+		}
+	}
+
 	/** {id, Name, Farbe} – wie Kosmetik.PARTIKEL in der Mod */
 	static final String[][] PARTIKEL = {
 			{"funken", "Neon-Funken", "00E5FF"},

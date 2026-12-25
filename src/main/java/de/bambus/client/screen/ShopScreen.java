@@ -346,7 +346,7 @@ public class ShopScreen extends Screen {
 			return;
 		}
 		int groesse = Math.round(Math.min((bildH - 40) / 2.15f, bb / (w == null || a == Garderobe.Art.FLUEGEL ? 2.3f : 1.8f))), x1 = bx, y1 = by, x2 = bx + bb, y2 = by + bildH;
-		float ruhe = a == Garderobe.Art.CAPES || a == Garderobe.Art.FLUEGEL ? 152 : -24;   // Rückenstücke zuerst von hinten
+		float ruhe = a == Garderobe.Art.FLUEGEL ? 172 : a == Garderobe.Art.CAPES ? 152 : -24;   // Rückenstücke zuerst von hinten
 		float blick = Anim.zu("shop-blick", ruhe, Anim.GLEITEN * 0.5f) + drehung;
 		if (a == Garderobe.Art.EMOTES) {
 			EmoteSpieler.zeichne(g, Emotes.nachId(w.id()), zeit(), x1, y1, x2, y2, groesse, 0);
@@ -654,7 +654,7 @@ public class ShopScreen extends Screen {
 		}
 		switch (w.art()) {
 			case CAPES -> EmoteSpieler.anprobe(g, nur, x, y, x2, y2, 40, 155, 0.95f);
-			case FLUEGEL -> EmoteSpieler.anprobe(g, nur, x, y, x2, y2, 24, 160, 1.15f);
+			case FLUEGEL -> EmoteSpieler.anprobe(g, nur, x, y, x2, y2, Math.min(40, Math.round(b / 2.4f)), 180, 1.45f);   // beide Flügel gleich gut zu sehen
 			default -> EmoteSpieler.anprobe(g, nur, x, y, x2, y2, 46, -28, 1.78f);
 		}
 	}

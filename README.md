@@ -91,14 +91,15 @@ Discord-Status, empfohlene Server). „HUD BEARBEITEN“ öffnet den Editor zum 
 - Gegner-Leben als Zahl, Freelook und Fullbright sind schaltbar, weil manche Server sie verbieten.
 
 ### Kosmetik
-Seit 3.3 im neuen HD-Look: weiche Verläufe, Glanz, Leuchten und echte 3D-Formen.
+Pixel-Art mit Glanz, Leuchten und echten 3D-Formen.
 - **Umhänge (wehend):** Bambuswald, Neon-Platine, Cyber, Galaxie, Synthwave, Matrix, Polarlicht, Glut –
   aus 24 Stoff-Reihen mit Stoffdicke: Wellen laufen nach unten, beim Laufen, Sprinten und Fallen weht er
   stärker. Jeder hat eine leuchtende Animation (Glühwürmchen, Datenregen, Nordlicht, Flammen …).
   Das Design erscheint auch auf der Elytra.
 - **Flügel (3D):** Engel, Seraph, Nachtschwinge, Kristall, Aurora, Sakura, Phönix, Drache, Cyber, Schmetterling, Bambus –
-  24 Streifen pro Flügel biegen sich ohne Lücken, Deckfedern liegen als eigene Ebene darüber, die Vorderkante
-  ist ein echter Knochen, ein Gelenkstück führt in den Rücken, ein Glanz läuft über die Federn.
+  jeder mit eigener Form (Schwanenflügel, sechs Schwingen, Sichelklingen, Eiskristalle, Lichtbänder, Kirschzweige, Flammen,
+  Flughaut, Panzerplatten, Falter, Bambusrohre) und eigenem Schlagtempo. 24 Streifen pro Flügel biegen sich ohne Lücken,
+  eine zweite Ebene gibt Tiefe, ein Glanz läuft darüber.
   Bewegung: schlagen beim Laufen, Springen und Fliegen, gleiten im Stand, anlegen beim Schleichen.
 - **Flügel-Paket 1 (Pixel-Look):** Engel Classic, Drache Classic, Fee, Phönix Classic – aus Blockbench-Modellen
   umgerechnet mit [`werkzeuge/flügel_aus_bbmodel.py`](werkzeuge/fl%C3%BCgel_aus_bbmodel.py) (quadratische Bilder, Gelenk oben links).
@@ -108,7 +109,7 @@ Seit 3.3 im neuen HD-Look: weiche Verläufe, Glanz, Leuchten und echte 3D-Formen
 - **Kill-Effekte:** Neon-Blitz, Feuerwerk, Seelen, Flammen, Herzen, Totem – Ring, Doppelspirale und Blitz
 - **Pfeil-Spuren:** als Spirale hinter eigenen Pfeilen, Dreizacken und Perlen
 
-Die Texturen entstehen mit [`werkzeuge/flügel_3d.py`](werkzeuge/fl%C3%BCgel_3d.py) und `werkzeuge/capes_pixel.py`.
+Die Texturen entstehen mit [`werkzeuge/flügel_pixel.py`](werkzeuge/fl%C3%BCgel_pixel.py) und `werkzeuge/capes_pixel.py`.
 
 ### Eigene Kosmetik erstellen
 Im Launcher unter **GARDEROBE → „+ Erstellen“** öffnet sich das Kosmetik-Studio:

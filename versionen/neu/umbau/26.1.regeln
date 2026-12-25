@@ -45,6 +45,8 @@ Screens\.getButtons\( => Screens.getWidgets(
 \bClickType\b => ContainerInput
 \.handleInventoryMouseClick\( => .handleContainerInput(
 \bmc\.resizeDisplay\(\) => mc.resizeGui()
+# entityCutout zeichnet seit 26.1 beide Seiten, die Fassung ohne Rückseiten heißt entityCutoutCull (Reihenfolge wichtig)
+RenderTypes\.entityCutout\( => RenderTypes.entityCutoutCull(
 RenderTypes\.entityCutoutNoCull\( => RenderTypes.entityCutout(
 OptionsScreen\(this, minecraft\.options\) => OptionsScreen(this, minecraft.options, minecraft.level != null)
 

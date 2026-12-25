@@ -25,7 +25,7 @@ final class Spielermodell {
 	private boolean schmal;
 	private BufferedImage cape;
 	private BufferedImage fluegel;
-	private double fluegelGroesse = 1;
+	private double fluegelGroesse = 1, fluegelSchulter = 12;
 	private final Map<String, BufferedImage> schattiert = new HashMap<>();
 
 	void setSkin(BufferedImage bild, boolean schmal) {
@@ -81,12 +81,13 @@ final class Spielermodell {
 	private BufferedImage fluegelQuelle;
 
 	void setFluegel(BufferedImage bild) {
-		setFluegel(bild, 1);
+		setFluegel(bild, 1, 12);
 	}
 
-	/** groesse: Faktor auf Breite und Höhe (1 = normal). */
-	void setFluegel(BufferedImage bild, double groesse) {
+	/** groesse: Faktor auf Breite und Höhe (1 = normal); schulter: Höhe der Schulter im 2:1-Bild, 0 (oben) bis 64. */
+	void setFluegel(BufferedImage bild, double groesse, double schulter) {
 		this.fluegelGroesse = groesse;
+		this.fluegelSchulter = schulter;
 		if (bild == fluegelQuelle) return;
 		fluegelQuelle = bild;
 		this.fluegel = bild == null ? null : argb(bild);
@@ -241,8 +242,9 @@ final class Spielermodell {
 			double breite = (breitesBild ? 19 : 14) * gr;
 			double gelenk = 0.45;
 			int ug = (int) Math.round(w * gelenk);
-			double oben0 = 24 + ((breitesBild ? 23.6 : 24.8) - 24) * gr, oben1 = 24 + ((breitesBild ? 27.0 : 30.4) - 24) * gr;
 			double hoehe = breitesBild ? breite * h / w : 12 * gr;
+			double sitz = breitesBild ? (fluegelSchulter - 12) / 64 * hoehe : 0;   // Schulter bleibt am Rücken
+			double oben0 = 24 + ((breitesBild ? 23.6 : 24.8) - 24) * gr + sitz, oben1 = 24 + ((breitesBild ? 27.0 : 30.4) - 24) * gr + sitz;
 			double obenG = oben0 + (oben1 - oben0) * gelenk + hub * 0.4;
 			for (int seite = -1; fluegelBlock && breitesBild && seite <= 1; seite += 2) {
 				// Blockbench-Stil: vier starre Platten, die stufig knicken; zwei Lagen wirken wie eine dicke Platte
