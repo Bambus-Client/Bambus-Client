@@ -1,0 +1,62 @@
+# Vorübergehend: zeigt, ob sich der offizielle Minecraft Launcher über die Windows-Bedienhilfen bedienen lässt.
+name: Launcher-Probe
+on:
+  push:
+    branches: [claude/clever-archimedes-d5lovb]
+    paths: ['.github/workflows/launcher-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Launcher installieren und öffnen
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force probe | Out-Null
+          curl.exe -sSL -o probe\mc.msi https://launcher.mojang.com/download/MinecraftInstaller.msi
+          Get-AuthenticodeSignature probe\mc.msi | Format-List Status, SignerCertificate
+          Start-Process msiexec -ArgumentList '/i', "$PWD\probe\mc.msi", '/qn' -Wait
+          Remove-Item probe\mc.msi
+          Get-ChildItem "${env:ProgramFiles(x86)}\Minecraft Launcher"
+          Start-Process "${env:ProgramFiles(x86)}\Minecraft Launcher\MinecraftLauncher.exe"
+          Start-Sleep 60
+      - name: Was sehen die Bedienhilfen?
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+          function Bild($n) {
+            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+            [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+            $b.Save("$PWD\probe\$n.png")
+          }
+          Get-Process | Where-Object { $_.Path -like '*inecraft*' } | Format-Table Id, ProcessName, MainWindowHandle, MainWindowTitle, Path -AutoSize | Out-String -Width 250
+          Bild a
+          $A = [System.Windows.Automation.AutomationElement]
+          foreach ($runde in 1..3) {
+            "=== Runde $runde"
+            foreach ($f in $A::RootElement.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) {
+              $c = $f.Current; "FENSTER '$($c.Name)' $($c.ClassName) pid $($c.ProcessId) $($c.BoundingRectangle)"
+              if ($c.Name -notlike '*inecraft*') { continue }
+              foreach ($e in $f.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) {
+                $c = $e.Current; "  $($c.ControlType.ProgrammaticName) id='$($c.AutomationId)' name='$($c.Name)' class='$($c.ClassName)' an=$($c.IsEnabled) $($c.BoundingRectangle) [$(($e.GetSupportedPatterns() | ForEach-Object ProgrammaticName) -join ',')]"
+              }
+            }
+            Start-Sleep 6
+          }
+          Bild b
+          "=== Schließen"
+          taskkill /IM MinecraftLauncher.exe; taskkill /IM Minecraft.exe
+          Start-Sleep 6
+          Get-Process | Where-Object { $_.Path -like '*inecraft*' } | Format-Table Id, ProcessName, Path -AutoSize | Out-String -Width 250
+          Get-ChildItem "$env:APPDATA\.minecraft" -ErrorAction SilentlyContinue | Format-Table Name, Length
+          foreach ($n in 'launcher_ui_state.json', 'launcher_settings.json', 'launcher_profiles.json') { $p = "$env:APPDATA\.minecraft\$n"; if (Test-Path $p) { "--- $n"; Get-Content $p -TotalCount 60 } }
+          Copy-Item "$env:APPDATA\.minecraft\launcher_log.txt" probe -ErrorAction SilentlyContinue
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe
+          path: probe
