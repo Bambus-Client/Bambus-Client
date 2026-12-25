@@ -349,6 +349,17 @@ public final class KosmetikSymbole {
 		bild(g, ART_SYMBOLE.get(art), x, y, 1, farbe, true);
 	}
 
+	/** Ein einzelner kleiner Funke (5 × 5) einer Partikel-Art, zentriert um (cx, cy). */
+	public static void funke(GuiGraphics g, String id, int farbe, int cx, int cy) {
+		String motiv = switch (id) {
+			case "komet" -> "glitzer";
+			case "zauber" -> "magie";
+			case "kirsche" -> "herzen";
+			default -> id;
+		};
+		bild(g, SPUR_MOTIVE.getOrDefault(motiv, SPUR_MOTIVE.get("funken")), cx - 2, cy - 2, 1, farbe, false);
+	}
+
 	/** Vorderseite des Capes (10 × 16 Pixel im 64 × 32-Bild), doppelt groß. */
 	private static void cape(GuiGraphics g, String id, int farbe, int cx, int cy) {
 		g.fill(cx - 11, cy - 23, cx + 11, cy + 11, Farben.alpha(farbe, 40));

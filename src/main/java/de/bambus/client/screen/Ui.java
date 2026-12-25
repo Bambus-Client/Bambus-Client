@@ -409,7 +409,7 @@ public final class Ui {
 				icon(g, symbol, sx, y + (h - is) / 2, is, Anim.mische(leise(), art == Art.GEFAHR ? tx : akzentText(), hover));
 				sx += is + 8;
 			}
-			text(g, font, kuerzen(font, t, gr, Math.round(x + b - sx - 6)), sx, y + (h - th) / 2f + 0.5f, gr, tx);
+			if (!t.isEmpty()) text(g, font, kuerzen(font, t, gr, Math.round(x + b - sx - 6)), sx, y + (h - th) / 2f + 0.5f, gr, tx);
 		}
 	}
 

@@ -15,7 +15,6 @@ import de.bambus.client.BambusClient;
 import de.bambus.client.BambusConfig;
 import de.bambus.client.Fadenkreuz;
 import de.bambus.client.Farben;
-import de.bambus.client.Funktionen;
 import de.bambus.client.hud.HudModul;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -39,17 +38,16 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Das Bambus-Menü im Neon-Look (Rechts-Shift).
- * Tabs: Module · Funktionen · Fadenkreuz · Mehr – mit der TAB-Taste wechseln.
- * Das Textur-Modul ist eine Karte unter MODULE; Einstellungen jeder Modul-Karte über ⋮ oder Rechtsklick.
- * Kosmetik gibt es in der Garderobe (GarderobeScreen).
+ * Tabs: Module · Freunde · Mehr – mit der TAB-Taste wechseln; Shop und Mods öffnen ihr eigenes Fenster.
+ * Alles zum Ein- und Ausschalten ist eine Karte unter MODULE, Einstellungen jeder Karte über ⋮ oder Rechtsklick.
+ * Kosmetik gibt es im Shop (ShopScreen) und in der Garderobe (GarderobeScreen).
  */
 public class BambusMenuScreen extends Screen {
 
 	/** Bereiche des Menüs – links in der Seitenleiste. */
 	private enum Tab {
-		MODULE("Module", "HUD & Texturen", "alle"),
-		FUNKTIONEN("Funktionen", "Zoom & Visuals", "blitz"),
-		FADENKREUZ("Fadenkreuz", "Form & Farbe", "fadenkreuz"),
+		MODULE("Module", "HUD, PvP & Extras", "alle"),
+		SHOP("Shop", "Alle Kosmetik", "kosmetik"),
 		FREUNDE("Freunde", "Liste & Online", "person"),
 		MODS("Mods", "Modrinth & Neustart", "mods"),
 		MEHR("Mehr", "Design & Extras", "mehr");
@@ -63,6 +61,11 @@ public class BambusMenuScreen extends Screen {
 			this.untertitel = untertitel;
 			this.symbol = symbol;
 		}
+
+		/** Hat dieser Bereich einen eigenen Bildschirm? */
+		boolean eigenesFenster() {
+			return this == SHOP || this == MODS;
+		}
 	}
 
 	/** Eine Schalter-Karte; fav = Modul-Id (Stern), einstellungen = öffnet das ⋮-Fenster (oder null). */
@@ -73,7 +76,7 @@ public class BambusMenuScreen extends Screen {
 		}
 	}
 
-	private static final String[] KATEGORIEN = {"ALLE", "PVP", "HUD", "INFO", "★"};
+	private static final String[] KATEGORIEN = {"ALLE", "PVP", "HUD", "INFO", "EXTRAS", "★"};
 	private static String kategorie = "ALLE";
 	private EditBox suchFeld;
 	private EditBox freundFeld;
@@ -164,6 +167,10 @@ public class BambusMenuScreen extends Screen {
 	private void wechsle(Tab neu) {
 		if (neu == Tab.MODS) {   // eigener Bildschirm mit mehr Platz für Suche und Liste
 			minecraft.setScreen(new ModBrowserScreen(this));
+			return;
+		}
+		if (neu == Tab.SHOP) {
+			minecraft.setScreen(new ShopScreen(this));
 			return;
 		}
 		einstellungsZiel = null;
@@ -287,10 +294,8 @@ public class BambusMenuScreen extends Screen {
 		int y0 = iy - scroll + (int) ((1 - wechsel) * 10);
 		inhaltHoehe = switch (tab) {
 			case MODULE -> karten(g, mx, my, moduleKarten(), ix, y0, ib);
-			case FUNKTIONEN -> funktionen(g, mx, my, ix, y0, ib);
-			case FADENKREUZ -> fadenkreuz(g, mx, my, ix, y0, ib);
 			case FREUNDE -> freunde(g, mx, my, ix, y0, ib);
-			case MODS -> 0;   // öffnet den ModBrowserScreen
+			case SHOP, MODS -> 0;   // eigene Bildschirme
 			case MEHR -> mehr(g, mx, my, ix, y0, ib);
 		};
 		if (wechsel < 1f) {
@@ -429,8 +434,7 @@ public class BambusMenuScreen extends Screen {
 	private static String tabSymbol(Tab t) {
 		return switch (t) {
 			case MODULE -> "module";
-			case FUNKTIONEN -> "blitz";
-			case FADENKREUZ -> "plus";
+			case SHOP -> "shop";
 			case FREUNDE -> "freunde";
 			case MODS -> "mods";
 			case MEHR -> "mehr";
@@ -541,6 +545,7 @@ public class BambusMenuScreen extends Screen {
 		}
 		texturKarte(k, suche, c);
 		wegpunkteKarte(k, suche, c);
+		funktionsKarten(k, suche, c);
 		if (!suche.isEmpty() || !kategorie.equals("ALLE")) {
 			k.remove(0); // "HUD (alles)" nur in der vollen Liste
 		}
@@ -567,6 +572,7 @@ public class BambusMenuScreen extends Screen {
 	private void extraKarte(List<Karte> k, String suche, BambusConfig c, String kat, String suchWorte, Karte karte) {
 		String id = karte.fav();
 		boolean passt = suche.isEmpty() || karte.name().toLowerCase(java.util.Locale.ROOT).contains(suche)
+				|| Sprache.t(karte.name()).toLowerCase(java.util.Locale.ROOT).contains(suche)
 				|| karte.text().toLowerCase(java.util.Locale.ROOT).contains(suche) || suchWorte.contains(suche);
 		boolean fav = c.favoriten.contains(id);
 		boolean drin = kategorie.equals("ALLE") || kategorie.equals(kat) || (kategorie.equals("★") && fav);
@@ -578,74 +584,52 @@ public class BambusMenuScreen extends Screen {
 			if (x.fav() != null && c.favoriten.contains(x.fav())) favoriten++;
 		}
 		boolean hudAlles = !k.isEmpty() && k.get(0).fav() == null;
-		k.add(fav ? favoriten + (hudAlles ? 1 : 0) : k.size(), karte);
+		boolean vorn = fav || "fadenkreuz".equals(id);   // das Fadenkreuz steht gleich nach den Favoriten
+		k.add(vorn ? favoriten + (hudAlles ? 1 : 0) : k.size(), karte);
 	}
 
-	private List<Karte> funktionsKarten() {
-		BambusConfig c = cfg();
-		List<Karte> k = new ArrayList<>();
-		k.add(new Karte("Zoom mit Mausrad", "C halten · Mausrad = näher/weiter",
-				() -> c.scrollZoom, () -> c.scrollZoom = !c.scrollZoom, Farben.NEON));
-		k.add(new Karte("Freelook", "Linke Alt halten · ⚠ nicht überall erlaubt",
-				() -> c.freelook, () -> c.freelook = !c.freelook, Farben.NEON_PINK));
-		k.add(new Karte("Fullbright", "Alles hell · ⚠ nicht überall erlaubt",
-				() -> c.fullbright, () -> c.fullbright = !c.fullbright, Farben.NEON_PINK));
-		k.add(new Karte("Gegner-Leben als Zahl", "Target-HUD zeigt genaue ❤ · ⚠ nicht überall erlaubt",
-				() -> c.gegnerLebenZahl, () -> c.gegnerLebenZahl = !c.gegnerLebenZahl, Farben.NEON_PINK));
-		k.add(new Karte("Bambus-Hauptmenü", "Neon-Startbildschirm statt Minecraft-Menü",
-				() -> c.bambusHauptmenue, () -> c.bambusHauptmenue = !c.bambusHauptmenue, Farben.NEON_CYAN));
-		k.add(new Karte("Bambus-Pause-Menü", "Escape-Menü mit Karten, Garderobe und HUD (neues Design)",
-				() -> c.bambusPausenmenue, () -> c.bambusPausenmenue = !c.bambusPausenmenue, Farben.NEON_CYAN));
-		return k;
+	/** Fadenkreuz, Zoom, Visuals, Anzeigen von Minecraft und Bambus-Menüs als Karten. */
+	private void funktionsKarten(List<Karte> k, String suche, BambusConfig c) {
+		extraKarte(k, suche, c, "PVP", "crosshair zielen absehen punkt hitmarker cooldown",
+				new Karte("Fadenkreuz", "Eigene Form, Farbe und Treffer-Marker", () -> c.fadenkreuzAn, () -> c.fadenkreuzAn = !c.fadenkreuzAn,
+						Farben.NEON_PINK, "fadenkreuz", () -> oeffneEinstellungen(Fadenkreuz.MODUL)));
+		extraKarte(k, suche, c, "PVP", "hit particles funken", new Karte("Treffer-Partikel", "Extra Funken, wenn du triffst",
+				() -> c.trefferPartikel, () -> c.trefferPartikel = !c.trefferPartikel, Farben.NEON_PINK, "trefferpartikel", null));
+		extraKarte(k, suche, c, "PVP", "target hud health herzen", new Karte("Gegner-Leben als Zahl",
+				"Target-HUD zeigt genaue ❤ · ⚠ nicht überall erlaubt",
+				() -> c.gegnerLebenZahl, () -> c.gegnerLebenZahl = !c.gegnerLebenZahl, Farben.NEON_PINK, "gegnerleben", null));
+
+		extraKarte(k, suche, c, "EXTRAS", "scroll", new Karte("Zoom mit Mausrad", "C halten · Mausrad = näher/weiter",
+				() -> c.scrollZoom, () -> c.scrollZoom = !c.scrollZoom, Farben.NEON, "zoom", null));
+		extraKarte(k, suche, c, "EXTRAS", "perspektive umschauen", new Karte("Freelook", "Linke Alt halten · ⚠ nicht überall erlaubt",
+				() -> c.freelook, () -> c.freelook = !c.freelook, Farben.NEON, "freelook", null));
+		extraKarte(k, suche, c, "EXTRAS", "gamma helligkeit nachtsicht", new Karte("Fullbright", "Alles hell · ⚠ nicht überall erlaubt",
+				() -> c.fullbright, () -> c.fullbright = !c.fullbright, Farben.NEON, "fullbright", null));
+		extraKarte(k, suche, c, "EXTRAS", "fps leistung performance", new Karte("Low-End-Modus", "Sparsame Grafik für langsame PCs",
+				() -> c.lowEnd, () -> Visuals.lowEnd(minecraft, !c.lowEnd), Farben.NEON, "low-end", null));
+		String zeit = Visuals.ZEITEN[Math.floorMod(c.zeitModus, Visuals.ZEITEN.length)], wetter = Visuals.WETTER[Math.floorMod(c.wetterModus, Visuals.WETTER.length)];
+		extraKarte(k, suche, c, "EXTRAS", "time weather tag nacht mittag regen klar", angepasst("Zeit & Wetter",
+				Visuals.zeitWetterAngepasst() ? Sprache.t(zeit) + " · " + Sprache.t(wetter) : "Tageszeit und Wetter nur für dich",
+				Visuals::zeitWetterAngepasst, Visuals::zeitWetterNormal, "zeitwetter", Visuals.ZEIT_WETTER));
+		extraKarte(k, suche, c, "EXTRAS", "seitenleiste größe", new Karte("Scoreboard", "Rechte Seitenleiste · Größe " + c.scoreboardGroesse + " %",
+				() -> c.scoreboardAn, () -> c.scoreboardAn = !c.scoreboardAn, Farben.NEON_CYAN, "scoreboard", () -> oeffneEinstellungen(Anzeigen.SCOREBOARD)));
+		extraKarte(k, suche, c, "EXTRAS", "boss größe", new Karte("Bossbar", "Bossleiste oben · Größe " + c.bossbarGroesse + " %",
+				() -> c.bossbarAn, () -> c.bossbarAn = !c.bossbarAn, Farben.NEON_CYAN, "bossbar", () -> oeffneEinstellungen(Anzeigen.BOSSBAR)));
+		extraKarte(k, suche, c, "EXTRAS", "größe skalieren", angepasst("Tabliste & Chat",
+				"Größe: Tabliste " + c.tablisteGroesse + " % · Chat " + c.chatGroesse + " %",
+				Anzeigen::tablisteChatAngepasst, Anzeigen::tablisteChatNormal, "tablistechat", Anzeigen.TABLISTE_CHAT));
+		extraKarte(k, suche, c, "EXTRAS", "startbildschirm titel", new Karte("Bambus-Hauptmenü", "Neon-Startbildschirm statt Minecraft-Menü",
+				() -> c.bambusHauptmenue, () -> c.bambusHauptmenue = !c.bambusHauptmenue, Farben.NEON_CYAN, "hauptmenue", null));
+		extraKarte(k, suche, c, "EXTRAS", "escape esc", new Karte("Bambus-Pause-Menü", "Escape-Menü mit Karten, Garderobe und HUD (neues Design)",
+				() -> c.bambusPausenmenue, () -> c.bambusPausenmenue = !c.bambusPausenmenue, Farben.NEON_CYAN, "pausenmenue", null));
 	}
 
-	/** Funktionen + Anzeigen anpassen (Scoreboard, Bossbar, Tabliste, Chat). */
-	private int funktionen(GuiGraphics g, int mx, int my, int x, int y, int b) {
-		BambusConfig c = cfg();
-		int h = karten(g, mx, my, funktionsKarten(), x, y, b);
-		int zy = y + h + 6;
-		abschnitt(g, "VISUALS & LEISTUNG", x, zy);
-		zy += 12;
-		List<Karte> vis = List.of(
-				new Karte("Treffer-Partikel", "Extra Funken, wenn du triffst", () -> c.trefferPartikel, () -> c.trefferPartikel = !c.trefferPartikel, Farben.NEON_CYAN),
-				new Karte("Low-End-Modus", "Sparsame Grafik für langsame PCs", () -> c.lowEnd, () -> Visuals.lowEnd(minecraft, !c.lowEnd), Farben.NEON));
-		zy += karten(g, mx, my, vis, x, zy, b, 2);
-		int hb = (b - 6) / 2;
-		auswahl(g, mx, my, "ZEIT", Visuals.ZEITEN[Math.floorMod(c.zeitModus, Visuals.ZEITEN.length)], x, zy, hb,
-				() -> c.zeitModus = Math.floorMod(c.zeitModus - 1, Visuals.ZEITEN.length),
-				() -> c.zeitModus = Math.floorMod(c.zeitModus + 1, Visuals.ZEITEN.length));
-		auswahl(g, mx, my, "WETTER", Visuals.WETTER[Math.floorMod(c.wetterModus, Visuals.WETTER.length)], x + hb + 6, zy, hb,
-				() -> c.wetterModus = Math.floorMod(c.wetterModus - 1, Visuals.WETTER.length),
-				() -> c.wetterModus = Math.floorMod(c.wetterModus + 1, Visuals.WETTER.length));
-		zy += 28;
-		abschnitt(g, "ANZEIGEN ANPASSEN", x, zy);
-		zy += 12;
-		List<Karte> an = List.of(
-				new Karte("Scoreboard", "Rechte Seitenleiste ein/aus", () -> c.scoreboardAn, () -> c.scoreboardAn = !c.scoreboardAn, Farben.NEON_CYAN),
-				new Karte("Bossbar", "Bossleiste oben ein/aus", () -> c.bossbarAn, () -> c.bossbarAn = !c.bossbarAn, Farben.NEON_CYAN));
-		zy += karten(g, mx, my, an, x, zy, b, 2);
-		int sb = (b - 6) / 2;
-		auswahl(g, mx, my, "SCORE", c.scoreboardGroesse + " %", x, zy, sb,
-				() -> c.scoreboardGroesse = Anzeigen.naechste(c.scoreboardGroesse, -1),
-				() -> c.scoreboardGroesse = Anzeigen.naechste(c.scoreboardGroesse, 1));
-		auswahl(g, mx, my, "BOSS", c.bossbarGroesse + " %", x + sb + 6, zy, sb,
-				() -> c.bossbarGroesse = Anzeigen.naechste(c.bossbarGroesse, -1),
-				() -> c.bossbarGroesse = Anzeigen.naechste(c.bossbarGroesse, 1));
-		zy += 22;
-		auswahl(g, mx, my, "TAB", c.tablisteGroesse + " %", x, zy, sb,
-				() -> c.tablisteGroesse = Anzeigen.naechste(c.tablisteGroesse, -1),
-				() -> c.tablisteGroesse = Anzeigen.naechste(c.tablisteGroesse, 1));
-		auswahl(g, mx, my, "CHAT", c.chatGroesse + " %", x + sb + 6, zy, sb,
-				() -> setzeChat(c, -1), () -> setzeChat(c, 1));
-		zy += 22;
-		return zy - y;
-	}
-
-	/** Chat-Größe über die Minecraft-Option, damit Klicks auf Chat-Links weiter passen. */
-	private void setzeChat(BambusConfig c, int richtung) {
-		c.chatGroesse = Math.min(100, Anzeigen.naechste(c.chatGroesse, richtung));
-		minecraft.options.chatScale().set(c.chatGroesse / 100.0);
-		minecraft.options.save();
+	/** Karte ohne eigenen Schalter: an = etwas ist verstellt; Ausschalten stellt auf normal, Anschalten öffnet die Einstellungen. */
+	private Karte angepasst(String name, String text, BooleanSupplier verstellt, Runnable normal, String id, Einstellbar ziel) {
+		return new Karte(name, text, verstellt, () -> {
+			if (verstellt.getAsBoolean()) normal.run();
+			else oeffneEinstellungen(ziel);
+		}, Farben.NEON_CYAN, id, () -> oeffneEinstellungen(ziel));
 	}
 
 	/** Zeichnet Karten im Raster und gibt die benötigte Höhe zurück. */
@@ -822,8 +806,9 @@ public class BambusMenuScreen extends Screen {
 	private void einstellungsFenster(GuiGraphics g, int mx, int my, Einstellbar ziel) {
 		List<Einstellung> zeilen = ziel.einstellungen();
 		int zeile = 20;
-		int fb = Math.min(ziel == Texturen.MODUL ? 400 : 360, pb - 30);
-		int fh = Math.min(ph - 16, 34 + Math.max(zeilen.size() * zeile, ziel == Texturen.MODUL ? 150 : 96) + 30);
+		boolean gross = ziel == Texturen.MODUL || ziel == Fadenkreuz.MODUL, mitVorschau = gross || ziel instanceof HudModul;
+		int fb = Math.min(gross ? 400 : mitVorschau ? 360 : 260, pb - 30);
+		int fh = Math.min(ph - 16, 34 + Math.max(zeilen.size() * zeile, gross ? 150 : mitVorschau ? 96 : 0) + 30);
 		int fx = px + (pb - fb) / 2;
 		int fy = py + (ph - fh) / 2;
 		if (neu()) {   // neues Design: Glasfenster über abgedunkeltem Menü
@@ -867,6 +852,10 @@ public class BambusMenuScreen extends Screen {
 		} else if (ziel == Texturen.MODUL) {
 			vb = Math.max(110, Math.min(190, fb / 2));
 			TexturAnsicht.zeichne(g, font, fx + 8, inhaltY, vb, inhaltH, mx, my,
+					(kx, ky, kb, kh, aktion) -> klick(kx, ky, kb, kh, aktion, false));
+		} else if (ziel == Fadenkreuz.MODUL) {
+			vb = fb < 320 ? 104 : Math.min(180, fb / 2 - 10);   // schmal: Platz für die Beschriftung rechts lassen
+			FadenkreuzAnsicht.zeichne(g, fx + 8, inhaltY, vb, inhaltH, mx, my,
 					(kx, ky, kb, kh, aktion) -> klick(kx, ky, kb, kh, aktion, false));
 		}
 
@@ -1033,8 +1022,19 @@ public class BambusMenuScreen extends Screen {
 		g.disableScissor();
 	}
 
-	private int katBreite(String kat) {
-		return kat.equals("★") ? 18 : font.width(Sprache.t(kat)) + 22;
+	/** Breite einer Kategorie; enge 0 = mit Text, 1 = nur die gewählte mit Text, 2 = nur Symbole (sehr schmale Fenster). */
+	private int katBreite(String kat, int enge) {
+		return kat.equals("★") || enge == 2 || enge == 1 && !kat.equals(kategorie) ? 18 : font.width(Sprache.t(kat)) + 22;
+	}
+
+	private static int katAbstand(int enge) {
+		return enge == 2 ? 1 : 4;
+	}
+
+	private int katGesamt(int enge) {
+		int gesamt = 0;
+		for (String kat : KATEGORIEN) gesamt += katBreite(kat, enge) + katAbstand(enge);
+		return gesamt;
 	}
 
 	private static String katSymbol(String kat) {
@@ -1042,6 +1042,7 @@ public class BambusMenuScreen extends Screen {
 			case "PVP" -> "pvp";
 			case "HUD" -> "hud";
 			case "INFO" -> "info";
+			case "EXTRAS" -> "blitz";
 			case "★" -> "stern";
 			default -> "alle";
 		};
@@ -1051,11 +1052,8 @@ public class BambusMenuScreen extends Screen {
 	private void suchleiste(GuiGraphics g, int mx, int my) {
 		int y = py + 36;
 		// Suchfeld so breit, dass alle Kategorien daneben passen
-		int katGesamt = 0;
-		for (String kat : KATEGORIEN) {
-			katGesamt += katBreite(kat) + 4;
-		}
-		int suchB = Math.max(60, Math.min(120, ib - katGesamt - 8));
+		int enge = katGesamt(0) + 68 <= ib ? 0 : katGesamt(1) + 68 <= ib ? 1 : 2;
+		int suchB = Math.max(50, Math.min(120, ib - katGesamt(enge) - 8));
 		boolean neu = neu();
 		suchFeld.setBordered(!neu);
 		if (neu) {   // eigenes rundes Feld mit Lupe, das Eingabefeld selbst ohne Rahmen
@@ -1075,13 +1073,13 @@ public class BambusMenuScreen extends Screen {
 		int x = start;
 		int aktivX = x, aktivB = 0;
 		for (String kat : KATEGORIEN) {
-			int b = katBreite(kat);
+			int b = katBreite(kat, enge);
 			if (kategorie.equals(kat)) { aktivX = x; aktivB = b; }
-			x += b + 4;
+			x += b + katAbstand(enge);
 		}
 		x = start;
 		for (String kat : KATEGORIEN) {
-			int b = katBreite(kat);
+			int b = katBreite(kat, enge);
 			boolean hover = Neon.ueber(mx, my, x, y, b, 16);
 			if (neu) {
 				float h = Ui.weich("kat:" + kat, hover);
@@ -1090,7 +1088,7 @@ public class BambusMenuScreen extends Screen {
 				g.fill(x, y, x + b, y + 16, hover ? Farben.KARTE_HOVER : Farben.KARTE);
 				g.renderOutline(x, y, b, 16, Farben.LINIE);
 			}
-			x += b + 4;
+			x += b + katAbstand(enge);
 		}
 		boolean weich = cfg().menueAnimation;
 		int mxk = weich ? Math.round(Anim.zu("kat-x", aktivX, Anim.GLEITEN)) : aktivX;
@@ -1105,18 +1103,18 @@ public class BambusMenuScreen extends Screen {
 		}
 		x = start;
 		for (String kat : KATEGORIEN) {
-			int b = katBreite(kat);
+			int b = katBreite(kat, enge);
 			boolean aktiv = kategorie.equals(kat);
 			int farbe = aktiv ? (neu ? Ui.akzentText() : Farben.NEON) : kat.equals("★") ? Farben.GELB : neu ? Ui.leise() : Farben.GRAU;
 			Symbole.zeichne(g, katSymbol(kat), x + 5, y + 4, 1, farbe);
-			if (!kat.equals("★")) g.drawString(font, Sprache.t(kat), x + 16, y + 4, farbe, false);
+			if (b > 18) g.drawString(font, Sprache.t(kat), x + 16, y + 4, farbe, false);
 			final String ziel = kat;
 			klick(x, y, b, 16, () -> {
 				if (!kategorie.equals(ziel)) tabSeit = System.currentTimeMillis();
 				kategorie = ziel;
 				scroll = 0;
 			}, false);
-			x += b + 4;
+			x += b + katAbstand(enge);
 		}
 	}
 
@@ -1465,53 +1463,6 @@ public class BambusMenuScreen extends Screen {
 		return zy + 4;
 	}
 
-	// ----------------------------------------------------------- Fadenkreuz
-
-	private int fadenkreuz(GuiGraphics g, int mx, int my, int x, int y, int b) {
-		BambusConfig c = cfg();
-
-		// Vorschau
-		int vb = 96;
-		vorschauBox(g, x, y, vb, vb);
-		Fadenkreuz.zeichneBei(g, x + vb / 2, y + vb / 2);
-		Neon.text(g, font, "VORSCHAU", x + 4, y + vb + 4, 0.75f, Farben.GRAU, false);
-
-		int rx = x + vb + 12;
-		int rb = b - vb - 18;
-		karten(g, mx, my, List.of(new Karte("Eigenes Fadenkreuz", "Ersetzt das normale Fadenkreuz",
-				() -> c.fadenkreuzAn, () -> c.fadenkreuzAn = !c.fadenkreuzAn, Farben.NEON)), rx, y, rb, 1);
-
-		int zy = y + 46;
-		auswahl(g, mx, my, "FORM", Fadenkreuz.FORMEN[Math.floorMod(c.fadenkreuzForm, Fadenkreuz.FORMEN.length)],
-				rx, zy, rb,
-				() -> c.fadenkreuzForm = Math.floorMod(c.fadenkreuzForm - 1, Fadenkreuz.FORMEN.length),
-				() -> c.fadenkreuzForm = Math.floorMod(c.fadenkreuzForm + 1, Fadenkreuz.FORMEN.length));
-
-		zy += 26;
-		Neon.text(g, font, "FARBE", rx, zy + 5, 0.75f, Farben.GRAU, false);
-		int fx = rx + 44;
-		for (int i = 0; i < Fadenkreuz.FARBEN.length; i++) {
-			int sx = fx + i * 18;
-			boolean gewaehlt = Math.floorMod(c.fadenkreuzFarbe, Fadenkreuz.FARBEN.length) == i;
-			if (gewaehlt) {
-				Neon.leuchtRahmen(g, sx - 1, zy - 1, 16, 16, Fadenkreuz.FARBEN[i], 1f);
-			}
-			g.fill(sx + 1, zy + 1, sx + 13, zy + 13, Fadenkreuz.FARBEN[i]);
-			final int index = i;
-			klick(sx, zy, 14, 14, () -> {
-				c.fadenkreuzFarbe = index;
-				speichern();
-			}, true);
-		}
-
-		zy += 24;
-		auswahl(g, mx, my, "GRÖSSE", String.valueOf(c.fadenkreuzGroesse), rx, zy, rb,
-				() -> c.fadenkreuzGroesse = Math.max(Fadenkreuz.MIN_GROESSE, c.fadenkreuzGroesse - 1),
-				() -> c.fadenkreuzGroesse = Math.min(Fadenkreuz.MAX_GROESSE, c.fadenkreuzGroesse + 1));
-
-		return Math.max(vb + 16, zy + 22 - y);
-	}
-
 	/** Zeile „NAME   ‹ Wert ›“ mit zwei Pfeilen. */
 	private void auswahl(GuiGraphics g, int mx, int my, String name, String wert, int x, int y, int b,
 						 Runnable links, Runnable rechts) {
@@ -1707,7 +1658,7 @@ public class BambusMenuScreen extends Screen {
 			Tab[] alle = Tab.values();
 			int richtung = (e.modifiers() & 1) != 0 ? -1 : 1; // Shift+Tab = zurück
 			Tab neu = alle[Math.floorMod(tab.ordinal() + richtung, alle.length)];
-			if (neu == Tab.MODS) neu = alle[Math.floorMod(neu.ordinal() + richtung, alle.length)];   // öffnet einen eigenen Bildschirm
+			while (neu.eigenesFenster()) neu = alle[Math.floorMod(neu.ordinal() + richtung, alle.length)];
 			wechsle(neu);
 			klickGeraeusch();
 			return true;

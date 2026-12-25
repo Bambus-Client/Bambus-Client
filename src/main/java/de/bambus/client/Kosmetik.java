@@ -1,7 +1,9 @@
 package de.bambus.client;
 
+import de.bambus.client.render.OutfitZustand;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -107,16 +109,44 @@ public final class Kosmetik {
 		return Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/cape/" + id + "_anim.png");
 	}
 
-	/** Id des gewählten Umhangs – oder null, wenn keiner ausgewählt ist. */
-	public static String gewaehlteCapeId() {
-		BambusConfig c = BambusClient.config;
-		if (!c.capeAn || c.capeDesign == null || AUS.equals(c.capeDesign)) {
+	/** Was ein Spielermodell trägt (Ids, {@link #AUS} = nichts). */
+	public record Outfit(String cape, String fluegel, String hut) {
+
+		public static final Outfit NICHTS = new Outfit(AUS, AUS, AUS);
+
+		/** Die eigene, gewählte Kosmetik. */
+		public static Outfit eigenes() {
+			BambusConfig c = BambusClient.config;
+			return new Outfit(c.capeAn ? c.capeDesign : AUS, c.fluegel, c.hut);
+		}
+
+		/** Dasselbe Outfit mit einem anderen Stück; Arten, die man am Körper nicht sieht, ändern nichts. */
+		public Outfit mit(Garderobe.Art art, String id) {
+			return switch (art) {
+				case CAPES -> new Outfit(id, fluegel, hut);
+				case FLUEGEL -> new Outfit(cape, id, hut);
+				case HUETE -> new Outfit(cape, fluegel, id);
+				default -> this;
+			};
+		}
+	}
+
+	/** Das Outfit eines Modells: im Shop das anprobierte, sonst das eigene. */
+	public static Outfit outfit(AvatarRenderState zustand) {
+		Outfit o = zustand instanceof OutfitZustand z ? z.bambus$outfit() : null;
+		return o != null ? o : Outfit.eigenes();
+	}
+
+	/** Id des Umhangs – oder null, wenn das Outfit keinen hat. */
+	public static String capeId(Outfit o) {
+		String id = o.cape();
+		if (id == null || AUS.equals(id)) {
 			return null;
 		}
-		if (istEigen(c.capeDesign)) {
-			return EigeneKosmetik.cape(c.capeDesign) != null ? c.capeDesign : null;
+		if (istEigen(id)) {
+			return EigeneKosmetik.cape(id) != null ? id : null;
 		}
-		return CAPES.stream().anyMatch(k -> k.id().equals(c.capeDesign)) ? c.capeDesign : CAPES.get(0).id();
+		return CAPES.stream().anyMatch(k -> k.id().equals(id)) ? id : CAPES.get(0).id();
 	}
 
 	public record Partikel(String id, String name, int farbe, SimpleParticleType typ, boolean ueberKopf) {}
@@ -158,8 +188,8 @@ public final class Kosmetik {
 			new Effekt("herzen", "Herzen", 0xFFFF4D6D, ParticleTypes.HEART)
 	);
 
-	public static Hut gewaehlterHut() {
-		String id = BambusClient.config.hut;
+	public static Hut hut(Outfit o) {
+		String id = o.hut();
 		return HUETE.stream().filter(h -> h.id().equals(id)).findFirst().orElse(null);
 	}
 
@@ -341,9 +371,9 @@ public final class Kosmetik {
 		return Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/fluegel/" + id + ".png");
 	}
 
-	/** Die gewählten Flügel – oder null. */
-	public static Fluegel gewaehlteFluegel() {
-		String id = BambusClient.config.fluegel;
+	/** Die Flügel des Outfits – oder null. */
+	public static Fluegel fluegel(Outfit o) {
+		String id = o.fluegel();
 		if (id == null || AUS.equals(id)) {
 			return null;
 		}

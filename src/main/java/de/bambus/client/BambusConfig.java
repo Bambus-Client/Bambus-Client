@@ -155,11 +155,20 @@ public class BambusConfig {
 	public String killEffekt = "aus";
 	public String spur = "aus";
 
-	// Fadenkreuz
+	// Fadenkreuz (Namen und Bereiche: Fadenkreuz.java)
 	public boolean fadenkreuzAn = false;
 	public int fadenkreuzForm = 0;
 	public int fadenkreuzFarbe = 0;
 	public int fadenkreuzGroesse = 4;
+	public int fadenkreuzDicke = 1;
+	public int fadenkreuzLuecke = 2;
+	public int fadenkreuzRand = 2;
+	public int fadenkreuzDeckkraft = 100;
+	public Boolean fadenkreuzPunkt = null;        // null = wie früher: nur der Kreis hat einen Punkt
+	public boolean fadenkreuzBewegt = false;      // Lücke wächst beim Laufen und Springen
+	public boolean fadenkreuzTreffer = true;      // kurzer Marker nach einem Treffer
+	public int fadenkreuzZiel = 3;                // Farbe am Gegner: 0 = aus, sonst Farbe + 1
+	public int fadenkreuzLadung = 1;              // Angriffs-Abklingzeit: 0 = aus, 1 = Balken, 2 = Ring
 
 	public ModulPos modul(String id, int stdX, int stdY) {
 		return modul(id, stdX, stdY, true);

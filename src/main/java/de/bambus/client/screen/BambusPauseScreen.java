@@ -146,12 +146,13 @@ public class BambusPauseScreen extends PauseScreen {
 		return Math.round(alpha * k) << 24;
 	}
 
-	/** Oben: Spiel · Garderobe · Mod-Menü · HUD – eine Leiste mit gleitender Markierung. */
+	/** Oben: Spiel · Garderobe · Shop · Mod-Menü · HUD – eine Leiste mit gleitender Markierung. */
 	private void bereiche(GuiGraphics g, int mx, int my, float t, float auf) {
-		String[][] tabs = {{"Spiel", "spiel"}, {"Garderobe", "garderobe"}, {"Mod-Menü", "werkzeug"}, {"HUD", "verschieben"}};
+		String[][] tabs = {{"Spiel", "spiel"}, {"Garderobe", "garderobe"}, {"Shop", "shop"}, {"Mod-Menü", "werkzeug"}, {"HUD", "verschieben"}};
 		Runnable[] aktionen = {
 				null,
 				() -> minecraft.setScreen(new GarderobeScreen(this)),
+				() -> minecraft.setScreen(new ShopScreen(this)),
 				() -> minecraft.setScreen(new BambusMenuScreen(this)),
 				() -> minecraft.setScreen(new HudEditorScreen(this)),
 		};

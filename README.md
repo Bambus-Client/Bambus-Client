@@ -69,16 +69,17 @@ offiziellen Launcher. Dafür braucht es eine von Mojang freigegebene Azure-App; 
 
 Statt des normalen Minecraft-Startbildschirms erscheint das **Bambus-Hauptmenü** (Neon-Gitter, Bambus-Logo,
 Einzelspieler/Mehrspieler/Bambus-Menü/Optionen). Unten rechts kommst du über „Minecraft-Menü“ jederzeit zum normalen
-Bildschirm; abschalten kannst du es im Bambus-Menü unter *Funktionen → Bambus-Hauptmenü*.
+Bildschirm; abschalten kannst du es im Bambus-Menü unter *Module → Extras → Bambus-Hauptmenü*.
 
-Das Menü hat fünf Tabs: **MODULE** (HUD-Anzeigen mit Suche, Kategorien PvP/HUD/Info und ★-Favoriten),
-**FUNKTIONEN** (inkl. Visuals, Leistung und Scoreboard/Bossbar/Tabliste/Chat anpassen), **FADENKREUZ**,
-**KOSMETIK** und **MEHR** (Farbthemen, Profile, Import/Export, Tastenbelegung, Statistik, Freunde, Screenshots,
+Links im Menü: **MODULE** (alles mit Suche, Kategorien PvP/HUD/Info/Extras und ★-Favoriten – auch Fadenkreuz, Zoom,
+Visuals, Leistung und Scoreboard/Bossbar/Tabliste/Chat), **SHOP** (eigenes Fenster mit der ganzen Kosmetik: anprobieren
+und mit Blättern kaufen), **FREUNDE**, **MODS** und **MEHR** (Farbthemen, Profile, Import/Export, Tastenbelegung, Statistik, Freunde, Screenshots,
 Discord-Status, empfohlene Server). „HUD BEARBEITEN“ öffnet den Editor zum Verschieben.
 
 ### Funktionen
 - **PvP:** Keystrokes, CPS, Combo-Zähler, Reach-Anzeige, Target-HUD (Name, Leben, Abstand, letzter Schaden),
-  W-/S-Tap-Anzeige, Kill-Zähler mit K/D, Pfeil-Zähler, Item-Cooldowns, TNT-Timer, Rüstung, Trank-Effekte, Fadenkreuz-Editor
+  W-/S-Tap-Anzeige, Kill-Zähler mit K/D, Pfeil-Zähler, Item-Cooldowns, TNT-Timer, Rüstung, Trank-Effekte,
+  Fadenkreuz (8 Formen, 8 Vorlagen, Treffer-Marker, Angriffs-Anzeige, eigene Farbe am Gegner)
 - **HUD:** FPS, Ping, Koordinaten, Richtung, Biom, Tempo, Uhr, Arbeitsspeicher, Server-Info;
   Scoreboard/Bossbar ein-aus und Größe, Tabliste und Chat in der Größe
 - **Visuals:** eigene Tageszeit und eigenes Wetter (nur bei dir), Treffer-Partikel, Zoom, Freelook, Fullbright

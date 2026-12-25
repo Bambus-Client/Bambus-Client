@@ -42,6 +42,8 @@ public class BambusAuswahlScreen extends Screen {
 		int h = Math.max(64, Math.min(KARTE_MAX_H, (int) (height * 0.42f)));
 		karten.add(new NeonKarte(0, 0, KARTE_B, h, "GARDEROBE", "KOSMETIK", NeonKarte.AVATAR,
 				() -> minecraft.setScreen(new GarderobeScreen(this))));
+		karten.add(new NeonKarte(0, 0, KARTE_B, h, "SHOP", "ALLE KOSMETIK", symbol("kosmetik"),
+				() -> minecraft.setScreen(new ShopScreen(this))));
 		karten.add(new NeonKarte(0, 0, KARTE_B, h, "MOD-MENÜ", "MODULE & MEHR", symbol("alle"),
 				() -> minecraft.setScreen(new BambusMenuScreen(this))));
 		if (minecraft.player != null) {   // der HUD-Editor braucht eine Welt
