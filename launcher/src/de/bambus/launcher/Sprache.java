@@ -35,6 +35,7 @@ final class Sprache {
 	static void setze(String c) {
 		code = EN.equals(c) ? EN : DE;
 		synchronized (CACHE) { CACHE.clear(); }
+		synchronized (RUHIG) { RUHIG.clear(); }
 	}
 
 	/** Übersetzt einen deutschen Text in die gewählte Sprache. */
@@ -60,8 +61,69 @@ final class Sprache {
 		return r;
 	}
 
+	/** Wörter mit fester Schreibweise, wenn {@link #ruhig} Großbuchstaben auflöst. */
+	private static final Map<String, String> FEST = new HashMap<>();
+	private static final Map<String, String> RUHIG = new HashMap<>();
+	private static final java.util.Set<String> ENGLISCH_GROSS = new java.util.HashSet<>();
+
+	static {
+		for (String w : ("FPS FPS-Boost HUD HD RGB ID API CPS 3D PvP Hex-Code API-Schlüssel PvP-Texturpaket Azure-App-ID Client-ID "
+				+ "Minecraft Bambus Fabric Microsoft Modrinth Blockbench CurseForge Discord Client Manager "
+				+ "Minecraft-Version Minecraft-Versionen Minecraft-Name Minecraft-Launcher").split(" ")) {
+			FEST.put(w.toUpperCase(Locale.ROOT), w);
+		}
+	}
+
+	/** Deutsche Hauptwörter, die in den Texten nicht am Anfang stehen und groß bleiben. */
+	private static final java.util.Set<String> HAUPTWOERTER = new java.util.HashSet<>(java.util.Arrays.asList(
+			"BILD", "BLÄTTERN", "BONUS", "DESKTOP", "DETAILS", "FARBE", "FARBEN", "LOOK", "MODS", "ORDNUNG", "PROFIL", "PROFILS",
+			"SPIEL", "SPRACHE", "STARTMENÜ", "TAGE", "VERSION", "ÄNDERN", "ÄNDERUNGEN"));
+
+	/**
+	 * Neues Design: feste Texte in Großbuchstaben normal schreiben („MODS HINZUFÜGEN“ → „Mods hinzufügen“). Nur
+	 * bekannte Oberflächen-Texte – Namen von Spielern, Profilen und Servern bleiben, wie sie sind.
+	 */
+	static String ruhig(String s) {
+		if (!NeonUI.neu || s == null || s.length() < 2 || !s.equals(s.toUpperCase(Locale.GERMAN))) return s;
+		synchronized (RUHIG) {
+			String r = RUHIG.get(s);
+			if (r == null) {
+				String kern = s.trim();
+				boolean de = GANZ.containsKey(kern) || GROSS.containsKey(kern);
+				RUHIG.put(s, r = de || ENGLISCH_GROSS.contains(kern) ? normal(s, de && !englisch()) : s);
+			}
+			return r;
+		}
+	}
+
+	private static String normal(String s, boolean deutsch) {
+		StringBuilder aus = new StringBuilder(s.length());
+		boolean anfang = true;
+		for (int i = 0; i < s.length(); ) {
+			int j = i;
+			while (j < s.length() && (Character.isLetterOrDigit(s.charAt(j)) || (s.charAt(j) == '-' || s.charAt(j) == '\'') && j > i)) j++;
+			if (j == i) {   // Zeichen zwischen den Wörtern: nach „·“, „–“ und Ähnlichem beginnt ein neuer Text
+				if ("·–:?!.".indexOf(s.charAt(i)) >= 0) anfang = true;
+				aus.append(s.charAt(i++));
+				continue;
+			}
+			String wort = s.substring(i, j), fest = FEST.get(wort);
+			if (fest != null) aus.append(fest);
+			else if (deutsch && wort.indexOf('-') > 0) for (String teil : wort.split("(?<=-)")) aus.append(gross(teil));
+			else aus.append(anfang || deutsch && HAUPTWOERTER.contains(wort) ? gross(wort) : wort.toLowerCase(Locale.GERMAN));
+			anfang = false;
+			i = j;
+		}
+		return aus.toString();
+	}
+
+	private static String gross(String wort) {
+		return wort.isEmpty() ? wort : wort.charAt(0) + wort.substring(1).toLowerCase(Locale.GERMAN);
+	}
+
 	private static void g(String de, String en) {
 		GANZ.put(de, en);
+		ENGLISCH_GROSS.add(en.toUpperCase(Locale.ENGLISH));
 		GROSS.put(de.toUpperCase(Locale.GERMAN), en.toUpperCase(Locale.ENGLISH));
 	}
 
@@ -71,6 +133,24 @@ final class Sprache {
 
 	static {
 		// ---------------------------------------------------------------- Navigation & Rahmen
+		g("Launcher im neuen Look: Leiste oben, großes Startbild und deine Profile als Kacheln", "New launcher look: top bar, big home picture and your profiles as tiles");
+		g("Style Manager: 9 fertige Styles oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern", "Style Manager: 9 ready-made styles, or save your own from background, colour, play button and corners");
+		// überall gleich geschrieben – hier nur, damit das neue Design sie normal schreibt (siehe ruhig)
+		g("DEUTSCH", "DEUTSCH"); g("ENGLISH", "ENGLISH"); g("SYNTHWAVE", "SYNTHWAVE"); g("AURORA", "AURORA"); g("OFFLINE", "OFFLINE"); g("CLIENT", "CLIENT");
+		g("MODRINTH", "MODRINTH"); g("CURSEFORGE", "CURSEFORGE"); g("VORSCHAU", "PREVIEW"); g("aktives", "active");
+		// Leiste oben, Startseite, Style Manager, Einstellungen
+		g("STYLE MANAGER", "STYLE MANAGER"); g("Style Manager", "Style Manager"); g("STYLES", "STYLES"); g("PLAY-BUTTON", "PLAY BUTTON");
+		g("ECKEN", "CORNERS"); g("RUND", "ROUND"); g("KANTIG", "SHARP"); g("GLAS", "GLASS"); g("GEFÜLLT", "SOLID"); g("VERLAUF", "GRADIENT");
+		g("FARBE", "COLOUR"); g("Aktuellen speichern", "Save current"); g("Wie soll dein Style heißen?", "What should your style be called?");
+		g("Style speichern", "Save style"); g("Mein Style", "My style"); g("Style löschen", "Delete style"); g("löschen?", "– delete?");
+		g("Das andere Design wird beim nächsten Start des Launchers übernommen.", "The other design is applied the next time the launcher starts.");
+		g("Fertigen Style wählen oder selbst bauen – Hintergrund und Farbe gelten auch im Spiel.", "Pick a ready-made style or build your own – background and colour also apply in game.");
+		g("Ozean", "Ocean"); g("Regenbogen", "Rainbow"); g("ANZEIGE", "DISPLAY"); g("AUSSEHEN", "LOOK"); g("UPDATES", "UPDATES");
+		g("Sprache", "Language"); g("Schriftgröße", "Text size"); g("Bambus-Symbol anlegen", "Create a Bambus icon");
+		g("Styles, Hintergrund, Farben, Play-Button und Design", "Styles, background, colours, play button and design");
+		g("Alle Profile", "All profiles"); g("Mods und Version dieses Profils einstellen", "Set up this profile's mods and version");
+		g("Rang", "Rank"); g("Einstellungen", "Settings"); g("Helfer", "Helper"); g("Neuigkeiten", "News");
+		g("Mit Microsoft anmelden", "Sign in with Microsoft"); g("Profile", "Profiles");
 		g("START", "HOME"); g("MODULE", "MODULES"); g("KOSMETIK", "COSMETICS"); g("MOD-MENÜ", "MOD MENU"); g("Goldhalm", "Golden Stalk"); g("Eiskristall", "Ice Crystal"); g("Lichtkristall", "Light Crystal");
 		g("Kometen", "Comets"); g("Drachenatem", "Dragon Breath"); g("Bronze", "Bronze"); g("Silber", "Silver"); g("Platin", "Platinum"); g("Diamant", "Diamond"); g("Meister", "Master"); g("Legende", "Legend");
 		g("HERAUSFORDERUNGEN  –  IM SPIEL", "CHALLENGES  –  IN GAME");
@@ -383,7 +463,7 @@ final class Sprache {
 		g("SPIELEN", "PLAY"); g("Dein PvP-Client im Neon-Look. Module, Kosmetik und HUD –", "Your PvP client in neon style. Modules, cosmetics and HUD –");
 		g("alles mit einem Klick an- und ausschaltbar.", "everything on and off with a single click.");
 		g("Deine Profile", "Your profiles"); g("✓ Aktiv", "✓ Active"); g("Aktivieren", "Activate");
-		g("Klick auf ein Profil zeigt seine Mods, der grüne Knopf startet es.", "Click a profile to see its mods, the green button starts it.");
+		g("Klick auf ein Profil zeigt seine Mods, der runde Knopf startet es.", "Click a profile to see its mods, the round button starts it.");
 		g("Minecraft ist nicht gestartet. Schließe zuerst sein Fehlerfenster, dann lass Bambus es beheben.", "Minecraft didn't start. Close its error window first, then let Bambus fix it.");
 		g("Meist ist die Mod für eine andere Minecraft-Version gebaut.", "Usually the mod was built for another Minecraft version.");
 		g("Abschalten – unter PROFILE wieder einschaltbar", "Turn off – can be turned on again under PROFILES");

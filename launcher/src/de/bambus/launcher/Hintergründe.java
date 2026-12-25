@@ -60,6 +60,13 @@ final class Hintergründe {
 
 	private Hintergründe() {}
 
+	/** Wie {@link #zeichne}, aber als einzelnes Bild in anderen Farben (für Vorschauen). */
+	static void standbild(Graphics2D g, String art, Color[] farben, int b, int h) {
+		auroraStand = 0;   // das gemerkte Polarlicht hat die Farben des Fensters
+		NeonUI.mitFarben(farben, () -> zeichne(g, art, 0, 0, b, h));
+		auroraStand = 0;
+	}
+
 	static void zeichne(Graphics2D g, String art, int x, int y, int b, int h) {
 		double t = System.currentTimeMillis() / 1000.0;
 		switch (art == null ? "gitter" : art) {
@@ -97,25 +104,26 @@ final class Hintergründe {
 		}
 		BufferedImage i = waldQuelle;
 		if (i == null || b <= 0 || h <= 0) return false;
-		long groesse = ((long) b << 32) | h;
+		double fein = Math.max(1, g.getTransform().getScaleX());   // Vollbild und hochauflösende Bildschirme: auch dort scharf
+		int pb = (int) Math.ceil(b * fein), ph = (int) Math.ceil(h * fein);
+		long groesse = ((long) pb << 32) | ph;
 		BufferedImage fertig = WALD.get(groesse);
 		if (fertig == null) {
 			if (WALD.size() > 8) WALD.clear();
-			BufferedImage f = new BufferedImage(b, h, BufferedImage.TYPE_INT_RGB);
+			BufferedImage f = new BufferedImage(pb, ph, BufferedImage.TYPE_INT_RGB);
 			Graphics2D w = f.createGraphics();
+			w.scale(pb / (double) b, ph / (double) h);
 			w.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 			w.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 			double s = Math.max(b / (double) i.getWidth(), h / (double) i.getHeight());
 			int zb = (int) Math.ceil(i.getWidth() * s), zh = (int) Math.ceil(i.getHeight() * s);
 			w.drawImage(i, (b - zb) / 2, (h - zh) / 2, zb, zh, null);
-			w.setColor(new Color(4, 10, 8, 120));     // abdunkeln, damit Karten und Schrift lesbar bleiben
-			w.fillRect(0, 0, b, h);
-			w.setPaint(new GradientPaint(0, 0, new Color(3, 8, 6, 60), 0, h, new Color(3, 8, 6, 175)));
+			w.setPaint(new GradientPaint(0, 0, new Color(4, 10, 8, 80), 0, h, new Color(4, 10, 8, 110)));   // Schrift bleibt lesbar
 			w.fillRect(0, 0, b, h);
 			w.dispose();
 			WALD.put(groesse, fertig = f);
 		}
-		g.drawImage(fertig, x, y, null);
+		g.drawImage(fertig, x, y, b, h, null);
 		return true;
 	}
 

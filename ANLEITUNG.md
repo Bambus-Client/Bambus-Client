@@ -55,8 +55,8 @@ Hake ab, was klappt. Wenn etwas nicht klappt, schreib dazu, was passiert (oder m
 - [ ] Beim ersten Start erscheint die Willkommens-Seite (Sprache, Name, Look, Leistung)
 - [ ] Seite HELFER: „Rezept Zaubertisch“ fragen – das Rezept erscheint als Bild
 - [ ] Einstellungen → ENGLISH: der Launcher ist auf Englisch
-- [ ] Tabs links (Start, Module, Kosmetik, Mods, Server, Neuigkeiten, Einstellungen) lassen sich anklicken
-- [ ] Hintergrund bewegt sich; Einstellungen → HINTERGRUND wechselt ihn
+- [ ] Seiten oben (Start, Profile, Garderobe, Server, Quests, Mein Spiel) und die Symbole rechts lassen sich anklicken
+- [ ] Style Manager (Palette oben rechts): ein Style ändert Hintergrund, Farbe und Play-Button; ein eigener lässt sich speichern
 - [ ] Server: Lieblingsserver zeigen Spieler und Ping; neuen Server hinzufügen klappt
 - [ ] Module: Schalter gehen an und aus
 - [ ] Kosmetik: dein eigener Skin wird angezeigt (sonst: Namen eingeben → LADEN)

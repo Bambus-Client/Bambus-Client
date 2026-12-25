@@ -15,11 +15,13 @@ import java.awt.geom.RoundRectangle2D;
 /** NEUIGKEITEN: Was in den letzten Versionen dazugekommen ist – und ob ein Update wartet. */
 final class SeiteNeu extends JPanel {
 
-	private static final int X = 40, B = 696;
+	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
 
 	/** {Version, Untertitel, Farbe(hex), Symbol, Punkte …} – neueste zuerst. */
 	private static final String[][] VERSIONEN = {
 			{"3.4", "Serverauswahl, Einstellungs-Code & mehrere Versionen", "00E5FF", "server",
+					"Launcher im neuen Look: Leiste oben, großes Startbild und deine Profile als Kacheln",
+					"Style Manager: 9 fertige Styles oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern",
 					"Einstellungs-Code: Module mit Anordnung und alle Minecraft-Einstellungen mit einem Code teilen",
 					"Profil-Menü: jedes Profil direkt spielen, Mods hinzufügen auf eigener Seite mit Suche und Icons",
 					"Neben SPIELEN: ▾-Pfeil zur Profilauswahl – das aktive Profil steht über dem Knopf",
@@ -103,7 +105,7 @@ final class SeiteNeu extends JPanel {
 			y += h + 14;
 		}
 		inhalt.setPreferredSize(new Dimension(B, y));
-		JScrollPane sp = SeiteMods.scroll(inhalt, X - 4, 150, B + 14, 440);
+		JScrollPane sp = SeiteMods.scroll(inhalt, X - 4, 152, B + 14, 450);
 		add(sp);
 	}
 
@@ -144,7 +146,7 @@ final class SeiteNeu extends JPanel {
 		VersionsKarte(String[] v, boolean neu) {
 			this.v = v;
 			this.neu = neu;
-			this.farbe = new Color(Integer.parseInt(v[2], 16));
+			this.farbe = NeonUI.neu ? NeonUI.NEON : new Color(Integer.parseInt(v[2], 16));
 		}
 
 		int hoehe() {
@@ -160,7 +162,7 @@ final class SeiteNeu extends JPanel {
 			g.fill(form);
 			g.setPaint(new GradientPaint(0, 0, NeonUI.alpha(farbe, neu ? 26 : 14), 0, 70, NeonUI.alpha(farbe, 0)));
 			g.fill(form);
-			if (neu) NeonUI.leuchten(g, form, farbe, 2);
+			if (neu && !NeonUI.neu) NeonUI.leuchten(g, form, farbe, 2);
 			else {
 				g.setStroke(new BasicStroke(1.2f));
 				g.setColor(NeonUI.LINIE);

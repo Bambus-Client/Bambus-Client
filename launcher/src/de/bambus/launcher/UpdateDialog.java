@@ -6,7 +6,6 @@ import java.awt.Desktop;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.geom.RoundRectangle2D;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,8 +64,7 @@ final class UpdateDialog extends JDialog {
 		Updater.Release r = l.update;
 		g.setColor(NeonUI.HG);
 		g.fillRect(0, 0, B, H);
-		NeonUI.gitter(g, 0, 0, B, H, 24, NeonUI.alpha(NeonUI.NEON, 8));
-		NeonUI.leuchten(g, new RoundRectangle2D.Float(1, 1, B - 3, H - 3, 18, 18), NeonUI.NEON, 2);
+		NeonUI.fensterRahmen(g, B, H, NeonUI.NEON);
 		g.setFont(NeonUI.mono(12));
 		g.setColor(NeonUI.NEON);
 		g.drawString("● NEUE VERSION", 40, 44);
@@ -109,7 +107,7 @@ final class UpdateDialog extends JDialog {
 		for (String roh : text.replace("\r", "").split("\n")) {
 			boolean kopf = roh.trim().startsWith("#");
 			String z = roh.replaceAll("^\\s*#+\\s*", "").replaceAll("^\\s*[-*]\\s+", "•  ").replace("*", "").replace("`", "").trim();
-			if (kopf) { aus.add("\u0001" + z.toUpperCase()); continue; }
+			if (kopf) { aus.add("\u0001" + (NeonUI.neu ? z : z.toUpperCase())); continue; }
 			if (z.isEmpty()) continue;
 			StringBuilder zeile = new StringBuilder();
 			for (String w : z.split(" ")) {

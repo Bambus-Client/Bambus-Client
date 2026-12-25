@@ -207,11 +207,11 @@ final class Willkommen extends JDialog {
 		Hintergründe.eckenLicht(g, 0, b, h);
 		g.setColor(new Color(4, 7, 11, 150));
 		g.fillRect(0, 0, b, h);
-		NeonUI.leuchten(g, new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 22, 22), NeonUI.NEON, 2);
+		if (!NeonUI.neu) NeonUI.leuchten(g, new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 22, 22), NeonUI.NEON, 2);
 
 		// Kopfzeile: Logo + Schritt
 		g.setFont(NeonUI.titel(18));
-		NeonUI.leuchtText(g, "BAMBUS", 34, 46, NeonUI.NEON, 1);
+		NeonUI.leuchtText(g, "BAMBUS", 34, 46, NeonUI.neu ? NeonUI.TEXT : NeonUI.NEON, 1);
 		g.setFont(NeonUI.mono(11));
 		g.setColor(NeonUI.GRAU);
 		if (schritt < SCHRITTE - 1) g.drawString("SCHRITT " + (schritt + 1) + " VON " + (SCHRITTE - 1), b - 160, 44);
@@ -320,7 +320,7 @@ final class Willkommen extends JDialog {
 		felder.add(new Feld(x, y, kb, kh, () -> {
 			Sprache.setze(code);
 			l.speichereLauncherEinstellungen();
-			l.repaint();
+			l.neuGestalten();
 		}));
 	}
 
@@ -496,7 +496,10 @@ final class Willkommen extends JDialog {
 	private void knopf(Graphics2D g, String text, int x, int y, int b, int h, boolean haupt, Runnable aktion) {
 		boolean hov = new Rectangle(x, y, b, h).contains(maus);
 		RoundRectangle2D form = new RoundRectangle2D.Float(x, y, b, h, 14, 14);
-		if (haupt) {
+		if (haupt && NeonUI.neu) {
+			NeonUI.hauptKnopf(g, form, hov, false);
+			g.setColor(Color.WHITE);
+		} else if (haupt) {
 			g.setPaint(new GradientPaint(x, y, NeonUI.NEON, x + b, y + h, NeonUI.CYAN));
 			g.fill(form);
 			if (hov) NeonUI.leuchten(g, form, NeonUI.NEON, 2);

@@ -137,8 +137,7 @@ final class ModVersionWahl extends JDialog {
 	private void zeichne(Graphics2D g) {
 		g.setColor(NeonUI.HG);
 		g.fillRect(0, 0, B, H);
-		NeonUI.gitter(g, 0, 0, B, H, 24, NeonUI.alpha(NeonUI.NEON, 8));
-		NeonUI.leuchten(g, new RoundRectangle2D.Float(1, 1, B - 3, H - 3, 18, 18), NeonUI.CYAN, 2);
+		NeonUI.fensterRahmen(g, B, H, NeonUI.CYAN);
 		g.setFont(NeonUI.mono(12));
 		g.setColor(NeonUI.CYAN);
 		g.drawString("● " + Sprache.t("VERSION WÄHLEN"), 40, 44);

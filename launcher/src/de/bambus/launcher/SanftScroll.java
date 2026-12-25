@@ -13,7 +13,7 @@ final class SanftScroll {
 	private static final double SCHRITT = 70;   // Pixel pro Rad-Raste
 	private static final double DAEMPFUNG = 0.22; // Anteil des Restwegs pro Bild
 
-	private static final String ZU = "bambus.scrollen";
+	private static final String ZU = "bambus.scrollen", RAST = "bambus.rast";
 
 	private SanftScroll() {}
 
@@ -33,7 +33,10 @@ final class SanftScroll {
 		sp.addMouseWheelListener((MouseWheelEvent e) -> {
 			int max = Math.max(0, vp.getView().getHeight() - vp.getHeight());
 			if (!timer.isRunning()) { pos[0] = vp.getViewPosition().y; ziel[0] = pos[0]; }
-			ziel[0] = Math.max(0, Math.min(max, ziel[0] + e.getPreciseWheelRotation() * SCHRITT));
+			double dreh = e.getPreciseWheelRotation();
+			ziel[0] = Math.max(0, Math.min(max, ziel[0] + dreh * SCHRITT));
+			Object rast = sp.getClientProperty(RAST);
+			if (rast != null && ziel[0] > 0 && ziel[0] < (Integer) rast) ziel[0] = dreh > 0 ? Math.min(max, (Integer) rast) : 0;
 			if (!timer.isRunning()) timer.start();
 		});
 		sp.putClientProperty(ZU, (java.util.function.IntConsumer) y -> {
@@ -42,6 +45,11 @@ final class SanftScroll {
 			ziel[0] = Math.max(0, Math.min(max, y));
 			timer.start();
 		});
+	}
+
+	/** Zwischen ganz oben und dieser Höhe bleibt die Ansicht nie stehen: ein Dreh am Mausrad wechselt ganz hin oder zurück. */
+	static void rasten(JScrollPane sp, int y) {
+		sp.putClientProperty(RAST, y);
 	}
 
 	/** Gleitet zu dieser Höhe (nur für Bereiche, die mit {@link #an} eingerichtet sind). */

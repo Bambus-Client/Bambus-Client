@@ -9,7 +9,7 @@ import java.text.AttributedCharacterIterator;
 
 /**
  * Zeichenfläche des Launchers:
- * - übersetzt jeden Text beim Zeichnen in die gewählte Sprache (siehe {@link Sprache}); Breiten über
+ * - übersetzt jeden Text beim Zeichnen in die gewählte Sprache und schreibt ihn im neuen Design ruhig (siehe {@link Sprache}); Breiten über
  *   getFontMetrics() nutzen ebenfalls den übersetzten Text, damit Zentrierungen stimmen;
  * - macht abgerundete Kästen eckig – für den Pixel-Look wie im Spiel.
  * Alles andere wird nur weitergereicht.
@@ -30,11 +30,11 @@ final class ÜbersetzteGrafik extends Graphics2D {
 
 	Graphics innen() { return d; }
 
-	private String t(String s) { return uebersetzen && Sprache.englisch() ? Sprache.t(s) : s; }
+	private String t(String s) { return uebersetzen ? Sprache.ruhig(Sprache.t(s)) : s; }
 
 	/** Abgerundete Rechtecke werden eckig (Pixel-Look). */
 	private static java.awt.Shape eckig(java.awt.Shape s) {
-		if (NeonUI.neu) return s;   // neues Design: runde Ecken bleiben rund
+		if (NeonUI.rund()) return s;
 		if (s instanceof java.awt.geom.RoundRectangle2D) {
 			java.awt.geom.RoundRectangle2D r = (java.awt.geom.RoundRectangle2D) s;
 			return new Rectangle2D.Double(Math.round(r.getX()), Math.round(r.getY()), Math.round(r.getWidth()), Math.round(r.getHeight()));
@@ -146,11 +146,11 @@ final class ÜbersetzteGrafik extends Graphics2D {
 	@Override public void copyArea(int a0, int a1, int a2, int a3, int a4, int a5) { d.copyArea(a0, a1, a2, a3, a4, a5); }
 	@Override public void clearRect(int a0, int a1, int a2, int a3) { d.clearRect(a0, a1, a2, a3); }
 	@Override public void drawRoundRect(int a0, int a1, int a2, int a3, int a4, int a5) {
-		if (NeonUI.neu) d.drawRoundRect(a0, a1, a2, a3, a4, a5);
+		if (NeonUI.rund()) d.drawRoundRect(a0, a1, a2, a3, a4, a5);
 		else d.drawRect(a0, a1, a2, a3);
 	}
 	@Override public void fillRoundRect(int a0, int a1, int a2, int a3, int a4, int a5) {
-		if (NeonUI.neu) d.fillRoundRect(a0, a1, a2, a3, a4, a5);
+		if (NeonUI.rund()) d.fillRoundRect(a0, a1, a2, a3, a4, a5);
 		else d.fillRect(a0, a1, a2, a3);
 	}
 	@Override public void drawOval(int a0, int a1, int a2, int a3) { d.drawOval(a0, a1, a2, a3); }
@@ -175,8 +175,8 @@ final class ÜbersetzteGrafik extends Graphics2D {
 			this.d = d;
 		}
 
-		@Override public int stringWidth(String s) { return breite(m, uebersetzen && Sprache.englisch() ? Sprache.t(s) : s, d::getFontMetrics); }
-		@Override public Rectangle2D getStringBounds(String s, Graphics g) { return m.getStringBounds(uebersetzen && Sprache.englisch() ? Sprache.t(s) : s, g); }
+		@Override public int stringWidth(String s) { return breite(m, uebersetzen ? Sprache.ruhig(Sprache.t(s)) : s, d::getFontMetrics); }
+		@Override public Rectangle2D getStringBounds(String s, Graphics g) { return m.getStringBounds(uebersetzen ? Sprache.ruhig(Sprache.t(s)) : s, g); }
 		@Override public int getAscent() { return m.getAscent(); }
 		@Override public int getDescent() { return m.getDescent(); }
 		@Override public int getLeading() { return m.getLeading(); }

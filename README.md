@@ -32,20 +32,21 @@ Für macOS und Windows gibt es eine [Schritt-für-Schritt-Anleitung mit Testlist
    Ab dann reicht ein Klick unten in der Leiste. (Windows erlaubt Programmen nicht, sich selbst anzuheften –
    diesen einen Klick musst du selbst machen.)
 
-Wer die Zip-Version nutzt: Im Launcher unter **EINSTELLUNGEN → WINDOWS** gibt es Knöpfe für Desktop und Startmenü.
+Wer die Zip-Version nutzt: Im Launcher unter **EINSTELLUNGEN → UPDATES** gibt es Knöpfe für Desktop und Startmenü.
 Deinstallieren geht wie bei jedem Programm über *Einstellungen → Apps*.
 
 ## Der Launcher
 
-Zu den wichtigsten Bereichen in der Seitenleiste gehören:
+Die Seiten stehen in der Leiste oben. Zu den wichtigsten gehören:
 
-- **START** – großer SPIELEN-Knopf, Übersicht (Mods, Cape, Arbeitsspeicher); herunterscrollen zeigt alle Profile
+- **START** – großer SPIELEN-Knopf für das aktive Profil, darunter die letzten Profile; herunterscrollen zeigt alle Profile
   als Karten mit dem Bild ihrer Minecraft-Version, Mod-Icons und Startknopf
 - **GARDEROBE** – dein eigener Skin als drehbare 3D-Figur, dazu Capes, Flügel und Partikelspuren –
   und das **Kosmetik-Studio** („+ Erstellen“), mit dem du eigene Capes und Flügel baust
 - **PROFILE** – **⚡ FPS-Boost** (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, Dynamic FPS),
   **Mod Menu** (Mods-Knopf im Spiel), Mod-Profile wie in der Modrinth-App, Mods auf Modrinth und CurseForge suchen und hinzufügen (mit Icons), eigene `.jar`-Mods an/aus
-- **EINSTELLUNGEN** – Arbeitsspeicher (2–16 GB), Ordner öffnen, Zurücksetzen
+- **STYLE MANAGER** (Palette oben rechts) – fertige Styles wählen oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern
+- **EINSTELLUNGEN** (Zahnrad oben rechts) – Arbeitsspeicher (2–16 GB), Sprache, Ordner öffnen, Updates, Zurücksetzen
 
 Beim Klick auf **SPIELEN** richtet der Launcher Fabric + Fabric API + Bambus Client in einem eigenen Spielordner
 (`.minecraft/bambus-client`) ein, legt das Profil **„Bambus Client“** an und öffnet Minecraft.

@@ -18,7 +18,7 @@ import java.util.List;
 /** QUESTS: Blätter sammeln, Rang aufsteigen und im Shop Kosmetik freischalten – alles kostenlos. */
 final class SeiteQuests extends JPanel {
 
-	private static final int X = 40, B = 696;
+	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
 
 	private final BambusLauncher l;
 	private final Inhalt inhalt;
@@ -28,7 +28,7 @@ final class SeiteQuests extends JPanel {
 		setOpaque(false);
 		setLayout(null);
 		inhalt = new Inhalt();
-		add(SeiteMods.scroll(inhalt, X - 4, 150, B + 14, 428));
+		add(SeiteMods.scroll(inhalt, X, 154, B + 10, 448));
 	}
 
 	/** Beim Öffnen: Erfolge nachrechnen und alles neu zeichnen. */
@@ -55,16 +55,16 @@ final class SeiteQuests extends JPanel {
 		// Rang-Leiste
 		int ry = 104;
 		g.setColor(NeonUI.KARTE);
-		g.fillRect(X, ry, B, 36);
+		g.fillRoundRect(X, ry, B, 36, 14, 14);
 		g.setColor(NeonUI.LINIE);
 		g.setStroke(new BasicStroke(1.2f));
-		g.drawRect(X, ry, B, 36);
+		g.drawRoundRect(X, ry, B - 1, 36, 14, 14);
 		Color rf = f.rangFarbe();
 		g.setColor(NeonUI.alpha(rf, 40));
-		g.fillRect(X + 1, ry + 1, (int) ((B - 1) * f.rangFortschritt()), 34);
+		g.fillRoundRect(X + 1, ry + 1, (int) ((B - 2) * f.rangFortschritt()), 35, 14, 14);
 		Symbole.zeichne(g, "stern", X + 10, ry + 10, 2, rf);
 		g.setFont(NeonUI.mono(12));
-		NeonUI.schattenText(g, "RANG: " + f.rangName().toUpperCase(), X + 38, ry + 24, rf);
+		NeonUI.schattenText(g, NeonUI.neu ? Sprache.t("Rang") + ": " + Sprache.t(f.rangName()) : (Sprache.t("Rang") + ": " + Sprache.t(f.rangName())).toUpperCase(), X + 38, ry + 23, rf);
 		g.setFont(NeonUI.normal(11));
 		g.setColor(NeonUI.GRAU);
 		String rest = f.bisNaechsterRang() > 0
@@ -255,13 +255,14 @@ final class SeiteQuests extends JPanel {
 			int y = ySaison, h = 66;
 			boolean hover = offen && ueber >= 0 && ueber < kaufIds.size() && SAISON.equals(kaufIds.get(ueber));
 			g.setColor(hover ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
-			g.fillRect(0, y, B, h);
+			g.fillRoundRect(0, y, B, h, 16, 16);
 			g.setStroke(new BasicStroke(1.4f));
-			g.setColor(offen ? NeonUI.PINK : NeonUI.alpha(NeonUI.NEON, 170));
-			g.drawRect(0, y, B, h);
+			g.setColor(NeonUI.neu ? hover ? new Color(255, 255, 255, 70) : NeonUI.LINIE : offen ? NeonUI.PINK : NeonUI.alpha(NeonUI.NEON, 170));
+			g.drawRoundRect(0, y, B - 1, h, 16, 16);
 			NeonUI.ecken(g, -2, y - 2, B + 4, h + 4, 8, offen ? NeonUI.PINK : NeonUI.NEON);
 			g.setFont(NeonUI.titel(16));
-			NeonUI.schattenText(g, Sprache.t("SAISON") + ": " + Sprache.t(s[1]).toUpperCase(), 16, y + 24, NeonUI.TEXT);
+			NeonUI.schattenText(g, NeonUI.neu ? Sprache.ruhig(Sprache.t("SAISON")) + ": " + Sprache.t(s[1])
+					: Sprache.t("SAISON") + ": " + Sprache.t(s[1]).toUpperCase(), 16, y + 24, NeonUI.TEXT);
 			g.setFont(NeonUI.normal(11));
 			g.setColor(NeonUI.GRAU);
 			StringBuilder stuecke = new StringBuilder();
@@ -277,9 +278,10 @@ final class SeiteQuests extends JPanel {
 					+ (spart > 0 ? "  ·  " + Sprache.t("du sparst") + " " + spart : ""), 16, y + 57);
 			if (offen) {
 				int preis = Integer.parseInt(s[3]);
-				lohn(g, B - 150, y + 30, preis, NeonUI.PINK, false);
+				Color akzent = NeonUI.neu ? NeonUI.NEON : NeonUI.PINK;
+				lohn(g, B - 160, y + 34, preis, akzent, false);
 				g.setFont(NeonUI.mono(10));
-				g.setColor(hover ? NeonUI.PINK : NeonUI.alpha(NeonUI.PINK, 170));
+				g.setColor(hover ? akzent : NeonUI.alpha(akzent, 190));
 				String kt = "SET HOLEN →";
 				g.drawString(kt, B - 16 - g.getFontMetrics().stringWidth(Sprache.t(kt)), y + 34);
 				kaufFlaechen.add(new Rectangle(0, y, B, h));
@@ -305,10 +307,10 @@ final class SeiteQuests extends JPanel {
 		private void tagesBonus(Graphics2D g, Fortschritt f) {
 			int h = 86;
 			g.setColor(NeonUI.KARTE);
-			g.fillRect(0, 4, B, h);
+			g.fillRoundRect(0, 4, B, h, 16, 16);
 			g.setStroke(new BasicStroke(1.4f));
-			g.setColor(NeonUI.alpha(NeonUI.CYAN, 150));
-			g.drawRect(0, 4, B, h);
+			g.setColor(NeonUI.neu ? NeonUI.LINIE : NeonUI.alpha(NeonUI.CYAN, 150));
+			g.drawRoundRect(0, 4, B - 1, h, 16, 16);
 			NeonUI.ecken(g, -2, 2, B + 4, h + 4, 8, NeonUI.CYAN);
 			g.setFont(NeonUI.titel(18));
 			NeonUI.schattenText(g, "TÄGLICHER BONUS", 18, 32, NeonUI.TEXT);
@@ -316,18 +318,19 @@ final class SeiteQuests extends JPanel {
 			g.setColor(NeonUI.GRAU);
 			int serie = f.serie();
 			g.drawString("Tag " + serie + " in Folge · jeden Tag gibt es mehr", 18, 52);
+			Color akzent = NeonUI.neu ? NeonUI.NEON : NeonUI.CYAN;
 			g.setFont(NeonUI.mono(11));
-			g.setColor(NeonUI.CYAN);
+			g.setColor(akzent);
 			int heute = l.client.zahl("letzterBonus", 0);
 			g.drawString("✓ " + Sprache.t("Heute abgeholt:") + " +" + heute + " " + Sprache.t("Blätter"), 18, 76);
 			for (int i = 0; i < 7; i++) {
 				int px = B - 24 - (6 - i) * 34, py = 34;
 				boolean voll = (serie - 1) % 7 >= i || serie % 7 == 0 && serie > 0;
-				g.setColor(voll ? NeonUI.alpha(NeonUI.CYAN, 60) : new Color(0x16202E));
-				g.fillRect(px - 12, py - 12, 26, 26);
-				g.setColor(voll ? NeonUI.CYAN : NeonUI.LINIE);
-				g.drawRect(px - 12, py - 12, 26, 26);
-				if (voll) blatt(g, px, py - 4, 13, NeonUI.CYAN);
+				g.setColor(voll ? NeonUI.alpha(akzent, 45) : new Color(255, 255, 255, 12));
+				g.fillRoundRect(px - 12, py - 12, 26, 26, 9, 9);
+				g.setColor(voll ? akzent : NeonUI.LINIE);
+				g.drawRoundRect(px - 12, py - 12, 26, 26, 9, 9);
+				if (voll) blatt(g, px, py - 4, 13, akzent);
 				g.setFont(NeonUI.mono(9));
 				g.setColor(NeonUI.GRAU);
 				g.drawString(String.valueOf(i + 1), px - 3, py + 26);
@@ -336,13 +339,13 @@ final class SeiteQuests extends JPanel {
 
 		private void questZeile(Graphics2D g, String[] q, boolean fertig, int x, int y, String stand) {
 			g.setColor(NeonUI.KARTE);
-			g.fillRect(x, y, B, ZEILE);
+			g.fillRoundRect(x, y, B, ZEILE, 14, 14);
 			g.setStroke(new BasicStroke(1.2f));
-			g.setColor(fertig ? NeonUI.alpha(NeonUI.NEON, 170) : NeonUI.LINIE);
-			g.drawRect(x, y, B, ZEILE);
+			g.setColor(fertig && !NeonUI.neu ? NeonUI.alpha(NeonUI.NEON, 170) : NeonUI.LINIE);
+			g.drawRoundRect(x, y, B - 1, ZEILE, 14, 14);
 			// Haken
 			g.setColor(fertig ? NeonUI.NEON : new Color(0x2A3647));
-			g.fillRect(x + 14, y + 17, 20, 20);
+			g.fillRoundRect(x + 14, y + 17, 20, 20, 7, 7);
 			if (fertig) {
 				g.setColor(NeonUI.HG);
 				g.setStroke(new BasicStroke(2.4f));
@@ -368,12 +371,13 @@ final class SeiteQuests extends JPanel {
 							boolean fertig, String shopId) {
 			boolean kaufbar = shopId != null && !fertig;
 			boolean hover = kaufbar && ueber >= 0 && ueber < kaufIds.size() && kaufIds.get(ueber).equals(shopId);
-			Color rand = fertig ? NeonUI.alpha(NeonUI.NEON, 170) : kaufbar ? NeonUI.alpha(NeonUI.CYAN, 120) : NeonUI.LINIE;
+			Color akzent = NeonUI.neu ? NeonUI.NEON : NeonUI.CYAN;
+			Color rand = NeonUI.neu ? NeonUI.LINIE : fertig ? NeonUI.alpha(NeonUI.NEON, 170) : kaufbar ? NeonUI.alpha(NeonUI.CYAN, 120) : NeonUI.LINIE;
 			g.setColor(hover ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
-			g.fillRect(x, y, b, h);
+			g.fillRoundRect(x, y, b, h, 14, 14);
 			g.setStroke(new BasicStroke(fertig ? 1.4f : 1.2f));
-			g.setColor(hover ? NeonUI.CYAN : rand);
-			g.drawRect(x, y, b, h);
+			g.setColor(!hover ? rand : NeonUI.neu ? new Color(255, 255, 255, 70) : NeonUI.CYAN);
+			g.drawRoundRect(x, y, b - 1, h, 14, 14);
 			g.setFont(NeonUI.titel(14));
 			g.setColor(fertig ? NeonUI.TEXT : new Color(0xC8D2DE));
 			g.drawString(NeonUI.passend(g, titel, b - 40), x + 12, y + 24);
@@ -388,14 +392,14 @@ final class SeiteQuests extends JPanel {
 				g.setColor(NeonUI.NEON);
 				g.drawString(shopId != null ? "✓ FREIGESCHALTET" : "✓ GESCHAFFT", x + 12, y + h - 12);
 			} else {
-				lohn(g, x + 12 + 14, y + h - 18, wert, kaufbar ? NeonUI.CYAN : NeonUI.GRAU, shopId == null);
+				lohn(g, x + 12 + 14, y + h - 18, wert, kaufbar ? akzent : NeonUI.GRAU, shopId == null);
 			}
 			if (kaufbar) {
 				Rectangle r = new Rectangle(x, y, b, h);
 				kaufFlaechen.add(r);
 				kaufIds.add(shopId);
 				g.setFont(NeonUI.mono(10));
-				g.setColor(hover ? NeonUI.CYAN : NeonUI.alpha(NeonUI.CYAN, 150));
+				g.setColor(hover ? akzent : NeonUI.alpha(akzent, 170));
 				String kt = "HOLEN →";
 				g.drawString(kt, x + b - 12 - g.getFontMetrics().stringWidth(Sprache.t(kt)), y + h - 12);
 			}
@@ -416,12 +420,9 @@ final class SeiteQuests extends JPanel {
 		}
 
 		private void ueberschrift(Graphics2D g, String text, int y) {
-			g.setFont(NeonUI.mono(12));
-			g.setColor(NeonUI.NEON);
+			g.setFont(NeonUI.neu ? NeonUI.titel(16) : NeonUI.mono(12));
+			g.setColor(NeonUI.neu ? NeonUI.TEXT : NeonUI.NEON);
 			g.drawString(text, 0, y);
-			int tb = g.getFontMetrics().stringWidth(Sprache.t(text));
-			g.setColor(NeonUI.LINIE);
-			g.fillRect(tb + 12, y - 4, B - tb - 12, 1);
 		}
 	}
 }
