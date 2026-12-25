@@ -41,7 +41,12 @@ final class NeonUI {
 
 	static void setzeDesign(boolean neuesDesign) {
 		neu = neuesDesign;
-		if (neu) {
+		if (neu && Aufbau.MIT_LEISTE_LINKS) {   // durchscheinende Karten über dem Bild
+			KARTE = new Color(12, 20, 30, 205);
+			KARTE_HOVER = new Color(22, 34, 48, 220);
+			LINIE = new Color(255, 255, 255, 30);
+			FELD = new Color(0x111B27);
+		} else if (neu) {
 			HG = new Color(0x11171C);
 			KARTE = new Color(0x1A2229);
 			KARTE_HOVER = new Color(0x222D36);
@@ -706,6 +711,19 @@ final class NeonUI {
 			Graphics2D g = glatt(graphics);
 			Color farbe = rolle == 1 ? NEON : rolle == 2 ? CYAN : rolle == 3 ? PINK : fest;
 			RoundRectangle2D form = new RoundRectangle2D.Float(2, 2, getWidth() - 5, getHeight() - 5, 10, 10);
+			if (neu && Aufbau.MIT_LEISTE_LINKS) {   // die Farbe zeigen nur der Text und ein feiner Rand
+				boolean gewaehlt = farbe != GRAU;
+				g.setColor(ueber ? KARTE_HOVER : gewaehlt ? alpha(farbe, 34) : KARTE);
+				g.fill(form);
+				g.setStroke(new BasicStroke(1f));
+				g.setColor(gewaehlt ? alpha(farbe, ueber ? 220 : 150) : ueber ? new Color(255, 255, 255, 70) : LINIE);
+				g.draw(form);
+				g.setColor(ueber ? TEXT : gewaehlt ? farbe : LEISE);
+				g.setFont(passendeSchrift(g, getFont(), Sprache.t(getText()), getWidth() - 14));
+				zentriert(g, getText(), 0, 0, getWidth(), getHeight());
+				g.dispose();
+				return;
+			}
 			if (neu) {   // Hauptfarbe = gewählt oder wichtig: gefüllt; alles andere bleibt ruhig
 				form = new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 1, getHeight() - 1, 12, 12);
 				if (rolle == 1) {

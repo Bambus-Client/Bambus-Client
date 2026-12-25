@@ -273,12 +273,12 @@ final class Hintergründe {
 			Path2D.Float p = new Path2D.Float();
 			float basis = y + h * (0.28f + band * 0.14f);
 			p.moveTo(x, y + h);
-			for (int px = 0; px <= b; px += 16) {
+			for (int px = 0; px < b + 16; px += 16) {   // bis über den Rand hinaus
 				double w = Math.sin(px / 170.0 + t * (0.35 + band * 0.12) + band * 2) * 34
 						+ Math.sin(px / 61.0 - t * 0.7 + band) * 12;
 				p.lineTo(x + px, basis + (float) w);
 			}
-			p.lineTo(x + b, y + h);
+			p.lineTo(x + b + 16, y + h);
 			p.closePath();
 			g.setPaint(new GradientPaint(0, basis - 60, NeonUI.alpha(farben[band], 0), 0, basis + 10, NeonUI.alpha(farben[band], 34)));
 			g.fill(p);

@@ -57,6 +57,8 @@ Hake ab, was klappt. Wenn etwas nicht klappt, schreib dazu, was passiert (oder m
 - [ ] Einstellungen → ENGLISH: der Launcher ist auf Englisch
 - [ ] Seiten oben (Start, Profile, Garderobe, Server, Quests, Mein Spiel) und die Symbole rechts lassen sich anklicken
 - [ ] Style Manager (Palette oben rechts): ein Style ändert Hintergrund, Farbe und Play-Button; ein eigener lässt sich speichern
+- [ ] Style Manager → LAUNCHER: „Wie davor“ und zurück auf „Neu“, jeweils mit Neustart
+- [ ] Profil öffnen: Mods suchen, filtern, ausschalten; „Mods hinzufügen“ zeigt Karten; eine .jar ins Fenster ziehen
 - [ ] Server: Lieblingsserver zeigen Spieler und Ping; neuen Server hinzufügen klappt
 - [ ] Module: Schalter gehen an und aus
 - [ ] Kosmetik: dein eigener Skin wird angezeigt (sonst: Namen eingeben → LADEN)

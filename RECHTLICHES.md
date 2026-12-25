@@ -46,7 +46,7 @@ Bambus dann genau wie der offizielle Launcher **frisch von den Mojang-Servern** 
 - **Eigene Grafiken:** Logo, Capes, Flügel, Partikel, Standard-Skin und Musik sind selbst erstellt.
   Kein Minecraft-Logo, keine kopierten Inhalte anderer Clients.
 - **Name:** „Bambus Client“ – der Name enthält nicht „Minecraft“, und überall steht der Hinweis
-  „Kein offizielles Minecraft-Produkt“ (Launcher-Seitenleiste, Bambus-Hauptmenü, diese Datei).
+  „Kein offizielles Minecraft-Produkt“ (Launcher, Bambus-Hauptmenü, diese Datei).
 - **Nichts verkaufen, was Vorteile bringt:** Bambus ist kostenlos. Spielvorteile dürfen nie verkauft werden.
   Falls Bambus einmal etwas verkauft, dann nur rein kosmetische Dinge im Rahmen der Mojang-Regeln.
 - **Server-Regeln beachten:** Freelook und Fullbright sind auf manchen Servern (z. B. Hypixel) verboten.

@@ -134,6 +134,26 @@ final class ModIcons {
 		}
 	}
 
+	/** Zeichnet ein Icon mit runden Ecken – ohne Bild (lädt noch oder gibt es nicht) den Anfangsbuchstaben. */
+	static void zeichne(Graphics2D g, BufferedImage bild, String name, int x, int y, int groesse, java.awt.Color farbe) {
+		int ecke = Math.max(8, groesse / 4);
+		if (bild == null) {
+			g.setColor(NeonUI.alpha(farbe, 40));
+			g.fillRoundRect(x, y, groesse, groesse, ecke, ecke);
+			g.setFont(NeonUI.titel(Math.max(12, groesse * 2 / 5)));
+			g.setColor(farbe);
+			NeonUI.zentriert(g, SeiteMods.anfangsbuchstabe(name), x, y, groesse, groesse);
+			return;
+		}
+		Object alt = g.getRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION);
+		g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		java.awt.Shape clip = g.getClip();
+		NeonUI.schneide(g, new java.awt.geom.RoundRectangle2D.Float(x, y, groesse, groesse, ecke, ecke));
+		g.drawImage(bild, x, y, groesse, groesse, null);
+		g.setClip(clip);
+		if (alt != null) g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, alt);
+	}
+
 	/** Fehlgeschlagene Icons beim nächsten Anzeigen noch einmal versuchen (z. B. nach einer neuen Suche). */
 	void nochmalVersuchen() {
 		fehlgeschlagen.clear();
