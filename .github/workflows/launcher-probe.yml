@@ -10,6 +10,10 @@ jobs:
   probe:
     runs-on: windows-latest
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        art: [schalter, wecken]
     steps:
       - name: Launcher installieren und öffnen
         shell: powershell
@@ -20,7 +24,8 @@ jobs:
           Start-Process msiexec -ArgumentList '/i', "$PWD\probe\mc.msi", '/qn' -Wait
           Remove-Item probe\mc.msi
           Get-ChildItem "${env:ProgramFiles(x86)}\Minecraft Launcher"
-          Start-Process "${env:ProgramFiles(x86)}\Minecraft Launcher\MinecraftLauncher.exe"
+          $exe = "${env:ProgramFiles(x86)}\Minecraft Launcher\MinecraftLauncher.exe"
+          if ('${{ matrix.art }}' -eq 'schalter') { Start-Process $exe -ArgumentList '--force-renderer-accessibility' } else { Start-Process $exe }
           Start-Sleep 60
       - name: Was sehen die Bedienhilfen?
         shell: powershell
@@ -64,21 +69,35 @@ jobs:
             }
           }
           "=== UIA vorher"; Zeige
-          "Inhalt-Fenster $inhalt"
-          "=== MSAA"; [W]::Text($inhalt)
-          [W]::SendMessage($inhalt, 0x3D, [IntPtr]::Zero, [IntPtr]1) | Out-Null
-          Start-Sleep 3
-          "=== MSAA nach 3 s"; [W]::Text($inhalt)
-          "=== UIA danach"; Zeige
-          Bild a
-          "=== UiSettings"; (Get-Content "$env:APPDATA\.minecraft\launcher_ui_state.json" | Select-String UiSettings).Line
-          "=== Protokolle"; Get-ChildItem Registry::HKEY_CLASSES_ROOT -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like '*inecraft*' } | ForEach-Object { $_.Name; Get-ItemProperty "Registry::$($_.Name)\shell\open\command" -ErrorAction SilentlyContinue | Out-String }
-          "=== Optionen im Programm"
-          $orte = Get-ChildItem "${env:ProgramFiles(x86)}\Minecraft Launcher", "$env:LOCALAPPDATA\Mojang", "$env:APPDATA\.minecraft" -Recurse -Include launcher.dll, MinecraftLauncher.exe -ErrorAction SilentlyContinue
-          foreach ($o in $orte) {
-            "$($o.FullName) $($o.VersionInfo.FileVersion)"
-            $t = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($o.FullName))
-            [regex]::Matches($t, '\x00(--?[a-zA-Z][a-zA-Z-]{4,30})\x00') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+          $f = $A::RootElement.FindFirst('Children', (New-Object System.Windows.Automation.PropertyCondition $A::ClassNameProperty, 'MCLWindow'))
+          $fenster = @([IntPtr]$f.Current.NativeWindowHandle) + @($f.FindAll('Descendants', $alle) | Where-Object { $_.Current.NativeWindowHandle } | ForEach-Object { [IntPtr]$_.Current.NativeWindowHandle })
+          foreach ($runde in 1, 2) {
+            foreach ($h in $fenster) { [W]::SendMessage($h, 0x3D, [IntPtr]::Zero, [IntPtr]1) | Out-Null; "=== MSAA $runde $h"; [W]::Text($h) }
+            Start-Sleep 3
           }
-          "=== Startzeile"; Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'Minecraft*' } | ForEach-Object { $_.CommandLine.Substring(0, [Math]::Min(280, $_.CommandLine.Length)) }
+          "=== UIA danach"; Zeige
+          "=== Startzeile"; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*type=renderer*' -and $_.Name -like 'Minecraft*' } | ForEach-Object { $_.CommandLine }
           exit 0
+      - name: Oberfläche ansehen
+        if: matrix.art == 'wecken'
+        shell: python
+        run: |
+          import re, zlib, os, sys
+          sys.stdout.reconfigure(encoding='utf-8')
+          d = open(os.environ['ProgramFiles(x86)'] + r'\Minecraft Launcher\game\launcher.dll', 'rb').read()
+          t = {}
+          for m in re.finditer(rb'PK\x03\x04', d):
+              p = m.start(); g = lambda a, n: int.from_bytes(d[p + a:p + a + n], 'little')
+              n = d[p + 30:p + 30 + g(26, 2)].decode('latin1'); q = p + 30 + g(26, 2) + g(28, 2)
+              if not re.search(r'\.(js|css|html)$', n): continue
+              try: t[n] = (zlib.decompressobj(-15).decompress(d[q:q + 30000000]) if g(8, 2) == 8 else d[q:q + g(18, 4)]).decode('utf-8', 'replace')
+              except Exception as e: print(n, e)
+          print('DATEIEN', len(t), sum(map(len, t.values())))
+          for muster, davor, danach, max_ in [('bigCTAButton', 500, 500, 4), ('game-play-button', 500, 500, 4), ('lastVisitedPage', 250, 350, 8), ('#008542', 100, 200, 3), ('PrimaryBackground', 100, 500, 2)]:
+              k = 0
+              for n, s in t.items():
+                  for m in re.finditer(re.escape(muster), s):
+                      if k >= max_: break
+                      k += 1; print('##', muster, n, s[max(0, m.start() - davor):m.end() + danach].replace('\n', ' '))
+          for n, s in t.items():
+              if 'Einstellungen' in s and 'language' in n: print('## DEUTSCH', n, re.findall(r'"(?:Play|Install|Update|Play anyway|I understand[^"]*|Launching|Running)":\["[^"]*"', s))
