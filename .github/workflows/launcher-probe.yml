@@ -21,7 +21,7 @@ jobs:
           Start-Process msiexec -ArgumentList '/i', "$env:TEMP\mc.msi", '/qn' -Wait
           Start-Process "${env:ProgramFiles(x86)}\Minecraft Launcher\MinecraftLauncher.exe"
           New-Item -ItemType Directory -Force aus\de | Out-Null
-          Get-ChildItem launcher\src, probe -Recurse -Filter *.java | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' } | Set-Content quellen.txt
+          Get-ChildItem launcher\src, gemeinsam, probe -Recurse -Filter *.java | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' } | Set-Content quellen.txt
           javac -nowarn -encoding UTF-8 -d aus '@quellen.txt'
           Copy-Item launcher\resources\* aus -Recurse
           Start-Sleep 25

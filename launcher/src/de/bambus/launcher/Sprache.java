@@ -528,6 +528,10 @@ final class Sprache {
 		g("Minecraft-Version wird geprüft …", "Checking Minecraft version …"); g("Fabric-Profil fehlt.", "Fabric profile missing.");
 		g("Minecraft wird geladen …", "Loading Minecraft …"); g("Bibliotheken werden geprüft …", "Checking libraries …");
 		g("Spielgrafiken und Töne werden geprüft …", "Checking game graphics and sounds …"); g("Java für Minecraft wird geprüft …", "Checking Java for Minecraft …");
+		g("Der Minecraft Launcher startet dein Profil …", "The Minecraft Launcher is starting your profile …");
+		g("Minecraft startet – viel Spaß!", "Minecraft is starting – have fun!"); g("Minecraft läuft – viel Spaß!", "Minecraft is running – have fun!");
+		g("Der Minecraft Launcher ist geschlossen.", "The Minecraft Launcher is closed.");
+		g("Bestätige kurz den Hinweis im Minecraft Launcher – mit Haken kommt er nicht wieder.", "Please confirm the notice in the Minecraft Launcher – tick the box and it won't come back.");
 		g("Minecraft startet …", "Minecraft is starting …"); g("Fabric API wird geprüft …", "Checking Fabric API …");
 		g("Bambus Client wird kopiert …", "Copying Bambus Client …"); g("Fertig! Viel Spaß mit dem Bambus Client.", "Done! Have fun with the Bambus Client.");
 		g("Fabric API wird heruntergeladen …", "Downloading Fabric API …"); g("Java für Minecraft wurde nicht gefunden.", "Java for Minecraft was not found.");
