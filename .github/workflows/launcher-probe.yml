@@ -3,48 +3,28 @@ name: Launcher-Probe
 on:
   push:
     branches: [claude/clever-archimedes-d5lovb]
-    paths: ['.github/workflows/launcher-probe.yml']
+    paths: ['.github/workflows/launcher-probe.yml', 'launcher/**']
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: windows-latest
     timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        art: [wecken]
     steps:
-      - name: Launcher installieren und öffnen
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Launcher installieren, Bambus übersetzen
         shell: powershell
         run: |
-          New-Item -ItemType Directory -Force probe | Out-Null
-          curl.exe -sSL -o probe\mc.msi https://launcher.mojang.com/download/MinecraftInstaller.msi
-          Get-AuthenticodeSignature probe\mc.msi | Format-List Status, SignerCertificate
-          Start-Process msiexec -ArgumentList '/i', "$PWD\probe\mc.msi", '/qn' -Wait
-          Remove-Item probe\mc.msi
-          Get-ChildItem "${env:ProgramFiles(x86)}\Minecraft Launcher"
-          $exe = "${env:ProgramFiles(x86)}\Minecraft Launcher\MinecraftLauncher.exe"
-          if ('${{ matrix.art }}' -eq 'schalter') { Start-Process $exe -ArgumentList '--force-renderer-accessibility' } else { Start-Process $exe }
-          Start-Sleep 60
-      - name: Oberfläche ansehen
-        if: matrix.art == 'wecken'
-        shell: python
-        run: |
-          import re, zlib, os, sys
-          sys.stdout.reconfigure(encoding='utf-8')
-          d = open(os.environ['ProgramFiles(x86)'] + r'\Minecraft Launcher\game\launcher.dll', 'rb').read()
-          t = {}
-          for m in re.finditer(rb'PK\x03\x04', d):
-              p = m.start(); g = lambda a, n: int.from_bytes(d[p + a:p + a + n], 'little')
-              n = d[p + 30:p + 30 + g(26, 2)].decode('latin1'); q = p + 30 + g(26, 2) + g(28, 2)
-              if not re.search(r'\.(js|css|html)$', n): continue
-              try: t[n] = (zlib.decompressobj(-15).decompress(d[q:q + 30000000]) if g(8, 2) == 8 else d[q:q + g(18, 4)]).decode('utf-8', 'replace')
-              except Exception as e: print(n, e)
-          print('DATEIEN', len(t), sum(map(len, t.values())))
-          import gzip, base64
-          wahl = {n: x for n, x in t.items() if 'launcher-language' not in n and re.search('bigCTAButton|lastVisitedPage|keepLauncherOpen|understand the risks|instanceState', x)}
-          print({n: len(x) for n, x in wahl.items()})
-          for n, x in wahl.items():
-              b = base64.b64encode(gzip.compress(x.encode())).decode()
-              for i in range(0, len(b), 6000): print('@@', n.split('/')[-1], b[i:i + 6000])
+          curl.exe -sSL -o $env:TEMP\mc.msi https://launcher.mojang.com/download/MinecraftInstaller.msi
+          Start-Process msiexec -ArgumentList '/i', "$env:TEMP\mc.msi", '/qn' -Wait
+          Start-Process "${env:ProgramFiles(x86)}\Minecraft Launcher\MinecraftLauncher.exe"
+          New-Item -ItemType Directory -Force aus\de | Out-Null
+          Get-ChildItem launcher\src, probe -Recurse -Filter *.java | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' } | Set-Content quellen.txt
+          javac -nowarn -encoding UTF-8 -d aus '@quellen.txt'
+          Copy-Item launcher\resources\* aus -Recurse
+          Start-Sleep 25
+      - name: Ablauf mit dem echten Launcher
+        shell: powershell
+        run: java '-Dstdout.encoding=UTF-8' '-Dstderr.encoding=UTF-8' -cp aus de.bambus.launcher.Probe
