@@ -29,28 +29,36 @@ public final class Kosmetik {
 	public record Fluegel(String id, String name, int farbe) {}
 
 	/**
-	 * Form eines 3D-Flügels (passt zu werkzeuge/flügel_3d.py): Vorderkante im 128×64-Raster der Textur,
-	 * bis wohin der 3D-Knochen reicht, seine Dicke (0 = kein Knochen), Knochenfarben und ob er leuchtet.
+	 * Form eines 3D-Flügels (passt zu werkzeuge/flügel_pixel.py): Vorderkante im 128×64-Raster der Textur,
+	 * bis wohin der 3D-Knochen reicht, seine Dicke (0 = kein Knochen), Knochenfarben, ob er leuchtet
+	 * und wie schnell er schlägt (1 = normal).
 	 */
 	public record FluegelForm(float[][] kante, float knochenBis, float dicke, int knochenHell, int knochenDunkel,
-							  boolean leuchtet) {}
-
-	private static final float[][] FEDER_KANTE = {{0, 12}, {16, 6}, {36, 3}, {58, 3}, {80, 6}, {96, 10}, {106, 14}, {121, 25}};
-	private static final float[][] DRACHE_KANTE = {{0, 13}, {20, 7}, {44, 4.5f}, {125, 17}};
-	private static final float[][] FALTER_KANTE = {{1, 12}, {31, 6.9f}, {61, 4.85f}, {92, 7.7f}, {122, 15.5f}};
+							  boolean leuchtet, float tempo) {}
 
 	private static final Map<String, FluegelForm> FORMEN = Map.ofEntries(
-			Map.entry("engel", new FluegelForm(FEDER_KANTE, 104, 2.3f, 0xFFFFD66E, 0xFF965C19, false)),
-			Map.entry("drache", new FluegelForm(DRACHE_KANTE, 125, 2.4f, 0xFF786C84, 0xFF16101C, false)),
-			Map.entry("cyber", new FluegelForm(DRACHE_KANTE, 125, 2.4f, 0xFF3DFF8A, 0xFF0A2A18, true)),
-			Map.entry("schmetterling", new FluegelForm(FALTER_KANTE, 0, 0, 0xFF3A2A1A, 0xFF120C08, false)),
-			Map.entry("phoenix", new FluegelForm(FEDER_KANTE, 104, 2.3f, 0xFFFFFAD7, 0xFFEB5F0F, true)),
-			Map.entry("seraph", new FluegelForm(FEDER_KANTE, 104, 2.3f, 0xFFFFF0A8, 0xFFB9811F, false)),
-			Map.entry("nachtschwinge", new FluegelForm(FEDER_KANTE, 104, 2.3f, 0xFF6A5A78, 0xFF140C1C, false)),
-			Map.entry("kristall", new FluegelForm(FEDER_KANTE, 104, 2.3f, 0xFFFFFFFF, 0xFF3A7FB8, true)),
-			Map.entry("aurora", new FluegelForm(FEDER_KANTE, 104, 2.3f, 0xFFC9FFF0, 0xFF1B6F8A, true)),
-			Map.entry("sakura", new FluegelForm(FEDER_KANTE, 106, 2.5f, 0xFF7A4A36, 0xFF3A2016, false)),
-			Map.entry("bambus", new FluegelForm(FEDER_KANTE, 106, 2.8f, 0xFFAACD5F, 0xFF325816, false))
+			Map.entry("engel", new FluegelForm(new float[][]{{0, 47}, {10, 32}, {24, 17}, {40, 8}, {58, 4}, {76, 5}, {92, 11}},
+					92, 1.8f, 0xFFFFFFFF, 0xFF9FB1D3, false, 1)),
+			Map.entry("drache", new FluegelForm(new float[][]{{0, 38}, {12, 26}, {26, 13}, {38, 6}, {127, 15}},
+					126, 1.2f, 0xFFCFC4D6, 0xFF544A5E, false, 0.75f)),
+			Map.entry("cyber", new FluegelForm(new float[][]{{0, 38}, {14, 24}, {30, 11}, {78, 8}},
+					78, 1.2f, 0xFF93A5BA, 0xFF333E4D, true, 1.1f)),
+			Map.entry("schmetterling", new FluegelForm(new float[][]{{0, 38}, {30, 22}, {60, 11}, {100, 6}},
+					0, 0, 0xFF3A2A1A, 0xFF120C08, false, 1.7f)),
+			Map.entry("phoenix", new FluegelForm(new float[][]{{0, 40}, {30, 27}, {70, 22}, {127, 20}},
+					0, 0, 0xFFFFFAD7, 0xFFEB5F0F, true, 1.15f)),
+			Map.entry("seraph", new FluegelForm(new float[][]{{0, 32}, {40, 27}, {84, 25}, {127, 30}},
+					0, 0, 0xFFFFF0A8, 0xFFB9811F, false, 0.85f)),
+			Map.entry("nachtschwinge", new FluegelForm(new float[][]{{0, 30}, {12, 15}, {28, 6}, {48, 3}, {76, 6}, {96, 13}},
+					96, 1.8f, 0xFF4B2C7D, 0xFF110A20, false, 0.9f)),
+			Map.entry("kristall", new FluegelForm(new float[][]{{0, 36}, {127, 24}},
+					0, 0, 0xFFFFFFFF, 0xFF3A7FB8, true, 0.8f)),
+			Map.entry("aurora", new FluegelForm(new float[][]{{0, 36}, {127, 28}},
+					0, 0, 0xFFC9FFF0, 0xFF1B6F8A, true, 0.6f)),
+			Map.entry("sakura", new FluegelForm(new float[][]{{0, 34}, {14, 23}, {34, 14}, {60, 8}, {88, 6}, {114, 9}},
+					110, 1.2f, 0xFFA56A4C, 0xFF4B2A20, false, 0.8f)),
+			Map.entry("bambus", new FluegelForm(new float[][]{{0, 38}, {40, 26}, {127, 9}},
+					0, 0, 0xFFAACD5F, 0xFF325816, false, 0.9f))
 	);
 
 	/** Form für eingebaute 3D-Flügel – null bei selbst erstellten Flügeln (altes Format). */

@@ -9,5 +9,5 @@ Sodium & Co. laden unsichtbar im Hintergrund, während du weiterspielst
 Media Player repariert: Album-Cover ist da, Pause-Knopf reagiert sofort
 Keine weißen Fenster mehr: Meldungen, Farb- und Dateiauswahl im Bambus-Look
 Garderobe im Launcher neu: große Karten, Anprobe per Mauszeiger
-Alle 11 Umhänge neu als Pixel-Art: Panda, Roboter, Lagerfeuer, Polarfuchs …
+Flügel und Umhänge neu als Pixel-Art – jeder Flügel mit eigener Form
 Emotes neu: Rad mit 3 Seiten, Menü mit Suche, knickende Arme und Beine

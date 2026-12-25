@@ -12,6 +12,8 @@ for pfad in sorted(glob.glob(os.path.join(ORDNER, "*.png"))):
     if name.endswith(("_hinten", "_vorne", "_block")):
         continue
     bild = Image.open(pfad).convert("RGBA")
+    if bild.width != 2 * bild.height:           # quadratische Flügel sind schon grobe Pixel
+        continue
     zb, zh = bild.width // B, bild.height // H
     px = bild.load()
     aus = Image.new("RGBA", (B, H), (0, 0, 0, 0))

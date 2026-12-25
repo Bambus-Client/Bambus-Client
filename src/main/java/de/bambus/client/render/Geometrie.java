@@ -27,8 +27,22 @@ final class Geometrie {
 	}
 
 	void zeichne(PoseStack.Pose pose, VertexConsumer vc) {
+		zeichne(pose, vc, false);
+	}
+
+	/**
+	 * Jede Fläche von beiden Seiten, mit derselben Normalen – so sind Vorder- und Rückseite gleich hell.
+	 * Nur für Zeichenarten, die Rückseiten weglassen (RenderTypes.entityCutout).
+	 */
+	void zeichneBeidseitig(PoseStack.Pose pose, VertexConsumer vc) {
+		zeichne(pose, vc, false);
+		zeichne(pose, vc, true);
+	}
+
+	private void zeichne(PoseStack.Pose pose, VertexConsumer vc, boolean rueckseite) {
 		for (Viereck v : liste) {
-			for (int i = 0; i < 4; i++) {
+			for (int k = 0; k < 4; k++) {
+				int i = rueckseite ? 3 - k : k;
 				vc.addVertex(pose, v.pos[i * 3], v.pos[i * 3 + 1], v.pos[i * 3 + 2])
 						.setColor(v.farbe)
 						.setUv(v.uv[i * 2], v.uv[i * 2 + 1])

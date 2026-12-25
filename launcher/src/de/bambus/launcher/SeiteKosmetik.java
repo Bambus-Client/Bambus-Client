@@ -387,7 +387,7 @@ final class SeiteKosmetik extends JPanel {
 		modell.setCape(capeBilder.get(cape));
 		BufferedImage bild = textur(FLUEGEL, fluegel);
 		modell.setFluegelBlock(bild != null && bild == fluegelBlockBilder.get(fluegel));
-		modell.setFluegel(bild, ClientEinstellungen.fluegelGroesse(fluegel));
+		modell.setFluegel(bild, ClientEinstellungen.fluegelGroesse(fluegel), ClientEinstellungen.fluegelSchulter(fluegel));
 		modell.setHut(sichtbar(HUETE));
 		buehne.setzeLicht(farbeVon(feste(art), sichtbar(art)));
 	}
