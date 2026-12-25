@@ -297,7 +297,9 @@ final class Installer {
 		Path java = BambusJava.passtZu(version) ? BambusJava.sorge(spielOrdner, f, 85) : null;
 
 		f.melde("Profil „" + profilName() + "“ wird angelegt …", 90);
+		MinecraftStart.schliesseLauncher();
 		launcherProfil(ramGb, java);
+		MinecraftStart.zeigeJavaSeite(mcOrdner);
 
 		f.melde("Fertig! Viel Spaß mit dem Bambus Client.", 100);
 	}
@@ -471,6 +473,13 @@ final class Installer {
 		profil.put("name", profilName());
 		profil.put("type", "custom");
 		profile.put(profilId(), profil);
+
+		Map<String, Object> einstellungen = Json.objekt(wurzel.get("settings"));
+		if (einstellungen == null) {
+			einstellungen = new LinkedHashMap<>();
+			wurzel.put("settings", einstellungen);
+		}
+		einstellungen.put("keepLauncherOpen", false);   // der Minecraft Launcher schließt sich, wenn das Spiel startet
 
 		Files.createDirectories(datei.getParent());
 		Path tmp = datei.resolveSibling(datei.getFileName() + ".tmp");

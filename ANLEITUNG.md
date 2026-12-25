@@ -30,7 +30,9 @@ Du brauchst nur **Minecraft Java Edition** (gekauft). Java ist im Launcher schon
 ## Spielen
 
 1. Im Bambus Launcher auf **SPIELEN** klicken. Beim ersten Mal wird alles eingerichtet (Internet nötig).
-2. Der Minecraft Launcher öffnet sich. Dort das Profil **„Bambus Client“** auswählen → **Spielen**.
+2. Der Minecraft Launcher öffnet sich. **Windows:** Bambus drückt dort selbst auf **Spielen**, danach schließt er sich.
+   **Mac:** das Profil **„Bambus Client“** auswählen → **Spielen**.
+   Beim ersten Mal im Minecraft Launcher anmelden. Kommt ein Hinweis zu veränderten Installationen, Haken setzen und bestätigen.
 3. Im Spiel: **Rechts-Shift** öffnet das Bambus-Menü. Mit **Tab** wechselst du die Tabs.
 
 | Taste | Was passiert |
@@ -65,6 +67,7 @@ Hake ab, was klappt. Wenn etwas nicht klappt, schreib dazu, was passiert (oder m
 - [ ] Kosmetik: Figur lässt sich mit der Maus drehen, VORNE/HINTEN funktionieren
 - [ ] Kosmetik: Cape, Flügel und Partikel wechseln in der Vorschau
 - [ ] SPIELEN: Fortschrittsbalken läuft bis 100 %, Minecraft Launcher öffnet sich
+- [ ] Windows: Bambus drückt dort selbst auf „Spielen“, und der Minecraft Launcher schließt sich beim Spielstart
 - [ ] Im Minecraft Launcher gibt es das Profil „Bambus Client“ mit Bambus-Symbol
 
 **Im Spiel**

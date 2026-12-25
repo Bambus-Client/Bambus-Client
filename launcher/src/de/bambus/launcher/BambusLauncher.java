@@ -544,10 +544,18 @@ public final class BambusLauncher extends JFrame {
 					// Mit Microsoft angemeldet: Minecraft direkt aus Bambus starten
 					MicrosoftKonto.Sitzung s = konto.sitzung();
 					new DirektStart(installer).starte(s, ram, f);
-					SwingUtilities.invokeLater(this::fertigDirekt);
+					SwingUtilities.invokeLater(() -> fertigAutomatisch("Minecraft startet – viel Spaß, " + konto.name() + "!"));
 					return;
 				}
 				boolean gestartet = Installer.starteMinecraftLauncher();
+				if (gestartet && MinecraftStart.moeglich()) {
+					f.melde("Der Minecraft Launcher startet dein Profil …", 100);
+					String text = MinecraftStart.druecke(installer.spielOrdner, installer.profilName(), f);
+					if (text != null) {
+						SwingUtilities.invokeLater(() -> fertigAutomatisch(text));
+						return;
+					}
+				}
 				SwingUtilities.invokeLater(() -> fertig(gestartet));
 			} catch (Exception ex) {
 				SwingUtilities.invokeLater(() -> fehler(ex));
@@ -563,10 +571,11 @@ public final class BambusLauncher extends JFrame {
 		start.fortschritt("Start abgebrochen – Mods unter PROFILE anpassen.", 0);
 	}
 
-	private void fertigDirekt() {
+	/** Minecraft startet, ohne dass man noch etwas drücken muss. */
+	private void fertigAutomatisch(String text) {
 		start.beschaeftigt(false);
 		start.aktualisiere();
-		start.fortschritt("Minecraft startet – viel Spaß, " + konto.name() + "!", 100);
+		start.fortschritt(text, 100);
 		if (!installer.letzteHinweise.isEmpty()) {
 			Meldung.zeige(this, Sprache.t("Hinweis zu den Mods:\n• " + String.join("\n• ", installer.letzteHinweise)), Sprache.t("Bambus Client"), Meldung.Art.INFO);
 		}
@@ -576,7 +585,7 @@ public final class BambusLauncher extends JFrame {
 	private void fertig(boolean launcherGestartet) {
 		start.beschaeftigt(false);
 		start.aktualisiere();
-		String hinweis = "Im Minecraft Launcher das Profil „" + Installer.PROFIL_NAME + "“ wählen "
+		String hinweis = "Im Minecraft Launcher das Profil „" + installer.profilName() + "“ wählen "
 				+ "(unten links neben dem grünen Spielen-Knopf) und auf „Spielen“ klicken.\n\n"
 				+ "War der Minecraft Launcher schon offen? Dann schließe ihn einmal "
 				+ "und öffne ihn neu, damit er das Bambus-Profil sieht.";

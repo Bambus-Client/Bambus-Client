@@ -22,6 +22,7 @@ final class SeiteNeu extends JPanel {
 			{"3.4", "Serverauswahl, Einstellungs-Code & mehrere Versionen", "00E5FF", "server",
 					"Launcher im neuen Look: Leiste oben, großes Startbild und deine Profile als Kacheln",
 					"Style Manager: 9 fertige Styles oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern",
+					"SPIELEN startet von allein (Windows): Der Minecraft Launcher geht auf und schließt sich wieder",
 					"Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links",
 					"Mod-Manager: installierte Mods suchen und filtern, Bilder ansehen, .jar hineinziehen",
 					"Einstellungs-Code: Module mit Anordnung und alle Minecraft-Einstellungen mit einem Code teilen",

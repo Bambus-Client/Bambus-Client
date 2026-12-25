@@ -15,7 +15,9 @@ INSTALLIEREN
 SPIELEN
   1. Bambus Launcher öffnen -> grüner Knopf SPIELEN.
   2. Der offizielle Minecraft Launcher öffnet sich mit dem Profil "Bambus Client"
-     -> dort auf "Spielen" klicken (beim ersten Mal mit deinem Konto anmelden).
+     (beim ersten Mal mit deinem Konto anmelden).
+     Windows: Bambus drückt dort selbst auf "Spielen", danach schließt er sich.
+     Mac: dort auf "Spielen" klicken.
   3. Im Spiel: RECHTS-SHIFT öffnet das Bambus-Menü (Module, Kosmetik, HUD verschieben).
 
 GUT ZU WISSEN

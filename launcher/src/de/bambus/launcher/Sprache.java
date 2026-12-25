@@ -407,6 +407,7 @@ final class Sprache {
 				"Sign-in only via your Microsoft account in the official Minecraft Launcher – Bambus never sees your password.");
 		g("▶ SPIELEN", "▶ PLAY"); g("+ DAZU", "+ ADD"); g("✓ DRIN", "✓ ADDED");
 		g("Mods suchen – z. B. Sodium, Iris, Zoom …", "Search mods – e.g. Sodium, Iris, Zoom …");
+		g("SPIELEN startet von allein (Windows): Der Minecraft Launcher geht auf und schließt sich wieder", "PLAY starts by itself (Windows): the Minecraft Launcher opens and closes again");
 		g("Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links", "Choose your launcher: “New” with a top bar or “Like before” with a side bar");
 		g("Mod-Manager: installierte Mods suchen und filtern, Bilder ansehen, .jar hineinziehen", "Mod manager: search and filter installed mods, view pictures, drop in a .jar");
 		g("LAUNCHER", "LAUNCHER"); g("Neu", "New"); g("Wie davor", "Like before"); g("Leiste oben, großes Startbild", "Top bar, big home picture");
@@ -528,6 +529,10 @@ final class Sprache {
 		g("Minecraft-Version wird geprüft …", "Checking Minecraft version …"); g("Fabric-Profil fehlt.", "Fabric profile missing.");
 		g("Minecraft wird geladen …", "Loading Minecraft …"); g("Bibliotheken werden geprüft …", "Checking libraries …");
 		g("Spielgrafiken und Töne werden geprüft …", "Checking game graphics and sounds …"); g("Java für Minecraft wird geprüft …", "Checking Java for Minecraft …");
+		g("Der Minecraft Launcher startet dein Profil …", "The Minecraft Launcher is starting your profile …");
+		g("Minecraft startet – viel Spaß!", "Minecraft is starting – have fun!"); g("Minecraft läuft – viel Spaß!", "Minecraft is running – have fun!");
+		g("Der Minecraft Launcher ist geschlossen.", "The Minecraft Launcher is closed.");
+		g("Bestätige kurz den Hinweis im Minecraft Launcher – mit Haken kommt er nicht wieder.", "Please confirm the notice in the Minecraft Launcher – tick the box and it won't come back.");
 		g("Minecraft startet …", "Minecraft is starting …"); g("Fabric API wird geprüft …", "Checking Fabric API …");
 		g("Bambus Client wird kopiert …", "Copying Bambus Client …"); g("Fertig! Viel Spaß mit dem Bambus Client.", "Done! Have fun with the Bambus Client.");
 		g("Fabric API wird heruntergeladen …", "Downloading Fabric API …"); g("Java für Minecraft wurde nicht gefunden.", "Java for Minecraft was not found.");
