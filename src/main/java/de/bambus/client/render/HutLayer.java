@@ -36,7 +36,7 @@ public class HutLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		if (mc.player == null || zustand.id != mc.player.getId() || zustand.isInvisible || zustand.isSpectator) {
 			return;
 		}
-		Kosmetik.Hut hut = Kosmetik.gewaehlterHut();
+		Kosmetik.Hut hut = Kosmetik.hut(Kosmetik.outfit(zustand));
 		if (hut == null) {
 			return;
 		}

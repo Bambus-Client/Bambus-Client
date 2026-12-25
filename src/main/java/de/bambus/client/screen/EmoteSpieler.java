@@ -1,8 +1,10 @@
 package de.bambus.client.screen;
 
+import de.bambus.client.Kosmetik;
 import de.bambus.client.emote.Emote;
 import de.bambus.client.emote.EmoteFigur;
 import de.bambus.client.emote.Emotes;
+import de.bambus.client.render.OutfitZustand;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -30,7 +32,7 @@ public final class EmoteSpieler {
 	 * @param blick    um so viel Grad ist der Spieler gedreht (0 = von vorn)
 	 */
 	public static void zeichne(GuiGraphics g, Emote e, float t, int x1, int y1, int x2, int y2, int groesse, float blick) {
-		zeichne(g, e, t, x1, y1, x2, y2, groesse, blick, new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(4)), null);
+		zeichne(g, e, t, x1, y1, x2, y2, groesse, blick, new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(4)), null, null);
 	}
 
 	/**
@@ -40,6 +42,20 @@ public final class EmoteSpieler {
 	 */
 	public static void zeichne(GuiGraphics g, Emote e, float t, int x1, int y1, int x2, int y2, int groesse, float blick,
 							   Quaternionf drehung, Vector3f versatz) {
+		zeichne(g, e, t, x1, y1, x2, y2, groesse, blick, drehung, versatz, null);
+	}
+
+	/**
+	 * Anprobe: der Spieler steht still und trägt ein bestimmtes Outfit.
+	 * @param mitte  diese Höhe (in Blöcken über dem Boden) liegt in der Mitte des Bereichs – so lässt sich z. B. der Kopf zeigen
+	 */
+	public static void anprobe(GuiGraphics g, Kosmetik.Outfit outfit, int x1, int y1, int x2, int y2, int groesse, float blick, float mitte) {
+		zeichne(g, null, 0, x1, y1, x2, y2, groesse, blick, new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(4)),
+				new Vector3f(0, mitte, 0), outfit);
+	}
+
+	private static void zeichne(GuiGraphics g, Emote e, float t, int x1, int y1, int x2, int y2, int groesse, float blick,
+								Quaternionf drehung, Vector3f versatz, Kosmetik.Outfit outfit) {
 		Minecraft mc = Minecraft.getInstance();
 		if (x2 <= x1 || y2 <= y1 || groesse <= 0) return;
 		if (mc.player == null) {
@@ -56,6 +72,7 @@ public final class EmoteSpieler {
 		} finally {
 			Emotes.erzwinge(null, 0);
 		}
+		if (z instanceof OutfitZustand o) o.bambus$setzeOutfit(outfit);
 		z.lightCoords = HELL;
 		z.shadowPieces.clear();
 		z.outlineColor = 0;

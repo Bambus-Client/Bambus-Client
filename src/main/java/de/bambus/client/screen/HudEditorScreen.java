@@ -288,13 +288,15 @@ public class HudEditorScreen extends Screen {
 		if (MenüStil.bambus() && hvM > 0.01f) Ui.schatten(g, mxp, myp, mb, mh, Ui.radius(), 10, Farben.alpha(Farben.NEON, (int) (90 * hvM)));
 		Ui.knopf(g, font, mxp, myp, mb, mh, "Mod-Menü", "werkzeug", Ui.Art.HAUPT, hvM, ziele.druck("mod"));
 		ziele.add("mod", mxp, myp, mb, mh, () -> minecraft.setScreen(new BambusMenuScreen(this)));
-		Ui.textMitte(g, font, "Module, Texturen, Funktionen und Design", width / 2f, myp + mh + 7, 0.6f, Farben.alpha(Ui.leise(), 220));
+		Ui.textMitte(g, font, "Module, Fadenkreuz, Texturen und Design", width / 2f, myp + mh + 7, 0.6f, Farben.alpha(Ui.leise(), 220));
 
 		// unten: die anderen Bereiche
 		java.util.List<String[]> knoepfe = new java.util.ArrayList<>();
 		java.util.List<Runnable> aktionen = new java.util.ArrayList<>();
 		knoepfe.add(new String[]{"Garderobe", "garderobe"});
 		aktionen.add(() -> minecraft.setScreen(new GarderobeScreen(this)));
+		knoepfe.add(new String[]{"Shop", "shop"});
+		aktionen.add(() -> minecraft.setScreen(new ShopScreen(this)));
 		knoepfe.add(new String[]{"Emotes", "funkeln"});
 		aktionen.add(() -> minecraft.setScreen(new EmoteMenuScreen(this)));
 		knoepfe.add(new String[]{"Quests", "pokal"});
@@ -307,7 +309,14 @@ public class HudEditorScreen extends Screen {
 		float[] kb = new float[knoepfe.size()];
 		float gesamt = 2 * pad - abstand;
 		for (int i = 0; i < kb.length; i++) {
-			kb[i] = Ui.breite(font, Ui.label(knoepfe.get(i)[0]), 0.85f) + 42;
+			kb[i] = Ui.breite(font, Ui.label(knoepfe.get(i)[0]), 0.85f);
+			gesamt += kb[i] + abstand;
+		}
+		float rand = Math.min(42, (width - 8 - gesamt) / kb.length);   // Symbol und Luft
+		boolean nurSymbole = rand < 38;                                 // in sehr schmalen Fenstern ohne Text
+		gesamt = 2 * pad - abstand;
+		for (int i = 0; i < kb.length; i++) {
+			kb[i] = nurSymbole ? 32 : kb[i] + rand;
 			gesamt += kb[i] + abstand;
 		}
 		float dh = kh + 2 * pad;
@@ -317,7 +326,7 @@ public class HudEditorScreen extends Screen {
 		Ui.rundRand(g, dx, dy, gesamt, dh, Ui.radius(), 1, Ui.rand(0));
 		float cx = dx + pad;
 		for (int i = 0; i < kb.length; i++) {
-			String name = knoepfe.get(i)[0];
+			String name = nurSymbole ? "" : knoepfe.get(i)[0];
 			boolean ue = Neon.ueber(mx, my, Math.round(cx), Math.round(dy + pad), Math.round(kb[i]), Math.round(kh));
 			Ui.knopf(g, font, cx, dy + pad, kb[i], kh, name, knoepfe.get(i)[1], Ui.Art.LEISE, Ui.weich("hud:dock" + i, ue), ziele.druck("dock" + i));
 			ziele.add("dock" + i, cx, dy + pad, kb[i], kh, aktionen.get(i));

@@ -1,13 +1,13 @@
 # Das steht im Update-Fenster des Launchers (eine Zeile = ein Punkt, Zeilen mit # werden ignoriert).
 # Das Fenster zeigt etwa 10 Zeilen – jeder Punkt sollte in eine Zeile passen.
 # Ohne diese Datei zeigt das Fenster die letzten Commit-Titel.
+Neu: Kosmetik-Shop – deine Figur probiert alles vor dem Kauf an
+Neues Fadenkreuz-Modul: Vorlagen, Treffer-Marker, Angriffs-Anzeige
+Alles aus „Funktionen“ steht jetzt unter „Module“
 Fehler behoben: Statistik, Helligkeit und Quest-Fortschritt gehen nicht mehr verloren
 Sodium & Co. laden unsichtbar im Hintergrund, während du weiterspielst
-Mixin-Mods wie Crosshair Indicator laden ohne Neustart, auch über den Minecraft Launcher
 Media Player repariert: Album-Cover ist da, Pause-Knopf reagiert sofort
 Keine weißen Fenster mehr: Meldungen, Farb- und Dateiauswahl im Bambus-Look
 Garderobe im Launcher neu: große Karten, Anprobe per Mauszeiger
 Alle 11 Umhänge neu als Pixel-Art: Panda, Roboter, Lagerfeuer, Polarfuchs …
 Emotes neu: Rad mit 3 Seiten, Menü mit Suche, knickende Arme und Beine
-Startseite: herunterscrollen zeigt deine Profile mit Versionsbild und Mod-Icons
-Ladebildschirm beim Server-Beitritt: Logo sitzt mittig und springt nicht mehr

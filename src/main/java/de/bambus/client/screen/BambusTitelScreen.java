@@ -237,10 +237,11 @@ public class BambusTitelScreen extends Screen {
 		float logoEnde = wx + markeB + 4 + Ui.breite(font, "Client", 0.75f);
 
 		// Bereiche in der Mitte
-		String[][] tabs = {{"Spielen", "spiel"}, {"Garderobe", "garderobe"}, {"Mod-Menü", "werkzeug"}, {"Quests", "pokal"}};
+		String[][] tabs = {{"Spielen", "spiel"}, {"Garderobe", "garderobe"}, {"Shop", "shop"}, {"Mod-Menü", "werkzeug"}, {"Quests", "pokal"}};
 		Runnable[] aktionen = {
 				null,
 				() -> minecraft.setScreen(new GarderobeScreen(this)),
+				() -> minecraft.setScreen(new ShopScreen(this)),
 				() -> minecraft.setScreen(new BambusMenuScreen(this)),
 				() -> minecraft.setScreen(new QuestScreen(this)),
 		};

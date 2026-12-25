@@ -3,9 +3,12 @@ package de.bambus.client;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 /**
@@ -47,16 +50,44 @@ public final class Anzeigen {
 		});
 	}
 
-	/** Größen-Stufen für das Menü. */
-	public static final int[] STUFEN = {50, 60, 70, 80, 90, 100, 110, 125, 150};
+	// ------------------------------------------------------------- Mod-Menü
 
-	public static int naechste(int wert, int richtung) {
-		int i = 0;
-		for (int k = 0; k < STUFEN.length; k++) {
-			if (STUFEN[k] == wert) {
-				i = k;
-			}
-		}
-		return STUFEN[Math.max(0, Math.min(STUFEN.length - 1, i + richtung))];
+	private static final int MIN = 50, MAX = 150, SCHRITT = 10, CHAT_MAX = 100;   // mehr als 100 % kann Minecraft beim Chat nicht
+
+	public static final Einstellbar SCOREBOARD = Einstellbar.von("Scoreboard", "scoreboard",
+			() -> List.of(groesse("Größe", () -> cfg().scoreboardGroesse, w -> cfg().scoreboardGroesse = w, MAX)),
+			() -> cfg().scoreboardGroesse = 100);
+
+	public static final Einstellbar BOSSBAR = Einstellbar.von("Bossbar", "bossbar",
+			() -> List.of(groesse("Größe", () -> cfg().bossbarGroesse, w -> cfg().bossbarGroesse = w, MAX)),
+			() -> cfg().bossbarGroesse = 100);
+
+	public static final Einstellbar TABLISTE_CHAT = Einstellbar.von("Tabliste & Chat", "chat",
+			() -> List.of(groesse("Tabliste", () -> cfg().tablisteGroesse, w -> cfg().tablisteGroesse = w, MAX),
+					groesse("Chat", () -> cfg().chatGroesse, Anzeigen::setzeChat, CHAT_MAX)),
+			Anzeigen::tablisteChatNormal);
+
+	private static BambusConfig cfg() {
+		return BambusClient.config;
+	}
+
+	private static Einstellung groesse(String name, IntSupplier wert, IntConsumer setzen, int max) {
+		return new Einstellung.Stufe(name, wert, setzen, MIN, max, SCHRITT, "%d %%", () -> true);
+	}
+
+	public static boolean tablisteChatAngepasst() {
+		return cfg().tablisteGroesse != 100 || cfg().chatGroesse != 100;
+	}
+
+	public static void tablisteChatNormal() {
+		cfg().tablisteGroesse = 100;
+		setzeChat(100);
+	}
+
+	private static void setzeChat(int prozent) {
+		Minecraft mc = Minecraft.getInstance();
+		cfg().chatGroesse = prozent;
+		mc.options.chatScale().set(prozent / 100.0);
+		mc.options.save();
 	}
 }

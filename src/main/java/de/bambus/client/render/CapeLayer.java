@@ -42,8 +42,8 @@ public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	}
 
 	/** Wird der Bambus-Umhang gerade gezeigt? (nicht mit Elytra, nicht unsichtbar) */
-	public static boolean zeigtUmhang(LocalPlayer spieler) {
-		if (spieler == null || spieler.isInvisible() || Kosmetik.gewaehlteCapeId() == null) {
+	public static boolean zeigtUmhang(LocalPlayer spieler, Kosmetik.Outfit outfit) {
+		if (spieler == null || spieler.isInvisible() || Kosmetik.capeId(outfit) == null) {
 			return false;
 		}
 		return !spieler.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA);
@@ -55,10 +55,10 @@ public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer spieler = mc.player;
 		if (spieler == null || zustand.id != spieler.getId() || zustand.isInvisible || zustand.isSpectator
-				|| !zeigtUmhang(spieler)) {
+				|| !zeigtUmhang(spieler, Kosmetik.outfit(zustand))) {
 			return;
 		}
-		String id = Kosmetik.gewaehlteCapeId();
+		String id = Kosmetik.capeId(Kosmetik.outfit(zustand));
 		Identifier bild = Kosmetik.capeBild(id);
 		float[] anim = Kosmetik.capeAnimation(id);
 

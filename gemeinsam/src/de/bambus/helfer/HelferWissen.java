@@ -265,7 +265,7 @@ public final class HelferWissen {
 				"Zum Spielen brauchst du Minecraft: Java Edition (die PC-Version von minecraft.net). Mit der Bedrock-Version (Handy, Konsole, Windows-Store-„Minecraft für Windows“) funktioniert Bambus nicht.",
 				"To play you need Minecraft: Java Edition (the PC version from minecraft.net). Bambus doesn't work with the Bedrock version (phone, console, “Minecraft for Windows”).");
 		e("menue,menu,rechts shift,right shift,bambus menue,einstellungen im spiel,oeffnen im spiel,open menu",
-				"Im Spiel drückst du RECHTS-SHIFT und wählst dann GARDEROBE (Kosmetik), MOD-MENÜ (Module, Funktionen), HUD (Anzeigen verschieben, vergrößern, mit ✕ ausblenden) oder HELFER. Im Mod-Menü wechselst du mit Tab die Reiter. Hat deine Tastatur kein rechtes Shift (oft beim Mac), kannst du die Taste unter Optionen → Steuerung → Tastenbelegung → „Bambus Client“ ändern.",
+				"Im Spiel drückst du RECHTS-SHIFT und wählst dann GARDEROBE (Kosmetik), MOD-MENÜ (Module), SHOP (Kosmetik kaufen), HUD (Anzeigen verschieben, vergrößern, mit ✕ ausblenden) oder HELFER. Im Mod-Menü wechselst du mit Tab die Reiter. Hat deine Tastatur kein rechtes Shift (oft beim Mac), kannst du die Taste unter Optionen → Steuerung → Tastenbelegung → „Bambus Client“ ändern.",
 				"In game press RIGHT SHIFT and pick WARDROBE (cosmetics), MOD MENU (modules, features), HUD (move, resize, hide with ✕) or HELPER. In the mod menu Tab switches the tabs. If your keyboard has no right Shift (common on Macs), change the key under Options → Controls → Key Binds → “Bambus Client”.");
 		e("hud,verschieben,position,anzeige verschieben,groesse,groesser,kleiner,move hud,resize,hud editor",
 				"Öffne im Spiel das Bambus-Menü (RECHTS-SHIFT) und klick auf HUD BEARBEITEN. Dann kannst du jede Anzeige mit der Maus ziehen – sie rastet an Kanten ein (mit Shift frei schieben). Größe ändern: Ecke unten rechts ziehen oder Mausrad, Rechtsklick setzt auf 100 %.",
@@ -316,7 +316,7 @@ public final class HelferWissen {
 				"Freelook: Linke Alt-Taste (Mac: Option) halten und mit der Maus umschauen, ohne die Laufrichtung zu ändern. Achtung: Auf manchen Servern ist Freelook nicht erlaubt.",
 				"Freelook: hold left Alt (Mac: Option) and look around with the mouse without changing your direction. Note: some servers don't allow freelook.");
 		e("toggle sprint,sprinten,immer sprinten,toggle sneak,schleichen,sprint",
-				"Toggle Sprint und Toggle Sneak schaltest du im Spiel unter RECHTS-SHIFT → MOD-MENÜ bei den Funktionen an. Dann reicht ein Druck auf die Sprint- bzw. Schleich-Taste, und es bleibt an.",
+				"Toggle Sprint und Toggle Sneak schaltest du im Spiel unter RECHTS-SHIFT → MOD-MENÜ → MODULE an. Dann reicht ein Druck auf die Sprint- bzw. Schleich-Taste, und es bleibt an.",
 				"Turn on toggle sprint and toggle sneak in game under RIGHT SHIFT → MOD MENU → features. Then one press of the sprint or sneak key keeps it on.");
 		e("koordinaten,koordinaten kopieren,coords,coordinates,copy coordinates,nether koordinaten",
 				"Schalte das Modul „Koordinaten“ an – es zeigt auch die passenden Nether-Koordinaten (Oberwelt ÷ 8). Zum Kopieren legst du im Spiel unter Tastenbelegung → „Bambus Client“ eine Taste für „Koordinaten kopieren“ fest.",
@@ -376,7 +376,7 @@ public final class HelferWissen {
 				"Every mod profile has its own Minecraft version. You pick it when you create the profile, and you can change it later inside the open profile with the VERSION button. You can choose 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. Important: every version gets its own game folder with its own mods and its own worlds – that way a newer version will not convert your old worlds. The Bambus Client itself is built for 1.21.11; pick another version and the profile starts Minecraft with Fabric and your mods, but without the Bambus features. The badge on the profile card shows the version: green means with Bambus, blue means without.")
 				.aktion("MODS öffnen", "Open MODS", "mods");
 		e("startset,start set,geschenk,gratis,kostenlos umsonst,was gehoert mir,preis,preise,kosten,kaufen,gesperrt,schloss,starter",
-				"Zum Start gehören dir fünf Stücke geschenkt: der Bambus-Umhang, die Engelsflügel, das Bandana, die Funken-Partikel und die Funken-Spur. Alles andere kostet Blätter – der Preis steht auf jeder Kachel unter KOSMETIK. Klickst du auf ein gesperrtes Stück, fragt der Launcher nach und zieht die Blätter ab. Im Spiel geht das genauso in der Garderobe: einmal klicken fragt nach, zweimal klicken kauft. Was du schon trägst, bleibt natürlich deins.",
+				"Zum Start gehören dir fünf Stücke geschenkt: der Bambus-Umhang, die Engelsflügel, das Bandana, die Funken-Partikel und die Funken-Spur. Alles andere kostet Blätter – der Preis steht auf jeder Kachel unter KOSMETIK. Klickst du auf ein gesperrtes Stück, fragt der Launcher nach und zieht die Blätter ab. Im Spiel gibt es dafür den SHOP (Escape-Menü oder RECHTS-SHIFT → SHOP): Dort probiert deine Figur jedes Stück vor dem Kauf an. In der Garderobe geht es auch: einmal klicken fragt nach, zweimal klicken kauft. Was du schon trägst, bleibt natürlich deins.",
 				"Five pieces are yours for free from the start: the bamboo cape, the angel wings, the bandana, the spark particles and the spark trail. Everything else costs leaves – the price is on every tile under COSMETICS. Click a locked piece and the launcher asks before spending your leaves. It works the same in game in the wardrobe: one click asks, a second click buys. Anything you already wear stays yours.")
 				.aktion("KOSMETIK öffnen", "Open COSMETICS", "kosmetik");
 		e("saison,season,set,jahreszeit,fruehling,sommer,herbst,winter,serie,streak,strek,stufe,stufen,schwerer,level,blaetter orange,orange blaetter,blätter orange,blaetter farbe,farbe der blaetter,blätter farbe,verschneit",
@@ -396,7 +396,7 @@ public final class HelferWissen {
 				"On the MODS page search Modrinth (e.g. “minimap” or “shader”) and add mods with one click. Your own .jar files work via “+ MOD FILE”. Only Fabric mods for Minecraft 1.21.11 fit.")
 				.aktion("MODS öffnen", "Open MODS", "mods");
 		e("fadenkreuz,crosshair",
-				"Das Fadenkreuz änderst du im Spiel im Bambus-Menü (RECHTS-SHIFT) im Reiter FADENKREUZ: Form, Farbe, Größe und Abstand.",
+				"Das Fadenkreuz änderst du im Spiel unter RECHTS-SHIFT → MOD-MENÜ → MODULE beim Fadenkreuz über das Zahnrad: 8 Vorlagen, Form, Farbe, Größe, Dicke, Lücke, Umrandung, Punkt, Treffer-Marker und Angriffs-Anzeige.",
 				"Change the crosshair in game in the Bambus menu (RIGHT SHIFT) on the CROSSHAIR tab: shape, color, size and gap.");
 		e("profil,profile,speichern,einstellungen teilen,export,import",
 				"Im Bambus-Menü unter MEHR kannst du 3 Profile speichern (z. B. PvP, Bedwars, Bauen) und mit einem Klick wechseln. Mit Export/Import teilst du deine Einstellungen mit Freunden.",
@@ -543,7 +543,7 @@ public final class HelferWissen {
 						+ "Throw splash potions right at your feet.");
 		e("zielen,aim,besser zielen,aim verbessern,improve aim,sensitivitaet,maus empfindlichkeit,sensitivity",
 				"Besser zielen: Fadenkreuz immer auf Kopfhöhe halten, nicht nach unten schauen. Nimm eine Mausempfindlichkeit, mit der du dich mit einer Armbewegung einmal umdrehen kannst. "
-						+ "Ein gut sichtbares Fadenkreuz hilft – stell es im Mod-Menü unter FADENKREUZ ein.",
+						+ "Ein gut sichtbares Fadenkreuz hilft – stell es im Mod-Menü unter MODULE beim Fadenkreuz ein.",
 				"Better aim: keep your crosshair at head height, don't look down. Use a mouse sensitivity where one arm movement turns you around once. "
 						+ "A clearly visible crosshair helps – set it in the mod menu under CROSSHAIR.");
 		e("hit select,hitselect,erster treffer,first hit,gegner zuerst treffen",

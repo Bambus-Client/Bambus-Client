@@ -9,6 +9,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.world.entity.LivingEntity;
 
+import java.util.List;
+
 /** Eigene Zeit, eigenes Wetter, Treffer-Partikel und Low-End-Modus. Alles nur auf deinem Bildschirm. */
 public final class Visuals {
 
@@ -17,6 +19,21 @@ public final class Visuals {
 	public static final String[] ZEITEN = {"Normal", "Morgen", "Mittag", "Abend", "Nacht"};
 	private static final long[] ZEIT_WERTE = {-1, 0, 6000, 12500, 18000};
 	public static final String[] WETTER = {"Normal", "Klar", "Regen", "Gewitter"};
+
+	public static final Einstellbar ZEIT_WETTER = Einstellbar.von("Zeit & Wetter", "zeitwetter",
+			() -> List.of(
+					Einstellung.Stufe.auswahl("Zeit", ZEITEN, () -> BambusClient.config.zeitModus, w -> BambusClient.config.zeitModus = w, () -> true),
+					Einstellung.Stufe.auswahl("Wetter", WETTER, () -> BambusClient.config.wetterModus, w -> BambusClient.config.wetterModus = w, () -> true)),
+			Visuals::zeitWetterNormal);
+
+	public static boolean zeitWetterAngepasst() {
+		return BambusClient.config.zeitModus > 0 || BambusClient.config.wetterModus > 0;
+	}
+
+	public static void zeitWetterNormal() {
+		BambusClient.config.zeitModus = 0;
+		BambusClient.config.wetterModus = 0;
+	}
 
 	/** -1 = Zeit vom Server benutzen. */
 	public static long eigeneZeit() {

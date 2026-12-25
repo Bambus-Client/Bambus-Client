@@ -58,6 +58,11 @@ public final class Farben {
 		return ((int) (r * 255) << 16) | ((int) (g * 255) << 8) | (int) (b * 255);
 	}
 
+	/** Farbe, die in acht Sekunden einmal durch den ganzen Farbkreis läuft. */
+	public static int regenbogen() {
+		return 0xFF000000 | hsb((System.currentTimeMillis() % 8000L) / 8000f, 0.75f, 1f);
+	}
+
 	/** Jedes Bild aufrufen: setzt die Farben des gewählten Themas (RGB dreht sich langsam weiter). */
 	public static void themaAnwenden(int thema) {
 		int t = Math.floorMod(thema, THEMEN.length);

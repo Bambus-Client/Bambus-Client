@@ -66,7 +66,7 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		if (mc.player == null || zustand.id != mc.player.getId() || zustand.isInvisible || zustand.isSpectator) {
 			return;
 		}
-		Kosmetik.Fluegel fluegel = Kosmetik.gewaehlteFluegel();
+		Kosmetik.Fluegel fluegel = Kosmetik.fluegel(Kosmetik.outfit(zustand));
 		if (fluegel == null) {
 			return;
 		}
@@ -92,7 +92,7 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		int l = form.leuchtet() ? VOLL_HELL : licht;
 		float zeit = zustand.ageInTicks / 20f;
 		float glanzBand = ((zeit * 0.45f) % 1.6f - 0.3f) * WTW;
-		boolean umhang = CapeLayer.zeigtUmhang(spieler);
+		boolean umhang = CapeLayer.zeigtUmhang(spieler, Kosmetik.outfit(zustand));
 
 		Geometrie hinten = new Geometrie(), vorne = new Geometrie(), knochen = new Geometrie();
 		for (int seite = 1; seite >= -1; seite -= 2) {
@@ -154,7 +154,7 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 							  LocalPlayer spieler, String id, Kosmetik.FluegelForm form) {
 		bewege(zustand, spieler);
 		int l = form.leuchtet() ? VOLL_HELL : licht;
-		boolean umhang = CapeLayer.zeigtUmhang(spieler);
+		boolean umhang = CapeLayer.zeigtUmhang(spieler, Kosmetik.outfit(zustand));
 		float sb = WTW / NB;          // Plattenbreite in px
 		int proPlatte = N / NB;       // so viele HD-Streifen stecken in einer Platte
 

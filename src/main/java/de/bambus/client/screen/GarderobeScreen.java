@@ -116,7 +116,7 @@ public class GarderobeScreen extends Screen {
 		// Einträge – Höhe passt sich dem Fenster an
 		Garderobe.Art[] arten = Garderobe.Art.values();
 		int y0 = 54;
-		int platz = height - y0 - 34;
+		int platz = height - y0 - 56;
 		int eh = Math.max(18, Math.min(28, platz / arten.length - 2));
 		boolean mitUntertitel = eh >= 24;
 
@@ -147,6 +147,7 @@ public class GarderobeScreen extends Screen {
 			klick(x + 6, y, LEISTE - 14, eh, () -> wechsle(a), false);
 		}
 
+		knopf(g, mx, my, "SHOP", x + 8, height - 48, LEISTE - 16, 18, () -> minecraft.setScreen(new ShopScreen(this)));
 		knopf(g, mx, my, "ZURÜCK", x + 8, height - 26, LEISTE - 16, 18, this::onClose);
 	}
 

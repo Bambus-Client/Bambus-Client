@@ -41,7 +41,9 @@ public final class EinstellungsTransfer {
 			"texturenAn", "lowFire", "lowFireStaerke", "lowShield", "lowShieldStaerke", "sideShield", "sideShieldDrehung",
 			"shortSword", "shortSwordGroesse", "keinKuerbisOverlay", "klaresWasser",
 			"gegnerLebenZahl", "zeitModus", "wetterModus", "trefferPartikel",
-			"fadenkreuzAn", "fadenkreuzForm", "fadenkreuzFarbe", "fadenkreuzGroesse");
+			"fadenkreuzAn", "fadenkreuzForm", "fadenkreuzFarbe", "fadenkreuzGroesse",
+			"fadenkreuzDicke", "fadenkreuzLuecke", "fadenkreuzRand", "fadenkreuzDeckkraft", "fadenkreuzPunkt",
+			"fadenkreuzBewegt", "fadenkreuzTreffer", "fadenkreuzZiel", "fadenkreuzLadung");
 
 	/** Minecraft-Optionen, die nicht übertragen werden: hängen am PC oder sind nur interne Merker. */
 	private static final Set<String> MC_NICHT = Set.of(

@@ -65,11 +65,14 @@ public final class Blätter {
 	 * art ist "cape", "fluegel", "hut", "partikel", "spur" oder "killeffekt".
 	 */
 	public static boolean gesperrt(String art, String id) {
+		return !istEntwickler() && !gehoert(art, id);   // der Entwickler hat alles frei
+	}
+
+	/** Geschenkt, selbst gemacht oder gekauft? (Bei Entwicklern ist auch der Rest nutzbar, siehe {@link #gesperrt}.) */
+	public static boolean gehoert(String art, String id) {
 		stelleUm();
-		if (id == null || id.isEmpty() || Kosmetik.AUS.equals(id)) return false;
-		if (Quests.imStartset(id) || Kosmetik.istEigen(id)) return false;
-		if (istEntwickler() || preis(art, id) == 0) return false;   // der Entwickler hat alles frei
-		return !menge("shop").contains(id);
+		return id == null || id.isEmpty() || Kosmetik.AUS.equals(id) || Quests.imStartset(id) || Kosmetik.istEigen(id)
+				|| preis(art, id) == 0 || menge("shop").contains(id);
 	}
 
 	/** Preis in Blättern; Emotes bringen ihren eigenen mit (siehe Emote-Creator). */
