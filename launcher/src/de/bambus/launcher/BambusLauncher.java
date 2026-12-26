@@ -11,6 +11,8 @@ import javax.swing.UIManager;
 import java.awt.BasicStroke;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.Dimension;
@@ -21,6 +23,7 @@ import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
 import java.awt.Image;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.awt.event.MouseAdapter;
@@ -32,7 +35,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 /** Der Bambus Launcher: eine Leiste (oben oder links, siehe {@link Aufbau}) und daneben die Seiten. */
@@ -75,8 +80,13 @@ public final class BambusLauncher extends JFrame {
 	volatile long letzterFehler = System.currentTimeMillis() - 24 * 3600_000L;
 	/** Launcher im Vollbild (siehe {@link Vollbild}) – gilt sofort und beim nächsten Start. */
 	boolean vollbild = false;
-	/** Die ganze Oberfläche; im Vollbild liegt sie in einer {@link Vollbild.Lupe}. */
+	/** Breite des Fensters außerhalb des Vollbilds – die Höhe ergibt sich daraus ({@link Fenstergroesse}). */
+	private int fensterBreite = BREITE;
+	private Fenstergroesse fenstergroesse;
+	/** Die ganze Oberfläche; in jeder anderen Größe als der gewohnten liegt sie in einer {@link Vollbild.Lupe}. */
 	private Hintergrund wurzel;
+	/** Was in der Zeile oben am rechten Rand hängt, mit dem Platz im Fenster gewohnter Größe. */
+	private final Map<JComponent, Integer> rechts = new LinkedHashMap<>();
 	/** Nur im vorherigen Aufbau, sonst null. */
 	private LeisteLinks leiste;
 	private FensterKnopf vollKnopf;
@@ -87,7 +97,14 @@ public final class BambusLauncher extends JFrame {
 	boolean taskleisteTippGesehen = false;
 	private String seite = "start";
 
-	private final CardLayout karten = new CardLayout();
+	/** Die Seiten stehen mittig, nur die Startseite reicht mit ihrem Scrollbalken bis an den Rand. */
+	private final CardLayout karten = new CardLayout() {
+		@Override
+		public void layoutContainer(Container c) {
+			super.layoutContainer(c);
+			for (Component k : c.getComponents()) if (k != startScroll) k.setBounds((c.getWidth() - INHALT_B) / 2, 0, INHALT_B, c.getHeight());
+		}
+	};
 	private final JPanel inhalt = new JPanel(karten);
 	private final List<NavPunkt> nav = new ArrayList<>();
 	private final KontoKnopf kontoKnopf = new KontoKnopf();
@@ -178,7 +195,6 @@ public final class BambusLauncher extends JFrame {
 
 		Startbild.melde("Oberfläche wird aufgebaut …", 35);
 		wurzel = new Hintergrund();
-		wurzel.setLayout(null);
 		wurzel.setPreferredSize(new Dimension(BREITE, HOEHE));
 		setContentPane(wurzel);
 
@@ -217,7 +233,7 @@ public final class BambusLauncher extends JFrame {
 		inhalt.add(meinSpielSeite, "meinspiel");
 		helferSeite = new SeiteHelfer(this);
 		inhalt.add(helferSeite, "helfer");
-		startScroll = SeiteMods.scroll(start, 0, 0, INHALT_B, HOEHE - KOPF);
+		startScroll = SeiteMods.scroll(new Mitte(start), 0, 0, INHALT_B, HOEHE - KOPF);
 		SanftScroll.rasten(startScroll, Startseite.PROFILE_Y);
 		startScroll.getViewport().addChangeListener(e -> wurzel.repaint());   // das Bild dahinter blendet beim Scrollen aus
 		inhalt.add(startScroll, "start");
@@ -232,14 +248,13 @@ public final class BambusLauncher extends JFrame {
 
 			@Override
 			public void mousePressed(MouseEvent e) {
-				start = e.getPoint();
+				start = new Point(e.getXOnScreen() - getX(), e.getYOnScreen() - getY());
 			}
 
 			@Override
 			public void mouseDragged(MouseEvent e) {
 				if (vollbild || start == null) return;   // im Vollbild bleibt das Fenster, wo es ist
-				Point p = getLocation();
-				setLocation(p.x + e.getX() - start.x, p.y + e.getY() - start.y);
+				setLocation(e.getXOnScreen() - start.x, e.getYOnScreen() - start.y);
 			}
 		};
 		wurzel.addMouseListener(ziehen);
@@ -247,8 +262,9 @@ public final class BambusLauncher extends JFrame {
 
 		neuGestalten();
 		pack();
-		setLocationRelativeTo(null);
-		vollbildAnwenden(vollbild && Vollbild.faktor(this) >= 1.1);
+		setBackground(NeonUI.HG);   // beim Vergrößern blitzt sonst Weiß oder Schwarz auf
+		fenstergroesse = new Fenstergroesse(this);
+		vollbildAnwenden(vollbild);
 
 		// Animationen (Leuchten, Partikel) – Bildrate passt sich an, siehe animationsSchritt()
 		animation = new Timer(BILD_MS, e -> animationsSchritt());
@@ -286,6 +302,7 @@ public final class BambusLauncher extends JFrame {
 		for (int i = 0; i < teile.length; i++) {
 			x -= luecken[i] + breiten[i];
 			teile[i].setBounds(x, (KOPF - hoehe) / 2, breiten[i], hoehe);
+			rechts.put(teile[i], x);
 			wurzel.add(teile[i]);
 		}
 	}
@@ -334,7 +351,7 @@ public final class BambusLauncher extends JFrame {
 		inhalt.repaint();
 		if (updateChip != null && updateChip.isVisible()) updateChip.repaint();
 		if (NeonUI.rgb()) {
-			wurzel.repaint(0, 0, BREITE, KOPF);
+			wurzel.repaint(0, 0, wurzel.getWidth(), KOPF);
 			if (leiste != null) leiste.repaint();
 		}
 	}
@@ -344,27 +361,25 @@ public final class BambusLauncher extends JFrame {
 
 	/** Vollbild an oder aus – wirkt sofort, ohne Neustart. */
 	private void vollbildUmschalten() {
-		if (!vollbild && Vollbild.faktor(this) < 1.1) {
-			Meldung.zeige(this, Sprache.t("Dein Bildschirm ist kaum größer als der Launcher – Vollbild bringt hier nichts."), Sprache.t("Vollbild"), Meldung.Art.INFO);
-			return;
-		}
 		vollbild = !vollbild;
 		speichereLauncherEinstellungen();
 		vollbildAnwenden(vollbild);
 	}
 
-	/** Vollbild: Oberfläche vergrößert über den ganzen Bildschirm. Sonst: das gewohnte runde Fenster. */
+	/** Vollbild: Oberfläche vergrößert über den ganzen Bildschirm. Sonst: das runde Fenster in der zuletzt gezogenen Größe. */
 	private void vollbildAnwenden(boolean an) {
 		Vollbild.setze(an);
 		// der Knopf liegt danach woanders – Hervorhebung lösen, sonst leuchtet er weiter
 		vollKnopf.dispatchEvent(new MouseEvent(vollKnopf, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, 0, 0, 0, false));
+		fenstergroesse.zeige(!an);
+		Rectangle schirm = Vollbild.flaeche(this);
+		setShape(null);
 		if (an) {
-			setShape(null);
-			setContentPane(new Vollbild.Lupe(wurzel));
-			setBounds(Vollbild.flaeche(this));
+			mitLupe(true);
+			setBounds(schirm);
 		} else {
-			setContentPane(wurzel);
-			setSize(BREITE, HOEHE);
+			setSize(Fenstergroesse.zurBreite(fensterBreite, schirm));
+			mitLupe(getWidth() != BREITE || getHeight() != HOEHE);
 			setLocationRelativeTo(null);
 			runderRahmen();
 		}
@@ -373,11 +388,36 @@ public final class BambusLauncher extends JFrame {
 		repaint();
 	}
 
+	private void mitLupe(boolean an) {
+		if (an != getContentPane() instanceof Vollbild.Lupe) setContentPane(an ? new Vollbild.Lupe(wurzel) : wurzel);
+	}
+
+	/** Das Fenster wird gerade an einem Rand gezogen. */
+	void zieheAuf(Rectangle r) {
+		if (r.equals(getBounds())) return;
+		Hintergründe.schnell = true;
+		setShape(null);   // die runden Ecken kommen beim Loslassen zurück
+		mitLupe(true);
+		setBounds(r);
+		validate();
+		repaint();
+	}
+
+	/** Losgelassen: Größe merken. */
+	void fertigGezogen() {
+		Hintergründe.schnell = false;
+		fensterBreite = getWidth();
+		runderRahmen();
+		repaint();
+		speichereLauncherEinstellungen();
+	}
+
 	private void runderRahmen() {
 		try {
 			GraphicsDevice gd = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
 			if (gd.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT)) {
-				setShape(new RoundRectangle2D.Double(0, 0, BREITE, HOEHE, 22, 22));
+				double ecke = 22 * Math.min(getWidth() / (double) BREITE, getHeight() / (double) HOEHE);
+				setShape(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), ecke, ecke));
 			}
 		} catch (Exception ignoriert) {
 			// eckig ist auch in Ordnung
@@ -642,6 +682,7 @@ public final class BambusLauncher extends JFrame {
 			if (p.getProperty("sprache") != null) Sprache.setze(p.getProperty("sprache"));
 			NeonUI.setzeTextFaktor(Float.parseFloat(p.getProperty("schriftgroesse", "1.0")));
 			vollbild = Boolean.parseBoolean(p.getProperty("vollbild", "false"));
+			fensterBreite = Integer.parseInt(p.getProperty("fensterBreite", String.valueOf(BREITE)));
 			if (p.getProperty("letzterFehler") != null) letzterFehler = Long.parseLong(p.getProperty("letzterFehler"));
 		} catch (Exception ignoriert) {
 			ramGb = 4;
@@ -681,6 +722,7 @@ public final class BambusLauncher extends JFrame {
 				p.setProperty("sprache", Sprache.code());
 				p.setProperty("schriftgroesse", String.valueOf(NeonUI.textFaktor()));
 				p.setProperty("vollbild", String.valueOf(vollbild));
+				if (fensterBreite != BREITE) p.setProperty("fensterBreite", String.valueOf(fensterBreite));
 				p.setProperty("letzterFehler", String.valueOf(letzterFehler));
 				p.store(w, "Bambus Launcher");
 			}
@@ -824,6 +866,19 @@ public final class BambusLauncher extends JFrame {
 	private final class Hintergrund extends JPanel {
 		private static final int AUSLAUF = 210;
 
+		Hintergrund() {
+			super(null);
+		}
+
+		/** Ist mehr Platz als gewohnt, wandern die Knöpfe an den rechten Rand und die Seiten in die Mitte. */
+		@Override
+		public void doLayout() {
+			int b = getWidth(), h = getHeight();
+			for (Map.Entry<JComponent, Integer> e : rechts.entrySet()) e.getKey().setLocation(e.getValue() + b - BREITE, e.getKey().getY());
+			if (leiste != null) leiste.setSize(LeisteLinks.BREITE, h);
+			inhalt.setBounds(INHALT_X, KOPF + (h - HOEHE) / 2, b - INHALT_X, HOEHE - KOPF);
+		}
+
 		/** Misst jedes Bild (inklusive aller Seiten darauf) für die anpassbare Bildrate. */
 		@Override
 		public void paint(Graphics graphics) {
@@ -850,9 +905,11 @@ public final class BambusLauncher extends JFrame {
 				g.drawString(schriftzug(), SCHRIFTZUG_X, KOPF / 2 + 7);
 			}
 
-			g.setColor(NeonUI.neu ? new Color(255, 255, 255, 34) : NeonUI.alpha(NeonUI.NEON, 70));
-			g.setStroke(new BasicStroke(1f));
-			g.draw(new RoundRectangle2D.Float(0.5f, 0.5f, b - 1f, h - 1f, 22, 22));
+			if (!Vollbild.an()) {
+				g.setColor(NeonUI.neu ? new Color(255, 255, 255, 34) : NeonUI.alpha(NeonUI.NEON, 70));
+				g.setStroke(new BasicStroke(1f));
+				g.draw(new RoundRectangle2D.Float(0.5f, 0.5f, b - 1f, h - 1f, 22, 22));
+			}
 			g.dispose();
 		}
 
@@ -877,8 +934,31 @@ public final class BambusLauncher extends JFrame {
 			g.clipRect(0, 0, b, AUSLAUF);
 			Hintergründe.zeichne(g, hintergrund, 0, 0, b, h);
 			g.setPaint(new GradientPaint(0, 0, NeonUI.alpha(NeonUI.HG, 150), 0, AUSLAUF, NeonUI.HG));
-			g.fillRect(0, 0, b, AUSLAUF);
+			g.fillRect(0, 0, b, AUSLAUF + 2);   // etwas mehr, sonst bleibt vergrößert unten eine helle Linie stehen
 			g.setClip(clip);
+		}
+	}
+
+	/** Hält die Startseite in der Mitte, wenn der Scrollbereich breiter ist als sie. */
+	private static final class Mitte extends JPanel {
+		private final JComponent seite;
+
+		Mitte(JComponent seite) {
+			super(null);
+			this.seite = seite;
+			setOpaque(false);
+			add(seite);
+		}
+
+		@Override
+		public Dimension getPreferredSize() {
+			return seite.getPreferredSize();
+		}
+
+		@Override
+		public void doLayout() {
+			int b = seite.getPreferredSize().width;
+			seite.setBounds(Math.max(0, (getWidth() - b) / 2), 0, b, getHeight());
 		}
 	}
 

@@ -418,6 +418,7 @@ final class Sprache {
 		g("Mods suchen – z. B. Sodium, Iris, Zoom …", "Search mods – e.g. Sodium, Iris, Zoom …");
 		g("SPIELEN startet von allein (Windows): Der Minecraft Launcher geht auf und schließt sich wieder", "PLAY starts by itself (Windows): the Minecraft Launcher opens and closes again");
 		g("Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links", "Choose your launcher: “New” with a top bar or “Like before” with a side bar");
+		g("Launcher-Fenster an Rändern und Ecken größer ziehen, Vollbild ohne schwarze Ränder", "Drag the launcher window bigger at its edges and corners, full screen without black bars");
 		g("SPIELEN startet schneller, und fehlende Bibliotheken von Mods installiert der Autofix von selbst", "PLAY starts faster, and the autofix installs libraries that mods are missing by itself");
 		g("Bambus-Helfer: alle Drop-Raten, Truhen, Mobs, Tränke und Händler als Tabelle, der Rest aus dem Minecraft Wiki", "Bambus helper: all drop rates, chests, mobs, potions and trades as tables, the rest from the Minecraft Wiki");
 		g("Mod-Manager: installierte Mods suchen und filtern, Bilder ansehen, .jar hineinziehen", "Mod manager: search and filter installed mods, view pictures, drop in a .jar");
@@ -455,7 +456,6 @@ final class Sprache {
 		g("Frühling", "Spring"); g("Sommer", "Summer"); g("Herbst", "Autumn"); g("Winter", "Winter");
 		g("SET HOLEN →", "GET SET →"); g("✓ KOMPLETT", "✓ COMPLETE"); g("Serie", "Streak"); g("Tage", "days"); g("Stufe", "Level");
 		g("Vollbild", "Full screen"); g("Vollbild beenden", "Exit full screen");
-		g("Dein Bildschirm ist kaum größer als der Launcher – Vollbild bringt hier nichts.", "Your screen is barely larger than the launcher – full screen doesn't help here.");
 		g("Serie gerissen", "Streak lost"); g("Du warst einen Tag nicht da – die Serie ist gerissen.", "You missed a day – your streak is gone.");
 		g("Dein Rang fällt von", "Your rank drops from"); g("eine Stufe zurück.", "down one step.");
 		g("Deine freigeschaltete Kosmetik behältst du.", "You keep the cosmetics you have unlocked.");

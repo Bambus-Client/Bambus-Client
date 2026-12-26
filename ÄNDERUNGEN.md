@@ -1,4 +1,6 @@
 ## Neu in Version 3.4.0
+- Launcher-Fenster größer und kleiner ziehen: an jedem Rand und jeder Ecke. Schrift, Bilder und Knöpfe wachsen mit und bleiben scharf, und der Launcher merkt sich die Größe.
+- Vollbild ohne schwarze Ränder: Hintergrundbild und Leiste reichen jetzt auf jedem Bildschirm bis an den Rand, auch bei Ultrabreit. Vollbild geht nun auch auf kleinen Bildschirmen.
 - SPIELEN startet schneller: Bambus bereitet Mods, Fabric und Java schon vor, während der Launcher offen ist, und fragt Modrinth mehrere Dinge gleichzeitig. Bis Minecraft an der Reihe ist, vergeht nur noch ein Bruchteil der Zeit; auch der erste Start mit vielen neuen Mods lädt etwa doppelt so schnell.
 - Startfehler erkennt der Launcher jetzt nach ein bis zwei Sekunden statt nach gut zehn, und dieselbe Meldung kommt nicht mehr doppelt.
 - Autofix installiert fehlende Abhängigkeiten: Stürzt eine Mod ab, weil ihr eine Bibliothek fehlt, die sie nicht angegeben hat (z. B. Cloth Config), sucht Bambus die passende bei Modrinth, prüft, ob das Fehlende wirklich darin steckt, und installiert sie – im Launcher mit einem Klick, im Spiel von selbst mit Neustart. Erst wenn nichts passt, wird die Mod ausgeschaltet. Auch eine fehlende Fabric API lädt er nach, und Bibliotheken, die nur für eine Nachbarversion eingetragen sind, nimmt er, wenn sie laut Autor hier laufen.
