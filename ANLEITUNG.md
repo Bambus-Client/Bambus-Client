@@ -56,6 +56,8 @@ Hake ab, was klappt. Wenn etwas nicht klappt, schreib dazu, was passiert (oder m
 - [ ] Launcher startet, Neon-Fenster erscheint
 - [ ] Beim ersten Start erscheint die Willkommens-Seite (Sprache, Name, Look, Leistung)
 - [ ] Seite HELFER: „Rezept Zaubertisch“ fragen – das Rezept erscheint als Bild
+- [ ] Seite HELFER: „Droprate Witherskelettschädel“ fragen – die Tabelle zeigt 2,5 % und mit Plünderung III 5,5 %
+- [ ] Seite HELFER: „Wer ist Herobrine?“ fragen – die Antwort kommt mit Quelle aus dem Minecraft Wiki
 - [ ] Einstellungen → ENGLISH: der Launcher ist auf Englisch
 - [ ] Seiten oben (Start, Profile, Garderobe, Server, Quests, Mein Spiel) und die Symbole rechts lassen sich anklicken
 - [ ] Style Manager (Palette oben rechts): ein Style ändert Hintergrund, Farbe und Play-Button; ein eigener lässt sich speichern

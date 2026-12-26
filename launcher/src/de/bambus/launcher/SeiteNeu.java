@@ -21,6 +21,7 @@ final class SeiteNeu extends JPanel {
 	private static final String[][] VERSIONEN = {
 			{"3.4", "Serverauswahl, Einstellungs-Code & mehrere Versionen", "00E5FF", "server",
 					"Launcher im neuen Look: Leiste oben, großes Startbild und deine Profile als Kacheln",
+					"Bambus-Helfer: alle Drop-Raten, Truhen, Mobs, Tränke und Händler als Tabelle, der Rest aus dem Minecraft Wiki",
 					"Style Manager: 9 fertige Styles oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern",
 					"SPIELEN startet von allein (Windows): Der Minecraft Launcher geht auf und schließt sich wieder",
 					"Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links",

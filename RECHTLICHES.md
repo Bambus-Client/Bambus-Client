@@ -44,6 +44,10 @@ Bambus dann genau wie der offizielle Launcher **frisch von den Mojang-Servern** 
   deinen Skin von der öffentlichen Mojang-Schnittstelle zur Anzeige in der 3D-Vorschau. Die Bilder der
   Minecraft-Versionen auf den Profil-Karten sind nicht im Launcher enthalten, sondern kommen direkt von Mojang
   (`launchercontent.mojang.com`).
+- **Bambus-Helfer:** Drop-Raten, Truhen, Handel und Werte sind aus den Spieldaten ausgerechnete Zahlen; die Texte dazu
+  sind selbst geschrieben. Weiß der Helfer etwas nicht, sucht er die Suchwörter der Frage im Minecraft Wiki
+  (`de.minecraft.wiki`, `minecraft.wiki`) und zeigt die ersten Sätze mit Quelle, Lizenz (CC BY-NC-SA 3.0) und Link.
+  Wiki-Texte sind nicht im Client enthalten und werden nicht gespeichert.
 - **Eigene Grafiken:** Logo, Capes, Flügel, Partikel, Standard-Skin und Musik sind selbst erstellt.
   Kein Minecraft-Logo, keine kopierten Inhalte anderer Clients.
 - **Name:** „Bambus Client“ – der Name enthält nicht „Minecraft“, und überall steht der Hinweis

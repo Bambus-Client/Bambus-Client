@@ -409,6 +409,7 @@ final class Sprache {
 		g("Mods suchen – z. B. Sodium, Iris, Zoom …", "Search mods – e.g. Sodium, Iris, Zoom …");
 		g("SPIELEN startet von allein (Windows): Der Minecraft Launcher geht auf und schließt sich wieder", "PLAY starts by itself (Windows): the Minecraft Launcher opens and closes again");
 		g("Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links", "Choose your launcher: “New” with a top bar or “Like before” with a side bar");
+		g("Bambus-Helfer: alle Drop-Raten, Truhen, Mobs, Tränke und Händler als Tabelle, der Rest aus dem Minecraft Wiki", "Bambus helper: all drop rates, chests, mobs, potions and trades as tables, the rest from the Minecraft Wiki");
 		g("Mod-Manager: installierte Mods suchen und filtern, Bilder ansehen, .jar hineinziehen", "Mod manager: search and filter installed mods, view pictures, drop in a .jar");
 		g("LAUNCHER", "LAUNCHER"); g("Neu", "New"); g("Wie davor", "Like before"); g("Leiste oben, großes Startbild", "Top bar, big home picture");
 		g("Leiste links, alte Startseite", "Side bar, previous home page"); g("Launcher wechseln", "Switch launcher"); g("NEU STARTEN", "RESTART"); g("SPÄTER", "LATER");
@@ -470,8 +471,8 @@ final class Sprache {
 		g("Eigenes Bild als Hintergrund – gilt auch im Bambus-Hauptmenü im Spiel", "Your own image as the background – also used in the Bambus main menu in game"); g("Launcher im Pixel-Look wie im Spiel – mit Farbthemen, die auch im Spiel gelten", "Launcher in pixel style like in game – with color themes that also apply in game"); g("Flügel in zwei Stilen: HD oder Blockbench (eckig) – in der Garderobe umschaltbar", "Wings in two styles: HD or Blockbench (blocky) – switch it in the wardrobe"); g("STIL: HD", "STYLE: HD"); g("STIL: BLOCKBENCH", "STYLE: BLOCKBENCH"); g("HD = weich und biegsam · Blockbench = eckig mit groben Pixeln", "HD = smooth and bendy · Blockbench = blocky with chunky pixels"); g("FARBE  –  GILT AUCH IM SPIEL", "COLOR  –  ALSO USED IN GAME"); g("OZEAN", "OCEAN"); g("LILA", "PURPLE"); g("EIS", "ICE"); g("GARDEROBE", "WARDROBE"); g("MODS", "MODS");
 		g("SERVER", "SERVERS"); g("NEUIGKEITEN", "NEWS"); g("HELFER", "HELPER");
 		g("SENDEN  ➤", "SEND  ➤"); g("Schreib deine Frage, z. B. „Wie baue ich ein Netherportal?“", "Type your question, e.g. “How do I build a Nether portal?”");
-		g("Frag mich alles zum Bambus Client und zu Minecraft – ganz ohne Internet.", "Ask me anything about the Bambus Client and Minecraft – no internet needed.");
-		g("Der Helfer ist keine echte KI: Er kennt feste Antworten und kann sich irren. Alles bleibt auf deinem Computer.", "The helper isn't a real AI: it knows fixed answers and can be wrong. Everything stays on your computer.");
+		g("Frag mich alles zu Minecraft und zum Client: Drop-Raten, Truhen, Mobs, Handel, Rezepte …", "Ask me anything about Minecraft and the client: drop rates, chests, mobs, trades, recipes …"); g("OFFLINE · WIKI", "OFFLINE · WIKI");
+		g("Feste Antworten und Werte aus Minecraft 1.21.11, keine KI. Was fehlt, sucht er im Minecraft Wiki – nur dann werden Suchwörter gesendet.", "Fixed answers and values from Minecraft 1.21.11, no AI. The rest is looked up in the Minecraft Wiki – only then search words are sent.");
 		g("Bambus-Helfer: Hilfe-Chat zu Client und Minecraft – ohne Internet", "Bambus Helper: help chat about the client and Minecraft – no internet"); g("EINSTELLUNGEN", "SETTINGS");
 		g("NAVIGATION", "NAVIGATION"); g("Kein offizielles Minecraft-Produkt.", "Not an official Minecraft product.");
 		g("Nicht von Mojang oder Microsoft genehmigt", "Not approved by or associated with");
