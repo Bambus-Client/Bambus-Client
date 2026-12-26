@@ -27,6 +27,8 @@ final class Hintergründe {
 	static final String BILD_DATEI = "bambus-hintergrund.png";
 
 	private static BufferedImage eigenes;
+	/** Das Fenster wird gerade größer oder kleiner gezogen: nicht für jede Zwischengröße ein fertiges Bild rechnen. */
+	static boolean schnell;
 
 	static boolean hatBild() { return eigenes != null; }
 
@@ -104,6 +106,10 @@ final class Hintergründe {
 		}
 		BufferedImage i = waldQuelle;
 		if (i == null || b <= 0 || h <= 0) return false;
+		if (schnell) {
+			waldBild(g, i, x, y, b, h);
+			return true;
+		}
 		double fein = Math.max(1, g.getTransform().getScaleX());   // Vollbild und hochauflösende Bildschirme: auch dort scharf
 		int pb = (int) Math.ceil(b * fein), ph = (int) Math.ceil(h * fein);
 		long groesse = ((long) pb << 32) | ph;
@@ -115,16 +121,20 @@ final class Hintergründe {
 			w.scale(pb / (double) b, ph / (double) h);
 			w.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 			w.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-			double s = Math.max(b / (double) i.getWidth(), h / (double) i.getHeight());
-			int zb = (int) Math.ceil(i.getWidth() * s), zh = (int) Math.ceil(i.getHeight() * s);
-			w.drawImage(i, (b - zb) / 2, (h - zh) / 2, zb, zh, null);
-			w.setPaint(new GradientPaint(0, 0, new Color(4, 10, 8, 80), 0, h, new Color(4, 10, 8, 110)));   // Schrift bleibt lesbar
-			w.fillRect(0, 0, b, h);
+			waldBild(w, i, 0, 0, b, h);
 			w.dispose();
 			WALD.put(groesse, fertig = f);
 		}
 		g.drawImage(fertig, x, y, b, h, null);
 		return true;
+	}
+
+	private static void waldBild(Graphics2D g, BufferedImage i, int x, int y, int b, int h) {
+		double s = Math.max(b / (double) i.getWidth(), h / (double) i.getHeight());
+		int zb = (int) Math.ceil(i.getWidth() * s), zh = (int) Math.ceil(i.getHeight() * s);
+		g.drawImage(i, x + (b - zb) / 2, y + (h - zh) / 2, zb, zh, null);
+		g.setPaint(new GradientPaint(x, y, new Color(4, 10, 8, 80), x, y + h, new Color(4, 10, 8, 110)));   // Schrift bleibt lesbar
+		g.fillRect(x, y, b, h);
 	}
 
 	private static boolean bild(Graphics2D g, int x, int y, int b, int h) {

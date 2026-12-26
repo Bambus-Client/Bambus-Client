@@ -27,8 +27,8 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 
 /**
- * Vollbild: Der Launcher ist auf eine feste Größe gebaut ({@link BambusLauncher#BREITE} × {@link BambusLauncher#HOEHE}). Im Vollbild zeichnet die {@link Lupe} die ganze
- * Oberfläche vergrößert und mittig – Schrift und Formen werden in der neuen Größe gezeichnet und bleiben
+ * Vollbild: Der Launcher ist auf eine feste Größe gebaut ({@link BambusLauncher#BREITE} × {@link BambusLauncher#HOEHE}). Im Vollbild und im
+ * größer oder kleiner gezogenen Fenster zeichnet die {@link Lupe} die ganze Oberfläche vergrößert – Schrift und Formen werden in der neuen Größe gezeichnet und bleiben
  * scharf. Mausereignisse rechnet sie auf die Oberfläche zurück, Neuzeichnen und Tooltips auf den Bildschirm.
  * Weil Java dafür nicht neu starten muss, wirkt das Umschalten sofort.
  */
@@ -55,12 +55,6 @@ final class Vollbild {
 		return new Rectangle(b.x + in.left, b.y + in.top, b.width - in.left - in.right, b.height - in.top - in.bottom);
 	}
 
-	/** Vergrößerung, mit der die Oberfläche diesen Bildschirm ausfüllt. */
-	static double faktor(Window w) {
-		Rectangle f = flaeche(w);
-		return Math.min(f.width / (double) BambusLauncher.BREITE, f.height / (double) BambusLauncher.HOEHE);
-	}
-
 	/** Die Lupe, in der ein Bauteil liegt – oder null, wenn es nicht vergrößert gezeigt wird. */
 	private static Lupe lupeVon(Component c) {
 		for (Component p = c; p != null; p = p.getParent()) {
@@ -70,14 +64,14 @@ final class Vollbild {
 	}
 
 	/**
-	 * Zeigt die Oberfläche (wurzel) vergrößert und mittig; der Rand bekommt die Hintergrundfarbe.
-	 * Die Bauteile behalten ihre gewohnten Koordinaten – nur Zeichnen und Maus werden umgerechnet.
+	 * Zeigt die Oberfläche (wurzel) vergrößert. Hat die Fläche ein anderes Seitenverhältnis, bekommt die Oberfläche
+	 * den übrigen Platz dazu, statt schwarze Ränder zu lassen. Die Bauteile behalten ihre gewohnten Koordinaten – nur Zeichnen und Maus werden umgerechnet.
 	 */
 	static final class Lupe extends JComponent {
 		final JComponent wurzel;
 		private final Fang fang;
 		/** Größe der Oberfläche; fest = feste Vergrößerung (Tooltips, Menüs), 0 = passend zur Fläche. */
-		private final int breite, hoehe;
+		private int breite, hoehe;
 		private final double fest;
 		private double f = 1;
 		private int dx, dy;
@@ -101,9 +95,15 @@ final class Vollbild {
 
 		@Override
 		public void doLayout() {
-			f = fest > 0 ? fest : Math.min(getWidth() / (double) breite, getHeight() / (double) hoehe);
-			dx = (int) Math.round((getWidth() - breite * f) / 2);
-			dy = (int) Math.round((getHeight() - hoehe * f) / 2);
+			if (fest > 0) {
+				f = fest;
+				dx = (int) Math.round((getWidth() - breite * f) / 2);
+				dy = (int) Math.round((getHeight() - hoehe * f) / 2);
+			} else if (getWidth() > 0 && getHeight() > 0) {
+				f = Math.min(getWidth() / (double) BambusLauncher.BREITE, getHeight() / (double) BambusLauncher.HOEHE);
+				breite = Math.max(BambusLauncher.BREITE, (int) Math.ceil(getWidth() / f - 0.01));
+				hoehe = Math.max(BambusLauncher.HOEHE, (int) Math.ceil(getHeight() / f - 0.01));
+			}
 			fang.setBounds(0, 0, getWidth(), getHeight());
 			wurzel.setBounds(0, 0, breite, hoehe);
 			repaint();

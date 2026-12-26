@@ -4,7 +4,7 @@
 Bambus-Helfer kennt jetzt alle Drop-Raten, Truhen, Mobs, Tränke und Händler
 SPIELEN startet von allein und schneller, Startfehler erkennt Bambus fast sofort
 Autofix installiert jetzt auch Mods, die einer anderen Mod fehlen
-Launcher neu: Leiste oben, großes Startbild, Style Manager mit eigenen Styles
+Launcher neu: Leiste oben, Style Manager, Fenster größer ziehen, Vollbild ohne Rand
 Neuer Mod-Manager: Suche, Filter, Bilder, Kategorien, .jar einfach hineinziehen
 Neu: Kosmetik-Shop im ruhigen Design – deine Figur probiert alles vorher an
 Neues Fadenkreuz-Modul: Vorlagen, Treffer-Marker, Angriffs-Anzeige
