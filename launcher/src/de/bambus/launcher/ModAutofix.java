@@ -187,7 +187,7 @@ final class ModAutofix extends JDialog {
 		protected void paintComponent(Graphics graphics) {
 			Graphics2D g = NeonUI.glatt(graphics);
 			int b = getWidth(), h = getHeight();
-			boolean fix = p.behebung != null;
+			boolean fix = p.behebung != null || p.notloesung != null;
 			Color farbe = fix ? NeonUI.NEON : NeonUI.PINK;
 			RoundRectangle2D form = new RoundRectangle2D.Float(0.5f, 0.5f, b - 2, h - 2, 12, 12);
 			g.setColor(NeonUI.KARTE);
@@ -275,6 +275,7 @@ final class ModAutofix extends JDialog {
 	 * Wunsch. Passen die Mods zusammen, liegt es an der Mod, die abgestürzt ist (absturz, null = unbekannt).
 	 */
 	static void nachFehlstart(BambusLauncher l, Installer installer, ModVerwaltung mods, ModPruefung.Problem absturz) {
+		installer.sucheLoader();   // gleich nach dem Öffnen des Launchers ist er noch unbekannt
 		List<ModPruefung.Problem> probleme = ModPruefung.pruefe(installer, mods, new HashSet<>());
 		boolean abgestuerzt = probleme.isEmpty() && absturz != null;
 		if (abgestuerzt) probleme = Collections.singletonList(absturz);
@@ -282,12 +283,8 @@ final class ModAutofix extends JDialog {
 		if (zeige(l, probleme, Collections.emptyList(), Anlass.FEHLSTART, true) != BEHEBEN) return;
 		List<String> erledigt = new ArrayList<>();
 		if (abgestuerzt) {
-			try {
-				String was = absturz.behebung.beheben();
-				if (was != null) erledigt.add("○ " + was);
-			} catch (Exception e) {
-				erledigt.add("✕ " + absturz.titel + ": " + grund(e));
-			}
+			erledigt.add(loese(absturz, new HashSet<>()));
+			mods.installiere((text, prozent) -> { }, 0, 100);   // eine neue Bibliothek gleich laden
 		}
 		frischeProfilAuf(installer);
 		zeige(l, behebe(installer, mods, (text, prozent) -> { }, erledigt), erledigt, Anlass.FEHLSTART, false);

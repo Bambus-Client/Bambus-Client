@@ -2,10 +2,10 @@
 # Das Fenster zeigt etwa 10 Zeilen – jeder Punkt sollte in eine Zeile passen.
 # Ohne diese Datei zeigt das Fenster die letzten Commit-Titel.
 Bambus-Helfer kennt jetzt alle Drop-Raten, Truhen, Mobs, Tränke und Händler
-SPIELEN startet von allein: Der Minecraft Launcher geht auf und wieder zu
-Launcher neu: Leiste oben, großes Startbild, Profile als Kacheln
+SPIELEN startet von allein und schneller, Startfehler erkennt Bambus fast sofort
+Autofix installiert jetzt auch Mods, die einer anderen Mod fehlen
+Launcher neu: Leiste oben, großes Startbild, Style Manager mit eigenen Styles
 Neuer Mod-Manager: Suche, Filter, Bilder, Kategorien, .jar einfach hineinziehen
-Style Manager: Launcher „Neu“ oder „Wie davor“, fertige und eigene Styles
 Neu: Kosmetik-Shop im ruhigen Design – deine Figur probiert alles vorher an
 Neues Fadenkreuz-Modul: Vorlagen, Treffer-Marker, Angriffs-Anzeige
 Keine weißen Fenster mehr: Meldungen, Farb- und Dateiauswahl im Bambus-Look

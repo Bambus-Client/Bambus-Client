@@ -1,5 +1,7 @@
 package de.bambus.launcher;
 
+import de.bambus.mods.FehlendeKlasse;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,7 +19,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
@@ -81,6 +86,21 @@ final class ModPruefung {
 		boolean geschuetzt;
 		/** Die .jar lässt sich nicht öffnen – Fabric bricht damit den Start ab. */
 		boolean kaputt;
+
+		/** Dieselbe Datei für eine neue Prüfung; der gelesene Inhalt wird geteilt, er ändert sich nicht mehr. */
+		Mod kopie() {
+			Mod m = new Mod();
+			m.datei = datei;
+			m.id = id;
+			m.name = name;
+			m.version = version;
+			m.braucht = braucht;
+			m.bricht = bricht;
+			m.bringt.putAll(bringt);
+			m.eigene.addAll(eigene);
+			m.kaputt = kaputt;
+			return m;
+		}
 	}
 
 	/** Ids, die Minecraft und Fabric selbst mitbringen – keine fehlende Mod. */
@@ -92,6 +112,11 @@ final class ModPruefung {
 	private static boolean ausFabricApi(String id) {
 		if (id.startsWith("fabric-permissions-api")) return false;   // eigene Bibliothek, heißt nur so
 		return id.equals("fabric") || id.equals("fabric-api") || id.matches("fabric-.+-(v\\d+|base|api)");
+	}
+
+	/** Ist diese Mod-Id Sache des Installers – Minecraft, Fabric oder ein Teil der Fabric API? */
+	static boolean vomInstaller(String id) {
+		return eingebaut(id) || ausFabricApi(id);
 	}
 
 	// ================================================================ Prüfen
@@ -234,6 +259,7 @@ final class ModPruefung {
 		liste.removeAll(doppelt);
 		b.sammle(doppelt);
 
+		boolean ohneFabricApi = false;
 		for (Mod m : liste) {
 			if (m.geschuetzt) continue;
 			Problem umgebung = falscheUmgebung(m, b);
@@ -250,7 +276,10 @@ final class ModPruefung {
 					probleme.add(fehlt(m, id, b));
 				} else if (b.wer.containsKey("fabric-api")) {
 					probleme.add(fehltInFabricApi(m, id, b));
-				}   // ohne Fabric API im Ordner hat schon der Installer Bescheid gesagt
+				} else if (!ohneFabricApi) {   // einmal genügt, auch wenn viele Mods sie brauchen
+					ohneFabricApi = true;
+					probleme.add(fabricApiFehlt(m, b));
+				}
 			}
 			for (Map.Entry<String, Object> e : m.bricht.entrySet()) {
 				Mod andere = b.wer.get(e.getKey());
@@ -349,10 +378,18 @@ final class ModPruefung {
 				"Die Mod „" + id + "“ ist nicht im Mods-Ordner – ohne sie startet Minecraft nicht.",
 				suchen ? "„" + id + "“ bei Modrinth suchen und zum Profil hinzufügen (sonst „" + m.name + "“ abschalten)"
 						: "„" + m.name + "“ abschalten", () -> {
-					String erg = suchen ? b.mods.fuegeAbhaengigkeitHinzu(id, m.datei) : null;
+					String erg = suchen ? b.mods.fuegeAbhaengigkeitHinzu(id, m.datei, b::laeuft) : null;
 					if (erg == null) throw new IOException("ohne „" + id + "“ läuft sie nicht");
 					return erg;
 				}, b.aus(m), m.id, id);
+	}
+
+	private static Problem fabricApiFehlt(Mod m, Bestand b) {
+		return new Problem("fabricapi", "Die Fabric API fehlt", "Ohne sie starten „" + m.name + "“ und viele andere Mods nicht.",
+				"Fabric API neu laden", () -> {
+					b.installer.fabricApi((text, prozent) -> { });
+					return "Fabric API geladen";
+				}, null, "fabric-api");
 	}
 
 	/** Die Mod braucht einen Teil der Fabric API, den es für diese Minecraft-Version nicht (mehr) gibt. */
@@ -476,16 +513,42 @@ final class ModPruefung {
 		return null;
 	}
 
-	/** Diese Mod ist beim Start abgestürzt: abschalten. null, wenn sie nicht (mehr) an ist oder nicht abgeschaltet werden darf. */
-	static Problem absturz(Installer installer, ModVerwaltung mods, String modId) {
+	/**
+	 * Diese Mod ist beim Start abgestürzt. Fehlte ihr dabei eine Klasse aus einer Bibliothek (klasse, sonst null), wird
+	 * die gesucht und hinzugefügt, sonst die Mod abgeschaltet. null, wenn sie nicht (mehr) an ist oder nicht abgeschaltet werden darf.
+	 */
+	static Problem absturz(Installer installer, ModVerwaltung mods, String modId, String klasse) {
 		String id = modId.toLowerCase(Locale.ROOT);
 		for (Mod m : lies(installer, mods)) {
 			if (m.kaputt || m.geschuetzt || !m.eigene.contains(id) && !m.bringt.containsKey(id)) continue;
-			return new Problem("absturz:" + id, "„" + m.name + "“ ist beim Start abgestürzt",
-					"Meist ist die Mod für eine andere Minecraft-Version gebaut.", "Abschalten – unter PROFILE wieder einschaltbar",
-					() -> abschalten(installer, mods, id), null, id);
+			Behebung aus = () -> abschalten(installer, mods, id);
+			if (klasse == null) {
+				return new Problem("absturz:" + id, "„" + m.name + "“ ist beim Start abgestürzt",
+						"Meist ist die Mod für eine andere Minecraft-Version gebaut.", "Abschalten – unter PROFILE wieder einschaltbar",
+						null, aus, id);
+			}
+			Bestand b = new Bestand(installer, mods, Collections.<Mod>emptyList(), new HashSet<>());
+			return new Problem("absturz:" + id, "„" + m.name + "“ fehlt eine Bibliothek",
+					"Sie braucht noch eine andere Mod, gibt das aber nicht an. Beim Start fehlte: " + klasse.substring(klasse.lastIndexOf('.') + 1),
+					"Bibliothek bei Modrinth suchen und hinzufügen (sonst „" + m.name + "“ abschalten)", () -> {
+						String erg = mods.fuegeBibliothekHinzu(klasse, m.datei, b::laeuft);
+						if (erg == null) throw new IOException("fehlende Bibliothek nicht gefunden");
+						return erg + " – die fehlte „" + m.name + "“";
+					}, aus, id);
 		}
 		return null;
+	}
+
+	/** Steckt diese Klasse in einer der Mods, die an sind? */
+	static boolean vorhanden(Installer installer, String klasse) {
+		for (Stand s : staende(installer.modsOrdner)) {
+			try {
+				if (s.mod != null && FehlendeKlasse.stecktIn(Files.readAllBytes(s.mod.datei), klasse)) return true;
+			} catch (IOException ignoriert) {
+				// Datei gerade nicht lesbar
+			}
+		}
+		return false;
 	}
 
 	/** .jar → .jar.disabled: bleibt im Ordner und lässt sich unter PROFILE wieder einschalten. */
@@ -506,24 +569,57 @@ final class ModPruefung {
 
 	// ================================================================ Lesen
 
+	/** Liest den Mods-Ordner schon einmal im Hintergrund, damit die Prüfung vor dem Start nicht wartet. */
+	static void liesVoraus(Path modsOrdner) {
+		CompletableFuture.runAsync(() -> staende(modsOrdner));
+	}
+
+	private static List<Stand> staende(Path modsOrdner) {
+		List<Path> jars = new ArrayList<>();
+		if (Files.isDirectory(modsOrdner)) {
+			try (DirectoryStream<Path> ds = Files.newDirectoryStream(modsOrdner, "*.jar")) {
+				for (Path p : ds) if (Files.isRegularFile(p)) jars.add(p);
+			} catch (IOException e) {
+				return Collections.emptyList();
+			}
+		}
+		return jars.parallelStream().map(ModPruefung::stand).collect(Collectors.toList());
+	}
+
 	private static List<Mod> lies(Installer installer, ModVerwaltung mods) {
 		List<Mod> liste = new ArrayList<>();
-		if (!Files.isDirectory(installer.modsOrdner)) return liste;
-		try (DirectoryStream<Path> ds = Files.newDirectoryStream(installer.modsOrdner, "*.jar")) {
-			for (Path p : ds) {
-				if (!Files.isRegularFile(p)) continue;
-				Mod m = liesJar(p);
-				if (m == null) continue;   // keine Fabric-Mod – die übergeht Fabric
-				String n = p.getFileName().toString();
-				m.geschuetzt = n.equals(Installer.MOD_DATEI) || n.startsWith("fabric-api-");
-				m.schluessel = mods.schluesselFuerDatei(n);
-				liste.add(m);
-			}
-		} catch (IOException e) {
-			return liste;
+		for (Stand s : staende(installer.modsOrdner)) {
+			if (s.mod == null) continue;   // keine Fabric-Mod – die übergeht Fabric
+			Mod m = s.mod.kopie();
+			String n = m.datei.getFileName().toString();
+			m.geschuetzt = n.equals(Installer.MOD_DATEI) || n.startsWith("fabric-api-");
+			m.schluessel = mods.schluesselFuerDatei(n);
+			liste.add(m);
 		}
 		liste.sort((a, b) -> a.datei.getFileName().toString().compareToIgnoreCase(b.datei.getFileName().toString()));
 		return liste;
+	}
+
+	/** Eine schon gelesene .jar. Gilt, solange die Datei gleich groß und gleich alt ist. */
+	private static final class Stand {
+		final long groesse, geaendert;
+		final Mod mod;
+
+		Stand(Path jar) {
+			groesse = jar.toFile().length();
+			geaendert = jar.toFile().lastModified();
+			mod = liesJar(jar);
+		}
+	}
+
+	private static final Map<Path, Stand> GELESEN = new ConcurrentHashMap<>();
+
+	private static Stand stand(Path jar) {
+		Stand s = GELESEN.get(jar);
+		if (s != null && s.groesse == jar.toFile().length() && s.geaendert == jar.toFile().lastModified()) return s;
+		s = new Stand(jar);
+		if (s.mod != null) GELESEN.put(jar, s);   // null kann auch „gerade gesperrt“ heißen
+		return s;
 	}
 
 	/** Mod einer .jar; null, wenn es keine Fabric-Mod für den Client ist. */

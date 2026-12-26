@@ -1628,6 +1628,7 @@ Gleich geht es weiter => Back in a moment
 Dein Launcher erlaubt keinen Schnell-Neustart => Your launcher doesn't allow a quick restart
 Mods zurückgesetzt => Mods reset
 Mods übernommen => Mods applied
+Fehlende Mod installiert => Missing mod installed
 // Neustart im Hintergrund
 Im Hintergrund => In background
 Sofort => Now

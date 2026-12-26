@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.bambus.client.BambusClient;
+import de.bambus.mods.FehlendeKlasse;
 
 import java.io.IOException;
 import java.net.URI;
@@ -221,13 +222,44 @@ public final class Modrinth {
 		return new Ergebnis(new ArrayList<>(dateien), projekte);
 	}
 
+	/**
+	 * Sucht die Bibliothek, in der diese Klasse steckt, und legt sie samt Abhängigkeiten in den Mods-Ordner: erst die
+	 * bekannten Projekte, dann alles, was die Mod dieser Datei bei Modrinth nennt oder in ihrer fabric.mod.json empfiehlt.
+	 * Gibt ihren Namen zurück, oder null, wenn keine passt – auch dann, wenn sie längst da ist und trotzdem nicht half.
+	 */
+	static String holeBibliothek(String klasse, Path modDatei) throws IOException {
+		Set<String> kandidaten = new LinkedHashSet<>(FehlendeKlasse.projekte(klasse));
+		JsonObject modJson = Mods.modJson(Files.readAllBytes(modDatei));
+		for (String feld : List.of("recommends", "suggests")) {
+			if (modJson != null && modJson.has(feld) && modJson.get(feld).isJsonObject()) kandidaten.addAll(modJson.getAsJsonObject(feld).keySet());
+		}
+		kandidaten.addAll(abhaengigkeiten(versionZu(modDatei), Set.of("required", "optional")));
+		List<Mods.Datei> an = Mods.dateien().stream().filter(d -> d.an).toList();
+		Map<String, String> bekannt = projekte(an);
+		for (String k : kandidaten) {
+			if (k.equals(FABRIC_API) || k.startsWith("fabric") && !k.startsWith("fabric-language-") && !k.startsWith("fabric-permissions-")) continue;
+			List<JsonObject> versionen = passendeVersionen(k);
+			if (versionen.isEmpty() || bekannt.containsValue(str(versionen.get(0), "project_id"))) continue;
+			if (!FehlendeKlasse.stecktIn(holeBytes(str(primaerDatei(versionen.get(0)), "url")), klasse)) continue;
+			String id = str(versionen.get(0), "project_id");
+			String name = projektName(id);
+			hinzufuegen(new Treffer(id, k, name, "", "", 0, ""), projekte(Mods.dateien()), Set.of(), text -> { });
+			return name;
+		}
+		return null;
+	}
+
 	/** Projekte, die diese Version zwingend braucht. */
 	private static List<String> abhaengigkeiten(JsonObject version) throws IOException {
+		return abhaengigkeiten(version, Set.of("required"));
+	}
+
+	private static List<String> abhaengigkeiten(JsonObject version, Set<String> arten) throws IOException {
 		List<String> projekte = new ArrayList<>();
 		if (version == null || !version.has("dependencies") || !version.get("dependencies").isJsonArray()) return projekte;
 		for (JsonElement e : version.getAsJsonArray("dependencies")) {
 			JsonObject a = e.getAsJsonObject();
-			if (!"required".equals(str(a, "dependency_type"))) continue;
+			if (!arten.contains(str(a, "dependency_type"))) continue;
 			String id = str(a, "project_id");
 			if (id.isEmpty() && !str(a, "version_id").isEmpty()) {
 				id = str(JsonParser.parseString(holeText(API + "version/" + enc(str(a, "version_id")))).getAsJsonObject(), "project_id");

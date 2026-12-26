@@ -76,7 +76,7 @@ final class Sprache {
 
 	/** Deutsche Hauptwörter, die in den Texten nicht am Anfang stehen und groß bleiben. */
 	private static final java.util.Set<String> HAUPTWOERTER = new java.util.HashSet<>(java.util.Arrays.asList(
-			"BILD", "BLÄTTERN", "BONUS", "DESKTOP", "DETAILS", "FARBE", "FARBEN", "LOOK", "MODS", "ORDNUNG", "PROFIL", "PROFILS",
+			"BILD", "BLÄTTERN", "BONUS", "DESKTOP", "DETAILS", "FARBE", "FARBEN", "LOOK", "MODS", "ORDNUNG", "PROBLEM", "PROBLEME", "PROFIL", "PROFILS",
 			"SPIEL", "SPRACHE", "STARTMENÜ", "TAGE", "VERSION", "ÄNDERN", "ÄNDERUNGEN"));
 
 	/**
@@ -255,6 +255,15 @@ final class Sprache {
 		teil("“ ist nicht im Mods-Ordner – ohne sie startet Minecraft nicht.", "” is not in the mods folder – Minecraft won't start without it.");
 		teil("“ wieder angeschaltet", "” turned back on"); teil("“ läuft sie nicht)", "” it doesn't run)"); teil(" (ohne „", " (without „");
 		teil(" (keine Version für ", " (no version for "); teil(" gefunden)", " found)");
+		g("Einer Mod fehlt eine Bibliothek", "A mod is missing a library"); teil("“ fehlt eine Bibliothek", "” is missing a library");
+		teil("“ braucht eine andere Mod, hat das aber nicht angegeben. Gefehlt hat: ", "” needs another mod but doesn't say so. Missing: ");
+		g("Oben „MODS PRÜFEN“ drücken: Der Launcher sucht die fehlende Mod und installiert sie.", "Press “CHECK MODS” above: the launcher finds the missing mod and installs it.");
+		teil("Sie braucht noch eine andere Mod, gibt das aber nicht an. Beim Start fehlte: ", "It needs another mod but doesn't say so. Missing at startup: ");
+		teil("Bibliothek bei Modrinth suchen und hinzufügen (sonst „", "Find the library on Modrinth and add it (otherwise turn off “"); teil("“ abschalten)", "”)");
+		teil("“ zum Profil hinzugefügt – die fehlte „", "” added to the profile – it was missing for “");
+		teil(" (fehlende Bibliothek nicht gefunden)", " (missing library not found)");
+		g("Die Fabric API fehlt", "The Fabric API is missing"); g("Fabric API neu laden", "Download the Fabric API again"); g("Fabric API geladen", "Fabric API downloaded");
+		teil("Ohne sie starten „", "Without it, “"); teil("“ und viele andere Mods nicht.", "” and many other mods won't start.");
 		g("⟳ NEU LADEN", "⟳ RELOAD");
 		g("BERICHT ANSEHEN", "SHOW REPORT");
 		g("HEUTE", "TODAY");
@@ -409,6 +418,7 @@ final class Sprache {
 		g("Mods suchen – z. B. Sodium, Iris, Zoom …", "Search mods – e.g. Sodium, Iris, Zoom …");
 		g("SPIELEN startet von allein (Windows): Der Minecraft Launcher geht auf und schließt sich wieder", "PLAY starts by itself (Windows): the Minecraft Launcher opens and closes again");
 		g("Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links", "Choose your launcher: “New” with a top bar or “Like before” with a side bar");
+		g("SPIELEN startet schneller, und fehlende Bibliotheken von Mods installiert der Autofix von selbst", "PLAY starts faster, and the autofix installs libraries that mods are missing by itself");
 		g("Bambus-Helfer: alle Drop-Raten, Truhen, Mobs, Tränke und Händler als Tabelle, der Rest aus dem Minecraft Wiki", "Bambus helper: all drop rates, chests, mobs, potions and trades as tables, the rest from the Minecraft Wiki");
 		g("Mod-Manager: installierte Mods suchen und filtern, Bilder ansehen, .jar hineinziehen", "Mod manager: search and filter installed mods, view pictures, drop in a .jar");
 		g("LAUNCHER", "LAUNCHER"); g("Neu", "New"); g("Wie davor", "Like before"); g("Leiste oben, großes Startbild", "Top bar, big home picture");

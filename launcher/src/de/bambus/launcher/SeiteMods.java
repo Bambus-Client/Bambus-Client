@@ -367,10 +367,8 @@ final class SeiteMods extends JPanel {
 		aktualisiere();
 		Thread t = new Thread(() -> {
 			try {
-				java.nio.file.Files.createDirectories(l.installer.modsOrdner);
-				Installer.Fortschritt f = (text, prozent) -> { };
-				l.installer.letzteHinweise = mods.installiere(f, 0, 100);
-				ModAutofix.ablauf(l, l.installer, mods, f, false);
+				l.installer.richteModsEin();
+				ModAutofix.ablauf(l, l.installer, mods, (text, prozent) -> { }, false);
 			} catch (Exception ex) {
 				SwingUtilities.invokeLater(() -> Meldung.zeige(l, Sprache.t("Prüfen fehlgeschlagen: " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG));
 			} finally {
