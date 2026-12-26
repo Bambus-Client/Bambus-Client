@@ -1,0 +1,44 @@
+{
+  "version": "3.4.0",
+  "build": 222,
+  "commit": "5762cf5512c1cb72c9f0cadbd52a1d81e90ce580",
+  "aenderungen": [
+    "Bambus-Helfer kennt jetzt alle Drop-Raten, Truhen, Mobs, Tränke und Händler",
+    "SPIELEN startet von allein und schneller, Startfehler erkennt Bambus fast sofort",
+    "Autofix installiert jetzt auch Mods, die einer anderen Mod fehlen",
+    "Launcher neu: Leiste oben, großes Startbild, Style Manager mit eigenen Styles",
+    "Neuer Mod-Manager: Suche, Filter, Bilder, Kategorien, .jar einfach hineinziehen",
+    "Neu: Kosmetik-Shop im ruhigen Design – deine Figur probiert alles vorher an",
+    "Neues Fadenkreuz-Modul: Vorlagen, Treffer-Marker, Angriffs-Anzeige",
+    "Keine weißen Fenster mehr: Meldungen, Farb- und Dateiauswahl im Bambus-Look",
+    "Flügel und Umhänge neu als Pixel-Art – jeder Flügel mit eigener Form",
+    "Emotes neu: Rad mit 3 Seiten, Menü mit Suche, knickende Arme und Beine"
+  ],
+  "launcher": {
+    "datei": "BambusLauncher.jar",
+    "sha256": "8cb8bcd579f7c8bd5ef0dc999e093fc145231ab2c508e46377cfbae9ab834858",
+    "groesse": 18422644
+  },
+  "mod": {
+    "datei": "bambus-client.jar",
+    "sha256": "90a2973f208ed6d0f6a6589309f47ce1f9fa22c0aea958d47533f3ccf8a24195",
+    "groesse": 16204995
+  },
+  "mods": {
+    "26.1": {
+      "datei": "bambus-client-26.1.jar",
+      "sha256": "dd8545af1c135fff007c9947ca529a4324780f2758cb20f7d2df83aa0e19246e",
+      "groesse": 16208897
+    },
+    "26.2": {
+      "datei": "bambus-client-26.2.jar",
+      "sha256": "dff1e987c9e4b4960341967964e535313837573670347050c93d0bf0946fb5a5",
+      "groesse": 16210045
+    },
+    "26.3": {
+      "datei": "bambus-client-26.3.jar",
+      "sha256": "47512d03646c05bcd4f206f8727c3ca4ed9540f2ecb18d65a9f476420d338f02",
+      "groesse": 16208533
+    }
+  }
+}
