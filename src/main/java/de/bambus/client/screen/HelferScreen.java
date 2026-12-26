@@ -22,6 +22,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -482,7 +483,7 @@ public class HelferScreen extends Screen {
 				if (HelferWissen.FRAGE.equals(a[2])) {
 					k.add(new Knopf(text + " →", () -> senden(text)));
 				} else if (a[2].startsWith("https://")) {
-					k.add(new Knopf(text + " →", () -> ConfirmLinkScreen.confirmLinkNow(this, a[2])));
+					k.add(new Knopf(text + " →", () -> ConfirmLinkScreen.confirmLinkNow(this, URI.create(a[2]))));
 				}   // Seiten des Launchers gibt es im Spiel nicht
 			}
 		}
