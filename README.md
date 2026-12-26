@@ -59,7 +59,7 @@ offiziellen Launcher. Dafür braucht es eine von Mojang freigegebene Azure-App; 
 
 ## Im Spiel
 
-**Neu:** Bambus-Helfer (Offline-Hilfe-Chat im Launcher) · Willkommens-Seite beim ersten Start · Launcher auf Deutsch und Englisch · Kompass-Balken, Koordinaten (Nether-Umrechnung, Taste zum Kopieren), Spielzeit, Ping-Verlauf · Launcher-Seiten SERVER (Live-Ping) und NEUIGKEITEN · animierte Hintergründe im Launcher und im Hauptmenü · Bambus-Ladebildschirm beim Betreten einer Welt · HUD-Editor mit Einrasten (Shift = frei) und Größe per Ecke/Mausrad (Rechtsklick = 100 %) · weiche Animationen im Menü · Neon-Benachrichtigungen (Update, Freund online, Screenshot, Profil) · einheitliche Symbole für Module, Kategorien und Tabs. Alles abschaltbar unter **MEHR → DESIGN**.
+**Neu:** Bambus-Helfer (Hilfe-Chat im Launcher und im Spiel: Drop-Raten, Truhen, Mobs, Handel und Rezepte offline, der Rest aus dem Minecraft Wiki) · Willkommens-Seite beim ersten Start · Launcher auf Deutsch und Englisch · Kompass-Balken, Koordinaten (Nether-Umrechnung, Taste zum Kopieren), Spielzeit, Ping-Verlauf · Launcher-Seiten SERVER (Live-Ping) und NEUIGKEITEN · animierte Hintergründe im Launcher und im Hauptmenü · Bambus-Ladebildschirm beim Betreten einer Welt · HUD-Editor mit Einrasten (Shift = frei) und Größe per Ecke/Mausrad (Rechtsklick = 100 %) · weiche Animationen im Menü · Neon-Benachrichtigungen (Update, Freund online, Screenshot, Profil) · einheitliche Symbole für Module, Kategorien und Tabs. Alles abschaltbar unter **MEHR → DESIGN**.
 
 | Taste | Funktion |
 |---|---|

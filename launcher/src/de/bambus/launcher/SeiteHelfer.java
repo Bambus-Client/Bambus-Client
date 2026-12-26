@@ -2,6 +2,7 @@ package de.bambus.launcher;
 
 import de.bambus.helfer.HelferWissen;
 import de.bambus.helfer.Rezepte;
+import de.bambus.helfer.WikiSuche;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
@@ -13,6 +14,7 @@ import javax.swing.Timer;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -22,17 +24,18 @@ import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** HELFER: Offline-Hilfe-Chat zum Client und zu Minecraft (keine KI, kein Internet). */
+/** HELFER: Hilfe-Chat zum Client und zu Minecraft. Antwortet offline; nur Unbekanntes schlägt er im Minecraft Wiki nach. */
 final class SeiteHelfer extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
 	private static final int CHAT_Y = 174, CHAT_H = 352;
-	private static final int BLASE_MAX = 600;
+	private static final int BLASE_MAX = 600, TABELLE_MAX = 700;
 
 	private final BambusLauncher l;
 	private final JPanel verlauf = new JPanel(null);
@@ -75,7 +78,7 @@ final class SeiteHelfer extends JPanel {
 		add(los);
 
 		baueChips();
-		helfer(HelferWissen.begruessung(Sprache.englisch()), null);
+		helfer(HelferWissen.begruessung(Sprache.englisch()), null, Sprache.englisch());
 	}
 
 	void fokus() {
@@ -89,7 +92,7 @@ final class SeiteHelfer extends JPanel {
 		chipSprache = Sprache.code();
 		if (blasen.size() == 1 && blasen.get(0).eintrag == null) {   // Begrüßung in der neuen Sprache
 			blasen.clear();
-			helfer(HelferWissen.begruessung(Sprache.englisch()), null);
+			helfer(HelferWissen.begruessung(Sprache.englisch()), null, Sprache.englisch());
 		}
 		String[] v = Sprache.englisch() ? HelferWissen.VORSCHLAEGE_EN : HelferWissen.VORSCHLAEGE_DE;
 		Font f = NeonUI.normal(12);
@@ -123,56 +126,83 @@ final class SeiteHelfer extends JPanel {
 		neuAnordnen();
 		final String frage = text;
 		Timer t = new Timer(380 + Math.min(500, frage.length() * 8), e -> {
-			blasen.remove(punkte);
-			tippt = false;
-			antworte(frage);
+			antworte(frage, punkte);
 		});
 		t.setRepeats(false);
 		t.start();
 	}
 
-	private void antworte(String frage) {
+	private void antworte(String frage, Blase punkte) {
 		String rechnung = netherRechner(frage);
-		if (rechnung != null) {
-			helfer(rechnung, null);
+		boolean en = HelferWissen.englischGefragt(frage, Sprache.englisch());   // Antwort in der Sprache der Frage
+		HelferWissen.Eintrag e = rechnung != null ? null : HelferWissen.finde(frage);
+		if (rechnung != null || e != null) {
+			fertig(punkte, rechnung != null ? rechnung : e.text(en), e, en);
 			return;
 		}
-		boolean en = HelferWissen.englischGefragt(frage, Sprache.englisch());   // Antwort in der Sprache der Frage
-		HelferWissen.Eintrag e = HelferWissen.finde(frage);
-		antwortEnglisch = en;
-		if (e == null) helfer(HelferWissen.unbekannt(en), null);
-		else helfer(e.text(en), e);
+		punkte.text = en ? "Looking it up in the Minecraft Wiki …" : "Ich schaue im Minecraft Wiki nach …";
+		neuAnordnen();
+		Thread t = new Thread(() -> {
+			HelferWissen.Eintrag fund = WikiSuche.antwort(frage, en);
+			SwingUtilities.invokeLater(() -> fertig(punkte, fund.text(en), fund, en));
+		}, "Wiki-Suche");
+		t.setDaemon(true);
+		t.start();
 	}
 
-	/** Sprache der letzten Antwort (für das Rezeptbild). */
-	private boolean antwortEnglisch;
+	private void fertig(Blase punkte, String text, HelferWissen.Eintrag e, boolean en) {
+		blasen.remove(punkte);
+		tippt = false;
+		helfer(text, e, en);
+	}
 
-	private void helfer(String text, HelferWissen.Eintrag e) {
+	private void helfer(String text, HelferWissen.Eintrag e, boolean en) {
 		Blase b = new Blase(text, true, e);
-		b.englisch = e == null ? Sprache.englisch() : antwortEnglisch;
+		b.englisch = en;
 		blasen.add(b);
 		neuAnordnen();
 	}
 
+	/** Knopf unter einer Antwort: Anschlussfrage, Seite im Internet oder Seite des Launchers. */
+	private void aktion(String text, String ziel) {
+		if (HelferWissen.FRAGE.equals(ziel)) {
+			senden(text);
+		} else if (ziel.startsWith("https://")) {
+			try {
+				Desktop.getDesktop().browse(new URI(ziel));
+			} catch (Exception ohneBrowser) {
+				Meldung.zeige(this, ziel, Sprache.t("Minecraft Wiki"), Meldung.Art.INFO);
+			}
+		} else {
+			l.zeige(ziel);
+		}
+	}
+
+	/** Alle Blasen untereinander setzen und zur letzten Frage rollen – so beginnt eine lange Antwort oben im Bild. */
 	private void neuAnordnen() {
+		int frage = anordnen();
+		SwingUtilities.invokeLater(() -> {
+			JScrollBar sb = scroll.getVerticalScrollBar();
+			sb.setValue(frage < 0 ? sb.getMaximum() : frage - 6);
+		});
+	}
+
+	/** Setzt die Blasen und liefert die Höhe der letzten Frage (−1 = noch keine). */
+	private int anordnen() {
 		verlauf.removeAll();
-		int y = 6;
+		int y = 6, frage = -1;
 		for (Blase b : blasen) {
 			Dimension d = b.groesse();
 			int x = b.helfer ? 4 : B - d.width;
 			b.setBounds(x, y, d.width, d.height);
+			if (!b.helfer) frage = y;
 			verlauf.add(b);
 			y += d.height + 12;
 		}
 		verlauf.setPreferredSize(new Dimension(B, y));
 		verlauf.revalidate();
 		verlauf.repaint();
-		final int ende = y;
-		SwingUtilities.invokeLater(() -> {
-			JScrollBar sb = scroll.getVerticalScrollBar();
-			sb.setValue(sb.getMaximum());
-			verlauf.scrollRectToVisible(new Rectangle(0, ende, 1, 1));
-		});
+		return frage;
 	}
 
 	// ============================================================ Nether-Rechner
@@ -191,14 +221,14 @@ final class SeiteHelfer extends JPanel {
 		NeonUI.leuchtText(g, "HELFER", X, 62, NeonUI.TEXT, 1);
 		int tb = g.getFontMetrics().stringWidth(Sprache.t("HELFER"));
 		g.setFont(NeonUI.mono(10));
-		int ob = g.getFontMetrics().stringWidth("OFFLINE") + 20;
+		int ob = g.getFontMetrics().stringWidth("OFFLINE · WIKI") + 20;
 		g.setColor(NeonUI.alpha(NeonUI.NEON, 34));
 		g.fillRoundRect(X + tb + 14, 40, ob, 22, 11, 11);
 		g.setColor(NeonUI.NEON);
-		NeonUI.zentriert(g, "OFFLINE", X + tb + 14, 40, ob, 22);
+		NeonUI.zentriert(g, "OFFLINE · WIKI", X + tb + 14, 40, ob, 22);
 		g.setFont(NeonUI.normal(13));
 		g.setColor(NeonUI.GRAU);
-		g.drawString("Frag mich alles zum Bambus Client und zu Minecraft – ganz ohne Internet.", X, 86);
+		g.drawString("Frag mich alles zu Minecraft und zum Client: Drop-Raten, Truhen, Mobs, Handel, Rezepte …", X, 86);
 
 		// Chat-Fläche
 		RoundRectangle2D flaeche = new RoundRectangle2D.Float(X - 6, CHAT_Y - 6, B + 12, CHAT_H + 12, 16, 16);
@@ -210,7 +240,7 @@ final class SeiteHelfer extends JPanel {
 
 		g.setFont(NeonUI.normal(10));
 		g.setColor(NeonUI.alpha(NeonUI.GRAU, 170));
-		g.drawString("Der Helfer ist keine echte KI: Er kennt feste Antworten und kann sich irren. Alles bleibt auf deinem Computer.", X, 600);
+		g.drawString("Feste Antworten und Werte aus Minecraft 1.21.11, keine KI. Was fehlt, sucht er im Minecraft Wiki – nur dann werden Suchwörter gesendet.", X, 600);
 		g.dispose();
 	}
 
@@ -246,10 +276,16 @@ final class SeiteHelfer extends JPanel {
 		return zeilen;
 	}
 
+	private static String gekuerzt(FontMetrics fm, String s, int max) {
+		if (fm.stringWidth(s) <= max) return s;
+		while (s.length() > 1 && fm.stringWidth(s + "…") > max) s = s.substring(0, s.length() - 1);
+		return s.trim() + "…";
+	}
+
 	// ============================================================ Sprechblase
 
 	private final class Blase extends JComponent {
-		final String text;
+		String text;
 		final boolean helfer;
 		final HelferWissen.Eintrag eintrag;
 		boolean tippen;
@@ -257,13 +293,16 @@ final class SeiteHelfer extends JPanel {
 		private final List<Rectangle> knopfFlaechen = new ArrayList<>();
 		private int ueberKnopf = -1;
 
+		private boolean alles;             // lange Tabelle aufgeklappt
+
 		private static final int PAD = 14, AVATAR = 38, ZEILE = 19, FELD = 44;
+		private static final int REIHE = 21, KURZ = 12, KNOPF_H = 26;
 
 		Blase(String text, boolean helfer, HelferWissen.Eintrag eintrag) {
 			this.text = text;
 			this.helfer = helfer;
 			this.eintrag = eintrag;
-			if (eintrag != null && !eintrag.aktionen.isEmpty()) {
+			if (eintrag != null && (!eintrag.aktionen.isEmpty() || eintrag.tabelleDe != null)) {
 				MouseAdapter m = new MouseAdapter() {
 					@Override public void mouseMoved(MouseEvent e) {
 						int k = knopfBei(e.getX(), e.getY());
@@ -276,7 +315,15 @@ final class SeiteHelfer extends JPanel {
 					@Override public void mouseExited(MouseEvent e) { ueberKnopf = -1; repaint(); }
 					@Override public void mouseClicked(MouseEvent e) {
 						int k = knopfBei(e.getX(), e.getY());
-						if (k >= 0) l.zeige(eintrag.aktionen.get(k)[2]);
+						if (k < 0) return;
+						String[] a = knoepfe().get(k);
+						if (a[1] != null) {
+							aktion(a[0], a[1]);
+						} else {                    // Tabelle auf- oder zuklappen, ohne dass der Verlauf springt
+							alles = !alles;
+							ueberKnopf = -1;
+							anordnen();
+						}
 					}
 				};
 				addMouseListener(m);
@@ -289,12 +336,72 @@ final class SeiteHelfer extends JPanel {
 			return -1;
 		}
 
+		private HelferWissen.Tabelle tabelle() { return eintrag == null ? null : eintrag.tabelle(englisch); }
+
+		/** Zeilen, die gerade zu sehen sind: Lange Tabellen sind erst zugeklappt. */
+		private List<HelferWissen.Zeile> reihen(HelferWissen.Tabelle t) {
+			return alles || t.zeilen.size() <= KURZ + 3 ? t.zeilen : t.anfang(KURZ);
+		}
+
+		/** Knöpfe unter der Antwort: {Text, Ziel}, Ziel null = Tabelle auf- oder zuklappen. */
+		private List<String[]> knoepfe() {
+			List<String[]> k = new ArrayList<>();
+			HelferWissen.Tabelle t = tabelle();
+			if (t != null && t.zeilen.size() > KURZ + 3) {
+				k.add(new String[]{alles ? englisch ? "Show less" : "Weniger zeigen" : englisch ? "Show all " + t.zeilen.size() + " rows" : "Alle " + t.zeilen.size() + " Zeilen zeigen", null});
+			}
+			if (eintrag != null) for (String[] a : eintrag.aktionen) k.add(new String[]{englisch ? a[1] : a[0], a[2]});
+			return k;
+		}
+
+		private String beschriftung(String[] knopf) { return knopf[0] + (knopf[1] == null ? alles ? "  ▲" : "  ▼" : "  →"); }
+
+		/** Ordnet die Knöpfe ab (0, 0) an, mit Umbruch. */
+		private List<Rectangle> flaechen(int max) {
+			FontMetrics fm = messen(NeonUI.mono(11));
+			List<Rectangle> aus = new ArrayList<>();
+			int x = 0, y = 0;
+			for (String[] k : knoepfe()) {
+				int b = fm.stringWidth(beschriftung(k)) + 24;
+				if (x > 0 && x + b > max) { x = 0; y += KNOPF_H + 6; }
+				aus.add(new Rectangle(x, y, b, KNOPF_H));
+				x += b + 8;
+			}
+			return aus;
+		}
+
+		/** Breite jeder Spalte: Die Werte bekommen, was sie brauchen, der Name höchstens den Rest. */
+		private int[] spalten(HelferWissen.Tabelle t, int max) {
+			FontMetrics kopf = messen(NeonUI.titel(11)), fm = messen(NeonUI.normal(12));
+			int[] b = new int[t.kopf.length];
+			for (int i = 0; i < b.length; i++) b[i] = kopf.stringWidth(t.kopf[i]) + (i == 0 ? 0 : 18);
+			for (HelferWissen.Zeile z : t.zeilen) {   // immer alle, damit beim Aufklappen nichts springt
+				b[0] = Math.max(b[0], fm.stringWidth(z.name) + (z.werte == null ? 0 : 20));
+				if (z.werte != null) for (int i = 1; i < b.length && i <= z.werte.length; i++) b[i] = Math.max(b[i], fm.stringWidth(z.werte[i - 1]) + 18);
+			}
+			int rest = max - 16;
+			for (int i = 1; i < b.length; i++) rest -= b[i];
+			b[0] = Math.min(Math.max(b[0], 150), Math.max(110, rest));
+			return b;
+		}
+
+		private int breite(int[] spalten) {
+			int b = 16;
+			for (int s : spalten) b += s;
+			return b;
+		}
+
+		private List<String> fuss(HelferWissen.Tabelle t, int breite) {
+			return t.fuss.isEmpty() ? new ArrayList<>() : umbrechen(messen(NeonUI.normal(11)), t.fuss, breite);
+		}
+
 		private int links() { return helfer ? AVATAR + 8 : 0; }
 
 		Dimension groesse() {
-			if (tippen) return new Dimension(links() + 70, 40);
 			FontMetrics fm = messen(NeonUI.normal(13));
-			List<String> zeilen = umbrechen(fm, text, BLASE_MAX - 2 * PAD);
+			if (tippen) return new Dimension(links() + 70 + (text.isEmpty() ? 0 : fm.stringWidth(text) + 10), 40);
+			int max = BLASE_MAX - 2 * PAD;
+			List<String> zeilen = umbrechen(fm, text, max);
 			int breite = 0;
 			for (String z : zeilen) breite = Math.max(breite, fm.stringWidth(z));
 			int h = PAD * 2 + zeilen.size() * ZEILE - 4;
@@ -302,13 +409,12 @@ final class SeiteHelfer extends JPanel {
 				h += 3 * FELD + 2 * 4 + 32;
 				breite = Math.max(breite, 3 * FELD + 8 + 30 + 2 * FELD);
 			}
-			if (eintrag != null && !eintrag.aktionen.isEmpty()) {
-				h += 38;
-				FontMetrics km = messen(NeonUI.mono(11));
-				int kb = 0;
-				for (String[] a : eintrag.aktionen) kb += km.stringWidth(Sprache.englisch() ? a[1] : a[0]) + 34 + 8;
-				breite = Math.max(breite, kb);
-			}
+			HelferWissen.Tabelle t = tabelle();
+			if (t != null) breite = Math.max(breite, breite(spalten(t, TABELLE_MAX)));
+			List<Rectangle> k = flaechen(max);
+			for (Rectangle r : k) breite = Math.max(breite, r.x + r.width);
+			if (t != null) h += 10 + REIHE * (reihen(t).size() + 1) + 4 + fuss(t, breite).size() * 15;
+			if (!k.isEmpty()) h += k.get(k.size() - 1).y + KNOPF_H + 12;
 			return new Dimension(links() + breite + 2 * PAD + 2, h);
 		}
 
@@ -340,6 +446,9 @@ final class SeiteHelfer extends JPanel {
 					g.setColor(NeonUI.alpha(NeonUI.NEON, (int) (255 * a)));
 					g.fillOval(lx + 18 + i * 14, 16, 8, 8);
 				}
+				g.setFont(NeonUI.normal(13));
+				g.setColor(NeonUI.GRAU);
+				g.drawString(text, lx + 66, 25);
 				g.dispose();
 				return;
 			}
@@ -357,28 +466,90 @@ final class SeiteHelfer extends JPanel {
 
 			if (eintrag != null && eintrag.rezept != null) y = zeichneRezept(g, lx + PAD, y);
 
+			if (tabelle() != null) y = zeichneTabelle(g, tabelle(), lx + PAD, y + 4, b - lx - 2 * PAD - 2);
+
 			knopfFlaechen.clear();
-			if (eintrag != null && !eintrag.aktionen.isEmpty()) {
-				g.setFont(NeonUI.mono(11));
-				FontMetrics km = g.getFontMetrics();
-				int kx = lx + PAD;
-				int ky = h - PAD - 26;
-				for (int i = 0; i < eintrag.aktionen.size(); i++) {
-					String[] a = eintrag.aktionen.get(i);
-					String txt = (Sprache.englisch() ? a[1] : a[0]) + "  →";
-					int kb = km.stringWidth(txt) + 24;
-					Rectangle r = new Rectangle(kx, ky, kb, 26);
-					knopfFlaechen.add(r);
-					boolean ue = i == ueberKnopf;
-					g.setColor(NeonUI.alpha(NeonUI.NEON, ue ? 60 : 22));
-					g.fillRoundRect(r.x, r.y, r.width, r.height, 13, 13);
-					g.setColor(NeonUI.alpha(NeonUI.NEON, ue ? 230 : 150));
-					g.drawRoundRect(r.x, r.y, r.width - 1, r.height - 1, 13, 13);
-					g.drawString(txt, r.x + 12, r.y + 17);
-					kx += kb + 8;
-				}
+			List<String[]> knoepfe = knoepfe();
+			List<Rectangle> flaechen = flaechen(BLASE_MAX - 2 * PAD);
+			g.setFont(NeonUI.mono(11));
+			int unten = flaechen.isEmpty() ? 0 : h - PAD - KNOPF_H - flaechen.get(flaechen.size() - 1).y;
+			for (int i = 0; i < flaechen.size(); i++) {
+				Rectangle r = flaechen.get(i);
+				r.translate(lx + PAD, unten);
+				knopfFlaechen.add(r);
+				boolean ue = i == ueberKnopf;
+				g.setColor(NeonUI.alpha(NeonUI.NEON, ue ? 60 : 22));
+				g.fillRoundRect(r.x, r.y, r.width, r.height, 13, 13);
+				g.setColor(NeonUI.alpha(NeonUI.NEON, ue ? 230 : 150));
+				g.drawRoundRect(r.x, r.y, r.width - 1, r.height - 1, 13, 13);
+				g.drawString(beschriftung(knoepfe.get(i)), r.x + 12, r.y + 17);
 			}
 			g.dispose();
+		}
+
+		private int zeichneTabelle(Graphics2D g, HelferWissen.Tabelle t, int x, int y, int breite) {
+			int[] sp = spalten(t, TABELLE_MAX);
+			List<HelferWissen.Zeile> reihen = reihen(t);
+			int hoehe = REIHE * (reihen.size() + 1);
+			java.awt.Shape vorher = g.getClip();
+			g.clip(new RoundRectangle2D.Float(x, y, breite, hoehe, 10, 10));
+			g.setColor(NeonUI.alpha(Color.BLACK, 50));
+			g.fillRect(x, y, breite, hoehe);
+			g.setColor(NeonUI.alpha(NeonUI.NEON, 34));
+			g.fillRect(x, y, breite, REIHE);
+			g.setFont(NeonUI.titel(11));
+			g.setColor(NeonUI.NEON);
+			werte(g, t.kopf, 1, sp, x + breite - 8, y + 15);
+			g.drawString(t.kopf[0], x + 8, y + 15);
+			boolean hell = false;
+			for (HelferWissen.Zeile z : reihen) {
+				y += REIHE;
+				if (g.getClipBounds() != null && !g.getClipBounds().intersects(x, y, breite, REIHE)) { hell = z.werte != null && !hell; continue; }
+				if (z.werte == null) {
+					g.setColor(NeonUI.alpha(NeonUI.CYAN, 26));
+					g.fillRect(x, y, breite, REIHE);
+					g.setFont(NeonUI.titel(11));
+					g.setColor(NeonUI.CYAN);
+					g.drawString(z.name, x + 8, y + 15);
+					hell = false;
+					continue;
+				}
+				if (hell) {
+					g.setColor(NeonUI.alpha(Color.WHITE, 9));
+					g.fillRect(x, y, breite, REIHE);
+				}
+				hell = !hell;
+				if (z.bild != null && !z.bild.isEmpty()) {
+					g.setColor(new Color(Rezepte.farbe(z.bild)));
+					g.fillRoundRect(x + 8, y + 5, 11, 11, 4, 4);
+					g.setColor(NeonUI.alpha(Color.WHITE, 60));
+					g.fillRect(x + 10, y + 7, 7, 2);
+				}
+				g.setFont(NeonUI.normal(12));
+				g.setColor(new Color(0xDDE6F0));
+				g.drawString(gekuerzt(g.getFontMetrics(), z.name, sp[0] - 20 + breite - breite(sp)), x + 28, y + 15);
+				g.setColor(NeonUI.TEXT);
+				werte(g, z.werte, 0, sp, x + breite - 8, y + 15);
+			}
+			g.setClip(vorher);
+			y += REIHE + 4;
+			g.setFont(NeonUI.normal(11));
+			g.setColor(NeonUI.GRAU);
+			for (String f : fuss(t, breite)) {
+				g.drawString(f, x, y + 12);
+				y += 15;
+			}
+			return y;
+		}
+
+		/** Werte rechtsbündig unter ihre Überschrift; {@code ab} = Stelle des ersten Werts. */
+		private void werte(Graphics2D g, String[] werte, int ab, int[] spalten, int rechts, int y) {
+			FontMetrics fm = g.getFontMetrics();
+			for (int i = spalten.length - 1; i >= 1; i--) {
+				int k = i - 1 + ab;
+				if (k < werte.length) g.drawString(werte[k], rechts - fm.stringWidth(werte[k]), y);
+				rechts -= spalten[i];
+			}
 		}
 
 		private int zeichneRezept(Graphics2D g, int x, int y) {

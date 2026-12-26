@@ -1,0 +1,525 @@
+# Eigene Texte des Bambus-Helfers. Felder mit Tabulator getrennt; spielwissen.py übernimmt jede Zeile in die Wissensdatei.
+# T Beutetabelle: Schlüssel, Art, Name de, Name en, Struktur
+T	chests/abandoned_mineshaft	truhe	Mine (Güterlore)	Mineshaft (minecart)	mineshaft
+T	chests/ancient_city	truhe	Antike Stätte	Ancient city	ancient_city
+T	chests/ancient_city_ice_box	truhe	Antike Stätte (Eiskammer)	Ancient city (ice box)	ancient_city
+T	chests/bastion_bridge	truhe	Bastionsruine (Brücke)	Bastion (bridge)	bastion_remnant
+T	chests/bastion_hoglin_stable	truhe	Bastionsruine (Hoglin-Stall)	Bastion (hoglin stable)	bastion_remnant
+T	chests/bastion_other	truhe	Bastionsruine (normale Truhe)	Bastion (generic chest)	bastion_remnant
+T	chests/bastion_treasure	truhe	Bastionsruine (Schatzkammer)	Bastion (treasure room)	bastion_remnant
+T	chests/buried_treasure	truhe	Vergrabener Schatz	Buried treasure	buried_treasure
+T	chests/desert_pyramid	truhe	Wüstentempel	Desert temple	desert_pyramid
+T	chests/end_city_treasure	truhe	Endsiedlung	End city	end_city
+T	chests/igloo_chest	truhe	Iglu	Igloo	igloo
+T	chests/jungle_temple	truhe	Dschungeltempel	Jungle temple	jungle_pyramid
+T	chests/jungle_temple_dispenser	truhe	Dschungeltempel (Werfer)	Jungle temple (dispenser)	jungle_pyramid
+T	chests/nether_bridge	truhe	Netherfestung	Nether fortress	fortress
+T	chests/pillager_outpost	truhe	Plünderer-Außenposten	Pillager outpost	pillager_outpost
+T	chests/ruined_portal	truhe	Portalruine	Ruined portal	ruined_portal
+T	chests/shipwreck_map	truhe	Schiffswrack (Karten)	Shipwreck (map chest)	shipwreck
+T	chests/shipwreck_supply	truhe	Schiffswrack (Vorräte)	Shipwreck (supply chest)	shipwreck
+T	chests/shipwreck_treasure	truhe	Schiffswrack (Schatz)	Shipwreck (treasure chest)	shipwreck
+T	chests/simple_dungeon	truhe	Verlies	Dungeon	dungeon
+T	chests/spawn_bonus_chest	truhe	Bonustruhe	Bonus chest	
+T	chests/stronghold_corridor	truhe	Festung (Gang)	Stronghold (corridor)	stronghold
+T	chests/stronghold_crossing	truhe	Festung (Kreuzung)	Stronghold (crossing)	stronghold
+T	chests/stronghold_library	truhe	Festung (Bibliothek)	Stronghold (library)	stronghold
+T	chests/underwater_ruin_big	truhe	Große Ozeanruine	Big ocean ruin	ocean_ruin
+T	chests/underwater_ruin_small	truhe	Kleine Ozeanruine	Small ocean ruin	ocean_ruin
+T	chests/woodland_mansion	truhe	Waldanwesen	Woodland mansion	mansion
+T	chests/trial_chambers/corridor	truhe	Prüfungskammer (Gang)	Trial chambers (corridor)	trial_chambers
+T	chests/trial_chambers/entrance	truhe	Prüfungskammer (Eingang)	Trial chambers (entrance)	trial_chambers
+T	chests/trial_chambers/intersection	truhe	Prüfungskammer (Kreuzung)	Trial chambers (intersection)	trial_chambers
+T	chests/trial_chambers/intersection_barrel	truhe	Prüfungskammer (Fass)	Trial chambers (barrel)	trial_chambers
+T	chests/trial_chambers/supply	truhe	Prüfungskammer (Vorräte)	Trial chambers (supply)	trial_chambers
+T	chests/trial_chambers/reward	truhe	Tresor (normal)	Vault (normal)	trial_chambers
+T	chests/trial_chambers/reward_ominous	truhe	Unheilvoller Tresor	Ominous vault	trial_chambers
+T	chests/village/village_armorer	truhe	Dorf (Rüstungsschmied)	Village (armorer)	village
+T	chests/village/village_butcher	truhe	Dorf (Fleischer)	Village (butcher)	village
+T	chests/village/village_cartographer	truhe	Dorf (Kartograf)	Village (cartographer)	village
+T	chests/village/village_desert_house	truhe	Dorf (Wüstenhaus)	Village (desert house)	village
+T	chests/village/village_fisher	truhe	Dorf (Fischer)	Village (fisherman)	village
+T	chests/village/village_fletcher	truhe	Dorf (Pfeilmacher)	Village (fletcher)	village
+T	chests/village/village_mason	truhe	Dorf (Maurer)	Village (mason)	village
+T	chests/village/village_plains_house	truhe	Dorf (Ebenenhaus)	Village (plains house)	village
+T	chests/village/village_savanna_house	truhe	Dorf (Savannenhaus)	Village (savanna house)	village
+T	chests/village/village_shepherd	truhe	Dorf (Schäfer)	Village (shepherd)	village
+T	chests/village/village_snowy_house	truhe	Dorf (Schneehaus)	Village (snowy house)	village
+T	chests/village/village_taiga_house	truhe	Dorf (Taigahaus)	Village (taiga house)	village
+T	chests/village/village_tannery	truhe	Dorf (Gerberei)	Village (tannery)	village
+T	chests/village/village_temple	truhe	Dorf (Tempel)	Village (temple)	village
+T	chests/village/village_toolsmith	truhe	Dorf (Werkzeugschmied)	Village (toolsmith)	village
+T	chests/village/village_weaponsmith	truhe	Dorf (Waffenschmied)	Village (weaponsmith)	village
+T	gameplay/fishing	angeln	Angeln	Fishing	
+T	gameplay/piglin_bartering	tausch	Piglin-Tausch (1 Goldbarren)	Piglin bartering (1 gold ingot)	
+T	gameplay/cat_morning_gift	geschenk	Geschenk der Katze am Morgen	Cat morning gift	
+T	gameplay/sniffer_digging	geschenk	Vom Schnüffler ausgegraben	Dug up by a sniffer	
+T	spawners/trial_chamber/consumables	spawner	Prüfungs-Spawner (Belohnung)	Trial spawner (reward)	trial_chambers
+T	spawners/ominous/trial_chamber/consumables	spawner	Unheilvoller Prüfungs-Spawner	Ominous trial spawner	trial_chambers
+T	archaeology/desert_pyramid	pinsel	Seltsamer Sand (Wüstentempel)	Suspicious sand (desert temple)	desert_pyramid
+T	archaeology/desert_well	pinsel	Seltsamer Sand (Wüstenbrunnen)	Suspicious sand (desert well)	
+T	archaeology/ocean_ruin_cold	pinsel	Seltsamer Kies (kalte Ozeanruine)	Suspicious gravel (cold ocean ruin)	ocean_ruin
+T	archaeology/ocean_ruin_warm	pinsel	Seltsamer Sand (warme Ozeanruine)	Suspicious sand (warm ocean ruin)	ocean_ruin
+T	archaeology/trail_ruins_common	pinsel	Seltsamer Kies (Pfadruine, häufig)	Suspicious gravel (trail ruins, common)	trail_ruins
+T	archaeology/trail_ruins_rare	pinsel	Seltsamer Kies (Pfadruine, selten)	Suspicious gravel (trail ruins, rare)	trail_ruins
+T	pots/trial_chambers/corridor	krug	Verzierter Krug (Prüfungskammer)	Decorated pot (trial chambers)	trial_chambers
+# M Mob: Id, Erfahrung, Schaden leicht/normal/schwer (mehrere mit ; getrennt, davor de|en|), Text de, Text en
+M	allay			Eingesperrt in Plünderer-Außenposten und Waldanwesen. Gib ihm einen Gegenstand – er sammelt gleiche ein und bringt sie dir oder zu einem Notenblock.	Held captive in pillager outposts and woodland mansions. Give it an item and it collects matching ones for you or a note block.
+M	armadillo	1–3		Lebt in Savannen und Tafelbergen. Mit einem Pinsel bekommst du Gürteltierschilde (für Wolfsrüstung), außerdem wirft es ab und zu welche ab.	Lives in savannas and badlands. Brush it for armadillo scutes (wolf armor); it also sheds one now and then.
+M	axolotl	1–3		Schwimmt in üppigen Höhlen. Mit einem Wassereimer fangen; es kämpft gegen Wassermonster. Die blaue Farbe gibt es nur beim Züchten (Chance 1 zu 1200).	Swims in lush caves. Catch it with a water bucket; it fights aquatic monsters. Blue ones only come from breeding (1 in 1200).
+M	bat			Fliegt in dunklen Höhlen, ist harmlos und gibt nichts.	Flies in dark caves, harmless, drops nothing.
+M	bee	1–3	2/2/3	Wohnt in Nestern an Eichen, Birken und Blumenbäumen. Sticht nur, wenn man sie ärgert, und stirbt danach. Unter das Nest ein Lagerfeuer stellen, dann kannst du Honig sicher ernten.	Lives in nests on oaks, birches and flower trees. Only stings when provoked, then dies. Put a campfire under the nest to harvest honey safely.
+M	blaze	10	Feuerkugel|Fireball|3,5/5/7,5;Berührung|Contact|4/6/9	Kommt nur in Netherfestungen vor, meist am Spawner. Schneebälle machen ihr 3 Schaden, Feuerresistenz schützt dich komplett vor ihren Feuerkugeln.	Only in Nether fortresses, usually at a spawner. Snowballs deal 3 damage; fire resistance fully protects you from its fireballs.
+M	bogged	5	Pfeil|Arrow|2–4/3–5/4–8	Skelett aus Sümpfen, Mangrovensümpfen und Prüfungskammern. Schießt Giftpfeile, aber langsamer als ein normales Skelett. Mit der Schere bekommst du 2 Pilze.	Skeleton from swamps, mangrove swamps and trial chambers. Shoots poison arrows but slower than a normal skeleton. Shears give 2 mushrooms.
+M	breeze	10	Windkugel|Wind charge|1/1/1,5	Kommt nur in Prüfungskammern vor. Pfeile prallen ab – nimm ein Schwert oder den Streitkolben.	Only in trial chambers. Arrows bounce off – use a sword or mace.
+M	camel	1–3		Lebt in Wüstendörfern. Zwei Spieler können zusammen reiten; die meisten Monster kommen nicht an dich heran. Reiten mit Sattel.	Lives in desert villages. Two players can ride it; most melee monsters cannot reach you. Needs a saddle.
+M	camel_husk	1–3		Kommt selten nachts in Wüsten, geritten von einem Wüstenzombie und einem Vertrockneten.	Rarely spawns at night in deserts, ridden by a husk and a parched.
+M	cat	1–3		Streunt in Dörfern und lebt in Sumpfhütten. Creeper und Phantome halten Abstand. Zähmen mit rohem Kabeljau oder Lachs (Chance 1 zu 3 je Fisch).	Strays live in villages and swamp huts. Creepers and phantoms keep away. Tame with raw cod or salmon (1 in 3 per fish).
+M	cave_spider	5	2/2/3	Nur an Spawnern in Minen, zwischen Spinnweben. Ihr Biss vergiftet auf Normal 7 und auf Schwer 15 Sekunden – Milch hilft.	Only at spawners in mineshafts among cobwebs. Its bite poisons for 7 s on normal and 15 s on hard – milk helps.
+M	chicken	1–3		Legt alle 5–10 Minuten ein Ei. Ein geworfenes Ei wird mit 1 zu 8 Chance zu einem Küken. Fällt langsam und nimmt keinen Fallschaden.	Lays an egg every 5–10 minutes. A thrown egg has a 1 in 8 chance for a chick. Takes no fall damage.
+M	cod	1–3		Schwimmt in Schwärmen in normalen und kalten Ozeanen.	Swims in schools in normal and cold oceans.
+M	copper_golem			Baust du aus einem Kupferblock mit geschnitztem Kürbis obendrauf. Er sortiert Gegenstände aus Kupfertruhen in normale Truhen.	Built from a copper block with a carved pumpkin on top. It sorts items from copper chests into regular chests.
+M	cow	1–3		Lebt auf fast allen Wiesen. Mit einem Eimer gemolken gibt sie Milch, die alle Effekte entfernt.	Lives on most grasslands. Use a bucket for milk, which clears all effects.
+M	creaking		2,5/3/4,5	Kommt nur nachts im Blassen Garten. Bewegt sich nur, wenn du nicht hinsiehst, und ist unverwundbar – zerstöre das Knarzherz im Baum.	Only at night in the pale garden. Moves only while you look away and is invulnerable – break the creaking heart in the tree.
+M	creeper	5	Explosion (höchstens)|Explosion (max)|22,5/43/64,5;Geladen (höchstens)|Charged (max)|43,5/85/127,5	Schleicht sich an und explodiert nach 1,5 Sekunden. Hat Angst vor Katzen und Ozeloten. Vom Blitz getroffen wird er geladen; ein geladener Creeper lässt andere Monster ihren Kopf fallen.	Sneaks up and explodes after 1.5 seconds. Afraid of cats and ocelots. Lightning charges it; a charged creeper makes other monsters drop their heads.
+M	dolphin	1–3	2,5/3/4,5	Lebt in warmen und normalen Ozeanen. Schwimmst du neben ihm, wirst du viel schneller. Mit rohem Fisch führt er dich zu Wracks und Ozeanruinen.	Lives in non-frozen oceans. Swimming next to it makes you much faster. Feed raw fish and it leads you to shipwrecks and ruins.
+M	donkey	1–3		Lebt in Ebenen, Savannen und auf Almen. Kann eine Truhe mit 15 Plätzen tragen. Mit einem Pferd gekreuzt entsteht ein Maultier.	Lives in plains, savannas and meadows. Can carry a chest with 15 slots. Crossed with a horse you get a mule.
+M	drowned	5	Nahkampf|Melee|2,5/3/4,5;Dreizack|Trident|5/8/12	Lebt in Ozeanen, Flüssen und Tropfsteinhöhlen. 6,25 % haben einen Dreizack, 3 % eine Nautilusschale in der Nebenhand. Verwandelte Zombies haben nie einen Dreizack.	Lives in oceans, rivers and dripstone caves. 6.25% carry a trident, 3% a nautilus shell in the offhand. Converted zombies never have a trident.
+M	elder_guardian	10	Laser|Laser|5/8/12	Genau 3 Stück in jedem Ozeanmonument. Gibt dir Abbaulähmung III – trink Milch erst nach seinem Tod.	Exactly 3 in every ocean monument. Gives you Mining Fatigue III – drink milk after it is dead.
+M	ender_dragon	12000	Biss|Bite|6/10/15;Flügel|Wings|3,5/5/7,5	Der Endboss im Ende. Zerstöre zuerst die Endkristalle auf den Säulen, sie heilen ihn. Beim ersten Mal gibt er 12000 Erfahrung und ein Drachenei, danach 500.	The final boss in the End. Destroy the end crystals on the pillars first, they heal it. The first kill gives 12000 XP and the dragon egg, later ones 500.
+M	enderman	5	4,5/7/10,5	Kommt in allen drei Dimensionen vor, am häufigsten im Ende und im Wirrwald. Wird böse, wenn du ihm ins Gesicht siehst – ein geschnitzter Kürbis auf dem Kopf schützt. Wasser schadet ihm.	Found in all three dimensions, most often in the End and warped forests. Gets angry when you look at its face – wear a carved pumpkin. Water hurts it.
+M	endermite	3	2/2/3	Entsteht mit 5 % Chance, wenn du eine Enderperle wirfst. Endermen greifen sie an.	Has a 5% chance to appear when you throw an ender pearl. Endermen attack it.
+M	evoker	10	Fangzähne|Fangs|4/6/9	Lebt in Waldanwesen und kommt bei Überfällen. Lässt immer ein Totem der Unsterblichkeit fallen.	Lives in woodland mansions and joins raids. Always drops a totem of undying.
+M	fox	1–3	2/2/3	Lebt in Taigas und im Hain, nachts aktiv. Jungtiere aus eigener Zucht vertrauen dir. Trägt oft etwas im Maul, das er beim Tod fallen lässt.	Lives in taigas and groves, active at night. Foxes you bred trust you. Often carries an item that it drops on death.
+M	frog	1–3		Lebt in Sümpfen und Mangrovensümpfen. Frisst kleine Magmawürfel und macht daraus Froschlichter – je nach Farbe des Froschs.	Lives in swamps and mangrove swamps. Eats small magma cubes and turns them into froglights, depending on its colour.
+M	ghast	5	Feuerball|Fireball|4/6/9	Fliegt in Nether-Ödland, Seelensandtal und Basaltdeltas. Schlag seinen Feuerball zurück – das tötet ihn sofort und gibt die Schallplatte „Tears“.	Flies in nether wastes, soul sand valleys and basalt deltas. Hit its fireball back – that kills it instantly and gives the music disc “Tears”.
+M	glow_squid	1–3		Schwimmt in dunklem Wasser unter Y 30.	Swims in dark water below Y 30.
+M	goat	1–3	2/2/3	Lebt in Bergen (schroffe und vereiste Gipfel, verschneite Hänge). Rammt sie einen harten Block, verliert sie ein Bockshorn.	Lives in mountains (jagged and frozen peaks, snowy slopes). When it rams a hard block it drops a goat horn.
+M	guardian	10	Laser|Laser|4/6/9	Schwimmt rund um Ozeanmonumente. Der Laser lädt etwa 2 Sekunden – versteck dich hinter einem Block.	Swims around ocean monuments. Its laser charges for about 2 seconds – hide behind a block.
+M	happy_ghast	1–3		Aus einem ausgetrockneten Ghast: ins Wasser legen, nach etwa 20 Minuten entsteht ein Ghastling, der mit Schneebällen schneller wächst. Mit einem Geschirr tragen sie bis zu 4 Spieler durch die Luft.	From a dried ghast: put it in water, after about 20 minutes a ghastling hatches; snowballs make it grow faster. With a harness it carries up to 4 players through the air.
+M	hoglin	5	2,5–5/3–8/4,5–12	Lebt im Karmesinwald. Hat Angst vor Wirrpilzen. In der Oberwelt wird er zum Zoglin.	Lives in crimson forests. Afraid of warped fungus. Turns into a zoglin in the Overworld.
+M	horse	1–3		Lebt in Ebenen und Savannen. Zum Zähmen mehrmals ohne Gegenstand in der Hand aufsteigen. Hat 15–30 Lebenspunkte; Tempo und Sprungkraft sind bei jedem anders.	Lives in plains and savannas. Tame it by mounting it repeatedly with an empty hand. Has 15–30 health; speed and jump differ.
+M	husk	5	2,5/3/4,5	Wüstenzombie. Brennt nicht in der Sonne und sein Schlag macht hungrig.	Desert zombie. Does not burn in daylight and its hits cause hunger.
+M	iron_golem		4,75–11,75/7,5–21,5/11,25–32,25	Beschützt Dörfer. Selbst bauen: T aus 4 Eisenblöcken und zuletzt ein geschnitzter Kürbis. Mit Eisenbarren reparierst du ihn.	Protects villages. Build it: a T of 4 iron blocks, carved pumpkin last. Repair it with iron ingots.
+M	llama	1–3	Spucke|Spit|1/1/1,5	Lebt in Savannen und zerzausten Hügeln. Trägt je nach Stärke eine Truhe mit 3–15 Plätzen und bildet Karawanen.	Lives in savannas and windswept hills. Carries a chest with 3–15 slots depending on strength and forms caravans.
+M	magma_cube	1–4	Groß|Large|4/6/9;Mittel|Medium|3/4/6;Klein|Small|2,5/3/4,5	Kommt im Nether vor, sehr oft in Basaltdeltas. Teilt sich beim Tod in 2–4 kleinere; nur mittlere und große geben Magmacreme.	Lives in the Nether, very common in basalt deltas. Splits into 2–4 smaller ones; only medium and large ones drop magma cream.
+M	mooshroom	1–3		Lebt nur auf Pilzland. Mit einer Schüssel gemolken gibt sie Pilzsuppe, mit der Schere wird sie zur normalen Kuh und gibt 5 Pilze.	Only in mushroom fields. Use a bowl for mushroom stew; shears turn it into a normal cow and give 5 mushrooms.
+M	mule	1–3		Entsteht, wenn du Pferd und Esel mit goldenen Karotten oder goldenen Äpfeln fütterst. Kann eine Truhe tragen, aber sich nicht vermehren.	Breed a horse with a donkey using golden carrots or golden apples. Can carry a chest but cannot breed.
+M	nautilus	1–3	2,5/3/4,5	Lebt in allen Ozeanen zwischen Y 38 und 58. Zähmen mit Kugelfisch (Chance 1 zu 3). Beim Reiten verbrauchst du unter Wasser keine Luft.	Lives in all oceans between Y 38 and 58. Tame it with pufferfish (1 in 3). While riding it you do not use up air.
+M	ocelot	1–3		Lebt im Dschungel und ist sehr scheu. Mit rohem Kabeljau oder Lachs gewinnst du sein Vertrauen. Creeper haben Angst vor ihm.	Lives in jungles and is very shy. Gain its trust with raw cod or salmon. Creepers fear it.
+M	panda	1–3	2/2/3	Lebt im Dschungel, am häufigsten im Bambusdschungel. Zum Züchten braucht er mindestens 1 Bambus in der Nähe (5 Blöcke).	Lives in jungles, mostly bamboo jungles. Breeding needs bamboo growing within 5 blocks.
+M	parched	5	Pfeil|Arrow|2–4/3–5/4–8	Skelett aus der Wüste. Brennt nicht in der Sonne und schießt Pfeile der Schwäche (30 Sekunden).	Desert skeleton. Does not burn in daylight and shoots arrows of weakness (30 seconds).
+M	parrot	1–3		Lebt im Dschungel. Zähmen mit Samen (Chance 1 zu 10). Niemals Kekse geben – die töten ihn! Er ahmt Monster in der Nähe nach.	Lives in jungles. Tame it with seeds (1 in 10). Never feed cookies – they kill it! It imitates nearby monsters.
+M	phantom	5	2/2/3	Greift nachts an, wenn du mindestens 3 Tage nicht geschlafen hast. Schlafen verhindert sie, Katzen halten sie fern.	Attacks at night if you have not slept for at least 3 days. Sleeping prevents them, cats keep them away.
+M	pig	1–3		Lebt auf fast allen Wiesen. Mit Sattel und Karottenrute kannst du es reiten. Ein Blitz macht es zum Zombie-Piglin.	Lives on most grasslands. Ride it with a saddle and carrot on a stick. Lightning turns it into a zombified piglin.
+M	piglin	5	Goldschwert|Golden sword|5/8/12;Armbrust|Crossbow|2–4/3–5/4–8	Lebt im Nether-Ödland, im Karmesinwald und in Bastionsruinen. Trag mindestens ein Teil Goldrüstung, dann greift er nicht an. Tauscht Goldbarren gegen Sachen.	Lives in nether wastes, crimson forests and bastions. Wear at least one piece of gold armor and it leaves you alone. Barters for gold ingots.
+M	piglin_brute	20	Goldaxt|Golden axe|7,5/13/19,5	Bewacht Bastionsruinen und greift immer an – auch mit Goldrüstung.	Guards bastion remnants and always attacks, even if you wear gold.
+M	pillager	5	Armbrust|Crossbow|2–3/3–5/5–7	Lebt an Plünderer-Außenposten, zieht in Patrouillen umher und kommt bei Überfällen. Der Hauptmann mit Banner gibt eine Unheilvolle Flasche.	Lives at pillager outposts, roams in patrols and joins raids. The captain with a banner drops an ominous bottle.
+M	polar_bear	1–3	4/6/9	Lebt in Schneegebieten und auf gefrorenen Ozeanen. Greift an, wenn ein Jungtier in der Nähe ist.	Lives in snowy areas and frozen oceans. Attacks when a cub is nearby.
+M	pufferfish	1–3	Stachel|Spikes|2,5/3/4,5	Schwimmt in warmen Ozeanen und bläht sich auf, wenn du zu nah kommst (Gift). Wichtig für Tränke der Unterwasseratmung.	Swims in warm oceans and puffs up when you get close (poison). Used for potions of water breathing.
+M	rabbit	1–3		Lebt in Wüsten, Schneegebieten, Taigas und Blumenwäldern. Die Hasenpfote brauchst du für Tränke der Sprungkraft.	Lives in deserts, snowy areas, taigas, flower forests. The rabbit foot is needed for potions of leaping.
+M	ravager	20	7/12/18	Kommt nur bei Überfällen (ab Welle 3 auf Normal). Lässt immer einen Sattel fallen. Zertrampelt Pflanzen und Laub.	Only appears in raids. Always drops a saddle. Tramples crops and leaves.
+M	salmon	1–3		Schwimmt in kalten Ozeanen und Flüssen.	Swims in cold oceans and rivers.
+M	sheep	1–3		Lebt auf fast allen Wiesen. Mit der Schere bekommst du 1–3 Wolle, beim Töten nur 1. 0,16 % werden rosa geboren.	Lives on most grasslands. Shears give 1–3 wool, killing only 1. 0.16% spawn pink.
+M	shulker	5	Geschoss|Bullet|3/4/6	Kommt nur in Endsiedlungen vor. Seine Geschosse lassen dich 10 Sekunden schweben. Trifft er einen anderen Shulker, kann ein neuer entstehen.	Only in end cities. Its bullets make you levitate for 10 seconds. Hitting another shulker can create a new one.
+M	silverfish	5	1/1/1,5	Steckt in befallenem Stein (Festungen, Berge) und am Spawner im Portalraum der Festung. Ruft andere herbei.	Hides in infested stone (strongholds, mountains) and at the spawner in the stronghold portal room. Calls others.
+M	skeleton	5	Pfeil|Arrow|2–4/3–5/4–8	Kommt nachts und in dunklen Höhlen (Lichtlevel 0). Brennt in der Sonne, Wölfe jagen es. Im Pulverschnee wird es zum Eiswanderer.	Spawns at night and in dark caves (light level 0). Burns in daylight; wolves hunt it. Turns into a stray in powder snow.
+M	skeleton_horse	1–3		Erscheint bei Gewitter als Falle: Kommst du nahe, schlägt ein Blitz ein und 4 Skelettreiter greifen an. Danach reitbar, sogar unter Wasser.	Appears in thunderstorms as a trap: when you get close, lightning strikes and 4 skeleton riders attack. Afterwards you can ride it, even under water.
+M	slime	1–4	Groß|Large|3/4/6;Mittel|Medium|2/2/3	Kommt nachts in Sümpfen (Y 51–69, bei Vollmond am meisten) und in jedem 10. Chunk unter Y 40, egal wie hell. Nur die kleinsten geben Schleimbälle.	Spawns at night in swamps (Y 51–69, most at full moon) and in 1 of 10 chunks below Y 40 at any light. Only the smallest drop slimeballs.
+M	sniffer	1–3		Schlüpft aus einem Schnüffler-Ei, das du in warmen Ozeanruinen mit dem Pinsel findest. Gräbt Fackelliliensamen und Kannenpflanzenkapseln aus.	Hatches from a sniffer egg found with a brush in warm ocean ruins. Digs up torchflower seeds and pitcher pods.
+M	snow_golem			Baust du aus 2 Schneeblöcken und einem geschnitzten Kürbis. Wirft Schneebälle (3 Schaden bei Lohen). Schmilzt in warmen Biomen und im Regen.	Built from 2 snow blocks and a carved pumpkin. Throws snowballs (3 damage to blazes). Melts in warm biomes and rain.
+M	spider	5	2/2/3	Kommt nachts und in dunklen Höhlen. Klettert Wände hoch; bei Tageslicht ist sie friedlich, bis du sie schlägst.	Spawns at night and in dark caves. Climbs walls; peaceful in daylight until you hit it.
+M	squid	1–3		Schwimmt in Ozeanen und Flüssen zwischen Y 50 und 63.	Swims in oceans and rivers between Y 50 and 63.
+M	stray	5	Pfeil|Arrow|2–4/3–5/4–8	Skelett aus Schneegebieten und gefrorenen Ozeanen. Schießt Pfeile der Langsamkeit (30 Sekunden).	Skeleton from snowy areas and frozen oceans. Shoots arrows of slowness (30 seconds).
+M	strider	1–3		Läuft auf Lavaseen im Nether. Mit Sattel und Wirrpilzrute reitest du sicher über Lava. An Land friert er und wird langsam.	Walks on lava in the Nether. With a saddle and warped fungus on a stick you ride safely over lava. Slow on land.
+M	tadpole			Schlüpft aus Froschlaich und wird nach etwa 20 Minuten zum Frosch. Die Farbe hängt davon ab, wie warm das Biom ist.	Hatches from frogspawn and becomes a frog after about 20 minutes. The colour depends on the biome temperature.
+M	trader_llama	1–3	Spucke|Spit|1/1/1,5	Zwei Stück begleiten jeden Fahrenden Händler.	Two of them accompany every wandering trader.
+M	tropical_fish	1–3		Schwimmt in warmen und lauwarmen Ozeanen, Mangrovensümpfen und üppigen Höhlen. Es gibt 3072 Muster-Farb-Kombinationen. Als Fisch im Eimer lockt er Axolotl an.	Swims in warm oceans, mangrove swamps and lush caves. 3072 variants exist. In a bucket it attracts axolotls.
+M	turtle	1–3		Lebt an warmen Stränden und legt Eier dort, wo sie geboren wurde. Werden Babys groß, lassen sie ein Hornschild fallen (5 ergeben einen Schildkrötenpanzer).	Lives on warm beaches and lays eggs where it was born. Babies drop a turtle scute when they grow up (5 make a turtle shell).
+M	vex	5	Eisenschwert|Iron sword|5,5/9/13,5	Wird vom Magier beschworen, immer 3 auf einmal. Fliegt durch Wände und verschwindet nach einiger Zeit.	Summoned by the evoker, 3 at a time. Flies through walls and disappears after a while.
+M	villager			Lebt in Dörfern und tauscht mit Smaragden. Der Beruf hängt vom Arbeitsblock ab. Vermehren: genug Betten und zusammen 3 Brot oder 12 Karotten, Kartoffeln oder Rote Bete je Dorfbewohner.	Lives in villages and trades for emeralds. Its job depends on the job site block. Breeding: enough beds plus 3 bread or 12 carrots, potatoes or beetroots each.
+M	vindicator	5	Eisenaxt|Iron axe|7,5/13/19,5	Lebt in Waldanwesen und kommt bei Überfällen. Sein Axtschlag schaltet deinen Schild aus.	Lives in woodland mansions and joins raids. Its axe disables your shield.
+M	wandering_trader			Taucht ab und zu mit zwei Lamas auf und verschwindet nach 40–60 Minuten. Trinkt nachts einen Unsichtbarkeitstrank.	Shows up now and then with two llamas and leaves after 40–60 minutes. Drinks an invisibility potion at night.
+M	warden	5	Nahkampf|Melee|16/30/45;Schallwelle|Sonic boom|6/10/15	Kommt nur im Tiefen Dunkel, wenn du viermal einen Sculk-Kreischer auslöst. Er ist blind und hört dich – schleiche und wirf Schneebälle zur Ablenkung. Kämpfen lohnt sich nicht.	Only in the deep dark after setting off sculk shriekers four times. It is blind and hears you – sneak and throw snowballs as a distraction. Not worth fighting.
+M	witch	5	Schadenstrank (höchstens)|Harming potion (max)|4/6/9	Kommt überall im Dunkeln vor, immer wieder in Sumpfhütten und bei Überfällen. Trifft dich mit Gift, Schwäche und Langsamkeit; Milch hilft.	Spawns anywhere in the dark, repeatedly at swamp huts and in raids. Uses poison, weakness and slowness; milk helps.
+M	wither	50	Geburtsexplosion (höchstens)|Birth explosion (max)|35,5/69/103,5	Bauen: T aus 4 Seelensand und oben 3 Witherskelettschädel (zuletzt setzen). Kämpf am besten in einem engen Tunnel tief unten. Ab halbem Leben helfen keine Pfeile mehr.	Build it: a T of 4 soul sand with 3 wither skeleton skulls on top (last). Best fought in a narrow tunnel deep down. Arrows stop working below half health.
+M	wither_skeleton	5	Steinschwert|Stone sword|5/8/12	Kommt nur in Netherfestungen vor (Lichtlevel 0–7). Seine Treffer geben Ausdörrung. Durch 2 Blöcke hohe Gänge passt es nicht. Für den Wither brauchst du 3 Schädel.	Only in Nether fortresses (light level 0–7). Its hits cause Wither. It does not fit through 2 block high gaps. You need 3 skulls for the wither.
+M	wolf	1–3	3/4/6	Lebt in Wäldern, Taigas und weiteren Biomen (9 Fellarten). Zähmen mit Knochen (Chance 1 zu 3). Gezähmt hat er 40 Lebenspunkte, Wolfsrüstung schützt ihn.	Lives in forests, taigas and more (9 coats). Tame with bones (1 in 3). Tamed wolves have 40 health; wolf armor protects them.
+M	zoglin	5	2,5–5/3–8/4,5–12	Entsteht, wenn ein Hoglin 15 Sekunden außerhalb des Nethers ist. Greift fast alles an.	A hoglin turns into one after 15 seconds outside the Nether. Attacks almost everything.
+M	zombie	5	2,5/3/4,5	Kommt nachts und in dunklen Höhlen (Lichtlevel 0). Brennt in der Sonne, tritt auf Schwer Holztüren ein. Babys geben 12 Erfahrung.	Spawns at night and in dark caves (light level 0). Burns in daylight, breaks wooden doors on hard. Babies give 12 XP.
+M	zombie_horse	1–3		Kommt selten nachts in Ebenen und Savannen, geritten von einem Zombie mit Eisenspeer. Ohne Reiter kannst du es zähmen.	Rarely spawns at night in plains and savannas, ridden by a zombie with an iron spear. Without its rider you can tame it.
+M	zombie_nautilus	1–3	2,5/3/4,5	Wird von Ertrunkenen mit Dreizack geritten. Ohne Reiter kannst du ihn zähmen.	Ridden by drowned with tridents. Without its rider you can tame it.
+M	zombie_villager	5	2,5/3/4,5	5 % der Zombies. Heilen: Wurftrank der Schwäche und dann ein goldener Apfel; nach 3–5 Minuten ist er ein Dorfbewohner mit billigeren Preisen.	5% of zombies. Cure it with a splash potion of weakness and then a golden apple; after 3–5 minutes it is a villager with cheaper prices.
+M	zombified_piglin	5	Goldschwert|Golden sword|5/8/12	Lebt im Nether und an Netherportalen. Friedlich, bis du einen schlägst – dann greifen alle in der Nähe an.	Lives in the Nether and near portals. Peaceful until you hit one – then all nearby attack.
+# d Drops, die nicht in den Beutetabellen stehen (getragene Ausrüstung: 8,5 % + 1 % je Plünderungsstufe, Nethestern aus dem Programmcode)
+d	wither	nether_star	1	1	1	100	100	100	100	1	1	1	1	
+d	drowned	trident	1	1	1	0.5312	0.5938	0.6562	0.7188	0.01	0.01	0.01	0.01	getragen
+d	drowned	nautilus_shell	1	1	1	3	3	3	3	0.03	0.03	0.03	0.03	nebenhand
+d	skeleton	bow	1	1	1	8.5	9.5	10.5	11.5	0.09	0.10	0.10	0.12	getragen
+d	stray	bow	1	1	1	8.5	9.5	10.5	11.5	0.09	0.10	0.10	0.12	getragen
+d	bogged	bow	1	1	1	8.5	9.5	10.5	11.5	0.09	0.10	0.10	0.12	getragen
+d	parched	bow	1	1	1	8.5	9.5	10.5	11.5	0.09	0.10	0.10	0.12	getragen
+d	wither_skeleton	stone_sword	1	1	1	8.5	9.5	10.5	11.5	0.09	0.10	0.10	0.12	getragen
+d	pillager	crossbow	1	1	1	8.5	9.5	10.5	11.5	0.09	0.10	0.10	0.12	getragen
+d	vindicator	iron_axe	1	1	1	8.5	9.5	10.5	11.5	0.09	0.10	0.10	0.12	getragen
+d	zombified_piglin	golden_sword	1	1	1	8.5	9.5	10.5	11.5	0.09	0.10	0.10	0.12	getragen
+d	piglin_brute	golden_axe	1	1	1	8.5	9.5	10.5	11.5	0.09	0.10	0.10	0.12	getragen
+d	piglin	crossbow	1	1	1	4.25	4.75	5.25	5.75	0.04	0.05	0.05	0.06	getragen
+d	piglin	golden_sword	1	1	1	3.825	4.275	4.725	5.175	0.04	0.04	0.05	0.05	getragen
+d	piglin	golden_spear	1	1	1	0.425	0.475	0.525	0.575	0.00	0.00	0.01	0.01	getragen
+# E Effekt: Id, Wirkung de, Wirkung en
+E	absorption	Gibt dir gelbe Zusatzherzen: 2 Herzen je Stufe. Sie heilen nicht nach.	Gives yellow bonus hearts: 2 hearts per level. They do not regenerate.
+E	bad_omen	Kommt aus der Unheilvollen Flasche. Betrittst du ein Dorf, beginnt nach 30 Sekunden ein Überfall; in einer Prüfungskammer wird daraus eine schwerere Prüfung.	Comes from ominous bottles. Entering a village starts a raid after 30 seconds; in trial chambers it makes the trial harder.
+E	blindness	Du siehst nur noch wenige Blöcke weit und kannst nicht sprinten.	You only see a few blocks and cannot sprint.
+E	breath_of_the_nautilus	Dein Luftvorrat sinkt unter Wasser nicht, solange du auf einem Nautilus reitest.	Your air does not run out under water while riding a nautilus.
+E	conduit_power	Vom Aquisator: unter Wasser atmen, besser sehen und schneller abbauen.	From a conduit: breathe, see better and mine faster under water.
+E	darkness	Vom Wärter und von Sculk-Kreischern: Das Bild wird immer wieder dunkel.	From the warden and sculk shriekers: your view keeps going dark.
+E	dolphins_grace	Du schwimmst viel schneller, solange du neben einem Delfin schwimmst.	You swim much faster while swimming near a dolphin.
+E	fire_resistance	Du nimmst keinen Schaden durch Feuer, Lava und Lohen-Feuerkugeln.	No damage from fire, lava and blaze fireballs.
+E	glowing	Du hast einen leuchtenden Umriss, den alle durch Wände sehen.	You get a glowing outline everyone sees through walls.
+E	haste	Schneller abbauen: +20 % je Stufe, dazu +10 % Angriffstempo.	Mine faster: +20% per level, plus +10% attack speed.
+E	health_boost	Mehr Leben: 2 Herzen je Stufe.	More health: 2 hearts per level.
+E	hero_of_the_village	Nach einem gewonnenen Überfall: Dorfbewohner tauschen billiger und schenken dir Sachen.	After winning a raid: villagers trade cheaper and give you gifts.
+E	hunger	Deine Hungerleiste leert sich schneller.	Your hunger bar drains faster.
+E	infested	Bei jedem Treffer erscheinen mit 10 % Chance 1–2 Silberfischchen.	Each hit has a 10% chance to spawn 1–2 silverfish.
+E	instant_damage	Sofort 3 Herzen Schaden, auf Stufe II 6 Herzen. Untote werden davon geheilt.	3 hearts of damage at once, 6 hearts at level II. Heals undead.
+E	instant_health	Heilt sofort 2 Herzen, auf Stufe II 4 Herzen. Untoten schadet es.	Heals 2 hearts at once, 4 hearts at level II. Hurts undead.
+E	invisibility	Du bist unsichtbar – Rüstung und Gegenstände in der Hand sieht man aber weiter.	You are invisible – but armor and held items stay visible.
+E	jump_boost	Du springst etwa einen halben Block höher je Stufe und nimmst weniger Fallschaden.	Jump about half a block higher per level and take less fall damage.
+E	levitation	Du schwebst nach oben, etwa 0,9 Blöcke je Sekunde und Stufe.	You float upwards, about 0.9 blocks per second and level.
+E	luck	Bessere Beute, zum Beispiel beim Angeln.	Better loot, for example when fishing.
+E	mining_fatigue	Du baust viel langsamer ab. Kommt vom Großwächter im Ozeanmonument.	You mine much slower. Comes from elder guardians.
+E	nausea	Dein Bild wackelt und verzerrt sich.	Your view wobbles.
+E	night_vision	Du siehst im Dunkeln und unter Wasser alles hell.	You see everything bright, even in the dark and under water.
+E	oozing	Beim Tod erscheinen 2 Schleime.	Spawns 2 slimes on death.
+E	poison	1 Schaden alle 1,25 Sekunden (Stufe II doppelt so schnell). Es tötet nie, sondern hört bei einem halben Herz auf. Milch hilft.	1 damage every 1.25 seconds (twice as fast at level II). It never kills but stops at half a heart. Milk helps.
+E	raid_omen	Gleich beginnt ein Überfall auf das Dorf.	A raid on the village is about to start.
+E	regeneration	Heilt auf Stufe I einen Lebenspunkt alle 2,5 Sekunden, auf Stufe II alle 1,25 Sekunden.	Heals 1 health every 2.5 seconds at level I, every 1.25 seconds at level II.
+E	resistance	Du nimmst 20 % weniger Schaden je Stufe.	20% less damage per level.
+E	saturation	Füllt Hunger und Sättigung auf.	Refills hunger and saturation.
+E	slow_falling	Du fällst langsam und nimmst keinen Fallschaden.	You fall slowly and take no fall damage.
+E	slowness	Du läufst 15 % langsamer je Stufe.	You walk 15% slower per level.
+E	speed	Du läufst 20 % schneller je Stufe.	You walk 20% faster per level.
+E	strength	Nahkampf-Treffer machen 3 Schaden mehr je Stufe (1,5 Herzen).	Melee hits deal 3 more damage per level (1.5 hearts).
+E	trial_omen	Prüfungs-Spawner werden unheilvoll: schwerer, aber mit besserer Beute.	Trial spawners turn ominous: harder but with better loot.
+E	unluck	Schlechtere Beute.	Worse loot.
+E	water_breathing	Du kannst unter Wasser atmen.	You can breathe under water.
+E	weakness	Nahkampf-Treffer machen 4 Schaden weniger. Damit heilst du auch Zombiedorfbewohner.	Melee hits deal 4 less damage. Also needed to cure zombie villagers.
+E	weaving	Beim Tod entstehen Spinnweben, und du läufst schneller durch Spinnweben.	Leaves cobwebs on death and lets you move faster through cobwebs.
+E	wind_charged	Beim Tod entsteht ein Windstoß.	Releases a gust of wind on death.
+E	wither	1 Schaden alle 2 Sekunden – und das kann dich töten. Milch hilft.	1 damage every 2 seconds – and it can kill you. Milk helps.
+# Z Verzauberung: Id, Wirkung de, Wirkung en
+Z	aqua_affinity	Du baust unter Wasser so schnell ab wie an Land.	Mine under water as fast as on land.
+Z	bane_of_arthropods	+2,5 Schaden je Stufe gegen Spinnen, Silberfischchen, Endermiten und Bienen und macht sie langsam.	+2.5 damage per level against spiders, silverfish, endermites and bees, and slows them.
+Z	binding_curse	Fluch: Du kannst das Teil nicht ausziehen, bis es kaputt ist oder du stirbst.	Curse: you cannot take the item off until it breaks or you die.
+Z	blast_protection	8 % weniger Explosionsschaden je Stufe und weniger Rückstoß.	8% less explosion damage per level and less knockback.
+Z	breach	Rüstung des Gegners wirkt 15 % schwächer je Stufe.	The target's armor is 15% weaker per level.
+Z	channeling	Bei Gewitter schlägt ein Blitz ein, wenn der geworfene Dreizack trifft.	Summons lightning during thunderstorms when the thrown trident hits.
+Z	density	+0,5 Schaden je Stufe für jeden Block, den du vor dem Treffer fällst.	+0.5 damage per level for each block fallen before the hit.
+Z	depth_strider	Du läufst unter Wasser schneller; auf Stufe III fast wie an Land.	Move faster under water; almost land speed at level III.
+Z	efficiency	Schneller abbauen: Das Werkzeug wird um Stufe² + 1 schneller (Stufe V: +26).	Mine faster: tool speed rises by level² + 1 (level V: +26).
+Z	feather_falling	12 % weniger Fallschaden je Stufe.	12% less fall damage per level.
+Z	fire_aspect	Zündet Gegner an: 4 Sekunden je Stufe. Fleisch fällt dann gebraten.	Sets targets on fire for 4 seconds per level. Meat drops cooked.
+Z	fire_protection	8 % weniger Feuerschaden je Stufe, du brennst kürzer.	8% less fire damage per level and shorter burning.
+Z	flame	Pfeile zünden das Ziel 5 Sekunden an.	Arrows set the target on fire for 5 seconds.
+Z	fortune	Mehr Ausbeute aus Erzen und Pflanzen. Diamanten: I = Ø 1,33, II = Ø 1,75, III = Ø 2,2 je Erz.	More drops from ores and crops. Diamonds: I = avg 1.33, II = avg 1.75, III = avg 2.2 per ore.
+Z	frost_walker	Wasser unter dir wird zu Eis, und Magmablöcke tun nicht weh.	Water under you turns to ice, and magma blocks do not hurt.
+Z	impaling	+2,5 Schaden je Stufe gegen Wassertiere (nicht gegen Ertrunkene).	+2.5 damage per level against aquatic mobs (not drowned).
+Z	infinity	Ein normaler Pfeil im Inventar reicht für immer. Geht nicht zusammen mit Reparatur.	One normal arrow lasts forever. Cannot be combined with Mending.
+Z	knockback	Schleudert Gegner etwa 3 Blöcke je Stufe weiter weg.	Knocks targets back about 3 more blocks per level.
+Z	looting	Monster geben mehr: höchstens 1 Stück mehr je Stufe, und seltene Sachen fallen öfter (meist +1 Prozentpunkt je Stufe).	Monsters drop more: up to 1 extra item per level, and rare drops become more likely (usually +1 percentage point per level).
+Z	loyalty	Der geworfene Dreizack kommt zurück; je höher, desto schneller.	The thrown trident returns, faster at higher levels.
+Z	luck_of_the_sea	Mehr Schätze beim Angeln: ohne 5 %, Stufe I 7,1 %, II 9,2 %, III 11,3 %.	More treasure when fishing: 5% without, level I 7.1%, II 9.2%, III 11.3%.
+Z	lunge	Für Speere: Ein Stich schleudert dich nach vorn. Kostet Hunger.	For spears: a jab propels you forward. Costs hunger.
+Z	lure	Fische beißen 5 Sekunden früher je Stufe.	Fish bite 5 seconds sooner per level.
+Z	mending	Eingesammelte Erfahrung repariert das Teil: 2 Haltbarkeit je Erfahrungspunkt.	Collected experience repairs the item: 2 durability per XP point.
+Z	multishot	Die Armbrust schießt 3 Pfeile auf einmal, verbraucht aber nur einen.	The crossbow shoots 3 arrows at once but uses only one.
+Z	piercing	Armbrustpfeile gehen durch so viele Gegner, wie die Stufe sagt – auch durch Schilde.	Crossbow arrows pass through one more target per level – and through shields.
+Z	power	Mehr Bogenschaden: +50 % auf Stufe I, dann +25 % je Stufe (Stufe V: +150 %).	More bow damage: +50% at level I, then +25% per level (level V: +150%).
+Z	projectile_protection	8 % weniger Schaden durch Pfeile und andere Geschosse je Stufe.	8% less projectile damage per level.
+Z	protection	4 % weniger Schaden je Stufe und Teil. Mit viermal Schutz IV sind es 64 %.	4% less damage per level and piece. Four pieces with Protection IV give 64%.
+Z	punch	Pfeile schleudern das Ziel weiter weg.	Arrows knock the target back further.
+Z	quick_charge	Die Armbrust lädt 0,25 Sekunden schneller je Stufe (Stufe III: 0,5 statt 1,25 Sekunden).	The crossbow loads 0.25 seconds faster per level (level III: 0.5 instead of 1.25 seconds).
+Z	respiration	15 Sekunden länger tauchen je Stufe.	Breathe 15 seconds longer under water per level.
+Z	riptide	Der Dreizack schleudert dich beim Werfen mit – nur im Wasser oder Regen.	The trident throws you along – only in water or rain.
+Z	sharpness	Mehr Schaden: +1 auf Stufe I, dann +0,5 je Stufe (Stufe V: +3).	More damage: +1 at level I, then +0.5 per level (level V: +3).
+Z	silk_touch	Blöcke fallen als sie selbst, zum Beispiel Glas, Eis, Erze und Grasblöcke.	Blocks drop themselves, for example glass, ice, ores and grass blocks.
+Z	smite	+2,5 Schaden je Stufe gegen Untote (Zombies, Skelette, Wither).	+2.5 damage per level against undead (zombies, skeletons, wither).
+Z	soul_speed	Du läufst auf Seelensand und Seelenerde schneller. Gibt es nur beim Piglin-Tausch und in Bastionsruinen.	Walk faster on soul sand and soul soil. Only from piglin bartering and bastions.
+Z	sweeping_edge	Der Rundumschlag macht mehr Schaden: 50, 67 oder 75 % deines Angriffs.	Sweep attacks deal more: 50, 67 or 75% of your attack damage.
+Z	swift_sneak	Du schleichst schneller: 15 Prozentpunkte je Stufe. Gibt es nur in Antiken Stätten.	Sneak faster: 15 percentage points per level. Only found in ancient cities.
+Z	thorns	15 % Chance je Stufe, dass der Angreifer 1–5 Schaden bekommt.	15% chance per level that the attacker takes 1–5 damage.
+Z	unbreaking	Werkzeuge halten im Schnitt doppelt (I), dreimal (II) oder viermal (III) so lange. Rüstung profitiert weniger.	Tools last on average twice (I), three times (II) or four times (III) as long. Armor benefits less.
+Z	vanishing_curse	Fluch: Das Teil verschwindet, wenn du stirbst.	Curse: the item disappears when you die.
+Z	wind_burst	Ein Sturzschlag mit dem Streitkolben schleudert dich wieder hoch. Gibt es nur in Unheilvollen Tresoren.	A mace smash launches you back up. Only from ominous vaults.
+# S Struktur: Id, Name de, Name en, weitere Wörter, Text de, Text en
+S	mineshaft	Mine	Mineshaft	minenschacht,verlassene mine,abandoned mineshaft,minen	Verzweigte Gänge unter der Erde, in fast jedem Biom; in Tafelbergen auch an der Oberfläche. Hier leben Höhlenspinnen. Truhen stehen in Güterloren.	Branching tunnels underground in almost every biome; in badlands even at the surface. Home of cave spiders. Loot is in chest minecarts.
+S	ancient_city	Antike Stätte	Ancient city	alte stadt,antike stadt,ancient city	Liegt bei Y −51 im Tiefen Dunkel, meist unter Bergen. Schleiche, sonst rufen Sculk-Kreischer den Wärter. Nur hier gibt es Huschen und Echoscherben.	At Y −51 in the deep dark, usually below mountains. Sneak, or sculk shriekers call the warden. The only source of Swift Sneak and echo shards.
+S	bastion_remnant	Bastionsruine	Bastion remnant	bastion,bastionen,bastions	Steht im Nether in allen Biomen außer Basaltdeltas. Trag Gold wegen der Piglins, Barbaren greifen immer an. Die Netherit-Schmiedevorlage liegt sicher in der Schatzkammer.	In the Nether in all biomes except basalt deltas. Wear gold for the piglins; brutes always attack. The netherite upgrade template is guaranteed in the treasure room.
+S	buried_treasure	Vergrabener Schatz	Buried treasure	schatzkarte,schatz,treasure map,buried treasure	Liegt am Strand unter Sand. Die Schatzkarte findest du in Schiffswracks und Ozeanruinen. Hier gibt es immer ein Herz des Meeres.	Under sand on beaches. Treasure maps come from shipwrecks and ocean ruins. Always contains a heart of the sea.
+S	desert_pyramid	Wüstentempel	Desert temple	wuestenpyramide,desert pyramid,pyramide	Steht in Wüsten. Unter dem blauen Block in der Mitte ist ein Schacht mit 4 Truhen – und eine Druckplatte über TNT. Grab seitlich hinunter. Im geheimen Raum liegt seltsamer Sand.	In deserts. Below the blue block is a shaft with 4 chests and a pressure plate above TNT, so dig down at the side. A hidden room has suspicious sand.
+S	end_city	Endsiedlung	End city	end stadt,endcity,endstadt,end ship,endschiff	Steht auf den äußeren Endinseln, die du nach dem Drachen durch die kleinen Endtransitportale erreichst. Im Endschiff hängen die Elytren in einem Rahmen.	On the outer End islands, reached through end gateways after the dragon. The end ship has the elytra in an item frame.
+S	fortress	Netherfestung	Nether fortress	nether festung,netherburg,fortress	Steht in allen Nether-Biomen. Nur hier kommen Lohen und Witherskelette. Hier wächst auch Netherwarze.	In all Nether biomes. The only place for blazes and wither skeletons. Nether wart grows here too.
+S	igloo	Iglu	Igloo		Steht in verschneiten Ebenen, Taigas und an verschneiten Hängen. Die Hälfte hat unter dem Teppich einen Keller mit Dorfbewohner, Zombiedorfbewohner und Heiltrank.	In snowy plains, taigas and slopes. Half have a basement under the carpet with a villager, a zombie villager and a cure potion.
+S	jungle_pyramid	Dschungeltempel	Jungle temple	jungle pyramid,dschungelpyramide	Steht im Dschungel und Bambusdschungel. Achtung vor Stolperdrähten mit Pfeilwerfern. Hinter dem Hebelrätsel ist eine zweite Truhe.	In jungles and bamboo jungles. Watch for tripwires with arrow dispensers. A lever puzzle hides a second chest.
+S	mansion	Waldanwesen	Woodland mansion	villa,anwesen,mansion,waldvilla	Sehr selten, im Dunklen Wald und im Blassen Garten. Ein Kartograf auf Stufe 4 verkauft die Karte. Hier leben Magier, die sicher ein Totem geben.	Very rare, in dark forests and pale gardens. A journeyman cartographer sells the map. Home of evokers, which always drop a totem.
+S	monument	Ozeanmonument	Ocean monument	ozean monument,unterwassertempel,ocean monument,monument	Steht in tiefen Ozeanen. 3 Großwächter geben Abbaulähmung. In der Mitte sind 8 Goldblöcke; Schwämme gibt es in Schwammräumen und von Großwächtern.	In deep oceans. 3 elder guardians give Mining Fatigue. 8 gold blocks in the centre; sponges in sponge rooms and from elder guardians.
+S	ocean_ruin	Ozeanruine	Ocean ruin	unterwasserruine,ocean ruins,ozeanruinen	Steht in allen Ozeanen. In warmen Ruinen findest du mit dem Pinsel das Schnüffler-Ei.	In all oceans. Brush suspicious sand in warm ruins for the sniffer egg.
+S	pillager_outpost	Plünderer-Außenposten	Pillager outpost	aussenposten,pluenderer turm,outpost	Turm in Biomen, in denen es auch Dörfer gibt, und in Bergen. Plünderer kommen hier immer wieder. In Käfigen sitzen oft ein Eisengolem oder Hilfsgeister.	A tower in village biomes and mountains. Pillagers respawn here. Cages often hold an iron golem or allays.
+S	ruined_portal	Portalruine	Ruined portal	zerfallenes portal,ruiniertes portal,kaputtes portal,ruined portal	Steht in fast allen Biomen der Oberwelt und im Nether. Gut für den schnellen Weg in den Nether: Obsidian und Feuerzeug liegen oft in der Truhe.	In almost all biomes and in the Nether. Great for an early Nether trip: obsidian and flint and steel are often in the chest.
+S	shipwreck	Schiffswrack	Shipwreck	wrack,schiff,shipwreck	Liegt in Ozeanen und an Stränden, mit bis zu 3 Truhen: Karten, Vorräte und Schatz. Delfine führen dich hin.	In oceans and on beaches with up to 3 chests: maps, supplies and treasure. Dolphins lead you there.
+S	dungeon	Verlies	Dungeon	verliess,monster room,spawnerraum,dungeon	Kleiner Raum aus Bruchstein mit einem Spawner für Zombies, Skelette oder Spinnen und meist 1–2 Truhen. Kommt überall unter der Erde vor.	Small cobblestone room with a zombie, skeleton or spider spawner and usually 1–2 chests. Found anywhere underground.
+S	stronghold	Festung	Stronghold	endfestung,end festung,stronghold,endportal finden	Es gibt 128 Stück, die ersten 3 etwa 1300–2800 Blöcke vom Weltmittelpunkt. Wirf Enderaugen und folge ihnen. Dort steht das Endportal; jeder Rahmen hat nur mit 10 % Chance schon ein Auge.	There are 128, the first 3 about 1300–2800 blocks from the centre. Throw eyes of ender and follow them to the end portal; each frame has a 10% chance to already hold an eye.
+S	swamp_hut	Sumpfhütte	Swamp hut	hexenhuette,witch hut	Steht im Sumpf. Hier kommen immer wieder Hexen und eine schwarze Katze.	In swamps. Witches respawn here, plus a black cat.
+S	trail_ruins	Pfadruine	Trail ruins	pfadruinen,trail ruins	Steckt halb in der Erde, in Taigas, Birken-Urwäldern und Dschungeln. Mit dem Pinsel gibt es Keramikscherben und Schmiedevorlagen. Truhen gibt es keine.	Half buried in taigas, old growth birch forests and jungles. Brush for pottery sherds and smithing templates. No chests.
+S	trial_chambers	Prüfungskammer	Trial chambers	pruefungskammern,trial chamber,trial,tresor,vault	Liegt zwischen Y −40 und −20 in der Oberwelt. Prüfungs-Spawner geben Schlüssel für Tresore; jeder Tresor geht einmal pro Spieler auf. Mit einer Unheilvollen Flasche wird es schwerer und die Beute besser – nur dort gibt es den Schweren Kern für den Streitkolben.	Between Y −40 and −20 in the Overworld. Trial spawners give keys for vaults; each vault opens once per player. An ominous bottle makes it harder with better loot – the only source of the heavy core for the mace.
+S	village	Dorf	Village	doerfer,villages	Steht in Ebenen, auf Almen, in Wüsten, Savannen, Taigas und verschneiten Ebenen. Jede Glocke, jedes Bett und jeder Arbeitsblock zählt für die Dorfbewohner.	In plains, meadows, deserts, savannas, taigas and snowy plains.
+# W Beruf: Id, Arbeitsblock
+W	armorer	blast_furnace
+W	butcher	smoker
+W	cartographer	cartography_table
+W	cleric	brewing_stand
+W	farmer	composter
+W	fisherman	barrel
+W	fletcher	fletching_table
+W	leatherworker	cauldron
+W	librarian	lectern
+W	mason	stonecutter
+W	shepherd	loom
+W	toolsmith	smithing_table
+W	weaponsmith	grindstone
+# O Erz: Gegenstände, bester Bereich de, en, Text de, Text en
+O	diamond diamond_ore deepslate_diamond_ore	Y −59	Y −59	Kommt von Y 16 bis −64 vor und wird nach unten immer häufiger. Bei Y −59 bleibst du gerade über dem Grundgestein. Du brauchst eine Eisenspitzhacke. Mit Glück III gibt ein Erz im Schnitt 2,2 Diamanten.	From Y 16 to −64, more common the deeper you go. At Y −59 you stay just above bedrock. Needs an iron pickaxe. Fortune III gives 2.2 diamonds per ore on average.
+O	raw_iron iron_ore deepslate_iron_ore iron_ingot	Y 15 (in Bergen Y 232)	Y 15 (mountains: Y 232)	Kommt von Y −64 bis 72 vor, am häufigsten bei Y 15. In hohen Bergen gibt es ab Y 80 noch viel mehr, am meisten bei Y 232.	From Y −64 to 72, most common at Y 15. High mountains have far more above Y 80, peaking at Y 232.
+O	raw_gold gold_ore deepslate_gold_ore gold_ingot	Y −16	Y −16	Kommt von Y −64 bis 32 vor, am häufigsten bei Y −16. In Tafelbergen gibt es viel Gold von Y 32 bis 256. Nethergolderz findest du im Nether auf Y 10–117.	From Y −64 to 32, most common at Y −16. Badlands have lots of gold from Y 32 to 256. Nether gold ore is found at Y 10–117.
+O	redstone redstone_ore deepslate_redstone_ore	Y −59	Y −59	Kommt von Y 15 bis −64 vor, unter Y −32 wird es immer mehr. Ein Erz gibt 4–5 Redstone.	From Y 15 to −64, more and more common below Y −32. One ore drops 4–5 redstone.
+O	lapis_lazuli lapis_ore deepslate_lapis_ore	Y 0	Y 0	Kommt von Y −64 bis 64 vor, am häufigsten bei Y 0. Ein Erz gibt 4–9 Lapislazuli.	From Y −64 to 64, most common at Y 0. One ore drops 4–9 lapis lazuli.
+O	raw_copper copper_ore deepslate_copper_ore copper_ingot	Y 48	Y 48	Kommt von Y −16 bis 112 vor, am häufigsten bei Y 48. In Tropfsteinhöhlen sind die Adern größer.	From Y −16 to 112, most common at Y 48. Veins are bigger in dripstone caves.
+O	coal coal_ore deepslate_coal_ore	Y 96	Y 96	Kommt ab Y 0 bis ganz oben vor, am häufigsten bei Y 96 und in Bergen über Y 136.	From Y 0 to the top, most common at Y 96 and in mountains above Y 136.
+O	emerald emerald_ore deepslate_emerald_ore	Y 232	Y 232	Gibt es nur in Bergen (auch zerzauste Hügel und Berghaine) ab Y −16; je höher, desto häufiger, am besten bei Y 232. Schneller geht es durch Tauschen mit Dorfbewohnern.	Only in mountains above Y −16; the higher, the more common, best at Y 232. Trading with villagers is faster.
+O	ancient_debris netherite_scrap netherite_ingot	Y 15	Y 15	Antiken Schrott gibt es nur im Nether auf Y 8–119, am häufigsten bei Y 15–16. Er liegt nie offen an der Luft. Schnell geht es mit Betten oder TNT in langen Tunneln – er hält Explosionen aus. Du brauchst eine Diamantspitzhacke. 4 Netheritplatten (aus dem Ofen) + 4 Goldbarren = 1 Netheritbarren. Ausrüstung wertest du am Schmiedetisch mit der Netherit-Vorlage aus Bastionsruinen auf.	Ancient debris is only in the Nether at Y 8–119, most common at Y 15–16, never exposed to air. Beds or TNT in long tunnels are fastest – it survives explosions. Needs a diamond pickaxe. 4 netherite scrap (smelted) + 4 gold ingots = 1 netherite ingot. Upgrade gear at the smithing table with the netherite template from bastions.
+O	quartz nether_quartz_ore	Y 10–117	Y 10–117	Netherquarz gibt es überall im Nether, gleich verteilt von Y 10 bis 117.	Nether quartz is everywhere in the Nether, evenly from Y 10 to 117.
+# n Sammelnamen
+n	i	#wool	Wolle (Farbe des Schafs)	Wool (colour of the sheep)
+n	i	#creeper_drop_music_discs	Zufällige Schallplatte	Random music disc
+# A Umgangssprache: Art, Id, Wörter
+A	i	totem_of_undying	totem
+A	i	enchanted_golden_apple	notch apfel,op apfel,notch apple,god apple,verzauberter apfel,verzauberter goldapfel
+A	i	golden_apple	goldapfel,gap,gapple
+A	i	elytra	elytra,elytren,fluegel zum fliegen,fliegen,fly
+A	i	netherite_ingot	netherite,netherit
+A	i	ancient_debris	ancient debris,antiker schrott,debris
+A	i	gunpowder	schwarzpulver,gun powder
+A	i	wither_skeleton_skull	wither skull,wither schaedel,witherschaedel,wither skelett schaedel,witherskelett schaedel,wither kopf,wither skelett kopf
+A	i	trident	dreizack,trident
+A	i	ender_pearl	ender perle,enderperlen,pearl,perle
+A	i	ender_eye	ender auge,enderaugen,eye of ender
+A	i	blaze_rod	blaze rod,lohenrute,blazerod,lohenruten
+A	i	experience_bottle	xp flasche,xp bottle,erfahrungsflasche
+A	i	nautilus_shell	nautilus muschel,nautilusmuschel
+A	i	slime_ball	slime ball,schleimball,slimeball
+A	i	music_disc_pigstep	pigstep
+A	i	cooked_beef	steak
+A	i	netherite_upgrade_smithing_template	netherite upgrade,netherit upgrade,netherit vorlage,netherite template,netherit aufwertung,netherite schmiedevorlage
+A	i	nether_wart	netherwarze,netherwarzen
+A	i	string	faden,string
+A	i	bone_meal	knochenmehl,bone meal
+A	i	book	buch
+A	i	enchanted_book	verzaubertes buch,enchanted book,verzauberte buecher
+A	i	mace	streitkolben,mace
+A	i	heavy_core	heavy core,schwerer kern
+A	i	turtle_scute	scute
+A	i	saddle	sattel
+A	i	name_tag	namensschild,nametag
+A	i	heart_of_the_sea	herz des meeres
+A	i	nether_star	netherstern,nether star,nethestern
+A	i	short_grass	gras
+A	i	quartz	quarz
+A	i	lapis_lazuli	lapis
+A	i	redstone	redstone staub,redstonestaub
+A	i	bow	bogen
+A	i	crossbow	armbrust
+A	i	raw_iron	roheisen
+A	i	iron_ingot	eisen,iron
+A	i	gold_ingot	gold
+A	i	copper_ingot	kupfer,copper
+A	i	diamond	dia,dias
+A	i	emerald	smaragde,emeralds
+A	i	sniffer_egg	sniffer ei,sniffer egg
+A	i	oak_leaves	laub
+A	i	spawner	mob spawner,monster spawner
+A	m	bogged	bogged
+A	m	breeze	breeze
+A	m	vex	vex
+A	m	warden	warden
+A	m	creaking	creaking,knarrer
+A	m	stray	stray
+A	m	husk	husk
+A	m	drowned	drowned,ertrunkene,ertrunkener,ertrunkenen
+A	m	blaze	blaze,blazes,lohen
+A	m	enderman	endermen,enderman
+A	m	ender_dragon	drache,ender drache,ender dragon,dragon,enderdrachen
+A	m	wither_skeleton	wither skelett,wither skeleton,witherskelette
+A	m	guardian	guardian
+A	m	villager	villager,dorfbewohnern
+A	m	iron_golem	golem,eisen golem,iron golem
+A	m	zombified_piglin	zombie pigman,pigman,zombie piglin,schweinezombie
+A	m	zombie_villager	zombie dorfbewohner,zombie villager,zombiedorfbewohner
+A	m	slime	slime,slimes,schleim
+A	m	happy_ghast	happy ghast
+A	m	armadillo	armadillo
+A	m	camel	kamel
+A	m	cat	katzen
+A	m	wolf	hund,dog,hunde
+A	m	evoker	evoker,beschwoerer
+A	m	vindicator	vindicator
+A	m	pillager	pillager
+A	m	elder_guardian	elder guardian
+A	m	sniffer	sniffer
+A	m	rabbit	hase,hasen
+A	m	allay	allay
+A	z	mending	mending
+A	z	unbreaking	unbreaking
+A	z	sharpness	sharpness,schaerfe
+A	z	silk_touch	silk touch,silktouch,silk
+A	z	fortune	glueck verzauberung,fortune
+A	z	looting	looting,pluenderung
+A	z	protection	protection,schutz verzauberung
+A	z	efficiency	efficiency,effizienz
+A	f	librarian	bibliothekar,buecherwurm
+A	f	armorer	ruestungsschmied,panzermacher
+A	f	toolsmith	werkzeugschmied,grobschmied
+A	f	butcher	fleischer,metzger
+A	f	cleric	priester,geistlicher,kleriker
+A	f	farmer	farmer,bauer
+# F Mechanik: Stichworte, Text de, Text en
+F	monster spawnen,mobs spawnen,lichtlevel,licht level,spawnen verhindern,light level,mob spawning,monster verhindern	Monster entstehen in der Oberwelt nur bei Blocklicht 0 und mindestens 24 Blöcke von dir entfernt. Eine Fackel hat Licht 14 – wenn du etwa alle 12 Blöcke eine setzt, bleibt alles sicher. Im Nether reicht vielen Monstern Licht bis 11, Schleime in Schleim-Chunks stört Licht gar nicht. Auf halben Stufen (unten), Teppich, Glas und Laub kann nichts entstehen.	Monsters only spawn at block light 0 in the Overworld and at least 24 blocks away from you. A torch gives light 14 – one about every 12 blocks keeps things safe. In the Nether many spawn up to light 11, and slimes in slime chunks ignore light. Nothing spawns on bottom slabs, carpet, glass and leaves.
+F	beacon pyramide,leuchtfeuer pyramide,beacon reichweite,beacon effekte,leuchtfeuer reichweite,beacon range	Leuchtfeuer: Du brauchst eine Pyramide aus Eisen-, Gold-, Smaragd-, Diamant- oder Netheritblöcken und freien Himmel darüber.\n• 1 Lage (9 Blöcke): Schnelligkeit oder Eile, 20 Blöcke weit\n• 2 Lagen (34): dazu Resistenz oder Sprungkraft, 30 Blöcke\n• 3 Lagen (83): dazu Stärke, 40 Blöcke\n• 4 Lagen (164): dazu Regeneration oder Stufe II, 50 Blöcke	Beacon: you need a pyramid of iron, gold, emerald, diamond or netherite blocks and open sky.\n• 1 layer (9 blocks): Speed or Haste, 20 blocks range\n• 2 layers (34): plus Resistance or Jump Boost, 30 blocks\n• 3 layers (83): plus Strength, 40 blocks\n• 4 layers (164): plus Regeneration or level II, 50 blocks
+F	conduit bauen,aquisator bauen,aquisator rahmen,conduit frame,build conduit	Aquisator: 8 Nautilusschalen um ein Herz des Meeres craften. Unter Wasser in die Mitte eines Rahmens aus mindestens 16 Prismarinblöcken setzen (5×5-Ringe). Mit allen 42 Blöcken wirkt er 96 Blöcke weit und greift Monster an.	Conduit: craft 8 nautilus shells around a heart of the sea. Place it under water in a frame of at least 16 prismarine blocks (5×5 rings). With all 42 blocks it reaches 96 blocks and attacks monsters.
+F	ueberfall,raid,raid starten,ueberfall starten,dorf ueberfall	Überfall: Trink eine Unheilvolle Flasche (vom Plünderer-Hauptmann oder aus Prüfungskammern) und geh in ein Dorf. Es kommen 3 Wellen auf Leicht, 5 auf Normal und 7 auf Schwer. Belohnung: Held des Dorfes mit billigeren Preisen – und jeder Magier gibt ein Totem.	Raid: drink an ominous bottle (from pillager captains or trial chambers) and enter a village. 3 waves on easy, 5 on normal, 7 on hard. Reward: Hero of the Village with cheaper trades – and every evoker drops a totem.
+F	tag nacht,tageslaenge,wie lange ist ein tag,wann wird es nacht,wie lange dauert ein tag,day length,how long is a day,how long is a night	Ein Minecraft-Tag dauert 20 Minuten: etwa 10 Minuten Tag, 1,5 Minuten Sonnenuntergang, 7 Minuten Nacht und 1,5 Minuten Sonnenaufgang. Schlafen kannst du ab der Dämmerung oder bei Gewitter.	A Minecraft day lasts 20 minutes: about 10 minutes of day, 1.5 minutes of sunset, 7 minutes of night and 1.5 minutes of sunrise. You can sleep from dusk or during thunderstorms.
+F	zuechten,tiere zuechten,tiere vermehren,breeding,breed animals	Züchten: Gib zwei erwachsenen Tieren derselben Art ihr Futter. Danach brauchen sie 5 Minuten Pause, und das Junge wächst in 20 Minuten (Futter macht es je 10 % schneller). Frag mich nach einem Tier, zum Beispiel „Was frisst ein Pferd?“.	Breeding: feed two adults of the same kind. They need a 5 minute break afterwards and the baby grows up in 20 minutes (feeding speeds it up by 10% each). Ask me about an animal, for example “What does a horse eat?”.
+F	eisenfarm,iron farm,eisen farm,golem farm,eisengolem farm	Eisenfarm: 3 Dorfbewohner mit Betten in eine Kammer, dazu ein Zombie, den sie sehen, aber der sie nicht erreicht. Haben sie Angst und haben kürzlich geschlafen, entsteht alle 30–35 Sekunden ein Eisengolem in der Nähe. Leite ihn mit Wasser in Lava oder in eine Tötungskammer: 3–5 Eisenbarren je Golem.	Iron farm: put 3 villagers with beds into a chamber plus a zombie they can see but that cannot reach them. If they are scared and slept recently, an iron golem spawns nearby every 30–35 seconds. Wash it into lava or a killing chamber: 3–5 iron ingots each.
+F	schleim chunk,slime chunk,schleimfarm,slime farm,slimechunk	Schleim-Chunks: In jedem 10. Chunk entstehen Schleime unter Y 40, egal wie hell es ist. Grab dort einen großen Raum frei und warte mindestens 24 Blöcke entfernt. Finden kannst du sie mit dem Weltstartwert (Seed). In Sümpfen kommen Schleime nachts, bei Vollmond am meisten.	Slime chunks: slimes spawn in 1 of 10 chunks below Y 40 at any light. Dig out a large room there and wait at least 24 blocks away. You can find them with the world seed. In swamps they spawn at night, most at full moon.
+F	schaedel farmen,mob koepfe,monster koepfe,kopf bekommen,zombie kopf,creeper kopf,mob heads	Monsterköpfe: Lass einen geladenen Creeper (vom Blitz getroffen, auch mit Dreizack und Entladung) das Monster sprengen. Dann fällt der Kopf von Zombie, Skelett, Witherskelett, Creeper oder Piglin – ein Kopf je Explosion. Witherskelette geben ihren Schädel auch so mit 2,5 %.	Mob heads: let a charged creeper (hit by lightning, for example with a Channeling trident) blow up the mob. Zombies, skeletons, wither skeletons, creepers and piglins then drop their head – one per explosion. Wither skeletons also drop theirs normally at 2.5%.
+F	ruestung schaden,ruestung berechnen,wie funktioniert ruestung,ruestungspunkte,armor points,how does armor work	Rüstung: Jeder Rüstungspunkt senkt Schaden um bis zu 4 %, bei 20 Punkten (Diamant oder Netherit) also bis 80 %. Starke Treffer gehen besser durch; Härte (Diamant 2, Netherit 3 je Teil) gleicht das aus. Schutz IV auf allen Teilen nimmt vom Rest noch einmal 64 % weg.	Armor: each armor point cuts damage by up to 4%, so 20 points (diamond or netherite) give up to 80%. Heavy hits get through better; toughness (diamond 2, netherite 3 per piece) counters that. Protection IV on every piece removes another 64% of the rest.
+F	sprengkraft,explosion widerstand,explosionssicher,explosionsfeste bloecke,blast proof	Explosionssicher sind Obsidian, Weinender Obsidian, Antiker Schrott, Netheritblock, Seelenanker, Zaubertisch, Endertruhe und Amboss. Wasser verhindert, dass TNT Blöcke zerstört.	Blast proof blocks: obsidian, crying obsidian, ancient debris, netherite block, respawn anchor, enchanting table, ender chest and anvil. Water stops TNT from breaking blocks.
+F	wachstum,pflanzen wachsen,weizen wachsen,felder,farm anlegen,crop growth,how do crops grow	Pflanzen wachsen am besten auf feuchtem Ackerboden (Wasser höchstens 4 Blöcke entfernt), mit Licht ab 9 und in Reihen abwechselnd mit einer anderen Sorte. Weizen, Karotten und Kartoffeln haben 8 Stufen. Knochenmehl überspringt 2–5 Stufen. Zuckerrohr braucht Wasser direkt daneben und wächst 3 Blöcke hoch.	Crops grow best on wet farmland (water within 4 blocks), light 9 or more and in rows alternating with another crop. Wheat, carrots and potatoes have 8 stages. Bone meal skips 2–5 stages. Sugar cane needs water next to it and grows 3 blocks tall.
+F	redstone signal,redstone reichweite,redstone funktioniert,redstone erklaerung,wie weit geht redstone,redstone work,redstone range	Redstone: Ein Signal ist höchstens 15 stark und verliert 1 je Block Staub. Ein Verstärker frischt es wieder auf 15 auf und verzögert um 1–4 Redstone-Ticks (je 0,1 Sekunde). Ein Komparator misst, wie voll eine Truhe ist, oder zieht Signale voneinander ab.	Redstone: a signal is at most 15 strong and loses 1 per block of dust. A repeater restores it to 15 and delays it by 1–4 redstone ticks (0.1 seconds each). A comparator measures how full a chest is or subtracts signals.
+F	trichter geschwindigkeit,wie schnell ist ein trichter,sortieranlage,hopper speed,item sorter	Trichter: verschiebt alle 0,4 Sekunden einen Gegenstand (2,5 je Sekunde, 9000 je Stunde) und zieht aus Behältern darüber. Ein Redstone-Signal hält ihn an – so baust du Sortieranlagen.	Hopper: moves one item every 0.4 seconds (2.5 per second, 9000 per hour) and pulls from containers above. A redstone signal stops it – that is how item sorters work.
+F	zu teuer,too expensive,verzauberungen kombinieren,amboss kosten,anvil cost	Amboss: Kosten über 39 Level sind „Zu teuer!“. Jede Bearbeitung verdoppelt die Vorarbeits-Kosten (0, 1, 3, 7, 15, 31), also höchstens 6 Mal. Kombiniere darum zuerst Bücher miteinander und lege sie dann auf das Teil. Mit 12 % Chance je Nutzung wird der Amboss beschädigt.	Anvil: costs above 39 levels are “Too Expensive!”. Each use doubles the prior work penalty (0, 1, 3, 7, 15, 31), so at most 6 uses. Combine books first, then put them on the item. Each use has a 12% chance to damage the anvil.
+F	hunger,saettigung,sattigung,bestes essen,essen vergleichen,best food,saturation	Das beste Essen: goldene Karotte (6 Hunger, 14,4 Sättigung), Steak und gebratenes Schweinefleisch (8 Hunger, 12,8 Sättigung). Ab 18 Hunger heilst du dich, bei voller Leiste mit Sättigung viel schneller. Unter 7 kannst du nicht mehr sprinten.	Best food: golden carrot (6 hunger, 14.4 saturation), steak and cooked porkchop (8 hunger, 12.8 saturation). You heal at 18 hunger or more, much faster with a full bar and saturation. Below 7 you cannot sprint.
+F	xp farmen,erfahrung farmen,schnell xp,xp farm,level farmen,get xp fast	Schnell Erfahrung sammeln: Lohen-Spawner (10 je Lohe), Enderman-Farm im Ende (5 je Enderman), Ofen voller Sachen leeren, mit Dorfbewohnern tauschen (3–6 je Handel), Netherquarz abbauen (2–5 je Erz) und Sculk abbauen. Fläschchen o’ Erfahrung geben 3–11.	Fast XP: blaze spawners (10 each), an enderman farm in the End (5 each), emptying furnaces, trading (3–6 per trade), mining nether quartz (2–5 per ore) and sculk. Bottles o’ enchanting give 3–11.
+F	drachen besiegen,enderdrache besiegen,ender dragon besiegen,defeat ender dragon,beat the ender dragon,kill the dragon	Enderdrache besiegen: Bring Bogen und Pfeile, eine gute Rüstung, Essen, Blöcke und einen Wassereimer mit. 1) Schieß die Endkristalle auf den Säulen ab, bei den Käfigen musst du hochbauen. 2) Schlag den Drachen auf den Kopf, wenn er auf dem Portal sitzt. 3) Weich seinem violetten Atem aus. Sprengen mit Betten geht schnell, ist aber gefährlich.	Beating the ender dragon: bring a bow, good armor, food, blocks and a water bucket. 1) Shoot the end crystals on the pillars; climb up to the caged ones. 2) Hit the dragon's head when it perches on the portal. 3) Avoid its purple breath. Exploding beds is fast but dangerous.
+F	elytren reparieren,elytra reparieren,repair elytra,elytren haltbarkeit	Elytren reparierst du am Amboss mit Phantomhaut (108 Haltbarkeit je Haut) oder mit der Verzauberung Reparatur durch Erfahrung. Sie halten 432 Punkte, also etwa 7 Minuten Flug; mit Haltbarkeit III viermal so lang.	Repair elytra on an anvil with phantom membranes (108 durability each) or with Mending. They have 432 durability, about 7 minutes of flight; four times that with Unbreaking III.
+F	dorfbewohner heilen,zombie villager heilen,zombiedorfbewohner heilen,cure zombie villager	Zombiedorfbewohner heilen: Wirf einen Wurftrank der Schwäche auf ihn und gib ihm dann einen goldenen Apfel. Nach 3–5 Minuten ist er geheilt. Schütz ihn solange vor der Sonne. Danach gibt er dir dauerhaft Rabatt.	Curing a zombie villager: throw a splash potion of weakness at it, then feed a golden apple. It is cured after 3–5 minutes. Keep it out of the sun. Afterwards it gives you a permanent discount.
+F	wetter,gewitter,regen,blitz,blitzableiter,thunder,rain,lightning	Wetter: Regen beginnt nach 0,5–7,5 Tagen und dauert 0,5–1 Tag. Bei Gewitter kommen Monster auch tagsüber. Ein Blitz macht Creeper geladen, Schweine zu Zombie-Piglins und Dorfbewohner zu Hexen. Ein Blitzableiter schützt 128 Blöcke im Umkreis.	Weather: rain starts after 0.5–7.5 days and lasts 0.5–1 day. Monsters can spawn by day in thunderstorms. Lightning charges creepers, turns pigs into zombified piglins and villagers into witches. A lightning rod protects within 128 blocks.
+# B Hinweis zu einem Gegenstand (Fundort oder Nutzen, der in keiner Tabelle steht): Text de, Text en
+B	beacon	Du brauchst eine Pyramide aus Eisen-, Gold-, Smaragd-, Diamant- oder Netheritblöcken und freien Himmel darüber.\n• 1 Lage (9 Blöcke): Schnelligkeit oder Eile, 20 Blöcke weit\n• 2 Lagen (34): dazu Resistenz oder Sprungkraft, 30 Blöcke\n• 3 Lagen (83): dazu Stärke, 40 Blöcke\n• 4 Lagen (164): dazu Regeneration oder Stufe II, 50 Blöcke	You need a pyramid of iron, gold, emerald, diamond or netherite blocks and open sky.\n• 1 layer (9 blocks): Speed or Haste, 20 blocks range\n• 2 layers (34): plus Resistance or Jump Boost, 30 blocks\n• 3 layers (83): plus Strength, 40 blocks\n• 4 layers (164): plus Regeneration or level II, 50 blocks
+B	conduit	Unter Wasser in die Mitte eines Rahmens aus mindestens 16 Prismarinblöcken setzen (5×5-Ringe). Mit allen 42 Blöcken wirkt er 96 Blöcke weit und greift Monster an.	Place it under water in a frame of at least 16 prismarine blocks (5×5 rings). With all 42 blocks it reaches 96 blocks and attacks monsters.
+B	repeater	Ein Verstärker frischt das Signal auf 15 auf und verzögert um 1–4 Redstone-Ticks (je 0,1 Sekunde).	A repeater restores the signal to 15 and delays it by 1–4 redstone ticks (0.1 seconds each).
+B	comparator	Ein Komparator misst, wie voll eine Truhe ist, oder zieht Signale voneinander ab.	A comparator measures how full a chest is or subtracts signals.
+B	hopper	Verschiebt alle 0,4 Sekunden einen Gegenstand (2,5 je Sekunde, 9000 je Stunde) und zieht aus Behältern darüber. Ein Redstone-Signal hält ihn an – so baust du Sortieranlagen.	Moves one item every 0.4 seconds (2.5 per second, 9000 per hour) and pulls from containers above. A redstone signal stops it – that is how item sorters work.
+B	anvil	Kosten über 39 Level sind „Zu teuer!“. Jede Bearbeitung verdoppelt die Vorarbeits-Kosten (0, 1, 3, 7, 15, 31), also höchstens 6 Mal. Kombiniere darum zuerst Bücher miteinander und lege sie dann auf das Teil. Mit 12 % Chance je Nutzung wird der Amboss beschädigt.	Costs above 39 levels are “Too Expensive!”. Each use doubles the prior work penalty (0, 1, 3, 7, 15, 31), so at most 6 uses. Combine books first, then put them on the item. Each use has a 12% chance to damage the anvil.
+B	elytra	Nur im Endschiff einer Endsiedlung: Dort hängen sie in einem Rahmen, bewacht von Shulkern. Jedes Schiff hat genau eine. Mit Feuerwerksraketen beschleunigst du beim Fliegen.	Only on the end ship of an end city: in an item frame guarded by shulkers. Each ship has exactly one. Use firework rockets to boost while flying.
+B	dragon_egg	Erscheint nur beim ersten Sieg über den Enderdrachen auf dem Portal. Anklicken teleportiert es – schieb es mit einem Kolben oder lass es auf eine Fackel fallen.	Appears only after the first ender dragon kill on top of the portal. Clicking teleports it – push it with a piston or let it fall on a torch.
+B	dragon_breath	Klick mit einer Glasflasche in den violetten Atem des Enderdrachens.	Use a glass bottle on the purple breath of the ender dragon.
+B	dragon_head	Hängt vorne am Endschiff einer Endsiedlung.	Found on the bow of the end ship at an end city.
+B	honeycomb	Schere an ein Bienennest oder einen Bienenstock mit Honigstufe 5: 3 Waben.	Use shears on a bee nest or beehive at honey level 5: 3 honeycombs.
+B	honey_bottle	Glasflasche an ein Bienennest oder einen Bienenstock mit Honigstufe 5. Ein Lagerfeuer darunter hält die Bienen ruhig.	Use a glass bottle on a bee nest or beehive at honey level 5. A campfire below keeps the bees calm.
+B	goat_horn	Eine Ziege muss einen harten Block rammen (Stamm, Stein, Kohle-, Eisen-, Kupfer- oder Smaragderz, Packeis). Es gibt 8 Töne.	A goat has to ram a hard block (log, stone, coal, iron, copper or emerald ore, packed ice). There are 8 sounds.
+B	turtle_scute	Eine Babyschildkröte lässt beim Großwerden genau ein Hornschild fallen. Mit Seegras wächst sie schneller.	A baby turtle drops exactly one scute when it grows up. Seagrass speeds that up.
+B	armadillo_scute	Ein Gürteltier mit dem Pinsel bürsten; außerdem wirft es alle 5–10 Minuten eins ab.	Brush an armadillo; it also sheds one every 5–10 minutes.
+B	egg	Hühner legen alle 5–10 Minuten ein Ei.	Chickens lay one every 5–10 minutes.
+B	milk_bucket	Eimer an Kuh, Mooshroom oder Ziege benutzen.	Use a bucket on a cow, mooshroom or goat.
+B	obsidian	Entsteht, wenn Wasser auf eine Lavaquelle fließt. Abbauen geht nur mit einer Diamant- oder Netheritspitzhacke (9,4 Sekunden mit Diamant ohne Effizienz).	Forms when water flows onto a lava source. Mine it with a diamond or netherite pickaxe only (9.4 seconds with plain diamond).
+B	crying_obsidian	Steht an Portalruinen, und Piglins tauschen ihn.	Found at ruined portals and from piglin bartering.
+B	sniffer_egg	Seltsamen Sand in warmen Ozeanruinen mit dem Pinsel freilegen – oder zwei Schnüffler mit Fackelliliensamen züchten.	Brush suspicious sand in warm ocean ruins – or breed two sniffers with torchflower seeds.
+B	player_head	Spielerköpfe gibt es im Überleben ohne Befehle nicht.	Not available in survival without commands.
+B	ochre_froglight	Ein gemäßigter (orangefarbener) Frosch frisst einen kleinen Magmawürfel.	A temperate (orange) frog eats a small magma cube.
+B	pearlescent_froglight	Ein warmer (weißer) Frosch frisst einen kleinen Magmawürfel.	A warm (white) frog eats a small magma cube.
+B	verdant_froglight	Ein kalter (grüner) Frosch frisst einen kleinen Magmawürfel.	A cold (green) frog eats a small magma cube.
+B	resin_clump	Nachts ein Knarz schlagen: Am Baum mit dem Knarzherz erscheinen Harzklumpen. Das Knarzherz selbst gibt 1–3.	Hit a creaking at night: resin clumps appear on the tree with the creaking heart. Breaking the heart gives 1–3.
+B	chorus_fruit	Chorus-Pflanzen auf den äußeren Endinseln abbauen.	Break chorus plants on the outer End islands.
+B	spawner	Kannst du im Überleben nicht mitnehmen. Abgebaut gibt er 15–43 Erfahrung.	Cannot be picked up in survival. Breaking it gives 15–43 XP.
+B	bedrock	Kannst du im Überleben weder abbauen noch bekommen.	Cannot be mined or obtained in survival.
+B	end_portal_frame	Gibt es im Überleben nicht; steht nur in Festungen.	Not obtainable in survival; only found in strongholds.
+B	lava_bucket	Mit einem Eimer eine Lavaquelle aufnehmen. Nachwachsen lassen: Lava auf einen Block mit Tropfstein darunter, darunter ein Kessel.	Scoop up a lava source with a bucket. Renewable: lava above a block with pointed dripstone below and a cauldron underneath.
+B	water_bucket	Mit einem Eimer eine Wasserquelle aufnehmen. Zwei Quellen über Eck ergeben unendlich Wasser.	Scoop up a water source. Two sources in a 2×2 give endless water.
+B	experience_bottle	Vom Geistlichen (Stufe 5) kaufen, außerdem aus Truhen. Gibt 3–11 Erfahrung.	Buy from a master cleric or find in chests. Gives 3–11 XP.
+B	heavy_core	Nur aus Unheilvollen Tresoren in Prüfungskammern.	Only from ominous vaults in trial chambers.
+B	budding_amethyst	Kannst du nicht mitnehmen, auch nicht mit Behutsamkeit. An ihm wachsen in Amethystgeoden Amethystknospen.	Cannot be picked up, not even with Silk Touch. Amethyst buds grow on it in geodes.
+B	sponge	In den Schwammräumen der Ozeanmonumente (nass) und von Großwächtern. Nasse Schwämme trocknest du im Ofen oder im Nether.	In sponge rooms of ocean monuments (wet) and from elder guardians. Dry wet sponges in a furnace or the Nether.
+B	powder_snow_bucket	Bei Schneefall füllt sich ein Kessel mit Pulverschnee – dann mit dem Eimer ausschöpfen. Liegt auch in Berghainen und an verschneiten Hängen.	A cauldron fills with powder snow while it snows – scoop it with a bucket. Also found in groves and snowy slopes.
+B	sugar_cane	Wächst am Wasser auf Erde und Sand.	Grows next to water on dirt and sand.
+B	bamboo	Wächst im Dschungel; beim Angeln im Dschungel und in Truhen von Dschungeltempeln und Schiffswracks.	Grows in jungles; also from jungle fishing and chests in jungle temples and shipwrecks.
+B	nether_wart	Wächst in Netherfestungen neben Treppen und in Bastionsruinen auf Seelensand.	Grows on soul sand in Nether fortresses and bastions.
+B	totem_of_undying	In der Hand oder Nebenhand rettet es dich einmal vor dem Tod, gibt kurz Regeneration II, Feuerresistenz und Absorption. Gegen die Leere hilft es nicht. Magier kommen in Waldanwesen und bei Überfällen vor.	Held in either hand it saves you from death once and gives Regeneration II, Fire Resistance and Absorption. It does not help in the void. Evokers live in woodland mansions and join raids.
+B	cobweb	Bremst alles stark, was hindurchläuft. Hängt in Minen und Festungen. Mit Schwert oder Schere geht der Abbau schnell; mit der Schere bekommst du das Netz, sonst einen Faden.	Slows down everything passing through. Found in mineshafts and strongholds. A sword or shears break it fast; shears give the web itself, otherwise you get string.
+B	mace	Je tiefer du vor dem Treffer fällst, desto mehr Schaden – und der Treffer verhindert deinen Fallschaden. Mit Windkugeln kommst du hoch.	The further you fall before the hit, the more damage – and a hit cancels your fall damage. Wind charges launch you up.
+B	ender_pearl	Geworfen teleportiert sie dich dorthin und kostet 5 Lebenspunkte (2,5 Herzen).	Throw it to teleport there; costs 5 health (2.5 hearts).
+# H Lebenspunkte, die von Tier zu Tier verschieden sind
+H	horse	15–30
+H	donkey	15–30
+H	mule	15–30
+H	llama	15–30
+H	trader_llama	15–30
+H	slime	1 / 4 / 16
+H	magma_cube	1 / 4 / 16
+A	t	gameplay/piglin_bartering	piglin tausch,piglin tauschen,bartering,piglin handel,bartern,tauschen mit piglins,piglin barter
+A	t	gameplay/fishing	angeln,fishing,angelschatz,fishing loot
+A	t	gameplay/sniffer_digging	schnueffler graben,sniffer digging
+A	t	gameplay/cat_morning_gift	katzengeschenk,cat gift
+A	t	chests/trial_chambers/reward_ominous	unheilvoller tresor,ominous vault
+A	t	chests/trial_chambers/reward	tresor,vault
+A	t	chests/nether_bridge	netherfestung truhe,nether fortress chest
+A	t	chests/bastion_treasure	schatzkammer,bastion schatzkammer,treasure room
+A	i	diamond_sword	schwert,sword
+A	i	diamond_pickaxe	spitzhacke,pickaxe
+A	i	diamond_axe	axt,axe
+A	i	diamond_shovel	schaufel,shovel
+A	i	diamond_helmet	helm,helmet
+A	i	diamond_chestplate	brustplatte,brustpanzer,chestplate
+A	i	diamond_leggings	beinschutz,hose,leggings
+A	i	diamond_boots	stiefel,schuhe,boots
+A	i	fishing_rod	angel
+A	i	diamond_spear	speer,spear
+A	z	smite	bann verzauberung,bann v,bann 5,smite
+A	m	cow	kuehe
+A	m	chicken	huehner,huhn
+A	m	wolf	woelfe
+A	m	frog	froesche
+A	m	fox	fuechse
+A	m	polar_bear	eisbaeren
+A	m	pig	schweine
+A	m	warden	waerter
+A	m	horse	pferde
+A	m	sheep	schafe
+A	m	bee	bienen
+A	m	zombie	zombies
+A	m	skeleton	skelette
+A	m	wandering_trader	wandernder haendler,fahrender haendler
+A	i	end_crystal	end kristall,endkristall,end crystal
+A	i	shulker_shell	shulker schale,shulkerschale
+A	i	phantom_membrane	phantomhaut
+A	i	leather	leder
+n	i	~wool	Wolle (eine der Farben)	Wool (one of the colours)
+n	i	~carpet	Teppich (eine der Farben)	Carpet (one of the colours)
+n	i	~bed	Bett (eine der Farben)	Bed (one of the colours)
+n	i	~banner	Banner (eine der Farben)	Banner (one of the colours)
+n	i	~dye	Farbstoff (eine der Farben)	Dye (one of the colours)
+n	i	~terracotta	Keramik (eine der Farben)	Terracotta (one of the colours)
+n	i	~glazed_terracotta	Glasierte Keramik (eine der Farben)	Glazed terracotta (one of the colours)
+n	i	~candle	Kerze (eine der Farben)	Candle (one of the colours)
+A	m	enderman	endermaenner
+A	i	oak_sapling	setzling,setzlinge,sapling,saplings
+A	i	honeycomb	bienenwabe,bienenwaben
+A	i	ochre_froglight	froschlicht,froschlichter,froglight
+A	i	netherite_upgrade_smithing_template	netherit schmiedevorlage,netherite smithing template,netherite upgrade template,schmiedevorlage
+A	i	silence_armor_trim_smithing_template	silence schmiedevorlage,silence template,silence trim
+A	i	enchanted_golden_apple	enchanted apple,op gapple
+A	i	bamboo	bambus pflanze,bambuspflanze
+F	geschichte,erfinder,erfunden,programmiert,entwickler,entwickelt,veroeffentlicht,gemacht,created,invented,made,minecraft released	Minecraft hat Markus Persson („Notch“) aus Schweden erfunden. Die erste öffentliche Version kam am 17. Mai 2009, die Vollversion 1.0 am 18. November 2011. Seit Dezember 2011 leitet Jens Bergensten („Jeb“) die Entwicklung, und seit 2014 gehört Mojang zu Microsoft.	Minecraft was created by Markus Persson (“Notch”) from Sweden. The first public version came out on May 17, 2009, the full version 1.0 on November 18, 2011. Jens Bergensten (“Jeb”) has led development since December 2011, and Mojang has belonged to Microsoft since 2014.
+F	geschichte,version,versionen,versions,update,updates,1 8,1 9,1 12,1 13,1 14,1 16,1 17,1 18,1 19,1 20,1 21	Wann die großen Versionen (Java) erschienen sind:\n• 1.8: 2. September 2014\n• 1.9: 29. Februar 2016\n• 1.12: 7. Juni 2017\n• 1.13: 18. Juli 2018\n• 1.14: 23. April 2019\n• 1.16: 23. Juni 2020\n• 1.17: 8. Juni 2021\n• 1.18: 30. November 2021\n• 1.19: 7. Juni 2022\n• 1.20: 7. Juni 2023\n• 1.21: 13. Juni 2024	When the big versions (Java) were released:\n• 1.8: September 2, 2014\n• 1.9: February 29, 2016\n• 1.12: June 7, 2017\n• 1.13: July 18, 2018\n• 1.14: April 23, 2019\n• 1.16: June 23, 2020\n• 1.17: June 8, 2021\n• 1.18: November 30, 2021\n• 1.19: June 7, 2022\n• 1.20: June 7, 2023\n• 1.21: June 13, 2024
+F	dorfbewohner zuechten,dorfbewohner vermehren,villager zuechten,villager vermehren,dorfbewohner bekommen kinder,breed villagers,villagers breed,villager breeding,villager breeder	Dorfbewohner vermehren sich, wenn es genug freie Betten gibt (mit 2 Blöcken Luft darüber) und beide satt sind: Wirf jedem 3 Brote oder 12 Karotten, Kartoffeln oder Rote Beten hin. Danach brauchen sie 5 Minuten Pause; das Kind ist nach 20 Minuten groß und nimmt sich dann einen freien Arbeitsblock.	Villagers breed when there are enough free beds (with 2 blocks of air above) and both have food: throw each one 3 bread or 12 carrots, potatoes or beetroots. They then need a 5 minute break; the child grows up in 20 minutes and takes a free job site block.
+F	reparieren,repariere,reparier,ruestung reparieren,schwert reparieren,werkzeug reparieren,amboss reparieren,repair,repairing,repair tools,repair armor,repair sword	So reparierst du etwas:\n• Amboss mit Material (z. B. Diamant für Diamantwerkzeug): 25 % je Stück, Verzauberungen bleiben. Kostet Erfahrung.\n• Amboss mit einem zweiten gleichen Teil: beide Haltbarkeiten zusammen plus 12 %, Verzauberungen werden vereint.\n• Schleifstein oder Werkbank mit zwei gleichen Teilen: plus 5 %, aber Verzauberungen gehen verloren (Flüche behält der Schleifstein).\n• Verzauberung „Reparatur“: heilt sich mit Erfahrung von selbst.	How to repair things:\n• Anvil with material (e.g. diamonds for diamond tools): 25% each, enchantments stay. Costs experience.\n• Anvil with a second identical item: both durabilities plus 12%, enchantments are combined.\n• Grindstone or crafting with two identical items: plus 5%, but enchantments are lost (the grindstone keeps curses).\n• Mending: repairs itself with experience.

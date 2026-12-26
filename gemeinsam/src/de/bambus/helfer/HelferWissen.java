@@ -8,7 +8,8 @@ import java.util.regex.Pattern;
 
 /**
  * Wissen des Bambus-Helfers: Fragen zum Client und zu Minecraft (Java Edition 1.21).
- * Läuft komplett offline – keine KI, kein Internet, keine Kosten.
+ * Alles hier läuft offline und ohne KI; genaue Spielwerte (Drop-Raten, Truhen …) kommen aus {@link Spielwissen}.
+ * Nur was hier fehlt, schlägt {@link WikiSuche} im Minecraft Wiki nach.
  * Gemeinsam genutzt vom Launcher (Seite HELFER) und vom Spiel (Rechts-Shift → Helfer),
  * darum ohne Abhängigkeiten und Java-8-kompatibel; die Sprache wird jeweils übergeben.
  * Neue Antworten: einfach unten einen Eintrag mit Stichworten ergänzen.
@@ -23,7 +24,8 @@ public final class HelferWissen {
 		public String ergebnis;          // Minecraft-Id des Ergebnisses
 		public int anzahl = 1;           // so viele Stück entstehen
 		public Rezepte.Rezept quelle;
-		public final List<String[]> aktionen = new ArrayList<>();   // {Text de, Text en, Launcher-Seite}
+		public Tabelle tabelleDe, tabelleEn;
+		public final List<String[]> aktionen = new ArrayList<>();   // {Text de, Text en, Ziel}: Launcher-Seite, FRAGE oder Internetadresse
 
 		Eintrag(String stichworte, String de, String en) {
 			this.stichworte = stichworte.split(",");
@@ -47,13 +49,51 @@ public final class HelferWissen {
 			return this;
 		}
 
+		/** Knopf, der eine passende Anschlussfrage stellt. */
+		void frage(String de, String en) { aktion(de, en, FRAGE); }
+
 		public String text(boolean englisch) { return englisch ? en : de; }
+
+		public Tabelle tabelle(boolean englisch) { return englisch ? tabelleEn : tabelleDe; }
+	}
+
+	/** Ziel eines Knopfs, der seinen Text als neue Frage schickt. */
+	public static final String FRAGE = "frage:";
+
+	/** Tabelle unter einer Antwort: erste Spalte mit Bild und Name, danach kurze Werte. */
+	public static final class Tabelle {
+		public final String[] kopf;
+		public final List<Zeile> zeilen = new ArrayList<>();
+		public String fuss = "";
+
+		Tabelle(String... kopf) { this.kopf = kopf; }
+
+		void zeile(String bild, String name, List<String> werte) { zeilen.add(new Zeile(bild, name, werte.toArray(new String[0]))); }
+
+		void titel(String text) { zeilen.add(new Zeile(null, text, null)); }
+
+		/** Die ersten n Zeilen einer zugeklappten Tabelle, ohne eine Überschrift am Ende, zu der nichts mehr käme. */
+		public List<Zeile> anfang(int n) {
+			while (n > 1 && zeilen.get(n - 1).werte == null) n--;
+			return zeilen.subList(0, n);
+		}
+	}
+
+	public static final class Zeile {
+		public final String bild, name;    // bild: Minecraft-Id oder ""
+		public final String[] werte;       // null bei einer Zwischenüberschrift
+
+		Zeile(String bild, String name, String[] werte) {
+			this.bild = bild;
+			this.name = name;
+			this.werte = werte;
+		}
 	}
 
 	static final List<Eintrag> WISSEN = new ArrayList<>();
 
-	public static final String[] VORSCHLAEGE_DE = {"Wie bekomme ich mehr FPS?", "HUD verschieben", "Rezept Zaubertisch", "Was ist ein W-Tap?", "Diamanten finden", "Ist Bambus erlaubt?"};
-	public static final String[] VORSCHLAEGE_EN = {"How do I get more FPS?", "Move the HUD", "Enchanting table recipe", "What is a W-tap?", "Find diamonds", "Is Bambus allowed?"};
+	public static final String[] VORSCHLAEGE_DE = {"Droprate Witherskelettschädel", "Beute Wüstentempel", "Handel Bibliothekar", "Rezept Zaubertisch", "Diamanten finden", "Wie bekomme ich mehr FPS?", "HUD verschieben"};
+	public static final String[] VORSCHLAEGE_EN = {"Wither skull drop rate", "Desert temple loot", "Librarian trades", "Enchanting table recipe", "Find diamonds", "How do I get more FPS?", "Move the HUD"};
 
 	private HelferWissen() {}
 
@@ -83,6 +123,8 @@ public final class HelferWissen {
 			"rezept", "rezepte", "craften", "crafte", "craft", "crafting", "bauen", "baue", "bau", "herstellen", "stelle",
 			"machen", "mache", "recipe", "make", "anleitung"));
 
+	static boolean fuellwort(String w) { return FUELLWOERTER.contains(w); }
+
 	/**
 	 * Wortstamm für die Suche: einfache deutsche (und englische) Endungen weg –
 	 * „Fackeln“ → „fackel“, „Truhen“ → „truh“, „Bretter“ → „brett“, „Spitzhacken“ → „spitzhack“, „torches“ → „torch“.
@@ -96,8 +138,47 @@ public final class HelferWissen {
 		return w;
 	}
 
-	/** Beste Antwort zur Frage oder null. */
+	/** Beste Antwort zur Frage oder null: feste Antworten und Rezepte gegen die genauen Spielwerte abgewogen. */
 	public static Eintrag finde(String frage) {
+		String n = " " + norm(frage) + " ";
+		double[] wertung = new double[1];
+		if (GESCHICHTE.matcher(n).find()) return suche(frage, wertung, true);
+		Eintrag alt = suche(frage, wertung, false);
+		Spielwissen.Treffer neu = Spielwissen.finde(frage);
+		if (neu == null) return alt;
+		if (alt == null) return neu.eintrag;
+		if (neu.sicherheit == 0) return alt;
+		if (neu.sicherheit == 3) return wertung[0] < 7.5 ? neu.eintrag : alt;
+		if (alt.rezept != null) {
+			if (rezeptFrage(frage)) return alt;
+			boolean anderes = neu.ding.art == 'i' && !neu.ding.id.equals(alt.ergebnis);
+			return anderes && (nennt(n, alt.rezeptDe, neu.laenge) || nennt(n, alt.rezeptEn, neu.laenge)) ? alt : neu.eintrag;
+		}
+		if (KAMPF.matcher(n).find()) return alt;
+		return wertung[0] < (neu.sicherheit == 2 ? 5 : 3) ? neu.eintrag : alt;
+	}
+
+	/** Steht der Name vollständig in der Frage und ist er länger? „Banner (Weiß)“ ist genauer als „Banner“. */
+	private static boolean nennt(String frage, String name, int laenger) {
+		String kurz = norm(name).replace(" ", "");
+		return kurz.length() > laenger && frage.replace(" ", "").contains(kurz);
+	}
+
+	/** Fragen zur Geschichte des Spiels: Spielwerte helfen da nicht, sonst hilft das Wiki. */
+	private static final Pattern GESCHICHTE = Pattern.compile(" (wann (kam|kommt|erschien|wurde)|erschienen|veroeffentlicht|erfinder|erfunden|entwickler von minecraft|when (was|did|will)|released|who (made|created|invented)|wer hat minecraft) ");
+	/** Hier helfen die Tipps zum Kämpfen mehr als Zahlen. */
+	private static final Pattern KAMPF = Pattern.compile(" (pvp|tipps?|tips?|kampf|kaempfen|bedwars|skywars|fight) ");
+
+	private static boolean rezeptFrage(String frage) {
+		for (String w : norm(frage).split(" ")) if (REZEPT_WORTE.contains(w)) return true;
+		return false;
+	}
+
+	/**
+	 * Beste feste Antwort nach Stichworten; ihre Punktzahl steht danach in {@code wertung[0]}.
+	 * Antworten zur Geschichte des Spiels (erstes Stichwort „geschichte“) kommen nur mit {@code geschichte} – und dann nur diese.
+	 */
+	private static Eintrag suche(String frage, double[] wertung, boolean geschichte) {
 		String n = " " + norm(frage) + " ";
 		String[] alle = n.trim().split(" ");
 		boolean rezeptFrage = false;
@@ -113,9 +194,10 @@ public final class HelferWissen {
 		String[] staemme = new String[woerter.length];
 		for (int i = 0; i < woerter.length; i++) staemme[i] = stamm(woerter[i]);
 
-		Eintrag beste = null;
-		double besteWertung = 0;
+		Eintrag beste = null, rezept = null;
+		double besteWertung = 0, rezeptWertung = 0;      // bestes Rezept, ohne Wörter wie „craften“ gezählt
 		for (Eintrag e : WISSEN) {
+			if ("geschichte".equals(e.stichworte[0]) != geschichte) continue;
 			double w = 0;
 			double[] proWort = new double[woerter.length];   // jedes Wort der Frage zählt nur einmal
 			for (String k : e.stichworte) {
@@ -157,12 +239,22 @@ public final class HelferWissen {
 				}
 			}
 			for (double p : proWort) w += p;
+			if (e.rezept != null) {
+				double r = w;
+				for (int i = 0; i < woerter.length; i++) if (REZEPT_WORTE.contains(woerter[i])) r -= proWort[i];
+				if (r > rezeptWertung) { rezeptWertung = r; rezept = e; }
+			}
 			if (w > 0 && e.rezept != null && rezeptFrage) w += 0.6;   // „Rezept …“ / „wie baue ich …“
 			if (w > besteWertung) {
 				besteWertung = w;
 				beste = e;
 			}
 		}
+		if (beste != null && "rezept".equals(beste.stichworte[0]) && rezeptWertung >= 1.8) {   // „how to craft a beacon“ meint nicht alle Rezepte
+			beste = rezept;
+			besteWertung = rezeptWertung;
+		}
+		wertung[0] = besteWertung;
 		return besteWertung >= 1.8 ? beste : null;
 	}
 
@@ -176,9 +268,9 @@ public final class HelferWissen {
 		if (roh.matches(".*[äöüß].*")) de += 2;
 		String[] deutsch = {"ich", "wie", "was", "wo", "der", "die", "das", "und", "ist", "nicht", "ein", "eine", "einen", "mit",
 				"baue", "bauen", "mache", "machen", "rezept", "bekomme", "finde", "gibt", "fuer", "für", "man", "kann", "welche", "warum",
-				"brauche", "geht", "craften", "herstellen", "zeig", "erklär", "erklaer", "mein", "meine", "gegen", "beste", "besten"};
+				"brauche", "geht", "craften", "droppt", "beute", "handel", "auf", "fuer", "woher", "zaehmen", "truhe", "verzauberungen", "spawnt", "herstellen", "zeig", "erklär", "erklaer", "mein", "meine", "gegen", "beste", "besten"};
 		String[] englisch = {"how", "what", "where", "the", "is", "do", "does", "i", "make", "get", "find", "can", "recipe", "you",
-				"my", "why", "which", "best", "against", "craft", "show", "explain", "with"};
+				"my", "why", "which", "best", "rate", "trades", "chest", "breed", "of", "to", "who", "when", "potion", "enchantments", "against", "craft", "show", "explain", "with"};
 		for (String w : norm(roh).split(" ")) {
 			for (String d : deutsch) if (w.equals(norm(d))) de++;
 			for (String e : englisch) if (w.equals(e)) en++;
@@ -188,7 +280,7 @@ public final class HelferWissen {
 		return standard;
 	}
 
-	private static int abstand(String a, String b) {
+	static int abstand(String a, String b) {
 		int[] v = new int[b.length() + 1];
 		for (int j = 0; j <= b.length(); j++) v[j] = j;
 		for (int i = 1; i <= a.length(); i++) {
@@ -205,14 +297,14 @@ public final class HelferWissen {
 
 	public static String unbekannt(boolean englisch) {
 		return englisch
-				? "Hmm, I don't know that one yet. I know a lot about the Bambus Client (HUD, FPS, cosmetics, servers, updates) and about Minecraft (recipes, diamonds, Nether, enchanting, PvP). Try one of the suggestions above!"
-				: "Hmm, das weiß ich leider noch nicht. Ich kenne mich gut aus mit dem Bambus Client (HUD, FPS, Kosmetik, Server, Updates) und mit Minecraft (Rezepte, Diamanten, Nether, Zaubern, PvP). Probier einen der Vorschläge oben!";
+				? "Hmm, I don't know that, and I found nothing in the Minecraft Wiki either. Try naming the thing directly – for example “creeper drops”, “desert temple loot” or “librarian trades”."
+				: "Hmm, das weiß ich nicht, und im Minecraft Wiki habe ich auch nichts gefunden. Nenn das Ding am besten direkt beim Namen – zum Beispiel „Creeper Drops“, „Beute Wüstentempel“ oder „Handel Bibliothekar“.";
 	}
 
 	public static String begruessung(boolean englisch) {
 		return englisch
-				? "Hi! I'm the Bambus Helper. Ask me anything about the client or Minecraft – for example how to get more FPS, how to craft an enchanting table, or what a W-tap is. I work completely offline."
-				: "Hi! Ich bin der Bambus-Helfer. Frag mich alles zum Client oder zu Minecraft – zum Beispiel, wie du mehr FPS bekommst, wie man einen Zaubertisch baut oder was ein W-Tap ist. Ich funktioniere komplett ohne Internet.";
+				? "Hi! I'm the Bambus Helper. Ask me anything about the client or Minecraft: drop rates, chest loot, mobs, enchantments, trades, potions and every recipe. I know that offline; anything else I look up in the Minecraft Wiki."
+				: "Hi! Ich bin der Bambus-Helfer. Frag mich alles zum Client oder zu Minecraft: Drop-Raten, Truhen, Mobs, Verzauberungen, Handel, Tränke und jedes Rezept. Das kenne ich auch ohne Internet; den Rest schlage ich im Minecraft Wiki nach.";
 	}
 
 	private static final Pattern ZAHL = Pattern.compile("(-?\\d+)");
@@ -253,15 +345,15 @@ public final class HelferWissen {
 				"Gern geschehen! Wenn du noch etwas wissen willst, frag einfach.",
 				"You're welcome! If you want to know anything else, just ask.");
 		e("wer bist du,was bist du,bist du eine ki,who are you,are you an ai,was kannst du,what can you do",
-				"Ich bin der Bambus-Helfer, ein Hilfe-Chat im Launcher und im Spiel (RECHTS-SHIFT → HELFER). Ich bin keine echte KI, sondern kenne viele Antworten zum Client und zu Minecraft – dafür funktioniere ich ohne Internet und kostenlos.",
-				"I'm the Bambus Helper, a help chat in the launcher and in game (RIGHT SHIFT → HELPER). I'm not a real AI, but I know lots of answers about the client and Minecraft – and I work offline and for free.");
+				"Ich bin der Bambus-Helfer, ein Hilfe-Chat im Launcher und im Spiel (RECHTS-SHIFT → HELFER). Ich bin keine echte KI, sondern kenne viele Antworten zum Client und zu Minecraft – dazu die genauen Drop-Raten, Truhen und Werte aus dem Spiel. Was ich nicht weiß, schlage ich im Minecraft Wiki nach.",
+				"I'm the Bambus Helper, a help chat in the launcher and in game (RIGHT SHIFT → HELPER). I'm not a real AI, but I know lots of answers about the client and Minecraft plus the exact drop rates, chests and values from the game. What I don't know I look up in the Minecraft Wiki.");
 
 		// ====================================================== Client
 		e("installieren,installation,einrichten,starten,spielen,install,setup,start,play,how to play",
 				"So geht's: Im Launcher auf SPIELEN klicken – beim ersten Mal wird alles automatisch eingerichtet. Dann öffnet sich der offizielle Minecraft Launcher: dort das Profil „Bambus Client“ wählen und auf Spielen klicken. Du brauchst Minecraft Java Edition.",
 				"Here's how: click PLAY in the launcher – the first time, everything is set up automatically. Then the official Minecraft Launcher opens: choose the “Bambus Client” profile there and click Play. You need Minecraft Java Edition.")
 				.aktion("Zur Startseite", "Go to home", "start");
-		e("minecraft kaufen,brauche ich minecraft,java edition,bedrock,need minecraft,buy minecraft",
+		e("minecraft kaufen,brauche ich minecraft,java edition,bedrock,java bedrock,bedrock edition,bedrock version,need minecraft,buy minecraft",
 				"Zum Spielen brauchst du Minecraft: Java Edition (die PC-Version von minecraft.net). Mit der Bedrock-Version (Handy, Konsole, Windows-Store-„Minecraft für Windows“) funktioniert Bambus nicht.",
 				"To play you need Minecraft: Java Edition (the PC version from minecraft.net). Bambus doesn't work with the Bedrock version (phone, console, “Minecraft for Windows”).");
 		e("menue,menu,rechts shift,right shift,bambus menue,einstellungen im spiel,oeffnen im spiel,open menu",
@@ -586,17 +678,12 @@ public final class HelferWissen {
 						+ "(tief im Nether, Y 8–22, am besten mit Betten oder TNT sprengen).",
 				"Netherite gear isn't crafted directly: at the smithing table you combine the netherite upgrade (smithing template from bastions), the diamond item "
 						+ "and a netherite ingot. Netherite ingot = 4 netherite scrap + 4 gold ingots; smelt the scrap from ancient debris (deep in the Nether, Y 8–22, best blown up with beds or TNT).");
+		WISSEN.addAll(Spielwissen.mechanik());
 		for (Rezepte.Rezept r : Rezepte.ALLE) {
 			e(Rezepte.stichworte(r), Rezepte.text(r, false), Rezepte.text(r, true)).rezept(r);
 		}
 
 		// ====================================================== Minecraft – Wissen
-		e("diamant,diamanten,diamond,diamonds,wo finde ich diamanten,find diamonds",
-				"Diamanten findest du am häufigsten ganz tief unten, um Höhe Y −58 bis −59 (unter dem Tiefenschiefer-Übergang). Du brauchst mindestens eine Eisenspitzhacke. Tipp: Gänge im Abstand von 2 Blöcken graben und auf Lava aufpassen!",
-				"Diamonds are most common very deep, around Y −58 to −59. You need at least an iron pickaxe. Tip: dig tunnels 2 blocks apart and watch out for lava!");
-		e("netherite,antiker schrott,ancient debris,netherit",
-				"Netherite: Antiken Schrott im Nether suchen (am häufigsten um Y 15), im Ofen zu Netheritplatten schmelzen. 4 Platten + 4 Gold = 1 Netheritbarren. Mit einer Netherit-Schmiedevorlage (aus Bastionen) wertest du Diamant-Ausrüstung am Schmiedetisch auf.",
-				"Netherite: find ancient debris in the Nether (most common around Y 15) and smelt it into netherite scrap. 4 scrap + 4 gold = 1 netherite ingot. With a netherite upgrade smithing template (from bastions) you upgrade diamond gear at the smithing table.");
 		e("nether,netherportal,nether portal,portal bauen,build portal",
 				"Netherportal: Ein Rahmen aus Obsidian, mindestens 4 breit und 5 hoch (die Ecken darfst du weglassen, dann reichen 10 Obsidian). Dann innen mit Feuerzeug anzünden. Nimm Gold-Rüstung mit, damit Piglins dich in Ruhe lassen.",
 				"Nether portal: an obsidian frame at least 4 wide and 5 tall (you can skip the corners, then 10 obsidian is enough). Light the inside with flint and steel. Wear gold armor so piglins leave you alone.");
@@ -609,9 +696,6 @@ public final class HelferWissen {
 		e("dorfbewohner,handeln,villager,trading,smaragd,emerald",
 				"Dorfbewohner handeln mit Smaragden. Ihren Beruf bekommen sie durch einen Arbeitsblock (z. B. Lesepult = Bibliothekar mit Zauberbüchern). Rechtsklick öffnet das Handelsmenü.",
 				"Villagers trade with emeralds. They get their job from a workstation (e.g. lectern = librarian with enchanted books). Right-click opens the trading menu.");
-		e("elytra,fliegen,fly,flugel elytra",
-				"Elytra findest du im Ende: auf den Endschiffen bei den Endstädten (hinter dem Drachen-Ausgangsportal). Mit Feuerwerksraketen kannst du beim Fliegen beschleunigen.",
-				"You find elytra in the End: on End ships near End cities (through the gateway after the dragon). Use firework rockets to boost while flying.");
 		e("erste nacht,ueberleben,anfang,anfaenger,first night,survive,beginner,tipps survival",
 				"Erste Nacht: 1) Holz sammeln, Werkbank und Holzwerkzeuge bauen. 2) Stein abbauen für bessere Werkzeuge. 3) Vor der Nacht eine kleine Hütte bauen oder in einen Berg graben. 4) Fackeln aufstellen, damit keine Monster spawnen. 5) Schafe für ein Bett finden.",
 				"First night: 1) Collect wood, build a crafting table and wooden tools. 2) Mine stone for better tools. 3) Before night, build a small hut or dig into a hill. 4) Place torches so no monsters spawn. 5) Find sheep for a bed.");
@@ -621,7 +705,7 @@ public final class HelferWissen {
 		e("redstone,schaltung,kolben,piston",
 				"Redstone ist wie Strom in Minecraft: Redstone-Staub leitet Signale, Hebel und Knöpfe schalten sie, Kolben bewegen Blöcke. Ein Signal reicht 15 Blöcke weit – mit einem Verstärker geht es weiter.",
 				"Redstone is like electricity in Minecraft: redstone dust carries signals, levers and buttons switch them, pistons move blocks. A signal reaches 15 blocks – use a repeater to go further.");
-		e("creeper,zombie,skelett,enderman,monster,mobs",
+		e("monster,mobs,gegen monster,against monsters",
 				"Tipps gegen Monster: Creeper explodieren – weglaufen oder mit Schild blocken. Endermen nicht ansehen (oder Kürbis aufsetzen). Skelette hinter Deckung angreifen. Fackeln und Licht verhindern, dass Monster spawnen.",
 				"Tips against monsters: creepers explode – run or block with a shield. Don't look at endermen (or wear a pumpkin). Attack skeletons from behind cover. Torches and light stop monsters from spawning.");
 	}

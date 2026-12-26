@@ -79,6 +79,10 @@ tasks.named('processLauncherResources', ProcessResources) {
 	from('src/main/resources/assets/bambus/textures/fluegel') {
 		into 'fluegel'
 	}
+	// Drop-Raten, Truhen, Handel … für den Helfer (dieselbe Datei wie im Spiel)
+	from('src/main/resources/assets/bambus/helfer') {
+		into 'assets/bambus/helfer'
+	}
 	// neues Design: gleiche Schrift und gleiche Symbole wie im Spiel
 	from('src/main/resources/assets/bambus/font') {
 		include 'poppins.ttf'
