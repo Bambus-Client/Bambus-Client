@@ -21,7 +21,7 @@ final class SeiteStil extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
 	private static final int SPALTEN = 5, ABSTAND = 10, KARTE_B = (B - (SPALTEN - 1) * ABSTAND) / SPALTEN, KARTE_H = 90;
-	private static final int AUFBAU_B = (B - ABSTAND) / 2;
+	private static final int AUFBAU_B = (B - ABSTAND) / 2, AUFBAU_H = 156;
 	private static final int MAX_NAME = 20;
 
 	private final BambusLauncher l;
@@ -41,12 +41,13 @@ final class SeiteStil extends JPanel {
 	private void baue() {
 		inhalt.removeAll();
 		int y = titel("LAUNCHER", 0), i = 0;
-		AufbauKarte oben = new AufbauKarte(Aufbau.OBEN, "Neu", "Leiste oben, großes Startbild"), links = new AufbauKarte(Aufbau.LINKS, "Wie davor", "Leiste links, alte Startseite");
-		oben.setBounds(0, y, AUFBAU_B, KARTE_H);
-		links.setBounds(AUFBAU_B + ABSTAND, y, AUFBAU_B, KARTE_H);
+		AufbauKarte oben = new AufbauKarte(Aufbau.OBEN, "Leiste oben", "Großes Startbild,", "Profile als Kacheln"),
+				links = new AufbauKarte(Aufbau.LINKS, "Leiste links", "Alle Seiten untereinander,", "Übersicht auf dem Start");
+		oben.setBounds(0, y, AUFBAU_B, AUFBAU_H);
+		links.setBounds(AUFBAU_B + ABSTAND, y, AUFBAU_B, AUFBAU_H);
 		inhalt.add(oben);
 		inhalt.add(links);
-		y = titel("STYLES", y + KARTE_H + 16);
+		y = titel("STYLES", y + AUFBAU_H + 16);
 		for (Stil s : Stil.FERTIG) lege(new StilKarte(s, false), i++, y);
 		for (Stil s : l.stile) lege(new StilKarte(s, true), i++, y);
 		lege(new SpeicherKarte(), i++, y);
@@ -340,19 +341,39 @@ final class SeiteStil extends JPanel {
 		}
 	}
 
-	/** Ein Aufbau des Launchers als kleine Skizze. */
+	/** Ein Aufbau des Launchers mit seinem Bild: Ein Klick auf das Bild zeigt es groß, daneben wählt er ihn aus. */
 	private final class AufbauKarte extends Kachel {
-		private final String id, name, text;
+		private static final int BILD_B = 226, RAND = 10;
+		private final String id, name;
+		private final String[] text;
 
-		AufbauKarte(String id, String name, String text) {
+		AufbauKarte(String id, String name, String... text) {
 			this.id = id;
 			this.name = name;
 			this.text = text;
+			addMouseMotionListener(new MouseAdapter() {
+				@Override public void mouseMoved(MouseEvent e) { ueberBild(aufBild(e.getX())); }
+			});
+			addMouseListener(new MouseAdapter() {
+				@Override public void mouseExited(MouseEvent e) { ueberBild(false); }
+			});
+		}
+
+		private boolean ueberBild;
+
+		private void ueberBild(boolean wert) {
+			if (wert == ueberBild) return;
+			ueberBild = wert;
+			repaint();
+		}
+
+		private boolean aufBild(int x) {
+			return x < RAND + BILD_B;
 		}
 
 		@Override
 		void klick(int x, int y) {
-			waehleAufbau(id);
+			if (!aufBild(x) || AufbauFenster.zeige(this, id, Sprache.t(name), !gewaehlt())) waehleAufbau(id);
 		}
 
 		@Override
@@ -362,34 +383,49 @@ final class SeiteStil extends JPanel {
 
 		@Override
 		void male(Graphics2D g, int b, int h) {
-			int sx = 12, sy = 12, sb = 118, sh = h - 24;
-			Graphics2D s = (Graphics2D) g.create(sx, sy, sb, sh);
-			zeichneVorschau(s, l.hintergrund, NeonUI.themaFarben(NeonUI.thema()), sb, sh);
-			boolean links = id.equals(Aufbau.LINKS);
-			s.setColor(new Color(6, 11, 15, 200));
-			s.fillRect(0, 0, links ? 28 : sb, links ? sh : 11);
-			for (int i = 0; i < 4; i++) {   // Einträge der Leiste
-				s.setColor(i == 0 ? NeonUI.NEON : new Color(255, 255, 255, 120));
-				s.fillRoundRect(links ? 5 : 8 + i * 17, links ? 10 + i * 10 : 4, links ? 18 : 12, 3, 3, 3);
+			RoundRectangle2D form = new RoundRectangle2D.Float(RAND, RAND, BILD_B, h - 2 * RAND, 10, 10);
+			java.awt.Shape clip = g.getClip();
+			NeonUI.schneide(g, form);
+			g.drawImage(klein(), RAND, RAND, BILD_B, h - 2 * RAND, null);
+			if (ueberBild) {
+				g.setColor(new Color(6, 11, 15, 120));
+				g.fill(form);
 			}
-			s.setColor(new Color(255, 255, 255, 200));
-			s.fillRoundRect(links ? 38 : 8, links ? 10 : 20, 40, 6, 6, 6);
-			s.setColor(NeonUI.NEON);
-			s.fillRoundRect(links ? 84 : 8, links ? 46 : 32, 26, 9, 5, 5);
-			s.setColor(new Color(20, 30, 38, 220));
-			for (int i = 0; i < 3; i++) s.fillRoundRect(links ? 38 + i * 25 : 8 + i * 36, links ? 24 : 48, links ? 22 : 32, 13, 4, 4);
-			s.dispose();
+			g.setClip(clip);
 			g.setStroke(new BasicStroke(1f));
-			g.setColor(new Color(255, 255, 255, 50));
-			g.drawRect(sx, sy, sb - 1, sh - 1);
-			int tx = sx + sb + 18;
-			g.setFont(NeonUI.titel(16));
+			g.setColor(new Color(255, 255, 255, ueberBild ? 140 : 50));
+			g.draw(form);
+			int x = RAND + BILD_B, y = h - RAND;   // Lupe: hier geht es zur großen Ansicht
+			g.setColor(new Color(6, 11, 15, 210));
+			g.fillRoundRect(x - 36, y - 36, 30, 30, 8, 8);
+			NeonUI.icon(g, "suche", x - 29, y - 29, 16, ueberBild ? NeonUI.NEON : Color.WHITE);
+
+			int tx = x + 18;
+			g.setFont(NeonUI.titel(17));
 			g.setColor(NeonUI.TEXT);
-			g.drawString(name, tx, h / 2 - 4);
+			g.drawString(name, tx, 40);
 			g.setFont(NeonUI.normal(12));
 			g.setColor(NeonUI.GRAU);
-			g.drawString(NeonUI.passend(g, text, b - tx - 40), tx, h / 2 + 17);
-			if (gewaehlt()) NeonUI.icon(g, "haken", b - 34, h / 2 - 9, 18, NeonUI.NEON);
+			for (int i = 0; i < text.length; i++) g.drawString(NeonUI.passend(g, text[i], b - tx - 12), tx, 64 + i * 18);
+			if (gewaehlt()) {
+				NeonUI.icon(g, "haken", tx, h - 32, 16, NeonUI.NEON);
+				g.setColor(NeonUI.NEON);
+				g.drawString("Ausgewählt", tx + 22, h - 20);
+			}
+		}
+
+		/** Das Bild in doppelter Kartengröße – sauber verkleinert und auch vergrößert noch scharf. */
+		private BufferedImage klein() {
+			return vorschau.computeIfAbsent("aufbau-" + id + Sprache.englisch(), k -> {
+				int b = 2 * BILD_B, h = 2 * (AUFBAU_H - 2 * RAND);
+				BufferedImage i = new BufferedImage(b, h, BufferedImage.TYPE_INT_RGB);
+				BufferedImage gross = AufbauFenster.bild(id);
+				if (gross == null) return i;
+				double s = Math.max(b / (double) gross.getWidth(), h / (double) gross.getHeight());
+				int zb = (int) Math.ceil(gross.getWidth() * s), zh = (int) Math.ceil(gross.getHeight() * s);
+				i.createGraphics().drawImage(gross.getScaledInstance(zb, zh, java.awt.Image.SCALE_SMOOTH), (b - zb) / 2, (h - zh) / 2, null);
+				return i;
+			});
 		}
 	}
 

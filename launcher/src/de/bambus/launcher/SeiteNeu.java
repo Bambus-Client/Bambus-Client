@@ -26,7 +26,7 @@ final class SeiteNeu extends JPanel {
 					"Bambus-Helfer: alle Drop-Raten, Truhen, Mobs, Tränke und Händler als Tabelle, der Rest aus dem Minecraft Wiki",
 					"Style Manager: 9 fertige Styles oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern",
 					"SPIELEN startet von allein (Windows): Der Minecraft Launcher geht auf und schließt sich wieder",
-					"Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links",
+					"Launcher wählbar: Leiste oben oder Leiste links, mit Bildern im Style Manager",
 					"Mod-Manager: installierte Mods suchen und filtern, Bilder ansehen, .jar hineinziehen",
 					"Einstellungs-Code: Module mit Anordnung und alle Minecraft-Einstellungen mit einem Code teilen",
 					"Profil-Menü: jedes Profil direkt spielen, Mods hinzufügen auf eigener Seite mit Suche und Icons",

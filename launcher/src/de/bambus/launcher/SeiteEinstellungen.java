@@ -182,7 +182,7 @@ final class SeiteEinstellungen extends JPanel {
 		karte(g, "AUSSEHEN", X, REIHE3, B, REIHE3_H);
 		g.setFont(NeonUI.normal(12));
 		g.setColor(NeonUI.GRAU);
-		g.drawString("Launcher neu oder wie davor, Styles, Hintergrund, Farben und Design", X + RAND, REIHE3 + 52);
+		g.drawString("Leiste oben oder links, Styles, Hintergrund, Farben und Design", X + RAND, REIHE3 + 52);
 		g.setFont(NeonUI.normal(11));
 		g.drawString(Startseite.pflichthinweis(), X, REIHE3 + REIHE3_H + 70);
 		g.dispose();

@@ -147,7 +147,7 @@ final class Sprache {
 		g("Fertigen Style wählen oder selbst bauen – Hintergrund und Farbe gelten auch im Spiel.", "Pick a ready-made style or build your own – background and colour also apply in game.");
 		g("Ozean", "Ocean"); g("Regenbogen", "Rainbow"); g("ANZEIGE", "DISPLAY"); g("AUSSEHEN", "LOOK"); g("UPDATES", "UPDATES");
 		g("Sprache", "Language"); g("Schriftgröße", "Text size"); g("Bambus-Symbol anlegen", "Create a Bambus icon");
-		g("Launcher neu oder wie davor, Styles, Hintergrund, Farben und Design", "New or previous launcher, styles, background, colours and design");
+		g("Leiste oben oder links, Styles, Hintergrund, Farben und Design", "Bar at the top or on the left, styles, background, colours and design");
 		g("Alle Profile", "All profiles"); g("Mods und Version dieses Profils einstellen", "Set up this profile's mods and version");
 		g("Rang", "Rank"); g("Einstellungen", "Settings"); g("Helfer", "Helper"); g("Neuigkeiten", "News");
 		g("Mit Microsoft anmelden", "Sign in with Microsoft"); g("Profile", "Profiles");
@@ -417,13 +417,14 @@ final class Sprache {
 		g("▶ SPIELEN", "▶ PLAY"); g("+ DAZU", "+ ADD"); g("✓ DRIN", "✓ ADDED");
 		g("Mods suchen – z. B. Sodium, Iris, Zoom …", "Search mods – e.g. Sodium, Iris, Zoom …");
 		g("SPIELEN startet von allein (Windows): Der Minecraft Launcher geht auf und schließt sich wieder", "PLAY starts by itself (Windows): the Minecraft Launcher opens and closes again");
-		g("Launcher wählbar: „Neu“ mit Leiste oben oder „Wie davor“ mit Leiste links", "Choose your launcher: “New” with a top bar or “Like before” with a side bar");
+		g("Launcher wählbar: Leiste oben oder Leiste links, mit Bildern im Style Manager", "Choose your launcher: top bar or side bar, with pictures in the style manager");
 		g("Launcher-Fenster an Rändern und Ecken größer ziehen, Vollbild ohne schwarze Ränder", "Drag the launcher window bigger at its edges and corners, full screen without black bars");
 		g("SPIELEN startet schneller, und fehlende Bibliotheken von Mods installiert der Autofix von selbst", "PLAY starts faster, and the autofix installs libraries that mods are missing by itself");
 		g("Bambus-Helfer: alle Drop-Raten, Truhen, Mobs, Tränke und Händler als Tabelle, der Rest aus dem Minecraft Wiki", "Bambus helper: all drop rates, chests, mobs, potions and trades as tables, the rest from the Minecraft Wiki");
 		g("Mod-Manager: installierte Mods suchen und filtern, Bilder ansehen, .jar hineinziehen", "Mod manager: search and filter installed mods, view pictures, drop in a .jar");
-		g("LAUNCHER", "LAUNCHER"); g("Neu", "New"); g("Wie davor", "Like before"); g("Leiste oben, großes Startbild", "Top bar, big home picture");
-		g("Leiste links, alte Startseite", "Side bar, previous home page"); g("Launcher wechseln", "Switch launcher"); g("NEU STARTEN", "RESTART"); g("SPÄTER", "LATER");
+		g("LAUNCHER", "LAUNCHER"); g("Neu", "New"); g("Leiste oben", "Top bar"); g("Großes Startbild,", "Big home picture,"); g("Profile als Kacheln", "profiles as tiles");
+		g("Leiste links", "Side bar"); g("Alle Seiten untereinander,", "All pages in a list,"); g("Übersicht auf dem Start", "overview on the home page");
+		g("DIESEN NEHMEN", "USE THIS ONE"); g("Launcher wechseln", "Switch launcher"); g("NEU STARTEN", "RESTART"); g("SPÄTER", "LATER");
 		g("Der andere Launcher erscheint nach einem Neustart. Jetzt neu starten?", "The other launcher appears after a restart. Restart now?");
 		g("Bitte schließe den Launcher und öffne ihn wieder.", "Please close the launcher and open it again.");
 		g("ALLE", "ALL"); g("AN", "ON"); g("AUS", "OFF"); g("ALLE AN", "ALL ON"); g("ALLE AUS", "ALL OFF"); g("NÜTZLICH", "USEFUL");
