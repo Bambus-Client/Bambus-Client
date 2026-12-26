@@ -111,7 +111,7 @@ final class DirektStart {
 		String assetIndex = assets(vanilla, f);
 
 		f.melde("Java für Minecraft wird geprüft …", 80);
-		Path bambusJava = BambusJava.passtZu(installer.version()) ? BambusJava.sorge(installer.spielOrdner, f, 80) : null;
+		Path bambusJava = BambusJava.passtZu(installer.version()) ? BambusJava.sorge(installer.spielOrdner) : null;
 		Path java = bambusJava != null ? bambusJava : java(vanilla, f);
 
 		Path natives = mc.resolve("bin").resolve("bambus-" + installer.version());

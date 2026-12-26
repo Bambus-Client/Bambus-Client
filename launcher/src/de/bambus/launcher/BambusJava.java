@@ -60,14 +60,13 @@ final class BambusJava {
 		return Files.isRegularFile(java) ? java : null;
 	}
 
-	/** Richtet die Bambus-Java ein, falls nötig. Gibt sie zurück – oder null, wenn es (gerade) nicht geht. */
-	static Path sorge(Path spielOrdner, Installer.Fortschritt f, int prozent) {
+	/** Richtet die Bambus-Java ein, falls nötig (lädt dann etwa 60 MB). Gibt sie zurück – oder null, wenn es (gerade) nicht geht. */
+	static synchronized Path sorge(Path spielOrdner) {
 		Path da = java(spielOrdner);
 		if (da != null) return da;
 		String p = plattform();
 		if (p == null) return null;
 		try {
-			f.melde("Bambus-Java wird geladen (einmalig, etwa 60 MB) …", prozent);
 			byte[] archiv = Installer.lade(String.format(QUELLE, String.format(BUILD, p)));
 			if (!pruefsumme(p).equals(sha512(archiv))) throw new IOException("Prüfsumme der Bambus-Java stimmt nicht");
 			Path ziel = ordner(spielOrdner, p);

@@ -696,10 +696,11 @@ final class SeiteMeinSpiel extends JPanel {
 			pruefen.setText(Sprache.t("PRÜFE …"));
 			Thread t = new Thread(() -> {
 				try {
-					java.nio.file.Files.createDirectories(l.installer.modsOrdner);
-					Installer.Fortschritt f = (text, prozent) -> { };
-					l.installer.letzteHinweise = l.mods.installiere(f, 0, 100);
-					ModAutofix.ablauf(l, l.installer, l.mods, f, false);
+					l.installer.richteModsEin();
+					ModPruefung.Problem fehlt = befund.klasse == null || ModPruefung.vorhanden(l.installer, befund.klasse) ? null
+							: ModPruefung.absturz(l.installer, l.mods, befund.modId, befund.klasse);
+					if (fehlt != null) ModAutofix.nachFehlstart(l, l.installer, l.mods, fehlt);
+					else ModAutofix.ablauf(l, l.installer, l.mods, (text, prozent) -> { }, false);
 				} catch (Exception ex) {
 					SwingUtilities.invokeLater(() -> Meldung.zeige(l, Sprache.t("Prüfen fehlgeschlagen: " + ex.getMessage()), Sprache.t("Bambus Launcher"), Meldung.Art.WARNUNG));
 				} finally {

@@ -143,7 +143,7 @@ while ($true) {
 		Start-Sleep -Seconds 4   # beim eigenen Update schließt und öffnet er sich selbst
 		if ([McLauncher]::Fenster('MCLWindow').Count -eq 0) { Melde 'ZU'; exit 1 }
 	}
-	Start-Sleep -Milliseconds 700
+	Start-Sleep -Milliseconds 300
 }
 Melde 'GEDRUECKT'
 

@@ -15,11 +15,13 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Richtet den Bambus Client im offiziellen Minecraft Launcher ein:
@@ -100,7 +102,9 @@ final class Installer {
 	 * Welten umbauen, und sie wären in der alten Version nicht mehr zu öffnen.
 	 */
 	void nutzeVersion(String v) {
-		version = kenntVersion(v) ? v : MC_VERSION;
+		String neu = kenntVersion(v) ? v : MC_VERSION;
+		if (loaderBekannt && neu.equals(version)) return;   // schon eingestellt, der Loader muss nicht noch einmal gesucht werden
+		version = neu;
 		loader = LOADER_VERSION;
 		loaderBekannt = false;
 		startOrdner = startOrdner(version);
@@ -270,6 +274,13 @@ final class Installer {
 		}
 		Files.createDirectories(modsOrdner);
 
+		// Was nicht aufeinander warten muss, läuft gleichzeitig
+		long beginn = System.currentTimeMillis();
+		CompletableFuture<Void> launcherZu = CompletableFuture.runAsync(MinecraftStart::schliesseLauncher);
+		// Bambus-Java: Mixin-Mods ohne Neustart. Klappt der Download nicht, startet Minecraft mit Mojangs Java.
+		CompletableFuture<Path> java = CompletableFuture.supplyAsync(() -> BambusJava.passtZu(version) ? BambusJava.sorge(spielOrdner) : null);
+		if (mods != null) mods.bereiteVor(true);
+
 		f.melde("Minecraft " + version + " wird vorbereitet …", 5);
 		sucheLoader();
 
@@ -293,15 +304,25 @@ final class Installer {
 					+ " noch nicht. Dieses Profil startet mit Fabric und deinen Mods.");
 		}
 
-		// Bambus-Java: Mixin-Mods ohne Neustart. Klappt der Download nicht, startet Minecraft mit Mojangs Java.
-		Path java = BambusJava.passtZu(version) ? BambusJava.sorge(spielOrdner, f, 85) : null;
+		if (!java.isDone()) f.melde("Bambus-Java wird geladen (einmalig, etwa 60 MB) …", 85);
+		Path bambusJava = java.join();
 
 		f.melde("Profil „" + profilName() + "“ wird angelegt …", 90);
-		MinecraftStart.schliesseLauncher();
-		launcherProfil(ramGb, java);
+		launcherZu.join();
+		if (System.currentTimeMillis() - beginn > 10_000) MinecraftStart.schliesseLauncher();   // inzwischen vielleicht wieder geöffnet
+		launcherProfil(ramGb, bambusJava);
 		MinecraftStart.zeigeJavaSeite(mcOrdner);
 
 		f.melde("Fertig! Viel Spaß mit dem Bambus Client.", 100);
+	}
+
+	/** Nur die Mods des aktiven Profils einrichten, ohne zu starten – für „MODS PRÜFEN“. */
+	void richteModsEin() throws IOException {
+		Fortschritt f = (text, prozent) -> { };
+		Files.createDirectories(modsOrdner);
+		mods.bereiteVor(true);
+		fabricApi(f);
+		letzteHinweise = mods.installiere(f, 0, 100);
 	}
 
 	/** Gibt es die Datei und enthält sie ein vollständiges JSON-Objekt? */
@@ -384,6 +405,7 @@ final class Installer {
 		if (!MC_VERSION.equals(version)) {   // neuere Minecraft-Versionen: eigene Mod, wird bei Bedarf geladen
 			if (!Updater.holeMod(modLinie(version), ziel, tmp, f)) return;
 		} else if (modEingebaut()) {   // beim Selbst-Update kommt die Mod mit dem neuen Launcher
+			if (modAktuell(ziel)) return;
 			try (InputStream in = Installer.class.getResourceAsStream("/" + MOD_DATEI)) {
 				Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
 			}
@@ -406,6 +428,14 @@ final class Installer {
 					Files.deleteIfExists(p);
 				}
 			}
+		}
+	}
+
+	/** Liegt genau die eingebaute Mod schon im Mods-Ordner? */
+	private static boolean modAktuell(Path ziel) throws IOException {
+		if (!Files.isRegularFile(ziel)) return false;
+		try (InputStream in = Installer.class.getResourceAsStream("/" + MOD_DATEI)) {
+			return Arrays.equals(liesAlles(in), Files.readAllBytes(ziel));
 		}
 	}
 

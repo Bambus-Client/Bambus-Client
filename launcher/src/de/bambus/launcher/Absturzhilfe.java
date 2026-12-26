@@ -1,13 +1,18 @@
 package de.bambus.launcher;
 
+import de.bambus.mods.FehlendeKlasse;
+
 import java.io.IOException;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -33,6 +38,8 @@ final class Absturzhilfe {
 		String auszug = "";
 		/** Id und Name der Mod, die den Fehler verursacht hat (null = unbekannt). */
 		String modId, modName;
+		/** Klasse aus einer Bibliothek, die {@link #modId} beim Absturz fehlte (null = daran lag es nicht). */
+		String klasse;
 	}
 
 	/** {Suchtext im Bericht, Überschrift, Erklärung, Was tun} – von oben nach unten geprüft. */
@@ -120,29 +127,73 @@ final class Absturzhilfe {
 	private static final String[] STARTFEHLER = {"incompatible mod set", "incompatible mods found", "modresolutionexception",
 			"could not execute entrypoint", "mixin apply for mod"};
 
-	/** So lange muss ein Bericht unverändert sein: Er ist dann fertig, und der Startschutz im Spiel hatte Zeit aufzuräumen. */
-	private static final int RUHE_MS = 8000;
+	/**
+	 * So lange muss die Datei unverändert sein – dann ist sie fertig geschrieben. Nach einem Absturzbericht braucht der
+	 * Startschutz im Spiel einen Moment, um sich zu melden; bricht Fabric ab, läuft er noch gar nicht.
+	 */
+	private static final int RUHE_LOG_MS = 500, RUHE_BERICHT_MS = 1200;
 
-	/** Ist Minecraft nach diesem Zeitpunkt wegen einer Mod nicht gestartet? Sonst null. */
-	static Befund startfehler(Path startOrdner, long seit) {
-		List<Quelle> quellen = new ArrayList<>();
-		Path crash = neuester(startOrdner.resolve("crash-reports"), "", ".txt");
-		if (crash != null) quellen.add(new Quelle(crash, false));
-		Path log = startOrdner.resolve("logs").resolve("latest.log");
-		if (Files.isRegularFile(log)) quellen.add(new Quelle(log, true));
+	/** Was der Startwächter zuletzt gelesen hat (Datei → Stand), damit er nichts zweimal untersucht. */
+	private static final Map<Path, Stand> GESEHEN = new HashMap<>();
+
+	private static final class Stand {
+		long groesse = -1, geaendert, seit;
+		boolean untersucht;
+		int inhalt;
+	}
+
+	/** Ist Minecraft nach diesem Zeitpunkt wegen einer Mod nicht gestartet? Sonst null. Jeder Bericht zählt nur einmal. */
+	static synchronized Befund startfehler(Path startOrdner, long seit) {
 		Befund neuester = null;
-		for (Quelle q : quellen) {
-			if (q.wann <= seit || q.wann > System.currentTimeMillis() - RUHE_MS) continue;
-			String klein = lies(q.datei).toLowerCase(Locale.ROOT);
-			// Im Protokoll zählt nur Fabrics Abbruch; Mixin-Warnungen stehen dort auch, wenn das Spiel läuft
-			for (int i = 0; i < (q.log ? 3 : STARTFEHLER.length); i++) {
-				if (!klein.contains(STARTFEHLER[i])) continue;
-				Befund b = untersuche(q);
-				if (b.gefunden && (neuester == null || b.wann > neuester.wann)) neuester = b;
-				break;
-			}
+		Path crash = neuester(startOrdner.resolve("crash-reports"), "", ".txt");
+		if (crash != null && !startschutzArbeitet(startOrdner, crash)) neuester = startfehlerIn(new Quelle(crash, false), seit);
+		Path log = startOrdner.resolve("logs").resolve("latest.log");
+		Befund b = Files.isRegularFile(log) ? startfehlerIn(new Quelle(log, true), seit) : null;
+		return b != null && (neuester == null || b.wann > neuester.wann) ? b : neuester;
+	}
+
+	private static Befund startfehlerIn(Quelle q, long seit) {
+		if (q.wann <= seit || !fertig(q)) return null;
+		String text = lies(q.datei), klein = text.toLowerCase(Locale.ROOT);
+		Stand s = GESEHEN.get(q.datei);
+		s.untersucht = true;
+		if (s.inhalt == text.hashCode()) return null;   // nur neu gestempelt, z. B. beim Schließen von Fabrics Fehlerfenster
+		s.inhalt = text.hashCode();
+		// Im Protokoll zählt nur Fabrics Abbruch; Mixin-Warnungen stehen dort auch, wenn das Spiel läuft
+		for (int i = 0; i < (q.log ? 3 : STARTFEHLER.length); i++) {
+			if (!klein.contains(STARTFEHLER[i])) continue;
+			Befund b = untersuche(q);
+			return b.gefunden ? b : null;
 		}
-		return neuester;
+		return null;
+	}
+
+	/**
+	 * Wird die Datei nicht mehr größer, und ist dieser Stand noch nicht untersucht? Gefragt wird die geöffnete Datei:
+	 * Solange Minecraft sie offen hält, zeigt Windows im Ordner noch die alte Größe und Zeit.
+	 */
+	private static boolean fertig(Quelle q) {
+		long groesse;
+		try (SeekableByteChannel k = Files.newByteChannel(q.datei)) {
+			groesse = k.size();
+		} catch (IOException e) {
+			return false;
+		}
+		long jetzt = System.currentTimeMillis();
+		Stand s = GESEHEN.computeIfAbsent(q.datei, d -> new Stand());
+		if (s.groesse != groesse || s.geaendert != q.wann) {
+			s.groesse = groesse;
+			s.geaendert = q.wann;
+			s.seit = jetzt;
+			s.untersucht = false;
+		}
+		return !s.untersucht && jetzt - s.seit >= (q.log ? RUHE_LOG_MS : RUHE_BERICHT_MS);
+	}
+
+	/** Räumt gerade (oder schon fertig) der Startschutz im Spiel hinter diesem Absturz auf? Dann hält sich der Launcher heraus. */
+	private static boolean startschutzArbeitet(Path startOrdner, Path bericht) {
+		Path zeichen = startOrdner.resolve("config").resolve("bambus").resolve("neustart").resolve("rettung.txt");
+		return zeichen.toFile().lastModified() >= bericht.toFile().lastModified();
 	}
 
 	private static Path neuester(Path ordner, String anfang, String ende) {
@@ -183,6 +234,12 @@ final class Absturzhilfe {
 		if (b.modId != null && keineEchteMod(b.modId)) {
 			b.modId = null;   // Minecraft, Fabric und der Bambus Client schaltet man nicht ab
 			b.modName = null;
+		}
+		b.klasse = q.log || b.modId == null ? null : FehlendeKlasse.aus(text);
+		if (b.klasse != null) {
+			b.ueberschrift = "Einer Mod fehlt eine Bibliothek";
+			b.erklaerung = "„" + (b.modName != null ? b.modName : b.modId) + "“ braucht eine andere Mod, hat das aber nicht angegeben. Gefehlt hat: " + b.klasse;
+			b.rat = "Oben „MODS PRÜFEN“ drücken: Der Launcher sucht die fehlende Mod und installiert sie.";
 		}
 		if (b.modId != null && b.rat.indexOf('„') < 0) {
 			b.rat += " Die verdächtige Mod: „" + (b.modName != null ? b.modName : b.modId)

@@ -156,12 +156,18 @@ public final class Neustart {
 		Path notiz = arbeit.resolve("zurueckgesetzt.txt"), erfolg = arbeit.resolve("geaendert.txt");
 		try {
 			if (Files.isRegularFile(notiz)) {
-				List<String> namen = new ArrayList<>();
-				for (String z : Files.readAllLines(notiz)) if (z.startsWith("+")) namen.add(z.substring(1));
-				zurueckgenommen = namen.isEmpty() ? "Minecraft ist beim Start abgestürzt – Änderungen zurückgenommen"
-						: "Absturz beim Start – wieder aus: " + String.join(", ", namen);
-				Hinweise.zeige("mods", namen.isEmpty() ? "Mods zurückgesetzt" : "Absturz – jetzt aus:",
-						namen.isEmpty() ? "Minecraft ist beim Start abgestürzt" : String.join(", ", namen), 0xFFFF5A6E);
+				List<String> namen = new ArrayList<>(), geholt = new ArrayList<>();
+				for (String z : Files.readAllLines(notiz)) {
+					if (z.startsWith("+")) namen.add(z.substring(1));
+					else if (z.startsWith("!")) geholt.add(z.substring(1));
+				}
+				if (!geholt.isEmpty()) Hinweise.zeige("mods", "Fehlende Mod installiert", String.join(", ", geholt), 0xFF4ADE80);
+				if (!namen.isEmpty() || geholt.isEmpty()) {
+					zurueckgenommen = namen.isEmpty() ? "Minecraft ist beim Start abgestürzt – Änderungen zurückgenommen"
+							: "Absturz beim Start – wieder aus: " + String.join(", ", namen);
+					Hinweise.zeige("mods", namen.isEmpty() ? "Mods zurückgesetzt" : "Absturz – jetzt aus:",
+							namen.isEmpty() ? "Minecraft ist beim Start abgestürzt" : String.join(", ", namen), 0xFFFF5A6E);
+				}
 			} else if (Files.isRegularFile(erfolg) && marker != null) {
 				List<String> zeilen = Files.readAllLines(erfolg);
 				Hinweise.zeige("mods", "Mods übernommen", zeilen.size() == 1 ? zeilen.get(0) : zeilen.size() + " Änderungen", 0xFF4ADE80);

@@ -9,6 +9,9 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,8 +23,8 @@ import java.util.regex.Pattern;
 final class MinecraftStart {
 
 	private static final String SKRIPT = "minecraft-start.ps1";
-	/** Programmnamen des Launchers: Installer von minecraft.net und Microsoft Store. */
-	private static final String[] PROGRAMME = {"MinecraftLauncher.exe", "Minecraft.exe"};
+	/** Programmnamen des Launchers, klein geschrieben: Installer von minecraft.net und Microsoft Store. */
+	private static final String[] PROGRAMME = {"minecraftlauncher.exe", "minecraft.exe"};
 	private static final int SCHLIESSEN_MS = 10_000;
 	/** Welche Seite der Launcher zuletzt zeigte – steht als Text in einem Text, daher die Schrägstriche. */
 	private static final Pattern SEITE = Pattern.compile("(\\\\\"lastVisitedPage\\\\\"\\s*:\\s*\\\\\")[^\\\\\"]*(\\\\\")");
@@ -36,12 +39,12 @@ final class MinecraftStart {
 	static void schliesseLauncher() {
 		if (!moeglich()) return;
 		try {
-			boolean offen = false;
-			for (String p : PROGRAMME) offen |= laeuft(p) && befehl("taskkill", "/IM", p) != null;   // ohne /F: er darf in Ruhe speichern
+			List<String> offen = laufende();
+			for (String p : offen) befehl("taskkill", "/IM", p);   // ohne /F: er darf in Ruhe speichern
 			long ende = System.currentTimeMillis() + SCHLIESSEN_MS;
-			while (offen && System.currentTimeMillis() < ende) {
-				Thread.sleep(300);
-				offen = laeuft(PROGRAMME[0]) || laeuft(PROGRAMME[1]);
+			while (!offen.isEmpty() && System.currentTimeMillis() < ende) {
+				Thread.sleep(100);
+				offen = laufende();
 			}
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
@@ -108,9 +111,14 @@ final class MinecraftStart {
 		}
 	}
 
-	private static boolean laeuft(String programm) throws IOException, InterruptedException {
-		String liste = befehl("tasklist", "/NH", "/FI", "IMAGENAME eq " + programm);
-		return liste != null && liste.toLowerCase(java.util.Locale.ROOT).contains(programm.toLowerCase(java.util.Locale.ROOT));
+	/** Welche der {@link #PROGRAMME} gerade laufen – mit einer Abfrage für alle, denn jede dauert unter Windows spürbar. */
+	private static List<String> laufende() throws IOException, InterruptedException {
+		List<String> offen = new ArrayList<>();
+		String liste = befehl("tasklist", "/NH", "/FO", "CSV");
+		if (liste == null) return offen;
+		String klein = liste.toLowerCase(Locale.ROOT);
+		for (String p : PROGRAMME) if (klein.contains("\"" + p + "\"")) offen.add(p);
+		return offen;
 	}
 
 	/** Führt einen kurzen Windows-Befehl aus; null, wenn er hängt. */

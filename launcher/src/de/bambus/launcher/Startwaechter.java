@@ -10,7 +10,7 @@ import java.nio.file.Path;
  */
 final class Startwaechter {
 
-	private static final int TAKT_MS = 4000;
+	private static final int TAKT_MS = 500;
 
 	private final BambusLauncher l;
 
@@ -46,7 +46,7 @@ final class Startwaechter {
 		l.letzterFehler = b.wann;
 		SwingUtilities.invokeAndWait(l::speichereLauncherEinstellungen);
 
-		ModPruefung.Problem absturz = b.modId == null ? null : ModPruefung.absturz(l.installer, l.mods, b.modId);
+		ModPruefung.Problem absturz = b.modId == null ? null : ModPruefung.absturz(l.installer, l.mods, b.modId, b.klasse);
 		ModAutofix.nachFehlstart(l, l.installer, l.mods, absturz);
 		SwingUtilities.invokeLater(() -> {
 			l.modsSeite.aktualisiere();

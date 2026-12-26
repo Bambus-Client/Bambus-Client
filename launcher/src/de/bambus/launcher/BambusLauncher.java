@@ -144,6 +144,7 @@ public final class BambusLauncher extends JFrame {
 				new Willkommen(l).setVisible(true);   // erster Start: Sprache, Name, Look, Leistung
 			}
 			Startwaechter.starte(l);
+			l.mods.bereiteVor(false);                 // damit SPIELEN gleich loslegen kann
 			l.fortschritt.tagesBonus();               // Blätter fürs Einloggen
 			l.fortschritt.pruefeErfolge(l);
 			if (!l.fortschritt.verlorenerRang.isEmpty()) {
