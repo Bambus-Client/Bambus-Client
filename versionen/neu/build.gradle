@@ -103,6 +103,10 @@ processResources {
 	filesMatching('fabric.mod.json') {
 		expand werte
 	}
+	// Mixins, die es nur für neuere Versionen gibt
+	if (vergleiche(mc, '26.2') >= 0) filesMatching('bambus.mixins.json') {
+		filter { String z -> z.replace('"ScreenEffectRendererMixin",', '"ScreenEffectRendererMixin", "SkyRendererMixin",') }
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {

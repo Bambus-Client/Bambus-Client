@@ -1,4 +1,5 @@
 ## Neu in Version 3.4.0
+- Bambus Turbo – eigene Technik für mehr FPS (Mod-Menü → Module → „Extras“): Die Welt wird mit weniger Bildpunkten gezeichnet und danach mit einem eigenen Filter scharf auf Fenstergröße gebracht. Hand, HUD und Menüs bleiben voll aufgelöst. Die Automatik nimmt immer die höchste Auflösung, mit der deine Ziel-FPS erreicht werden, und lässt das Bild scharf, wenn nicht die Grafikkarte bremst, sondern der Prozessor. Läuft zusammen mit Sodium; bei Iris-Shaderpacks macht Turbo Pause.
 - Launcher-Fenster größer und kleiner ziehen: an jedem Rand und jeder Ecke. Schrift, Bilder und Knöpfe wachsen mit und bleiben scharf, und der Launcher merkt sich die Größe.
 - Vollbild ohne schwarze Ränder: Hintergrundbild und Leiste reichen jetzt auf jedem Bildschirm bis an den Rand, auch bei Ultrabreit. Vollbild geht nun auch auf kleinen Bildschirmen.
 - SPIELEN startet schneller: Bambus bereitet Mods, Fabric und Java schon vor, während der Launcher offen ist, und fragt Modrinth mehrere Dinge gleichzeitig. Bis Minecraft an der Reihe ist, vergeht nur noch ein Bruchteil der Zeit; auch der erste Start mit vielen neuen Mods lädt etwa doppelt so schnell.

@@ -11,6 +11,7 @@ import de.bambus.client.Einstellbar;
 import de.bambus.client.Einstellung;
 import de.bambus.client.Texturen;
 import de.bambus.client.Visuals;
+import de.bambus.client.turbo.Turbo;
 import de.bambus.client.BambusClient;
 import de.bambus.client.BambusConfig;
 import de.bambus.client.Fadenkreuz;
@@ -605,6 +606,8 @@ public class BambusMenuScreen extends Screen {
 				() -> c.freelook, () -> c.freelook = !c.freelook, Farben.NEON, "freelook", null));
 		extraKarte(k, suche, c, "EXTRAS", "gamma helligkeit nachtsicht", new Karte("Fullbright", "Alles hell · ⚠ nicht überall erlaubt",
 				() -> c.fullbright, () -> c.fullbright = !c.fullbright, Farben.NEON, "fullbright", null));
+		extraKarte(k, suche, c, "EXTRAS", "fps leistung performance boost auflösung upscaling skalierung", new Karte("Bambus Turbo", Turbo.status(),
+				() -> c.turbo, Turbo::umschalten, Farben.NEON, "turbo", () -> oeffneEinstellungen(Turbo.EINSTELLUNGEN)));
 		extraKarte(k, suche, c, "EXTRAS", "fps leistung performance", new Karte("Low-End-Modus", "Sparsame Grafik für langsame PCs",
 				() -> c.lowEnd, () -> Visuals.lowEnd(minecraft, !c.lowEnd), Farben.NEON, "low-end", null));
 		String zeit = Visuals.ZEITEN[Math.floorMod(c.zeitModus, Visuals.ZEITEN.length)], wetter = Visuals.WETTER[Math.floorMod(c.wetterModus, Visuals.WETTER.length)];
