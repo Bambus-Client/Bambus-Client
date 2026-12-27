@@ -14,10 +14,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Kleine Neon-Karten unten rechts: fahren ein, bleiben kurz und gleiten wieder hinaus.
- * Z. B. „Bambus aktualisiert“, „Freund online“, „Screenshot gespeichert“, „Profil geladen“.
- */
 public final class Hinweise {
 
 	private static final int BREITE = 160;
@@ -29,8 +25,8 @@ public final class Hinweise {
 	private static final class Hinweis {
 		final String symbol, titel, text;
 		final int farbe;
-		long seit = -1;           // startet erst, wenn die Karte zum ersten Mal sichtbar ist
-		float y = Float.NaN;      // gleitet nach, wenn eine Karte darüber verschwindet
+		long seit = -1;
+		float y = Float.NaN;
 
 		Hinweis(String symbol, String titel, String text, int farbe) {
 			this.symbol = symbol;
@@ -49,7 +45,6 @@ public final class Hinweise {
 	public static void zeige(String symbol, String titel, String text, int farbe) {
 		if (!BambusClient.config.hinweise) return;
 		synchronized (LISTE) {
-			// gleiche Meldung nicht doppelt stapeln
 			for (Hinweis h : LISTE) {
 				if (h.titel.equals(titel) && h.text.equals(text)) { h.seit = h.seit < 0 ? -1 : System.currentTimeMillis() - REIN; return; }
 			}
@@ -58,7 +53,6 @@ public final class Hinweise {
 		}
 	}
 
-	/** Beim Start: Willkommen bzw. „aktualisiert“ nach einem automatischen Update. */
 	public static void versionPruefen() {
 		BambusConfig c = BambusClient.config;
 		if (c.letzteVersion == null || c.letzteVersion.isEmpty()) {
@@ -72,7 +66,6 @@ public final class Hinweise {
 		}
 	}
 
-	/** Alle 2 Sekunden schauen, ob ein Freund in der Spielerliste aufgetaucht ist. */
 	public static void tick(Minecraft mc) {
 		ClientPacketListener verbindung = mc.getConnection();
 		if (verbindung == null || mc.player == null) {
@@ -100,7 +93,7 @@ public final class Hinweise {
 			long jetzt = System.currentTimeMillis();
 			int sb = mc.getWindow().getGuiScaledWidth();
 			int sh = mc.getWindow().getGuiScaledHeight();
-			float zielY = sh - 8 - HOEHE - (mc.player != null && mc.screen == null ? 34 : 0);   // über der Hotbar-Höhe
+			float zielY = sh - 8 - HOEHE - (mc.player != null && mc.screen == null ? 34 : 0);
 			Iterator<Hinweis> it = LISTE.iterator();
 			List<Hinweis> sichtbar = new ArrayList<>();
 			while (it.hasNext()) {
@@ -108,7 +101,6 @@ public final class Hinweise {
 				if (h.seit < 0) h.seit = jetzt;
 				if (jetzt - h.seit > DAUER + RAUS) it.remove(); else sichtbar.add(h);
 			}
-			// neueste unten, ältere schieben sich nach oben
 			for (int i = sichtbar.size() - 1; i >= 0; i--) {
 				Hinweis h = sichtbar.get(i);
 				long alter = jetzt - h.seit;
@@ -128,12 +120,10 @@ public final class Hinweise {
 		g.fill(x, y, x + BREITE, y + HOEHE, 0xE6060B12);
 		Neon.leuchtRahmen(g, x, y, BREITE, HOEHE, Farben.alpha(h.farbe, 170), 0.6f);
 		g.fill(x, y, x + 2, y + HOEHE, h.farbe);
-		// Symbol in einem kleinen leuchtenden Feld
 		g.fill(x + 6, y + 6, x + 24, y + 24, Farben.alpha(h.farbe, 36));
 		Symbole.zeichne(g, h.symbol, x + 7, y + 7, 2, h.farbe);
 		g.drawString(font, Sprache.t(font.plainSubstrByWidth(Sprache.t(h.titel), BREITE - 34)), x + 29, y + 6, Farben.WEISS, false);
 		Neon.text(g, font, font.plainSubstrByWidth(Sprache.t(h.text), (int) ((BREITE - 34) / 0.75f)), x + 29, y + 18, 0.75f, Farben.GRAU, false);
-		// Restzeit als dünner Balken
 		g.fill(x + 2, y + HOEHE - 1, x + 2 + Math.round((BREITE - 2) * Math.max(0, rest)), y + HOEHE, Farben.alpha(h.farbe, 160));
 	}
 }

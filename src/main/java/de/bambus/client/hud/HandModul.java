@@ -7,14 +7,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 
-/** Das Item in der Hand mit Haltbarkeit bzw. Anzahl (früher Teil der Rüstungsanzeige). */
 public class HandModul extends HudModul {
 
 	private final Option haltbarkeit = option("haltbarkeit", "Haltbarkeit als Zahl", true);
 	private final Option zweiteHand = option("zweitehand", "Auch Zweithand (Schild, Totem …)", false);
 
 	public HandModul() {
-		// x = 10000: ganz rechts, direkt unter der Rüstung
 		super("hand", "Item in der Hand", 10000, 74, true, "Haltbarkeit bzw. Anzahl deines Items", "PVP");
 	}
 

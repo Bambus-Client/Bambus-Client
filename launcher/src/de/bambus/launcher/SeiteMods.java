@@ -23,15 +23,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * PROFILE: Zuerst die Liste aller Profile (sortierbar, als Liste oder Kacheln) – jedes lässt sich direkt
- * spielen. Ein Klick öffnet ein Profil mit seinen installierten Mods; „+ MODS HINZUFÜGEN“ führt zu einer
- * eigenen Seite mit Suche bei Modrinth und CurseForge, mit Mod-Icons. Gespielt wird mit dem aktiven Profil.
- */
 final class SeiteMods extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, VB = BambusLauncher.SEITE_B;
-	private static final int HB = (VB - 16) / 2, RX = X + HB + 16;   // halbe Breite und Beginn der rechten Hälfte
+	private static final int HB = (VB - 16) / 2, RX = X + HB + 16;
 
 	private final BambusLauncher l;
 	private final ModVerwaltung mods;
@@ -39,20 +34,16 @@ final class SeiteMods extends JPanel {
 	private final JPanel profilListe = liste();
 	private final ModListe installiert;
 	private final ModSuche entdecken;
-	/** Mods, nach deren Icon gerade gefragt wird. */
 	private final Set<String> iconGefragt = new HashSet<>();
 
-	/** Bauteile der Profil-Liste bzw. des geöffneten Profils – je nach Ansicht sichtbar. */
 	private final List<JComponent> listeTeile = new ArrayList<>();
 	private final List<JComponent> profilTeile = new ArrayList<>();
 	private List<JComponent> sammeln;
-	/** Ansicht: Profil-Liste, geöffnetes Profil oder „Mods hinzufügen“. */
 	private static final int LISTE = 0, PROFIL = 1, ENTDECKEN = 2;
 	private int ansicht = LISTE;
 	private final Map<String, NeonUI.UmrissKnopf> sortKnoepfe = new HashMap<>();
 	private NeonUI.UmrissKnopf ansichtKnopf, aktivierenKnopf, pruefKnopf;
 	private boolean profilOffen;
-	/** Minecraft-Version, zu der die Treffer der Suche passen. */
 	private String sucheFuer = "";
 
 	SeiteMods(BambusLauncher l) {
@@ -61,7 +52,6 @@ final class SeiteMods extends JPanel {
 		setOpaque(false);
 		setLayout(null);
 
-		// ---- Ansicht 1: Liste aller Profile
 		sammeln = listeTeile;
 		String[][] sortierungen = {
 				{ModVerwaltung.NACH_ZULETZT, "ZULETZT"}, {ModVerwaltung.NACH_NAME, "NAME"},
@@ -83,7 +73,6 @@ final class SeiteMods extends JPanel {
 		knopf("+ NEUES PROFIL", NeonUI.NEON, X + VB - 150, 102, 150, 32, this::neuesProfil);
 		teil(scroll(profilListe, X, 148, VB + 14, 452));
 
-		// ---- Ansicht 2: ein geöffnetes Profil
 		sammeln = profilTeile;
 		knopf("← PROFILE", NeonUI.CYAN, X, 104, 112, 32, this::zurListe).setToolTipText("Zurück zur Liste aller Profile");
 		int kx = X + VB - 5 * 92 - 4 * 8;
@@ -98,7 +87,6 @@ final class SeiteMods extends JPanel {
 		knopf("KOPIE", NeonUI.GRAU, kx + 300, 104, 92, 32, this::profilKopieren).setToolTipText("Profil mit allen Mods kopieren");
 		knopf("LÖSCHEN", NeonUI.PINK, kx + 400, 104, 92, 32, this::profilLoeschen).setToolTipText("Profil löschen");
 
-		// ---- installierte Mods (volle Breite), darüber FPS-Boost und MODS HINZUFÜGEN
 		boost = new BoostKarte();
 		boost.setBounds(X, 154, HB, 58);
 		teil(boost);
@@ -131,7 +119,6 @@ final class SeiteMods extends JPanel {
 		profilSpielen.addActionListener(e -> spielenMit(mods.offenesProfil()));
 		teil(profilSpielen);
 
-		// ---- Ansicht 3: Mods hinzufügen (Modrinth / CurseForge mit Icons und Suche)
 		entdecken = new ModSuche(l, 498, () -> {
 			installiert.aktualisiere();
 			zeigeAnsicht(PROFIL);
@@ -148,7 +135,6 @@ final class SeiteMods extends JPanel {
 		zeigeAnsicht(false);
 	}
 
-	/** .jar-Dateien lassen sich direkt auf ein geöffnetes Profil ziehen. */
 	private final class ModAblage extends javax.swing.TransferHandler {
 		@Override
 		public boolean canImport(TransferSupport s) {
@@ -161,7 +147,7 @@ final class SeiteMods extends JPanel {
 			if (!canImport(s)) return false;
 			try {
 				List<File> dateien = (List<File>) s.getTransferable().getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor);
-				SwingUtilities.invokeLater(() -> nimmDateien(dateien));   // erst loslassen, dann vielleicht eine Meldung zeigen
+				SwingUtilities.invokeLater(() -> nimmDateien(dateien));
 				return true;
 			} catch (Exception e) {
 				return false;
@@ -175,7 +161,6 @@ final class SeiteMods extends JPanel {
 		return c;
 	}
 
-	/** Profil-Liste (false) oder geöffnetes Profil (true) zeigen. */
 	private void zeigeAnsicht(boolean profil) {
 		zeigeAnsicht(profil ? PROFIL : LISTE);
 	}
@@ -190,20 +175,17 @@ final class SeiteMods extends JPanel {
 		repaint();
 	}
 
-	/** Seite „Mods hinzufügen“ des geöffneten Profils. */
 	private void zeigeEntdecken() {
 		zeigeAnsicht(ENTDECKEN);
 		entdecken.oeffne();
 	}
 
-	/** Profil aktivieren und Minecraft starten (der Fortschritt erscheint auf der Startseite). */
 	void spielenMit(String id) {
 		waehleAktiv(id);
 		l.zeige("start");
 		l.spielen();
 	}
 
-	/** Anderes Profil zum Spielen wählen (ein geöffnetes Profil wird dabei geschlossen). */
 	void waehleAktiv(String id) {
 		mods.oeffne(null);
 		mods.setzeAktivesProfil(id);
@@ -211,12 +193,10 @@ final class SeiteMods extends JPanel {
 		zeigeAnsicht(LISTE);
 	}
 
-	/** Zurück auf der Startseite gilt wieder das aktive Profil – sonst startete SPIELEN das nur geöffnete. */
 	void schliesseProfil() {
 		if (ansicht != LISTE && !l.start.istBeschaeftigt()) zurListe();
 	}
 
-	/** Öffnet ein Profil: erst jetzt lassen sich seine Mods einstellen. */
 	void oeffneProfil(String id) {
 		if (!mods.versionDesProfils(id).equals(sucheFuer)) entdecken.verwerfen();
 		sucheFuer = mods.versionDesProfils(id);
@@ -240,8 +220,6 @@ final class SeiteMods extends JPanel {
 		k.addActionListener(e -> aktion.run());
 		return teil(k);
 	}
-
-	// ============================================================ Profile
 
 	private void baueProfile() {
 		profilListe.removeAll();
@@ -269,7 +247,6 @@ final class SeiteMods extends JPanel {
 		repaint();
 	}
 
-	/** Fragt Name und Minecraft-Version ab (eigenes Fenster mit Versions-Karten). {name, version} oder null. */
 	private String[] frageProfil(String titel, String vorschlagName, String vorschlagVersion) {
 		return VersionsWahl.frageProfil(l, titel, vorschlagName, vorschlagVersion);
 	}
@@ -280,12 +257,10 @@ final class SeiteMods extends JPanel {
 		return name.isEmpty() ? null : name;
 	}
 
-	/** Das geöffnete Profil. */
 	private ModVerwaltung.Profil offen() {
 		return mods.profil(mods.offenesProfil());
 	}
 
-	/** Fragt Name und Version ab, legt das Profil an und öffnet es. */
 	void neuesProfil() {
 		String[] a = frageProfil("Neues Profil", "Profil " + (mods.profile().size() + 1), Installer.MC_VERSION);
 		if (a != null) {
@@ -301,7 +276,6 @@ final class SeiteMods extends JPanel {
 		}
 	}
 
-	/** Minecraft-Version eines bestehenden Profils ändern. */
 	private void profilVersion() {
 		ModVerwaltung.Profil p = offen();
 		String neu = VersionsWahl.frageVersion(l, p.version);
@@ -335,9 +309,6 @@ final class SeiteMods extends JPanel {
 		}
 	}
 
-	// ============================================================ Installiert
-
-	/** Für Mods ohne gespeichertes Icon nachfragen (im Hintergrund) – klappt es nicht, beim nächsten Anzeigen wieder. */
 	void fehlendeIconsSuchen() {
 		List<String> neu = new ArrayList<>();
 		for (String k : mods.ohneIcon()) {
@@ -358,7 +329,6 @@ final class SeiteMods extends JPanel {
 		t.start();
 	}
 
-	/** Profil aktivieren, Mods einrichten und prüfen – im Hintergrund, mit Autofix-Fenster. */
 	private void modsPruefen() {
 		if (!pruefKnopf.isEnabled()) return;
 		mods.setzeAktivesProfil(mods.offenesProfil());
@@ -387,7 +357,6 @@ final class SeiteMods extends JPanel {
 		nimmDateien(DateiWahl.mehrere(l, "Fabric-Mod (.jar) für Minecraft " + mods.versionOffen() + " auswählen", "jar"));
 	}
 
-	/** Kopiert Fabric-Mods in den Mods-Ordner; alles andere wird genannt und übergangen. */
 	private void nimmDateien(List<File> dateien) {
 		StringBuilder fehler = new StringBuilder();
 		for (File f : dateien) {
@@ -408,8 +377,6 @@ final class SeiteMods extends JPanel {
 		boost.repaint();
 		zeigeAnsicht(ansicht);
 	}
-
-	// ============================================================ Zeichnen
 
 	@Override
 	protected void paintComponent(Graphics graphics) {
@@ -456,7 +423,6 @@ final class SeiteMods extends JPanel {
 		g.dispose();
 	}
 
-	/** Kopf der Seite „Mods hinzufügen“. */
 	private void zeichneEntdecken(Graphics2D g) {
 		ModVerwaltung.Profil p = offen();
 		g.setFont(NeonUI.titel(30));
@@ -468,7 +434,6 @@ final class SeiteMods extends JPanel {
 		versionsSchild(g, p, X + VB, 36);
 	}
 
-	/** Schild mit der Minecraft-Version eines Profils. */
 	private static void versionsSchild(Graphics2D g, ModVerwaltung.Profil p, int rechts, int y) {
 		String text = "MINECRAFT " + p.version;
 		Color farbe = p.mitBambus() ? NeonUI.NEON : NeonUI.CYAN;
@@ -515,12 +480,6 @@ final class SeiteMods extends JPanel {
 		return sp;
 	}
 
-	// ============================================================ Bauteile
-
-	/**
-	 * Ein Profil als Zeile: Bild der Minecraft-Version, Name, Mods, zuletzt benutzt (als Kachel: {@link ProfilKarte}).
-	 * Klick öffnet das Profil; „AKTIVIEREN“ macht es zum Profil fürs Spielen.
-	 */
 	private final class ProfilEintrag extends JComponent {
 		private final ModVerwaltung.Profil p;
 		private final List<ModVerwaltung.ModBild> modListe;
@@ -557,7 +516,6 @@ final class SeiteMods extends JPanel {
 			return p.id.equals(mods.aktivesProfil());
 		}
 
-		/** Bild der Minecraft-Version des Profils (Titelbild zum Release), mit feinem Rand. */
 		private void versionsBild(Graphics2D g, int x, int y, int b, int h) {
 			VersionsBild.zeichne(g, p.version, x, y, b, h, 10, this);
 			g.setColor(new Color(255, 255, 255, 36));
@@ -565,12 +523,10 @@ final class SeiteMods extends JPanel {
 			g.draw(new RoundRectangle2D.Float(x + 0.5f, y + 0.5f, b - 1, h - 1, 10, 10));
 		}
 
-		/** Fläche des AKTIVIEREN-Knopfs bzw. des AKTIV-Abzeichens. */
 		private java.awt.Rectangle knopf() {
 			return new java.awt.Rectangle(getWidth() - 236, (getHeight() - 32) / 2, 108, 32);
 		}
 
-		/** Fläche des SPIELEN-Knopfs. */
 		private java.awt.Rectangle spielenKnopf() {
 			return new java.awt.Rectangle(getWidth() - 122, (getHeight() - 32) / 2, 108, 32);
 		}
@@ -599,7 +555,6 @@ final class SeiteMods extends JPanel {
 			int ix = 90 + g.getFontMetrics().stringWidth(info) + 12;
 			ProfilKarte.modIcons(g, l.icons, modListe, ix, 32, 16, b - 318 - ix);
 			schild(g, p, b - 246, h / 2 - 9);
-			// SPIELEN: aktiviert das Profil und startet Minecraft
 			java.awt.Rectangle sp = spielenKnopf();
 			RoundRectangle2D sf = new RoundRectangle2D.Float(sp.x, sp.y, sp.width, sp.height, 8, 8);
 			if (NeonUI.neu) {
@@ -618,7 +573,6 @@ final class SeiteMods extends JPanel {
 			}
 			g.setFont(NeonUI.mono(11));
 			NeonUI.zentriert(g, "▶ SPIELEN", sp.x, sp.y, sp.width, sp.height);
-			// Aktiv-Abzeichen oder AKTIVIEREN-Knopf
 			g.setFont(NeonUI.mono(11));
 			if (aktiv) {
 				g.setColor(NeonUI.alpha(NeonUI.NEON, 34));
@@ -635,7 +589,6 @@ final class SeiteMods extends JPanel {
 		}
 	}
 
-	/** Kleines Schild mit der Minecraft-Version, rechtsbündig ab x. */
 	private static void schild(Graphics2D g, ModVerwaltung.Profil p, int x, int y) {
 		Color farbe = p.mitBambus() ? NeonUI.NEON : NeonUI.CYAN;
 		g.setFont(NeonUI.mono(10));
@@ -646,7 +599,6 @@ final class SeiteMods extends JPanel {
 		NeonUI.zentriert(g, p.version, x - b, y, b, 18);
 	}
 
-	/** „12 Mods  ·  zuletzt vor 3 Std.“ */
 	static String kurzinfo(ModVerwaltung.Profil p, int anzahl) {
 		boolean en = Sprache.englisch();
 		return anzahl + (anzahl == 1 ? " Mod" : " Mods") + "  ·  "
@@ -657,7 +609,6 @@ final class SeiteMods extends JPanel {
 		return name == null || name.trim().isEmpty() ? "?" : name.trim().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
 	}
 
-	/** „vor 5 Min.“, „vor 3 Std.“, „vor 2 Tagen“ … */
 	private static String vor(long zeit) {
 		long s = Math.max(0, (System.currentTimeMillis() - zeit) / 1000);
 		boolean en = Sprache.englisch();
@@ -669,7 +620,6 @@ final class SeiteMods extends JPanel {
 		return en ? tage + " days ago" : "vor " + tage + " Tagen";
 	}
 
-	/** FPS-Boost-Karte: schaltet alle Leistungs-Mods des Profils gemeinsam. */
 	private final class BoostKarte extends JComponent {
 		private boolean ueber;
 
@@ -713,7 +663,7 @@ final class SeiteMods extends JPanel {
 
 	private static String kuerze(Graphics2D g, String s, int max) {
 		if (s == null) return "";
-		s = Sprache.t(s);   // erst übersetzen, dann kürzen
+		s = Sprache.t(s);
 		if (g.getFontMetrics().stringWidth(s) <= max) return s;
 		while (s.length() > 1 && g.getFontMetrics().stringWidth(s + "…") > max) s = s.substring(0, s.length() - 1);
 		return s + "…";

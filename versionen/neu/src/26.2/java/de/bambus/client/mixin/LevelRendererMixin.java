@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Bambus Turbo: Anfang und Ende der Welt im Bild. */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
 

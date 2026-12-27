@@ -1,12 +1,4 @@
-﻿# Drückt im offiziellen Minecraft Launcher auf „Spielen“ und schließt ihn, sobald Minecraft da ist (Windows).
-#
-# Der Launcher hat keine Startoption dafür. Bambus nutzt deshalb die Bedienhilfen von Windows (MSAA), über die auch
-# Vorlese-Programme Knöpfe finden und drücken: keine Mausbewegung, kein Zugriff auf Konto oder Passwort.
-# Gedrückt wird genau einmal und nur, wenn das Bambus-Profil ausgewählt ist. Fragt der Launcher danach etwas
-# (Hinweis zu veränderten Installationen), antwortet der Spieler selbst.
-#
-# Meldet je eine Zeile: GEDRUECKT, FRAGE, FERTIG, ZU (Launcher vorher geschlossen) oder ZEIT (nicht geklappt).
-param(
+﻿param(
 	[Parameter(Mandatory = $true)][string] $Profil,
 	[int] $Sekunden = 120,
 	[string] $Namen = 'C''hoari|Chwarae|Chơi|Gioca|Graj|Grej|Gwari|Hrať|Hrát|Hugâh|Igraj|Imir|Joacă|Joca|Jogar|Jolastu|Jouer|Juga|Jugar|Játék|Logħob|Luaj|Ludar|Lude|Ludi|Maglaro|Main|Mängi|Māwiltīs|Oyna|Pelaa|Play|Pley|Reih|Schbieln|Set sail|Sgiuga|Speel|Speelen|Spela|Spelen|Speule|Speulen|Spiele|Spielen|Spil|Spila|Spill|Spille|Spillen|Spilä|Spuin|Spylje|Spæl|Spün|Spēlēt|Xogar|Xugar|Zuga|Žaisti|ʎɐꞁԀ|Παιχνίδι|Бавити|Грати|Гуляць|Играй|Играть|Играј|Ойнау|Оонньооһун|Тоглох|Уйнарға|Уйнау|Խաղալ|הפעל|العب|بازی کردن|खेलें|খেলুন|விளையாட|เล่น|ຫຼິ້ນ|プレイ|开始游戏|戲|開始遊戲|플레이'
@@ -40,7 +32,6 @@ public static class McLauncher {
 	static bool profilDa;
 	static long groesse;
 	static IAccessible knopf;
-	/** Fragt der Launcher gerade etwas mit einem Kästchen zum Ankreuzen? */
 	public static bool Frage;
 
 	static bool IstKlasse(IntPtr h, string klasse) {
@@ -49,7 +40,6 @@ public static class McLauncher {
 		return s.ToString() == klasse;
 	}
 
-	/** Alle sichtbaren Fenster dieser Klasse. */
 	public static List<IntPtr> Fenster(string klasse) {
 		List<IntPtr> l = new List<IntPtr>();
 		EnumWindows(delegate(IntPtr h, IntPtr x) { if (IsWindowVisible(h) && IstKlasse(h, klasse)) l.Add(h); return true; }, IntPtr.Zero);
@@ -60,14 +50,13 @@ public static class McLauncher {
 		PostMessage(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
 	}
 
-	/** Liest die Seite im Launcher; true = Bambus-Profil ausgewählt und „Spielen“ bereit. */
 	public static bool Lies(IntPtr launcher, string profil, string[] namen) {
 		teile = 0; profilDa = false; groesse = 0; knopf = null; Frage = false;
 		Regex p = new Regex(Regex.Escape(profil) + @"(?! ?\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 		List<IntPtr> seiten = new List<IntPtr>();
 		EnumChildWindows(launcher, delegate(IntPtr h, IntPtr x) { if (IstKlasse(h, "Chrome_WidgetWin_1")) seiten.Add(h); return true; }, IntPtr.Zero);
 		foreach (IntPtr h in seiten) {
-			IntPtr r;   // sagt der Seite, dass eine Bedienhilfe da ist – erst dann beschreibt sie ihre Knöpfe
+			IntPtr r;
 			SendMessageTimeout(h, WM_GETOBJECT, IntPtr.Zero, (IntPtr) 1, 2, 2000, out r);
 			Guid g = new Guid("618736e0-3c3d-11cf-810c-00aa00389b71");
 			object o;
@@ -103,7 +92,6 @@ public static class McLauncher {
 		for (int i = 0; i < n; i++) Gehe(k[i] as IAccessible, tiefe + 1, profil, namen);
 	}
 
-	/** Der große Knopf zählt, nicht die kleinen in Listen. */
 	static void Merke(IAccessible a) {
 		int x, y, b, h;
 		try { a.accLocation(out x, out y, out b, out h, 0); } catch { return; }
@@ -124,30 +112,28 @@ public static class McLauncher {
 }
 '@
 
-# Fenster von Minecraft, die seit dem Start dieses Skripts dazugekommen sind
 function NeuesSpiel { [McLauncher]::Fenster('GLFW30') | Where-Object { $spieleVorher -notcontains $_ } }
 function Melde($wort) { [Console]::Out.WriteLine($wort); [Console]::Out.Flush() }
 
 $woerter = $Namen.Split('|')
-$spieleVorher = [McLauncher]::Fenster('GLFW30')   # ein schon laufendes Minecraft zählt nicht
+$spieleVorher = [McLauncher]::Fenster('GLFW30')
 $ende = (Get-Date).AddSeconds($Sekunden)
 $gesehen = $false
 while ($true) {
 	if ((Get-Date) -gt $ende) { Melde 'ZEIT'; exit 2 }
-	if (NeuesSpiel) { break }   # der Spieler war schneller
+	if (NeuesSpiel) { break }
 	$fenster = [McLauncher]::Fenster('MCLWindow')
 	if ($fenster.Count -gt 0) {
 		$gesehen = $true
 		if ([McLauncher]::Lies($fenster[0], $Profil, $woerter)) { [McLauncher]::Druecke(); break }
 	} elseif ($gesehen) {
-		Start-Sleep -Seconds 4   # beim eigenen Update schließt und öffnet er sich selbst
+		Start-Sleep -Seconds 4
 		if ([McLauncher]::Fenster('MCLWindow').Count -eq 0) { Melde 'ZU'; exit 1 }
 	}
 	Start-Sleep -Milliseconds 300
 }
 Melde 'GEDRUECKT'
 
-# Beim ersten Mal lädt der Launcher noch Dateien, das kann dauern. Zu geht er erst, wenn das Spiel wirklich offen ist.
 $ende = (Get-Date).AddMinutes(20)
 $gefragt = $false
 while ((Get-Date) -lt $ende) {

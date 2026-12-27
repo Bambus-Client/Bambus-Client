@@ -7,7 +7,6 @@ import net.minecraft.client.multiplayer.ServerData;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Server-Adresse (der Ping ist ein eigenes Modul, siehe {@link PingModul}). */
 public class ServerModul extends TextModul {
 
 	public ServerModul() {

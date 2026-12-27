@@ -35,27 +35,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * MODS: Fabric-Mods von Modrinth im Spiel suchen und hinzufügen, installierte an- und ausschalten.
- *
- * <p>Jede neue Mod wird geprüft: Einfache Mods laufen sofort ({@link LiveLader}). Mods mit neuen Spielinhalten
- * laden im Hauptmenü ohne Neustart – läuft gerade eine Welt, warten sie dort. Mixin-Mods baut {@link de.bambus.client.mods.MixinLive}
- * live ein, wenn das gefahrlos geht. Was übrig bleibt (Access Widener, unsichere Mixins & Co.), sammelt der Bildschirm samt Grund und bietet „Jetzt neu starten“ an: Minecraft startet
- * in etwa einer halben Minute neu und verbindet sich wieder mit der Welt oder dem Server ({@link Neustart}).
- * Wer weiterspielt, bekommt die Änderungen beim nächsten Start.</p>
- */
 public class ModBrowserScreen extends Screen {
 
 	private static final int ZEILE = 40;
 	private static final int GRUEN = 0xFF4ADE80;
-	/** Hinweis „braucht einen Neustart“ – warm, damit er sich von „läuft schon“ abhebt. */
 	private static final int BERNSTEIN = 0xFFFFC857;
-	/** Hinweis „lädt im Hauptmenü“ – kühl, liegt zwischen „läuft schon“ und „braucht einen Neustart“. */
 	private static final int HIMMEL = 0xFF7DD3FC;
-	/** Suche und Prüfungen, Symbole und Downloads getrennt – so hält keins davon die anderen auf. */
 	private static final ExecutorService ARBEIT = Executors.newCachedThreadPool(r -> faden(r, "Bambus Mods"));
 	private static final ExecutorService SYMBOLE = Executors.newFixedThreadPool(3, r -> faden(r, "Bambus Mod-Symbole"));
-	/** Eine Mod nach der anderen: Zwei, die dieselbe Bibliothek brauchen, laden sie sonst doppelt. */
 	private static final ExecutorService DOWNLOADS = Executors.newSingleThreadExecutor(r -> faden(r, "Bambus Mod-Downloads"));
 
 	private static Thread faden(Runnable r, String name) {
@@ -77,36 +64,26 @@ public class ModBrowserScreen extends Screen {
 	private float scroll;
 	private int inhaltHoehe;
 
-	// Entdecken
 	private final List<Modrinth.Treffer> treffer = new ArrayList<>();
 	private String gesucht;
 	private long sucheAb;
 	private int suchLauf;
-	/** Seit wann die laufende Suche wartet – Modrinth ist manchmal sehr langsam. */
 	private long suchBeginn;
 	private boolean laedt, mehrDa = true;
 	private String suchFehler;
-	/** Dateiname (.jar) → Modrinth-Projekt (leer, wenn Modrinth die Datei nicht kennt). */
 	private static final Map<String, String> PROJEKTE = new ConcurrentHashMap<>();
-	/** Modrinth-Projekte, die gerade im Mods-Ordner liegen (siehe {@link #dateienLaden}). */
 	private final Set<String> vorhanden = new HashSet<>();
-	/** In diesem Bildschirm hinzugefügte Projekte. */
 	private final Set<String> hinzugefuegt = new HashSet<>();
-	/** Projekt-Id → Stand beim Hinzufügen (Text) bzw. Fehler (mit „!“ davor). */
 	private final Map<String, String> stand = new HashMap<>();
-	/** Projekt-Id → wie die hinzugefügte Mod läuft: sofort (true) oder nach dem Neustart, mit Grund. */
 	private final Map<String, String> ergebnis = new HashMap<>();
 	private final Set<String> liveGeladen = new HashSet<>(), imMenue = new HashSet<>();
 
-	// Installiert
 	private List<Mods.Datei> dateien = List.of();
 	private int aenderungen;
 	private long dateienStand;
 
-	// Neustart
 	private boolean frage;
 	private List<String> probleme = List.of();
-	/** Warum der Neustart nicht im Hintergrund geht (null = er geht). */
 	private String nichtImHintergrund;
 	private long neustartAb;
 	private String meldung;
@@ -138,8 +115,6 @@ public class ModBrowserScreen extends Screen {
 		}
 		dateienLaden();
 	}
-
-	// ================================================================== Daten
 
 	private void sucheStarten() {
 		int lauf = ++suchLauf;
@@ -175,7 +150,6 @@ public class ModBrowserScreen extends Screen {
 		sucheStarten();
 	}
 
-	/** Fragt Modrinth, zu welchen Projekten die noch unbekannten Dateien im Mods-Ordner gehören. */
 	private static synchronized void projekteErmitteln() {
 		List<Mods.Datei> unbekannt = new ArrayList<>(Mods.dateien());
 		unbekannt.removeIf(d -> PROJEKTE.containsKey(d.jarName()));
@@ -184,7 +158,6 @@ public class ModBrowserScreen extends Screen {
 			Map<String, String> p = Modrinth.projekte(unbekannt);
 			for (Mods.Datei d : unbekannt) PROJEKTE.put(d.jarName(), p.getOrDefault(d.jarName(), ""));
 		} catch (Exception offline) {
-			// dann zeigt die Suche nicht an, was schon installiert ist – der nächste Versuch fragt noch einmal
 		}
 	}
 
@@ -194,7 +167,6 @@ public class ModBrowserScreen extends Screen {
 		dateienStand = System.currentTimeMillis();
 		vorhanden.clear();
 		for (Mods.Datei d : dateien) vorhanden.add(PROJEKTE.getOrDefault(d.jarName(), ""));
-		// wieder gelöscht: nicht mehr als „Hinzugefügt“ zeigen
 		for (Set<String> s : List.of(hinzugefuegt, liveGeladen, imMenue, ergebnis.keySet())) s.retainAll(vorhanden);
 	}
 
@@ -235,7 +207,7 @@ public class ModBrowserScreen extends Screen {
 					else if (wartet) melde(name + " lädt, sobald du im Hauptmenü bist");
 					else if (aus) melde(t.titel() + " ist gespeichert, aber aus – " + grund);
 					else melde(name + " ist gespeichert – läuft nach einem Neustart");
-				}).join();   // die nächste Mod erst prüfen, wenn diese läuft – sie könnte sie brauchen
+				}).join();
 			} catch (Exception e) {
 				minecraft.execute(() -> {
 					stand.put(t.id(), "!" + (e.getMessage() == null ? "Hat nicht geklappt" : e.getMessage()));
@@ -245,7 +217,6 @@ public class ModBrowserScreen extends Screen {
 		});
 	}
 
-	/** Hinweis oben rechts – bleibt auch stehen, während Minecraft Texte und Texturen neu lädt. */
 	private void live(String name) {
 		Hinweise.zeige("mods", "Ohne Neustart geladen", name, GRUEN);
 		melde(name + " läuft – ohne Neustart");
@@ -255,8 +226,6 @@ public class ModBrowserScreen extends Screen {
 		meldung = text;
 		meldungZeit = System.currentTimeMillis();
 	}
-
-	// ================================================================== Zeichnen
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
@@ -316,7 +285,6 @@ public class ModBrowserScreen extends Screen {
 			Ui.rund(g, px + pb - 7, ly, 3, lh, 1.5f, 0x12FFFFFF);
 			Ui.rund(g, px + pb - 7, by, 3, bh, 1.5f, Farben.alpha(Ui.akzent(), 190));
 		}
-		// weiterladen, wenn das Ende der Liste in Sicht kommt
 		if (seite == Seite.ENTDECKEN && mehrDa && !laedt && suchFehler == null && !treffer.isEmpty() && scroll > max - ZEILE * 3) sucheStarten();
 
 		fuss(g, fmx, fmy);
@@ -370,8 +338,6 @@ public class ModBrowserScreen extends Screen {
 		scroll = 0;
 		if (neu == Seite.INSTALLIERT) dateienLaden();
 	}
-
-	// ------------------------------------------------------------ Entdecken
 
 	private int entdecken(GuiGraphics g, int mx, int my, int y0) {
 		int x = px + 12, b = pb - 26;
@@ -440,8 +406,6 @@ public class ModBrowserScreen extends Screen {
 		}
 	}
 
-	// ------------------------------------------------------------ Installiert
-
 	private int installiert(GuiGraphics g, int mx, int my, int y0) {
 		int x = px + 12, b = pb - 26;
 		int y = y0;
@@ -480,7 +444,6 @@ public class ModBrowserScreen extends Screen {
 		}
 		Ui.deck = alt;
 
-		// Zustand als Pille
 		String[] p = switch (z) {
 			case AKTIV -> new String[]{"Aktiv", null};
 			case LIVE -> new String[]{"Live · ohne Neustart", "g"};
@@ -518,7 +481,6 @@ public class ModBrowserScreen extends Screen {
 		dateienLaden();
 	}
 
-	/** Wieder eingeschaltete Mod: läuft sie auch ohne Neustart? */
 	private void einschalten(Mods.Datei d) {
 		List<String> jar = List.of(d.jarName());
 		ARBEIT.execute(() -> {
@@ -540,9 +502,6 @@ public class ModBrowserScreen extends Screen {
 		Ui.rund(g, kx, y + 1.5f, h - 3, h - 3, MenüStil.kompakt() ? 0 : (h - 3) / 2f, Ui.mische(0xFFB8C0CA, 0xFFFFFFFF, k));
 	}
 
-	// ------------------------------------------------------------ Fuß
-
-	/** Statt der Neustart-Knöpfe: Ein neues Minecraft lädt schon im Hintergrund. */
 	private void hintergrundFuss(GuiGraphics g, int mx, int my, int y, int h, int rechts) {
 		boolean fertig = Hintergrund.stand() == Hintergrund.Stand.FERTIG;
 		String ziel = Neustart.ziel(minecraft);
@@ -600,8 +559,6 @@ public class ModBrowserScreen extends Screen {
 	private boolean meldungAktiv() {
 		return meldung != null && System.currentTimeMillis() - meldungZeit < 4000;
 	}
-
-	// ------------------------------------------------------------ Neustart
 
 	private void frageStellen() {
 		dateienLaden();
@@ -670,7 +627,6 @@ public class ModBrowserScreen extends Screen {
 		knopf(g, mx, my, "Abbrechen", null, Ui.Art.NORMAL, kx - 6 - 84, ky, 84, 20, true, () -> frage = false, false);
 	}
 
-	/** Kurzer Abschied, dann beendet sich Minecraft (ein Bild später, damit er zu sehen ist). */
 	private void neustartBild(GuiGraphics g) {
 		g.fill(0, 0, width, height, 0xE6050A08);
 		Neon.logo(g, width / 2 - 8, height / 2 - 30, 16);
@@ -684,8 +640,6 @@ public class ModBrowserScreen extends Screen {
 		}
 	}
 
-	// ------------------------------------------------------------ Bausteine
-
 	private void knopf(GuiGraphics g, int mx, int my, String text, String symbol, Ui.Art art, int x, int y, int b, int h,
 					   boolean aktiv, Runnable aktion, boolean inListe) {
 		boolean ueber = (!inListe || imListenbereich(mx, my)) && Neon.ueber(mx, my, x, y, b, h);
@@ -697,13 +651,11 @@ public class ModBrowserScreen extends Screen {
 		}
 	}
 
-	/** Klickfläche, die nur im sichtbaren Teil der Liste zählt. */
 	private void bereich(String schluessel, float x, float y, float b, float h, Runnable aktion) {
 		float oben = Math.max(y, ly), unten = Math.min(y + h, ly + lh);
 		if (unten > oben) ziele.add(schluessel, x, oben, b, unten - oben, aktion);
 	}
 
-	/** Läuft die Mod schon (Mod-Id = Slug, z. B. „sodium“, oder ohne Bindestriche)? */
 	private static boolean geladen(Modrinth.Treffer t) {
 		net.fabricmc.loader.api.FabricLoader f = net.fabricmc.loader.api.FabricLoader.getInstance();
 		return f.isModLoaded(t.slug()) || f.isModLoaded(t.slug().replace("-", "")) || f.isModLoaded(t.slug().replace('-', '_'));
@@ -718,8 +670,6 @@ public class ModBrowserScreen extends Screen {
 		if (n >= 1_000) return (n / 1000) + (Sprache.englisch() ? "k" : " Tsd.");
 		return String.valueOf(n);
 	}
-
-	// ================================================================== Eingabe
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
@@ -764,9 +714,6 @@ public class ModBrowserScreen extends Screen {
 		return false;
 	}
 
-	// ================================================================== Symbole
-
-	/** Icons der Mods: von Modrinth (Adresse) oder aus der Jar; fehlt eins, steht der Anfangsbuchstabe da. */
 	private static final class Symbolbild {
 		private static final Map<String, Identifier> FERTIG = new HashMap<>();
 		private static final Set<String> UNTERWEGS = new HashSet<>();
@@ -780,7 +727,6 @@ public class ModBrowserScreen extends Screen {
 						byte[] daten = Modrinth.holeBytes(url);
 						Minecraft.getInstance().execute(() -> registrieren(url, daten));
 					} catch (Exception ignoriert) {
-						// bleibt beim Buchstaben
 					}
 				});
 			}
@@ -814,7 +760,7 @@ public class ModBrowserScreen extends Screen {
 		private static void registrieren(String schluessel, byte[] daten) {
 			NativeImage bild = bild(daten);
 			if (bild == null) return;
-			if (FERTIG.size() > 200) {   // nicht endlos Texturen sammeln
+			if (FERTIG.size() > 200) {
 				for (Identifier id : FERTIG.values()) Minecraft.getInstance().getTextureManager().release(id);
 				FERTIG.clear();
 				UNTERWEGS.clear();
@@ -824,14 +770,13 @@ public class ModBrowserScreen extends Screen {
 			FERTIG.put(schluessel, id);
 		}
 
-		/** PNG direkt, andere Formate (JPEG, GIF) über ImageIO; auf 64 × 64 verkleinert, Seitenverhältnis bleibt. */
 		private static NativeImage bild(byte[] daten) {
 			try {
 				NativeImage roh;
 				WebP.Bild webp;
 				if (daten.length > 4 && (daten[0] & 0xFF) == 0x89 && daten[1] == 'P' && daten[2] == 'N' && daten[3] == 'G') {
 					roh = NativeImage.read(daten);
-				} else if ((webp = WebP.lies(daten)) != null) {   // Modrinth liefert Icons als WebP
+				} else if ((webp = WebP.lies(daten)) != null) {
 					roh = new NativeImage(webp.breite(), webp.hoehe(), false);
 					for (int y = 0; y < webp.hoehe(); y++) for (int x = 0; x < webp.breite(); x++) roh.setPixel(x, y, webp.argb()[y * webp.breite() + x]);
 				} else {
@@ -843,12 +788,11 @@ public class ModBrowserScreen extends Screen {
 				NativeImage klein = verkleinern(roh);
 				if (klein != roh) roh.close();
 				return klein;
-			} catch (Throwable t) {   // auch fehlendes ImageIO in schlanken Java-Laufzeiten
+			} catch (Throwable t) {
 				return null;
 			}
 		}
 
-		/** Weich auf 64 × 64 (Mittelwert der Pixel, Alpha gewichtet). */
 		private static NativeImage verkleinern(NativeImage roh) {
 			int w = roh.getWidth(), h = roh.getHeight();
 			if (w == 64 && h == 64) return roh;

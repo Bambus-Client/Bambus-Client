@@ -22,18 +22,11 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 
-/**
- * Fenster zum Wählen der Minecraft-Version eines Profils (und beim Anlegen auch des Namens):
- * eine Karte pro Version mit Datum und Hinweis, ob der Bambus Client darauf läuft. Kleine
- * Zwischenversionen (z. B. 26.1.1) stehen als Knöpfe auf der Karte ihrer Hauptversion.
- */
 final class VersionsWahl extends JDialog {
 
 	private static final int B = 760, KARTE_H = 196;
-	/** Höhe des Fensters und Lage der Karten – ohne Namensfeld rücken die Karten nach oben. */
 	private final int H, KARTE_Y;
 
-	/** Erscheinungsdatum der Versionen (Mojang). */
 	private static final Map<String, String> DATUM = new LinkedHashMap<>();
 
 	static {
@@ -87,7 +80,6 @@ final class VersionsWahl extends JDialog {
 			name = null;
 		}
 
-		// eine Karte pro Hauptversion, neueste links
 		List<List<String>> linien = linien();
 		int abstand = 14, kb = (B - 80 - abstand * (linien.size() - 1)) / Math.max(1, linien.size());
 		for (int i = 0; i < linien.size(); i++) {
@@ -111,9 +103,6 @@ final class VersionsWahl extends JDialog {
 		getRootPane().registerKeyboardAction(e -> fertig(), KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
 	}
 
-	/**
-	 * Fragt Name und Version für ein neues Profil. Gibt {name, version} zurück, oder null bei Abbruch.
-	 */
 	static String[] frageProfil(BambusLauncher l, String titel, String vorschlagName, String vorschlagVersion) {
 		VersionsWahl w = new VersionsWahl(l, titel, "ERSTELLEN", vorschlagName, vorschlagVersion);
 		w.setVisible(true);
@@ -122,7 +111,6 @@ final class VersionsWahl extends JDialog {
 		return n.isEmpty() ? null : new String[]{n, w.gewaehlt};
 	}
 
-	/** Fragt nur die Version (Profil umstellen). null = abgebrochen. */
 	static String frageVersion(BambusLauncher l, String aktuell) {
 		VersionsWahl w = new VersionsWahl(l, "Minecraft-Version", "ÜBERNEHMEN", null, aktuell);
 		w.setVisible(true);
@@ -138,14 +126,13 @@ final class VersionsWahl extends JDialog {
 		dispose();
 	}
 
-	/** Versionen nach Hauptversion gruppiert (26.1, 26.1.1, 26.1.2 → eine Karte), neueste zuerst. */
 	static List<List<String>> linien() {
 		Map<String, List<String>> m = new LinkedHashMap<>();
 		for (int i = Installer.VERSIONEN.length - 1; i >= 0; i--) {
 			String v = Installer.VERSIONEN[i];
 			List<String> l = m.get(Installer.modLinie(v));
 			if (l == null) m.put(Installer.modLinie(v), l = new ArrayList<>());
-			l.add(0, v);   // innerhalb der Karte aufsteigend: 26.1, 26.1.1, 26.1.2
+			l.add(0, v);
 		}
 		return new ArrayList<>(m.values());
 	}
@@ -174,7 +161,6 @@ final class VersionsWahl extends JDialog {
 		g.dispose();
 	}
 
-	/** Karte einer Hauptversion; Zwischenversionen als kleine Knöpfe unten. */
 	private final class Karte extends JComponent {
 		private final List<String> versionen;
 		private final boolean neueste;
@@ -189,7 +175,7 @@ final class VersionsWahl extends JDialog {
 				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
 				@Override public void mouseExited(MouseEvent e) { ueber = false; repaint(); }
 				@Override public void mousePressed(MouseEvent e) {
-					String v = versionen.get(versionen.size() - 1);   // Standard: neueste Zwischenversion
+					String v = versionen.get(versionen.size() - 1);
 					if (versionen.contains(gewaehlt)) v = gewaehlt;
 					for (int i = 0; i < chips.size(); i++) if (chips.get(i).contains(e.getPoint())) v = versionen.get(i);
 					gewaehlt = v;
@@ -209,7 +195,6 @@ final class VersionsWahl extends JDialog {
 			Color farbe = bambus ? NeonUI.NEON : NeonUI.CYAN;
 			g.setColor(NeonUI.FELD);
 			g.fillRoundRect(0, 0, b - 1, h - 1, 14, 14);
-			// Hintergrund: das Bild, mit dem Mojang die Version veröffentlicht hat – unten abgedunkelt für die Schrift
 			VersionsBild.zeichne(g, versionen.get(versionen.size() - 1), 0, 0, b - 1, h - 1, 14, this);
 			java.awt.Shape clip = g.getClip();
 			NeonUI.schneide(g, new RoundRectangle2D.Float(0, 0, b - 1, h - 1, 14, 14));
@@ -231,7 +216,6 @@ final class VersionsWahl extends JDialog {
 				g.drawRoundRect(0, 0, b - 1, h - 1, 14, 14);
 			}
 
-			// Kopf: Abzeichen „NEUESTE“
 			if (neueste) {
 				g.setFont(NeonUI.mono(9));
 				String t = Sprache.t("NEUESTE");
@@ -250,7 +234,6 @@ final class VersionsWahl extends JDialog {
 			String datum = DATUM.get(versionen.get(0));
 			g.drawString(datum == null ? "" : datum, 14, 84);
 
-			// Bambus Client läuft darauf?
 			g.setFont(NeonUI.mono(10));
 			String marke = bambus ? "✓ BAMBUS CLIENT" : "NUR FABRIC";
 			marke = Sprache.t(marke);
@@ -260,7 +243,6 @@ final class VersionsWahl extends JDialog {
 			g.setColor(farbe);
 			g.drawString(marke, 21, 113);
 
-			// Zwischenversionen als Knöpfe
 			chips.clear();
 			if (versionen.size() > 1) {
 				g.setFont(NeonUI.mono(10));

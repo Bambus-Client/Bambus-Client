@@ -7,19 +7,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Sprache des Launchers (Deutsch oder Englisch).
- * Der Launcher ist auf Deutsch geschrieben; bei Englisch übersetzt {@link ÜbersetzteGrafik}
- * jeden Text beim Zeichnen über diese Tabelle. Neue Texte: einfach hier ein Paar ergänzen.
- */
 final class Sprache {
 
 	static final String DE = "de", EN = "en";
 	private static volatile String code = Locale.getDefault().getLanguage().equals("de") ? DE : EN;
 
-	/** Ganze Texte (genau so). */
 	private static final Map<String, String> GANZ = new HashMap<>();
-	/** Teile von zusammengesetzten Texten (z. B. „Du hast Version “ + Nummer). Längste zuerst. */
 	private static final List<String[]> TEILE = new ArrayList<>();
 	private static final Map<String, String> GROSS = new HashMap<>();
 	private static final Map<String, String> CACHE = new LinkedHashMap<String, String>(512, 0.75f, true) {
@@ -38,7 +31,6 @@ final class Sprache {
 		synchronized (RUHIG) { RUHIG.clear(); }
 	}
 
-	/** Übersetzt einen deutschen Text in die gewählte Sprache. */
 	static String t(String s) {
 		if (s == null || s.isEmpty() || !englisch()) return s;
 		synchronized (CACHE) {
@@ -61,7 +53,6 @@ final class Sprache {
 		return r;
 	}
 
-	/** Wörter mit fester Schreibweise, wenn {@link #ruhig} Großbuchstaben auflöst. */
 	private static final Map<String, String> FEST = new HashMap<>();
 	private static final Map<String, String> RUHIG = new HashMap<>();
 	private static final java.util.Set<String> ENGLISCH_GROSS = new java.util.HashSet<>();
@@ -74,15 +65,10 @@ final class Sprache {
 		}
 	}
 
-	/** Deutsche Hauptwörter, die in den Texten nicht am Anfang stehen und groß bleiben. */
 	private static final java.util.Set<String> HAUPTWOERTER = new java.util.HashSet<>(java.util.Arrays.asList(
 			"BILD", "BLÄTTERN", "BONUS", "DESKTOP", "DETAILS", "FARBE", "FARBEN", "LOOK", "MODS", "ORDNUNG", "PROBLEM", "PROBLEME", "PROFIL", "PROFILS",
 			"SPIEL", "SPRACHE", "STARTMENÜ", "TAGE", "VERSION", "ÄNDERN", "ÄNDERUNGEN"));
 
-	/**
-	 * Neues Design mit der Leiste oben: feste Texte in Großbuchstaben normal schreiben („MODS HINZUFÜGEN“ → „Mods hinzufügen“). Nur
-	 * bekannte Oberflächen-Texte – Namen von Spielern, Profilen und Servern bleiben, wie sie sind.
-	 */
 	static String ruhig(String s) {
 		if (!NeonUI.neu || Aufbau.MIT_LEISTE_LINKS || s == null || s.length() < 2 || !s.equals(s.toUpperCase(Locale.GERMAN))) return s;
 		synchronized (RUHIG) {
@@ -102,7 +88,7 @@ final class Sprache {
 		for (int i = 0; i < s.length(); ) {
 			int j = i;
 			while (j < s.length() && (Character.isLetterOrDigit(s.charAt(j)) || (s.charAt(j) == '-' || s.charAt(j) == '\'') && j > i)) j++;
-			if (j == i) {   // Zeichen zwischen den Wörtern: nach „·“, „–“ und Ähnlichem beginnt ein neuer Text
+			if (j == i) {
 				if ("·–:?!.".indexOf(s.charAt(i)) >= 0) anfang = true;
 				aus.append(s.charAt(i++));
 				continue;
@@ -132,13 +118,10 @@ final class Sprache {
 	}
 
 	static {
-		// ---------------------------------------------------------------- Navigation & Rahmen
 		g("Launcher im neuen Look: Leiste oben, großes Startbild und deine Profile als Kacheln", "New launcher look: top bar, big home picture and your profiles as tiles");
 		g("Style Manager: 9 fertige Styles oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern", "Style Manager: 9 ready-made styles, or save your own from background, colour, play button and corners");
-		// überall gleich geschrieben – hier nur, damit das neue Design sie normal schreibt (siehe ruhig)
 		g("DEUTSCH", "DEUTSCH"); g("ENGLISH", "ENGLISH"); g("SYNTHWAVE", "SYNTHWAVE"); g("AURORA", "AURORA"); g("OFFLINE", "OFFLINE"); g("CLIENT", "CLIENT");
 		g("MODRINTH", "MODRINTH"); g("CURSEFORGE", "CURSEFORGE"); g("VORSCHAU", "PREVIEW"); g("aktives", "active");
-		// Leiste oben, Startseite, Style Manager, Einstellungen
 		g("STYLE MANAGER", "STYLE MANAGER"); g("Style Manager", "Style Manager"); g("STYLES", "STYLES"); g("PLAY-BUTTON", "PLAY BUTTON");
 		g("ECKEN", "CORNERS"); g("RUND", "ROUND"); g("KANTIG", "SHARP"); g("GLAS", "GLASS"); g("GEFÜLLT", "SOLID"); g("VERLAUF", "GRADIENT");
 		g("FARBE", "COLOUR"); g("Aktuellen speichern", "Save current"); g("Wie soll dein Style heißen?", "What should your style be called?");
@@ -223,7 +206,6 @@ final class Sprache {
 		g("TASTEN", "KEYS");
 		g("PROBLEME", "PROBLEMS");
 		g("ORDNER ÖFFNEN", "OPEN FOLDER");
-		// Autofix und Versionswahl der Mods
 		g("MODS PRÜFEN", "CHECK MODS"); g("PRÜFE …", "CHECKING …"); g("AUTOFIX", "AUTOFIX");
 		g("AUTOMATISCH BEHEBEN", "FIX AUTOMATICALLY"); g("TROTZDEM STARTEN", "START ANYWAY"); g("SCHLIESSEN", "CLOSE"); g("STARTEN", "START");
 		g("ALLES IN ORDNUNG", "ALL GOOD"); g("AUTOFIX FERTIG", "AUTOFIX DONE"); g("1 PROBLEM MIT DEN MODS", "1 PROBLEM WITH THE MODS");
@@ -403,7 +385,6 @@ final class Sprache {
 		g("Musik (Spotify)", "Music (Spotify)"); g("Song, Songtext und 3D-Wörter wie ein Musikvideo", "Song, lyrics and 3D words like a music video");
 		g("MODS HINZUFÜGEN", "ADD MODS"); g("+  MODS HINZUFÜGEN", "+  ADD MODS"); g("← ZUM PROFIL", "← TO PROFILE");
 		g("INSTALLIERTE MODS", "INSTALLED MODS"); g("PROFIL", "PROFILE"); g("PROFILE VERWALTEN →", "MANAGE PROFILES →");
-		// neues Design
 		g("DESIGN", "DESIGN"); g("KLASSISCH", "CLASSIC");
 		g("Wird beim nächsten Start des Launchers übernommen.", "Applied the next time the launcher starts.");
 		g("Neues Design im Launcher und im Spiel (Launcher: nach Neustart)", "New design in the launcher and in game (launcher: after restart)");
@@ -490,7 +471,6 @@ final class Sprache {
 		g("MICROSOFT · ANMELDEN", "MICROSOFT · SIGN IN");
 		g("BITTE WARTEN", "PLEASE WAIT"); g("ÖFFNEN", "OPEN"); g("ÖFFNEN →", "OPEN →");
 
-		// ---------------------------------------------------------------- Start
 		g("SPIELEN", "PLAY"); g("Dein PvP-Client im Neon-Look. Module, Kosmetik und HUD –", "Your PvP client in neon style. Modules, cosmetics and HUD –");
 		g("alles mit einem Klick an- und ausschaltbar.", "everything on and off with a single click.");
 		g("Deine Profile", "Your profiles"); g("✓ Aktiv", "✓ Active"); g("Aktivieren", "Activate");
@@ -514,7 +494,6 @@ final class Sprache {
 		teil("Minecraft startet – viel Spaß, ", "Minecraft is starting – have fun, ");
 		teil("  ·  FABRIC  ·  V", "  ·  FABRIC  ·  V");
 
-		// ---------------------------------------------------------------- Dialoge beim Spielen
 		g("Minecraft fehlt", "Minecraft missing"); g("Verstanden", "Got it"); g("Ich habe die Datei", "I have the file");
 		g("Vorschau-Version", "Preview version"); g("Bambus-Installation", "Bambus installation");
 		g("Bambus-Client-Mod auswählen", "Choose the Bambus Client mod");
@@ -536,7 +515,6 @@ final class Sprache {
 		teil("Prüfe deine Internetverbindung und versuche es noch einmal.", "Check your internet connection and try again.");
 		teil("Der Ordner liegt hier:", "The folder is here:");
 
-		// ---------------------------------------------------------------- Einrichten (Fortschritt)
 		g("Minecraft-Version wird geprüft …", "Checking Minecraft version …"); g("Fabric-Profil fehlt.", "Fabric profile missing.");
 		g("Minecraft wird geladen …", "Loading Minecraft …"); g("Bibliotheken werden geprüft …", "Checking libraries …");
 		g("Spielgrafiken und Töne werden geprüft …", "Checking game graphics and sounds …"); g("Java für Minecraft wird geprüft …", "Checking Java for Minecraft …");
@@ -554,7 +532,6 @@ final class Sprache {
 		teil("Die Bambus-Client-Mod (bambus-client-….jar) wurde nicht gefunden.", "The Bambus Client mod (bambus-client-….jar) was not found.");
 		teil(" ist beschädigt: ", " is damaged: "); teil("Die Datei ", "The file ");
 
-		// ---------------------------------------------------------------- Module
 		g("HUD-ANZEIGEN", "HUD DISPLAYS"); g("FUNKTIONEN", "FEATURES"); g("HUD AN", "HUD ON"); g("HUD AUS", "HUD OFF");
 		g("Info", "Info"); g("W A S D, Maus und Leertaste", "W A S D, mouse and space bar");
 		g("Serveradresse und Ping", "Server address and ping"); g("Zeigt Toggle Sprint / Sneak", "Shows toggle sprint / sneak");
@@ -582,12 +559,10 @@ final class Sprache {
 		g("Genaue ❤ im Target-HUD", "Exact ❤ in the Target HUD"); g("Screenshot bei jedem Spieler-Kill", "Screenshot on every player kill");
 		g("Farbverlauf", "Gradient"); g("HUD-Kästen mit Farbverlauf", "HUD boxes with a color gradient");
 
-		// ---------------------------------------------------------------- Kosmetik
 		g("CAPES", "CAPES"); g("FLÜGEL", "WINGS"); g("PARTIKEL", "PARTICLES"); g("HÜTE", "HATS"); g("KILL", "KILL"); g("PFEIL", "ARROW");
 		g("3D-VORSCHAU", "3D PREVIEW"); g("ZIEHEN = DREHEN", "DRAG = ROTATE"); g("VORNE", "FRONT"); g("HINTEN", "BACK");
 		g("SKIN", "SKIN"); g("LADEN", "LOAD"); g("CAPE", "CAPE"); g("SPUR", "TRAIL"); g("HUT", "HAT"); g("EIGEN", "CUSTOM"); g("STUDIO", "STUDIO");
 		g("● AKTIV", "● ACTIVE"); g("WÄHLEN", "CHOOSE"); g("RECHTSKLICK: ✕", "RIGHT-CLICK: ✕"); g("ORDNER ÖFFNEN", "OPEN FOLDER");
-		// Garderobe
 		g("Gesperrt", "Locked");
 		g("Kein Konto gefunden", "No account found");
 		g("Zeig auf etwas, um es anzuprobieren. Kosmetik ist nur für dich sichtbar.", "Hover over something to try it on. Cosmetics are only visible to you."); g("Umhänge", "Capes"); g("Hüte", "Hats"); g("Flügel", "Wings");
@@ -605,14 +580,12 @@ final class Sprache {
 		g("Aus deinem Minecraft-Konto", "From your Minecraft account"); g("Geladen", "Loaded"); g("Fehler beim Laden", "Error while loading");
 		g("Dein Skin", "Your skin"); teil("Offline – ", "Offline – "); teil("Lade ", "Loading ");
 		g("Eigene Kosmetik löschen", "Delete custom cosmetic"); teil("“ wirklich löschen?", "” – really delete?");
-		// Namen der Kosmetik
 		g("Galaxie", "Galaxy"); g("Polarlicht", "Northern Lights"); g("Glut", "Ember"); g("Engel", "Angel"); g("Drache", "Dragon");
 		g("Schmetterling", "Butterfly"); g("Phönix", "Phoenix"); g("Nachtschwinge", "Nightwing"); g("Kristall", "Crystal");
 		g("Neon-Funken", "Neon Sparks"); g("Sternenstaub", "Stardust"); g("Herzen", "Hearts"); g("Musik", "Music"); g("Seelenfeuer", "Soul Fire");
 		g("Kirschblüten", "Cherry Blossoms"); g("Magie", "Magic"); g("Flammen", "Flames"); g("Krone", "Crown"); g("Zylinder", "Top Hat");
 		g("Heiligenschein", "Halo"); g("Hörner", "Horns"); g("Katzenohren", "Cat Ears"); g("Partyhut", "Party Hat"); g("Neon-Visier", "Neon Visor");
 		g("Neon-Blitz", "Neon Bolt"); g("Feuerwerk", "Fireworks"); g("Seelen", "Souls"); g("Neon-Platine", "Neon Circuit");
-		// Kosmetik-Studio
 		g("Kosmetik-Studio", "Cosmetics Studio"); g("KOSMETIK-STUDIO", "COSMETICS STUDIO"); g("ERSTELLE DEIN EIGENES ", "CREATE YOUR OWN ");
 		g("FLÜGELPAAR", "PAIR OF WINGS"); g("ART", "TYPE"); g("VORLAGE", "TEMPLATE"); g("FARBEN  ·  KLICKEN ZUM ÄNDERN", "COLORS  ·  CLICK TO CHANGE");
 		g("HAUPTFARBE", "MAIN COLOR"); g("AKZENT", "ACCENT"); g("LEUCHTEN", "GLOW"); g("INITIALEN", "INITIALS"); g("ODER", "OR"); g("NAME", "NAME");
@@ -629,7 +602,6 @@ final class Sprache {
 		teil("Cape-Vorlage erkannt: ", "Cape template detected: "); teil("Bild: ", "Image: "); teil("  (ersetzt die Vorlage)", "  (replaces the template)");
 		teil("Bild nicht lesbar: ", "Image not readable: "); teil("Speichern fehlgeschlagen:", "Saving failed:");
 
-		// ---------------------------------------------------------------- Mods
 		g("⚡ FPS-BOOST", "⚡ FPS BOOST"); g("An · bis zu doppelte FPS, weniger Ruckler", "On · up to double FPS, less stutter");
 		g("Aus · Klicken für mehr FPS", "Off · click for more FPS"); g("EMPFOHLEN", "RECOMMENDED"); g("MODRINTH DURCHSUCHEN", "SEARCH MODRINTH");
 		g("DEINE MODS", "YOUR MODS");
@@ -669,7 +641,6 @@ final class Sprache {
 		teil(" gibt es noch nicht für Minecraft ", " isn't available yet for Minecraft "); teil(" Mio.", " M"); teil(" Tsd.", " K");
 		teil("“ löschen?", "” – delete?"); teil("Löschen fehlgeschlagen: ", "Deleting failed: ");
 
-		// ---------------------------------------------------------------- Server
 		g("Serveradresse, z. B. play.beispiel.de", "Server address, e.g. play.example.com"); g("+ HINZUFÜGEN", "+ ADD"); g("⟳ AKTUALISIEREN", "⟳ REFRESH");
 		g("Abfrage wie in der Mehrspieler-Liste: Es wird nur der öffentliche Status gelesen, ohne Anmeldung.", "Same check as the multiplayer list: only the public status is read, no sign-in.");
 		g("Frage Status ab …", "Checking status …"); g("Online", "Online"); g("Adresse nicht gefunden", "Address not found");
@@ -679,7 +650,6 @@ final class Sprache {
 		teil(" entfernt (im Spiel bleibt er in der Liste, bis du ihn dort löschst).", " removed (in game it stays in the list until you delete it there).");
 		teil("Offline · ", "Offline · ");
 
-		// ---------------------------------------------------------------- Neuigkeiten
 		g("Was neu ist im Bambus Client.", "What's new in the Bambus Client."); g("NEU", "NEW");
 		g("Kosmetik im HD-Look & neue Oberfläche", "HD cosmetics & new interface");
 		g("3D-Flügel: biegen sich ohne Lücken, mit Knochen, Deckfedern und Glanz – neu: Bambus", "3D wings: bend without gaps, with bones, covert feathers and shine – new: Bambus");
@@ -701,7 +671,6 @@ final class Sprache {
 		teil(" IST DA  –  oben auf „UPDATE“ klicken", " IS HERE  –  click “UPDATE” at the top");
 		teil("●  Du hast Version ", "●  You have version "); teil("  –  neue Versionen kommen automatisch", "  –  new versions arrive automatically");
 
-		// ---------------------------------------------------------------- Einstellungen
 		g("ARBEITSSPEICHER", "MEMORY"); g("ORDNER", "FOLDERS"); g("HINTERGRUND", "BACKGROUND"); g("SPRACHE", "LANGUAGE");
 		g("4–6 GB reichen für die meisten Computer. Nicht mehr als die Hälfte deines RAMs wählen.", "4–6 GB is enough for most computers. Don't choose more than half of your RAM.");
 		g("Bambus-Spielordner", "Bambus game folder"); g("Mods", "Mods"); g("CLIENT-EINSTELLUNGEN ZURÜCKSETZEN", "RESET CLIENT SETTINGS");
@@ -717,7 +686,6 @@ final class Sprache {
 		teil("Verknüpfungen gibt es nur unter Windows.", "Shortcuts are only available on Windows.");
 		teil("Version ", "Version ");
 
-		// ---------------------------------------------------------------- Updates
 		g("Suche nach Updates …", "Checking for updates …"); g("Updates", "Updates"); g("keine Verbindung", "no connection");
 		g("LAUNCHER AKTUALISIEREN", "UPDATE LAUNCHER"); g("ALLE DETAILS", "ALL DETAILS"); g("Wird geladen …", "Loading …");
 		g("● NEUE VERSION", "● NEW VERSION"); g("WAS IST NEU", "WHAT'S NEW"); g("… mehr unter „Alle Details“", "… more under “All details”");
@@ -737,7 +705,6 @@ final class Sprache {
 		teil(" · Build ", " · Build "); teil("Update ", "Update "); teil(" (Build ", " (build ");
 		teil("Das Update konnte nicht geladen werden:", "The update could not be downloaded:"); teil("GitHub antwortet gerade nicht (", "GitHub isn't responding right now (");
 
-		// ---------------------------------------------------------------- Versions-Wahl
 		g("NAME & VERSION", "NAME & VERSION"); g("VERSION WÄHLEN", "CHOOSE VERSION"); g("NAME DES PROFILS", "PROFILE NAME");
 		g("ERSETZEN", "REPLACE"); g("Datei ersetzen", "Replace file"); g("gibt es schon. Ersetzen?", "already exists. Replace it?");
 		g("ABSCHALTEN", "TURN OFF"); g("FREISCHALTEN", "UNLOCK"); g("EINSPIELEN", "RESTORE"); g("VORHER", "BEFORE");
@@ -759,7 +726,6 @@ final class Sprache {
 		teil("Bambus Client für Minecraft ", "Bambus Client for Minecraft ");
 		teil("Die Update-Daten sind unvollständig.", "The update data is incomplete."); teil("Die Datei ist noch nicht vollständig auf dem Server.", "The file isn't fully on the server yet.");
 
-		// ---------------------------------------------------------------- Microsoft
 		g("MICROSOFT-KONTO", "MICROSOFT ACCOUNT"); g("MIT MICROSOFT ANMELDEN", "SIGN IN WITH MICROSOFT"); g("SEITE ÖFFNEN", "OPEN PAGE");
 		g("CODE KOPIEREN", "COPY CODE"); g("ABMELDEN", "SIGN OUT"); g("SPEICHERN", "SAVE"); g("Abgemeldet.", "Signed out.");
 		g("App-ID gespeichert.", "App ID saved."); g("● ANGEMELDET", "● SIGNED IN"); g("○ NICHT ANGEMELDET", "○ NOT SIGNED IN");
@@ -775,7 +741,6 @@ final class Sprache {
 		g("Anmeldung fehlgeschlagen.", "Sign-in failed."); g("SPIELEN startet Minecraft jetzt direkt aus Bambus – Spiel und Java kommen frisch von Mojang.", "PLAY now starts Minecraft directly from Bambus – game and Java come fresh from Mojang.");
 		teil("Angemeldet als ", "Signed in as "); teil(". Viel Spaß!", ". Have fun!"); teil("Öffne ", "Open "); teil(" und gib diesen Code ein:", " and enter this code:");
 
-		// ---------------------------------------------------------------- Willkommen
 		g("WILLKOMMEN BEI", "WELCOME TO"); g("Lass uns deinen Client in vier kurzen Schritten einrichten.", "Let's set up your client in four quick steps.");
 		g("WÄHLE DEINE SPRACHE", "CHOOSE YOUR LANGUAGE"); g("DEIN MINECRAFT-NAME", "YOUR MINECRAFT NAME");
 		g("Für die 3D-Vorschau mit deinem Skin. Du kannst das auch überspringen.", "For the 3D preview with your skin. You can also skip this.");

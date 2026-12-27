@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Wie lange du schon spielst (der Ingame-Tag ist ein eigenes Modul, siehe {@link IngameTagModul}). */
 public class SpielzeitModul extends TextModul {
 
 	private static long sitzungSeit = 0;
@@ -17,7 +16,6 @@ public class SpielzeitModul extends TextModul {
 		super("spielzeit", "Spielzeit", 4, 245, false, "Zeit seit dem Betreten der Welt", "INFO");
 	}
 
-	/** Jeden Tick: Start der Sitzung merken. */
 	public static void tick(Minecraft mc) {
 		if (mc.player == null) {
 			sitzungSeit = 0;
@@ -36,7 +34,7 @@ public class SpielzeitModul extends TextModul {
 	protected List<Zeile> zeilen(Minecraft mc, boolean editor) {
 		List<Zeile> z = new ArrayList<>();
 		long ms = sitzungSeit == 0 ? 42 * 60_000L + 7_000L : System.currentTimeMillis() - sitzungSeit;
-		int farbe = pause.an() && ms > 2 * 3_600_000L ? Farben.GELB : Farben.WEISS;   // nach 2 Stunden: kleine Pausen-Erinnerung per Farbe
+		int farbe = pause.an() && ms > 2 * 3_600_000L ? Farben.GELB : Farben.WEISS;
 		z.add(new Zeile("Spielzeit: " + dauer(ms), farbe));
 		return z;
 	}

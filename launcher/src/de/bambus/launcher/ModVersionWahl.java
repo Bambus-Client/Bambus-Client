@@ -18,10 +18,6 @@ import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
-/**
- * Version einer Mod wählen: „Automatisch“ (immer die neueste passende) oder eine bestimmte Version –
- * z. B. eine ältere, wenn die neueste mit einer anderen Mod nicht läuft. Gilt für das geöffnete Profil.
- */
 final class ModVersionWahl extends JDialog {
 
 	private static final int B = 660, H = 580, ZEILE = 50;
@@ -35,7 +31,7 @@ final class ModVersionWahl extends JDialog {
 	private String status = "Versionen werden geladen …";
 	private int lauf;
 	private boolean ok;
-	private ModVerwaltung.ModVersion gewaehlt;   // null + ok = automatisch
+	private ModVerwaltung.ModVersion gewaehlt;
 
 	private ModVersionWahl(BambusLauncher l, ModVerwaltung mods, String slug, String titel) {
 		super(l, Sprache.t("Version wählen"), true);
@@ -72,9 +68,6 @@ final class ModVersionWahl extends JDialog {
 		lade();
 	}
 
-	/**
-	 * Öffnet die Auswahl und speichert die Wahl im geöffneten Profil. danach läuft nur, wenn sich etwas geändert hat.
-	 */
 	static void waehle(BambusLauncher l, ModVerwaltung mods, String slug, String titel, Runnable danach) {
 		ModVersionWahl w = new ModVersionWahl(l, mods, slug, titel);
 		w.setVisible(true);
@@ -154,7 +147,6 @@ final class ModVersionWahl extends JDialog {
 		g.dispose();
 	}
 
-	/** Eine Zeile: „Automatisch“ (v = null) oder eine Version mit Art, Datum und Minecraft-Versionen. */
 	private final class Zeile extends JComponent {
 		private final ModVerwaltung.ModVersion v;
 		private boolean ueber;
@@ -208,7 +200,6 @@ final class ModVersionWahl extends JDialog {
 			g.setFont(NeonUI.titel(14));
 			g.setColor(passt ? NeonUI.TEXT : new Color(0x9AA8BC));
 			g.drawString(NeonUI.passend(g, v.nummer, b - 230), 16, 19);
-			// Art als Schild, dazu Datum
 			g.setFont(NeonUI.mono(9));
 			String art = Sprache.t("release".equals(v.typ) ? "STABIL" : "beta".equals(v.typ) ? "BETA" : "ALPHA");
 			int ab = g.getFontMetrics().stringWidth(art) + 10;
@@ -219,7 +210,6 @@ final class ModVersionWahl extends JDialog {
 			g.setFont(NeonUI.normal(12));
 			g.setColor(NeonUI.GRAU);
 			g.drawString(v.datum, 16 + ab + 8, 37);
-			// Minecraft-Versionen rechts
 			String mcText = v.minecraft.isEmpty() ? "" : passt ? "Minecraft " + mc : "für " + kurz(v.minecraft);
 			g.setFont(NeonUI.normal(12));
 			g.setColor(passt ? NeonUI.GRAU : NeonUI.PINK);
@@ -229,7 +219,6 @@ final class ModVersionWahl extends JDialog {
 		}
 	}
 
-	/** „1.21.4, 1.21.5, 1.21.6“ → „1.21.4 – 1.21.6“. */
 	private static String kurz(List<String> mcs) {
 		if (mcs.size() == 1) return mcs.get(0);
 		return mcs.get(0) + " – " + mcs.get(mcs.size() - 1);

@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Ein kleiner JSON-Leser/-Schreiber, damit der Launcher ohne weitere Bibliotheken auskommt. */
 final class Json {
 
 	private Json() {}
@@ -30,8 +29,6 @@ final class Json {
 	static List<Object> liste(Object o) {
 		return o instanceof List ? (List<Object>) o : null;
 	}
-
-	// ------------------------------------------------------------- Lesen
 
 	private static final class Leser {
 		final String s;
@@ -134,8 +131,6 @@ final class Json {
 			return Long.parseLong(z);
 		}
 	}
-
-	// ----------------------------------------------------------- Schreiben
 
 	static String write(Object o) {
 		StringBuilder b = new StringBuilder();

@@ -28,10 +28,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Alles über eine Mod: Bilder, Beschreibung, Autor und Downloads – dazu hinzufügen, entfernen und die Version
- * wählen. Ein Klick auf ein Bild zeigt es groß.
- */
 final class ModFenster extends BambusFenster {
 
 	private static final int B = 780, H = 620, TEXT_X = 124, INHALT_Y = 158, INHALT_B = B - 2 * RAND;
@@ -39,9 +35,7 @@ final class ModFenster extends BambusFenster {
 
 	private final BambusLauncher l;
 	private final ModVerwaltung mods;
-	/** Schlüssel im Profil – null, solange unbekannt (eigene Datei, die Modrinth erst noch zuordnet). */
 	private String slug;
-	/** Selbst hinzugefügte Datei oder null. */
 	private final Path datei;
 	private String titel, kurz, iconAdresse, autor = "";
 	private ModVerwaltung.Details details;
@@ -64,12 +58,10 @@ final class ModFenster extends BambusFenster {
 		this.autor = autor;
 	}
 
-	/** Zeigt eine Mod von Modrinth oder CurseForge, bis das Fenster geschlossen wird. */
 	static void zeige(BambusLauncher l, ModVerwaltung.Projekt p) {
 		new ModFenster(l, p.slug, null, p.titel, p.beschreibung, p.icon != null ? p.icon : l.mods.iconAdresse(p.slug), p.autor).starte();
 	}
 
-	/** Zeigt eine selbst hinzugefügte Datei; kennt Modrinth sie, kommen Bilder und Beschreibung von dort. */
 	static void zeige(BambusLauncher l, Path datei, String titel, String kurz) {
 		new ModFenster(l, null, datei, titel, kurz, null, "").starte();
 	}
@@ -156,7 +148,7 @@ final class ModFenster extends BambusFenster {
 
 	private void ladeBild(String adresse) {
 		if (!adresse.startsWith("https://") || bilder.containsKey(adresse)) return;
-		bilder.put(adresse, null);   // null = unterwegs oder nicht ladbar
+		bilder.put(adresse, null);
 		imHintergrund(() -> {
 			BufferedImage b = ImageIO.read(new ByteArrayInputStream(Installer.lade(adresse)));
 			SwingUtilities.invokeLater(() -> {
@@ -186,7 +178,6 @@ final class ModFenster extends BambusFenster {
 		g.drawString(NeonUI.passend(g, Sprache.t(kurz), B - TEXT_X - RAND), TEXT_X, 128);
 	}
 
-	/** „von jellysquid3  ·  269,8 Mio. Downloads  ·  aktualisiert am 08.12.2026“ */
 	private String zahlen() {
 		List<String> teile = new ArrayList<>();
 		boolean en = Sprache.englisch();
@@ -200,7 +191,6 @@ final class ModFenster extends BambusFenster {
 		return String.join("  ·  ", teile);
 	}
 
-	/** Füllt die Fläche ganz aus (Überstehendes wird abgeschnitten) oder zeigt das ganze Bild eingepasst. */
 	private static void bild(Graphics2D g, BufferedImage bild, Rectangle r, boolean fuellen, int ecke) {
 		double sx = r.width / (double) bild.getWidth(), sy = r.height / (double) bild.getHeight();
 		double s = fuellen ? Math.max(sx, sy) : Math.min(sx, sy);
@@ -214,9 +204,6 @@ final class ModFenster extends BambusFenster {
 		g.setClip(clip);
 	}
 
-	// ================================================================ Bilder und Beschreibung
-
-	/** Eine fertig umgebrochene Zeile der Beschreibung. */
 	private static final class Zeile {
 		final String text;
 		final Font schrift;
@@ -266,7 +253,6 @@ final class ModFenster extends BambusFenster {
 			return -1;
 		}
 
-		/** Bricht die Beschreibung um und legt die Höhe fest. */
 		void baue() {
 			zeilen.clear();
 			int y = bildAnzahl() > 0 ? BILD_H + 14 : 0;
@@ -275,7 +261,7 @@ final class ModFenster extends BambusFenster {
 				boolean titel = t.art == ModText.Art.TITEL, punkt = t.art == ModText.Art.PUNKT;
 				Font f = titel ? NeonUI.titel(16) : NeonUI.normal(13);
 				String text = lesbar(t.text, f);
-				if (text == null) f = new Font(Font.DIALOG, titel ? Font.BOLD : Font.PLAIN, titel ? 16 : 13);   // z. B. chinesisch
+				if (text == null) f = new Font(Font.DIALOG, titel ? Font.BOLD : Font.PLAIN, titel ? 16 : 13);
 				int x = punkt ? 16 : 0, hoehe = titel ? 24 : 20;
 				if (titel) y += 8;
 				boolean erste = true;
@@ -330,7 +316,6 @@ final class ModFenster extends BambusFenster {
 		}
 	}
 
-	/** Zeichen weglassen, die die Schrift nicht kennt (Emojis). null = zu viele, dann braucht es eine andere Schrift. */
 	private static String lesbar(String text, Font f) {
 		StringBuilder s = new StringBuilder();
 		int buchstaben = 0, fehlen = 0;
@@ -348,7 +333,7 @@ final class ModFenster extends BambusFenster {
 		List<String> zeilen = new ArrayList<>();
 		StringBuilder z = new StringBuilder();
 		for (String wort : text.split(" ")) {
-			while (fm.stringWidth(wort) > max) {   // lange Adressen und Sprachen ohne Leerzeichen
+			while (fm.stringWidth(wort) > max) {
 				if (z.length() > 0) { zeilen.add(z.toString()); z.setLength(0); }
 				int n = wort.length() - 1;
 				while (n > 1 && fm.stringWidth(wort.substring(0, n)) > max) n--;
@@ -363,7 +348,6 @@ final class ModFenster extends BambusFenster {
 		return zeilen;
 	}
 
-	/** Ein Bild groß über der Beschreibung; Pfeile blättern, ein Klick daneben schließt. */
 	private final class GrossBild extends JComponent {
 		private int nr;
 

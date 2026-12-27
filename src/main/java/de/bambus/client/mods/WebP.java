@@ -1,17 +1,11 @@
 package de.bambus.client.mods;
 
-/**
- * Kleiner Decoder für verlustfreies WebP (VP8L, RFC 9649) – Modrinth liefert Mod-Icons in diesem Format,
- * Minecraft und Java können es nicht lesen. Verlustbehaftetes WebP (VP8) wird nicht unterstützt.
- */
 public final class WebP {
 
 	private WebP() {}
 
-	/** Ein entschlüsseltes Bild: Pixel als ARGB, zeilenweise. */
 	public record Bild(int breite, int hoehe, int[] argb) {}
 
-	/** Entschlüsselt eine WebP-Datei – oder gibt null zurück (kein VP8L, beschädigt). */
 	public static Bild lies(byte[] d) {
 		try {
 			if (d.length < 20 || !tag(d, 0, "RIFF") || !tag(d, 8, "WEBP")) return null;
@@ -39,7 +33,6 @@ public final class WebP {
 		}
 	}
 
-	/** Präfix-Code (kanonischer Huffman-Code), Bit für Bit gelesen. */
 	private static final class Code {
 		final int[] anzahl = new int[16];
 		final int[] zeichen;
@@ -78,7 +71,6 @@ public final class WebP {
 	}
 
 	private static final int[] LAENGEN_REIHENFOLGE = {17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
-	/** Entfernungen 1 … 120 als (x, y)-Versatz, siehe RFC 9649 Abschnitt 4.2.2. */
 	private static final int[] ABSTAND = {
 			0, 1, 1, 0, 1, 1, -1, 1, 0, 2, 2, 0, 1, 2, -1, 2, 2, 1, -2, 1, 2, 2, -2, 2, 0, 3, 3, 0, 1, 3, -1, 3, 3, 1, -3, 1,
 			2, 3, -2, 3, 3, 2, -3, 2, 0, 4, 4, 0, 1, 4, -1, 4, 4, 1, -4, 1, 3, 3, -3, 3, 2, 4, -2, 4, 4, 2, -4, 2, 0, 5,
@@ -96,7 +88,6 @@ public final class WebP {
 		private long puffer;
 		private int imPuffer;
 
-		/** Umwandlungen in Lese-Reihenfolge: {Art, Bits, Breite}, dazu die Daten. */
 		private final int[][] umwArt = new int[4][];
 		private final int[][] umwDaten = new int[4][];
 		private int umwAnzahl;
@@ -123,7 +114,7 @@ public final class WebP {
 		Bild bild() {
 			if (bits(8) != 0x2F) throw new Defekt("keine VP8L-Signatur");
 			int b = bits(14) + 1, h = bits(14) + 1;
-			bits(1);   // Alpha benutzt (die Pixel sagen es ohnehin)
+			bits(1);
 			if (bits(3) != 0) throw new Defekt("unbekannte Version");
 			if ((long) b * h > 4_000_000) throw new Defekt("zu groß");
 			return new Bild(b, h, bildDaten(b, h, true));
@@ -139,10 +130,10 @@ public final class WebP {
 					gesehen[art] = true;
 					int[] info = {art, 0, xb};
 					int[] daten = null;
-					if (art == 0 || art == 1) {   // Vorhersage, Farbumwandlung
+					if (art == 0 || art == 1) {
 						info[1] = bits(3) + 2;
 						daten = bildDaten(teile(xb, info[1]), teile(hoehe, info[1]), false);
-					} else if (art == 3) {        // Farbpalette
+					} else if (art == 3) {
 						int n = bits(8) + 1;
 						daten = bildDaten(n, 1, false);
 						for (int i = 1; i < n; i++) daten[i] = addiere(daten[i], daten[i - 1]);
@@ -223,7 +214,7 @@ public final class WebP {
 
 		private Code code(int alphabet) {
 			int[] laengen = new int[alphabet];
-			if (bits(1) == 1) {   // einfacher Code: ein oder zwei Zeichen
+			if (bits(1) == 1) {
 				int anzahl = bits(1) + 1;
 				int erstes = bits(bits(1) == 1 ? 8 : 1);
 				if (erstes >= alphabet) throw new Defekt("Zeichen außerhalb");

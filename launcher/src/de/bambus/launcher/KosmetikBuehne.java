@@ -18,7 +18,6 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
-/** Die Bühne der Garderobe: deine Figur in 3D, darunter die Skin-Suche oder – bei gesperrten Stücken – die Freischalt-Leiste. */
 final class KosmetikBuehne extends JPanel {
 
 	private static final int RUND = 20, FUSS = 66;
@@ -98,8 +97,6 @@ final class KosmetikBuehne extends JPanel {
 		kauf.setBounds(0, h - FUSS - 34, b, FUSS + 34);
 	}
 
-	// ------------------------------------------------------------ von der Seite gesetzt
-
 	void setzeSkin(SkinLader.Skin s, String status) {
 		gesicht = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = gesicht.createGraphics();
@@ -111,7 +108,6 @@ final class KosmetikBuehne extends JPanel {
 		if (!s.standard && name.getText().isEmpty()) name.setText(s.name);
 	}
 
-	/** Gesicht des Skins (8 × 8 Pixel). */
 	BufferedImage gesicht() {
 		return gesicht;
 	}
@@ -132,7 +128,6 @@ final class KosmetikBuehne extends JPanel {
 		licht = farbe;
 	}
 
-	/** Zeigt die Freischalt-Leiste für dieses Stück – oder mit null wieder die Skin-Suche. */
 	void biete(String stueck, int preis, int fehlt) {
 		boolean an = stueck != null;
 		if (an) kauf.setze(stueck, preis, fehlt);
@@ -143,7 +138,6 @@ final class KosmetikBuehne extends JPanel {
 	}
 
 	void drehZu(double ziel) {
-		// kürzesten Weg nehmen
 		double d = ((ziel - yaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
 		zielYaw = yaw + d;
 		letzteBewegung = System.currentTimeMillis();
@@ -157,8 +151,6 @@ final class KosmetikBuehne extends JPanel {
 	private void ladeSkin() {
 		seite.ladeSkin(name.getText().trim());
 	}
-
-	// ------------------------------------------------------------ Zeichnen
 
 	private void bewege() {
 		if (!Double.isNaN(zielYaw)) {
@@ -189,7 +181,7 @@ final class KosmetikBuehne extends JPanel {
 		g.fillRect(0, 0, b, h);
 
 		int fx = b / 2, fy = h - FUSS - 46;
-		for (int i = 5; i > 0; i--) {   // weicher Boden statt harter Plattform
+		for (int i = 5; i > 0; i--) {
 			g.setColor(NeonUI.alpha(licht, 13));
 			g.fill(new Ellipse2D.Double(fx - 58 - i * 11, fy - 9 - i * 3, 116 + i * 22, 20 + i * 6));
 		}
@@ -251,11 +243,8 @@ final class KosmetikBuehne extends JPanel {
 		}
 	}
 
-	// ------------------------------------------------------------ Bauteile
-
-	/** Runder Symbolknopf auf der Bühne. */
 	private static final class Knopf extends JComponent {
-		private final String symbol;   // null = Umhang (Rückansicht)
+		private final String symbol;
 		private boolean ueber, an;
 
 		Knopf(String symbol, String hinweis, Runnable klick) {
@@ -281,7 +270,6 @@ final class KosmetikBuehne extends JPanel {
 		}
 	}
 
-	/** „Freischalten für 150 Blätter“ – oder der Weg zu den Quests, wenn noch Blätter fehlen. */
 	private final class KaufLeiste extends JComponent {
 		private String stueck = "";
 		private int preis, fehlt;

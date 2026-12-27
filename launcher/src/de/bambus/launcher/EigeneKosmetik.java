@@ -14,19 +14,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Selbst erstellte Capes und Flügel – im gleichen Ordner und Format, das die Mod liest:
- * &lt;Spielordner&gt;/config/bambus-kosmetik/capes|fluegel/&lt;name&gt;.png (+ .json mit Name und Farbe).
- * Die Kennung im Client ist "eigen:&lt;dateiname ohne .png&gt;".
- */
 final class EigeneKosmetik {
 
 	static final String PRAEFIX = "eigen:";
 	static final String CAPES = "capes", FLUEGEL = "fluegel";
 
-	/** Eine eigene Kosmetik. */
 	static final class Eintrag {
-		final String id, name, farbe;   // farbe als Hex ohne #
+		final String id, name, farbe;
 		final BufferedImage bild;
 
 		Eintrag(String id, String name, String farbe, BufferedImage bild) {
@@ -96,7 +90,6 @@ final class EigeneKosmetik {
 		return l;
 	}
 
-	/** Speichert eine neue Kosmetik und gibt ihre Kennung ("eigen:…") zurück. */
 	String speichern(String art, String name, String farbeHex, BufferedImage bild) throws IOException {
 		Path dir = ordner.resolve(art);
 		Files.createDirectories(dir);
@@ -124,7 +117,6 @@ final class EigeneKosmetik {
 		Files.deleteIfExists(dir.resolve(stamm + ".json"));
 	}
 
-	/** Dateiname, den auch die Mod sauber als Textur-Kennung nutzen kann. */
 	static String dateiname(String name) {
 		String t = name.trim().toLowerCase(Locale.ROOT)
 				.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")

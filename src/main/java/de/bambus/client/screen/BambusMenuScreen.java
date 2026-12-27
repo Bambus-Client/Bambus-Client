@@ -39,15 +39,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
-/**
- * Das Bambus-Menü im Neon-Look (Rechts-Shift).
- * Tabs: Module · Freunde · Mehr – mit der TAB-Taste wechseln; Shop und Mods öffnen ihr eigenes Fenster.
- * Alles zum Ein- und Ausschalten ist eine Karte unter MODULE, Einstellungen jeder Karte über ⋮ oder Rechtsklick.
- * Kosmetik gibt es im Shop (ShopScreen) und in der Garderobe (GarderobeScreen).
- */
 public class BambusMenuScreen extends Screen {
 
-	/** Bereiche des Menüs – links in der Seitenleiste. */
 	private enum Tab {
 		MODULE("Module", "HUD, PvP & Extras", "alle"),
 		SHOP("Shop", "Alle Kosmetik", "kosmetik"),
@@ -65,13 +58,11 @@ public class BambusMenuScreen extends Screen {
 			this.symbol = symbol;
 		}
 
-		/** Hat dieser Bereich einen eigenen Bildschirm? */
 		boolean eigenesFenster() {
 			return this == SHOP || this == MODS;
 		}
 	}
 
-	/** Eine Schalter-Karte; fav = Modul-Id (Stern), einstellungen = öffnet das ⋮-Fenster (oder null). */
 	private record Karte(String name, String text, BooleanSupplier an, Runnable umschalten, int akzent, String fav,
 						 Runnable einstellungen) {
 		Karte(String name, String text, BooleanSupplier an, Runnable umschalten, int akzent) {
@@ -83,14 +74,13 @@ public class BambusMenuScreen extends Screen {
 	private static String kategorie = "ALLE";
 	private EditBox suchFeld;
 	private EditBox freundFeld;
-	private String entfernenFrage;   // Freund, dessen ✕ einmal geklickt wurde (zweiter Klick entfernt)
+	private String entfernenFrage;
 	private String meldung = "";
 	private long meldungZeit;
 	private final long offenSeit = System.currentTimeMillis();
-	private long tabSeit = 0;        // für den weichen Inhaltswechsel
-	private long schliessSeit = 0;   // für die Schließ-Animation
+	private long tabSeit = 0;
+	private long schliessSeit = 0;
 
-	/** Klickfläche; rechts = Aktion für Rechtsklick (z. B. Einstellungen einer Modul-Karte) oder null. */
 	private record Bereich(int x, int y, int b, int h, Runnable aktion, boolean imInhalt, Runnable rechts) {}
 
 	private static final Map<String, String> MODUL_TEXT = Map.of(
@@ -108,16 +98,14 @@ public class BambusMenuScreen extends Screen {
 	private final List<Bereich> bereiche = new ArrayList<>();
 
 	private Tab tab = letzterTab;
-	/** Modul, dessen Einstellungsfenster (⋮ / Rechtsklick) gerade offen ist – oder null. */
 	private Einstellbar einstellungsZiel;
 	private int einstellungsScroll;
-	private int[] einstellungsListe = new int[4];   // Bereich der Schalterliste {x, y, b, h} fürs Mausrad
+	private int[] einstellungsListe = new int[4];
 	private int scroll = 0;
 	private int inhaltHoehe = 0;
 
-	// Layout (wird in render berechnet)
 	private int px, py, pb, ph;
-	private int leiste;   // Breite der Seitenleiste
+	private int leiste;
 	private int ix, iy, ib, ih;
 
 	public BambusMenuScreen(Screen eltern) {
@@ -159,16 +147,12 @@ public class BambusMenuScreen extends Screen {
 		einstellungsScroll = 0;
 	}
 
-	/**
-	 * Textur-Einstellungen in einer Welt: Menü und Abdunkeln verschwinden, das Fenster rückt an den Rand –
-	 * so siehst du jede Änderung sofort an deiner echten Hand im Spiel.
-	 */
 	private boolean liveAnsicht() {
 		return einstellungsZiel == Texturen.MODUL && minecraft.level != null && minecraft.player != null;
 	}
 
 	private void wechsle(Tab neu) {
-		if (neu == Tab.MODS) {   // eigener Bildschirm mit mehr Platz für Suche und Liste
+		if (neu == Tab.MODS) {
 			minecraft.setScreen(new ModBrowserScreen(this));
 			return;
 		}
@@ -185,15 +169,13 @@ public class BambusMenuScreen extends Screen {
 		}
 	}
 
-	// =================================================================== Zeichnen
-
 	@Override
 	public void renderBackground(GuiGraphics g, int mausX, int mausY, float delta) {
 		if (liveAnsicht()) {
-			return;   // freie Sicht aufs Spiel
+			return;
 		}
 		MenüStil.anwenden();
-		if (neu()) {   // neues Design: Spiel weichgezeichnet, im Hauptmenü der gewählte Menü-Hintergrund
+		if (neu()) {
 			if (minecraft.level != null) {
 				super.renderBackground(g, mausX, mausY, delta);
 				g.fill(0, 0, width, height, 0x59000000);
@@ -210,7 +192,6 @@ public class BambusMenuScreen extends Screen {
 		Neon.gitter(g, 0, 0, width, height, 24, Farben.alpha(Farben.NEON, 7));
 	}
 
-	/** Neues Design (wie Hauptmenü, Pause-Menü und HUD-Editor) oder das klassische. */
 	private static boolean neu() {
 		return cfg().neuesDesign;
 	}
@@ -226,7 +207,7 @@ public class BambusMenuScreen extends Screen {
 			return;
 		}
 		int mausX = mx, mausY = my;
-		if (einstellungsZiel != null) {   // darunter liegt alles still, solange das Einstellungsfenster offen ist
+		if (einstellungsZiel != null) {
 			mx = -1;
 			my = -1;
 		}
@@ -238,7 +219,7 @@ public class BambusMenuScreen extends Screen {
 		float sichtbar = 1f;
 		if (cfg().menueAnimation) {
 			float k = Math.min(1f, (System.currentTimeMillis() - offenSeit) / Anim.OEFFNEN_MS);
-			py += (int) ((1 - Anim.aus(k)) * 14);   // weich von unten einschweben
+			py += (int) ((1 - Anim.aus(k)) * 14);
 			sichtbar = Anim.aus(k);
 			if (schliessSeit > 0) {
 				float z = (System.currentTimeMillis() - schliessSeit) / Anim.SCHLIESSEN_MS;
@@ -266,19 +247,18 @@ public class BambusMenuScreen extends Screen {
 			ih -= 22;
 		}
 
-		// Grundfläche je nach Menü-Stil
-		if (neu()) {                      // neues Design: gerundete Glasfläche mit weichem Schatten
+		if (neu()) {
 			Ui.schatten(g, px, py + 4, pb, ph, Ui.radius(), 16, 0x99000000);
 			Ui.rund(g, px, py, pb, ph, Ui.radius(), panelNeu());
 			Ui.rundRand(g, px, py, pb, ph, Ui.radius(), 1, Ui.rand(0.3f));
-		} else if (MenüStil.clean()) {          // weich gerundet, feiner heller Rand
+		} else if (MenüStil.clean()) {
 			Neon.flaeche(g, px, py, pb, ph, Farben.PANEL);
 			Neon.rahmen(g, px, py, pb, ph, 0x2EFFFFFF);
-		} else if (MenüStil.kompakt()) { // kantig, Akzentleiste oben
+		} else if (MenüStil.kompakt()) {
 			g.fill(px, py, px + pb, py + ph, Farben.PANEL);
 			g.renderOutline(px, py, pb, ph, Farben.LINIE);
 			g.fill(px, py, px + pb, py + 2, Farben.NEON);
-		} else {                          // Bambus: ruhiger Neon-Rahmen, Ecken als Schmuck
+		} else {
 			g.fill(px, py, px + pb, py + ph, Farben.PANEL);
 			g.renderOutline(px - 1, py - 1, pb + 2, ph + 2, Farben.alpha(Farben.NEON, 28));
 			g.renderOutline(px, py, pb, ph, Farben.alpha(Farben.NEON, 110));
@@ -291,14 +271,13 @@ public class BambusMenuScreen extends Screen {
 			suchleiste(g, mx, my);
 		}
 
-		// Inhalt (scrollbar)
 		g.enableScissor(ix, iy, ix + ib, iy + ih);
 		float wechsel = cfg().menueAnimation ? Anim.aus(Math.min(1f, (System.currentTimeMillis() - tabSeit) / Anim.WECHSEL_MS)) : 1f;
 		int y0 = iy - scroll + (int) ((1 - wechsel) * 10);
 		inhaltHoehe = switch (tab) {
 			case MODULE -> karten(g, mx, my, moduleKarten(), ix, y0, ib);
 			case FREUNDE -> freunde(g, mx, my, ix, y0, ib);
-			case SHOP, MODS -> 0;   // eigene Bildschirme
+			case SHOP, MODS -> 0;
 			case MEHR -> mehr(g, mx, my, ix, y0, ib);
 		};
 		if (wechsel < 1f) {
@@ -323,15 +302,14 @@ public class BambusMenuScreen extends Screen {
 		fuss(g, mx, my);
 		super.render(g, mx, my, delta);
 		if (einstellungsZiel != null) {
-			bereiche.clear();   // nur das Fenster ist klickbar
+			bereiche.clear();
 			einstellungsFenster(g, mausX, mausY, einstellungsZiel);
 		}
-		if (sichtbar < 1f && !neu()) {   // ein- und ausblenden (neues Design: nur das Einschweben)
+		if (sichtbar < 1f && !neu()) {
 			g.fill(px - 6, py - 6, px + pb + 6, py + ph + 6, Farben.alpha(0xFF020407, (int) ((1 - sichtbar) * 255)));
 		}
 	}
 
-	/** Kopf rechts: Titel der Seite und Schließen. */
 	private void kopfzeile(GuiGraphics g, int mx, int my) {
 		if (neu()) {
 			kopfzeileNeu(g, mx, my);
@@ -351,7 +329,6 @@ public class BambusMenuScreen extends Screen {
 	}
 
 
-	/** Schlanke Seitenleiste links: Logo, die Bereiche mit gleitender Markierung, unten Tab-Hinweis und Version. */
 	private void seitenleiste(GuiGraphics g, int mx, int my) {
 		if (neu()) {
 			seitenleisteNeu(g, mx, my);
@@ -379,7 +356,7 @@ public class BambusMenuScreen extends Screen {
 		int y0 = py + 40, eh = 28, abstand = 2;
 		float ziel = tab.ordinal() * (eh + abstand);
 		int markY = y0 + (weich ? Math.round(Anim.zu("menue-markierung", ziel, Anim.GLEITEN)) : (int) ziel);
-		if (MenüStil.clean()) {           // ruhige helle Fläche statt Leiste
+		if (MenüStil.clean()) {
 			Neon.flaeche(g, x + 4, markY, b - 9, eh, 0x1AFFFFFF);
 		} else if (MenüStil.kompakt()) {
 			g.fill(x + 4, markY, x + b - 5, markY + eh, Farben.alpha(Farben.NEON, 34));
@@ -406,12 +383,11 @@ public class BambusMenuScreen extends Screen {
 			klick(x + 4, y, b - 9, eh, () -> wechsle(t), false);
 		}
 
-		if (y0 + alle.length * (eh + abstand) > py + ph - 28) return;   // kleines Fenster: kein Platz für den Fuß
+		if (y0 + alle.length * (eh + abstand) > py + ph - 28) return;
 		Neon.text(g, font, "[TAB] wechseln", x + 10, py + ph - 26, 0.6f, Farben.GRAU, false);
 		Neon.text(g, font, "v" + BambusClient.VERSION + " · " + BambusClient.MINECRAFT, x + 10, py + ph - 16, 0.6f, 0xFF4A5A6E, false);
 	}
 
-	/** Fuß rechts unter dem Inhalt: HUD BEARBEITEN und FERTIG. */
 	private void fuss(GuiGraphics g, int mx, int my) {
 		if (neu()) {
 			fussNeu(g, mx, my);
@@ -426,14 +402,10 @@ public class BambusMenuScreen extends Screen {
 		knopf(g, mx, my, "FERTIG", px + pb - 80, y, 70, 18, true, true, this::onClose);
 	}
 
-	// ------------------------------------------------- Rahmen im neuen Design
-
-	/** Grundfarbe der Glasfläche im neuen Design. */
 	private static int panelNeu() {
 		return MenüStil.clean() ? 0xEB1C1F24 : MenüStil.kompakt() ? 0xF50E0F12 : 0xEB0B1520;
 	}
 
-	/** Glattes Symbol (Lucide) für jeden Bereich. */
 	private static String tabSymbol(Tab t) {
 		return switch (t) {
 			case MODULE -> "module";
@@ -487,7 +459,7 @@ public class BambusMenuScreen extends Screen {
 			klick(x + 6, y, b - 13, eh, () -> wechsle(t), false);
 		}
 
-		if (y0 + alle.length * (eh + abstand) > py + ph - 28) return;   // kleines Fenster: kein Platz für den Fuß
+		if (y0 + alle.length * (eh + abstand) > py + ph - 28) return;
 		Ui.text(g, font, "[TAB] wechseln", x + 12, py + ph - 26, 0.6f, Ui.sehrLeise());
 		Ui.text(g, font, "v" + BambusClient.VERSION + " · " + BambusClient.MINECRAFT, x + 12, py + ph - 17, 0.6f, Ui.sehrLeise());
 	}
@@ -502,7 +474,6 @@ public class BambusMenuScreen extends Screen {
 		knopfNeu(g, mx, my, "Fertig", "haken", Ui.Art.HAUPT, px + pb - 90, y, 80, h, true, this::onClose);
 	}
 
-	/** Knopf im neuen Design; inaktiv halb durchsichtig und ohne Klick. */
 	private void knopfNeu(GuiGraphics g, int mx, int my, String text, String symbol, Ui.Art art,
 						  int x, int y, int b, int h, boolean aktiv, Runnable aktion) {
 		float hv = aktiv ? Ui.weich("menue-knopf:" + text + ":" + x, Neon.ueber(mx, my, x, y, b, h)) : 0f;
@@ -513,7 +484,6 @@ public class BambusMenuScreen extends Screen {
 		if (aktiv) klick(x, y, b, h, aktion, false);
 	}
 
-	/** An/Aus-Schalter im neuen Design: runde Pille mit gleitendem Knopf. */
 	private void schalterNeu(GuiGraphics g, int x, int y, boolean an, String schluessel) {
 		float k = cfg().menueAnimation ? Anim.zu("schalter:" + schluessel, an ? 1f : 0f, Anim.HOVER) : (an ? 1f : 0f);
 		int b = 20, h = 11;
@@ -523,8 +493,6 @@ public class BambusMenuScreen extends Screen {
 		Ui.rund(g, kx, y + 1.5f, h - 3, h - 3, MenüStil.kompakt() ? 0 : (h - 3) / 2f, Ui.mische(0xFFB8C0CA, 0xFFFFFFFF, k));
 	}
 
-	// ------------------------------------------------------------- Karten
-
 	private List<Karte> moduleKarten() {
 		BambusConfig c = cfg();
 		List<Karte> k = new ArrayList<>();
@@ -532,7 +500,6 @@ public class BambusMenuScreen extends Screen {
 				() -> c.hudAn, () -> c.hudAn = !c.hudAn, Farben.NEON_CYAN));
 		String suche = suchFeld == null ? "" : suchFeld.getValue().trim().toLowerCase(java.util.Locale.ROOT);
 		List<HudModul> liste = new ArrayList<>(BambusClient.MODULE);
-		// Favoriten zuerst
 		liste.sort((a, b2) -> Boolean.compare(!c.favoriten.contains(a.id), !c.favoriten.contains(b2.id)));
 		for (HudModul m : liste) {
 			String text = m.beschreibung.isEmpty() ? MODUL_TEXT.getOrDefault(m.id, "") : m.beschreibung;
@@ -550,19 +517,17 @@ public class BambusMenuScreen extends Screen {
 		wegpunkteKarte(k, suche, c);
 		funktionsKarten(k, suche, c);
 		if (!suche.isEmpty() || !kategorie.equals("ALLE")) {
-			k.remove(0); // "HUD (alles)" nur in der vollen Liste
+			k.remove(0);
 		}
 		return k;
 	}
 
-	/** Das Textur-Modul als Karte (Kategorie PVP) – als Favorit oben, sonst am Ende der Liste. */
 	private void texturKarte(List<Karte> k, String suche, BambusConfig c) {
 		extraKarte(k, suche, c, "PVP", "low fire shield side short sword kürbis wasser",
 				new Karte("Texturen", "Low Fire, Low Shield, Short Sword …", () -> c.texturenAn, () -> c.texturenAn = !c.texturenAn,
 						Farben.NEON_PINK, "texturen", () -> oeffneEinstellungen(Texturen.MODUL)));
 	}
 
-	/** Wegpunkte als Karte (Kategorie INFO): Schalter = im Kompass zeigen, ⋮ = Wegpunkte verwalten. */
 	private void wegpunkteKarte(List<Karte> k, String suche, BambusConfig c) {
 		int anzahl = minecraft.player == null ? -1 : de.bambus.client.Wegpunkte.hier(minecraft).size();
 		String text = (anzahl > 0 ? anzahl + " hier · " : "") + "Orte merken · Taste N setzt einen";
@@ -571,7 +536,6 @@ public class BambusMenuScreen extends Screen {
 						Farben.NEON, "wegpunkte", () -> minecraft.setScreen(new WegpunktScreen(this))));
 	}
 
-	/** Eine Karte, die kein HUD-Modul ist, nach Suche/Kategorie einsortieren – als Favorit oben, sonst ans Ende. */
 	private void extraKarte(List<Karte> k, String suche, BambusConfig c, String kat, String suchWorte, Karte karte) {
 		String id = karte.fav();
 		boolean passt = suche.isEmpty() || karte.name().toLowerCase(java.util.Locale.ROOT).contains(suche)
@@ -587,11 +551,10 @@ public class BambusMenuScreen extends Screen {
 			if (x.fav() != null && c.favoriten.contains(x.fav())) favoriten++;
 		}
 		boolean hudAlles = !k.isEmpty() && k.get(0).fav() == null;
-		boolean vorn = fav || "fadenkreuz".equals(id);   // das Fadenkreuz steht gleich nach den Favoriten
+		boolean vorn = fav || "fadenkreuz".equals(id);
 		k.add(vorn ? favoriten + (hudAlles ? 1 : 0) : k.size(), karte);
 	}
 
-	/** Fadenkreuz, Zoom, Visuals, Anzeigen von Minecraft und Bambus-Menüs als Karten. */
 	private void funktionsKarten(List<Karte> k, String suche, BambusConfig c) {
 		extraKarte(k, suche, c, "PVP", "crosshair zielen absehen punkt hitmarker cooldown",
 				new Karte("Fadenkreuz", "Eigene Form, Farbe und Treffer-Marker", () -> c.fadenkreuzAn, () -> c.fadenkreuzAn = !c.fadenkreuzAn,
@@ -634,7 +597,6 @@ public class BambusMenuScreen extends Screen {
 				() -> c.bambusPausenmenue, () -> c.bambusPausenmenue = !c.bambusPausenmenue, Farben.NEON_CYAN, "pausenmenue", null));
 	}
 
-	/** Karte ohne eigenen Schalter: an = etwas ist verstellt; Ausschalten stellt auf normal, Anschalten öffnet die Einstellungen. */
 	private Karte angepasst(String name, String text, BooleanSupplier verstellt, Runnable normal, String id, Einstellbar ziel) {
 		return new Karte(name, text, verstellt, () -> {
 			if (verstellt.getAsBoolean()) normal.run();
@@ -642,7 +604,6 @@ public class BambusMenuScreen extends Screen {
 		}, Farben.NEON_CYAN, id, () -> oeffneEinstellungen(ziel));
 	}
 
-	/** Zeichnet Karten im Raster und gibt die benötigte Höhe zurück. */
 	private int karten(GuiGraphics g, int mx, int my, List<Karte> karten, int x, int y, int b) {
 		return karten(g, mx, my, karten, x, y, b, b >= 420 ? 3 : 2);
 	}
@@ -667,7 +628,7 @@ public class BambusMenuScreen extends Screen {
 			Neon.flaeche(g, kx, ky, kb, kh, Anim.mische(Farben.KARTE, Farben.KARTE_HOVER, hk));
 			int randHover = MenüStil.clean() ? 0x55FFFFFF : MenüStil.kompakt() ? Farben.alpha(Farben.NEON, 150) : 0xFF2E4058;
 			Neon.rahmen(g, kx, ky, kb, kh, Anim.mische(Farben.LINIE, randHover, hk));
-			if (an && !MenüStil.clean()) {   // ein Balken zeigt „an“ – der Schalter sagt den Rest (Clean: nur der Schalter)
+			if (an && !MenüStil.clean()) {
 				g.fill(kx, ky + 1, kx + (MenüStil.kompakt() ? 3 : 2), ky + kh - 1, k.akzent());
 			}
 
@@ -681,7 +642,7 @@ public class BambusMenuScreen extends Screen {
 			bereiche.add(new Bereich(kx, ky, kb, kh, () -> {
 				k.umschalten().run();
 				speichern();
-			}, true, k.einstellungen()));   // Rechtsklick öffnet die Einstellungen
+			}, true, k.einstellungen()));
 			if (k.einstellungen() != null) {
 				punkte(g, mx, my, kx + kb - 14, ky + kh - 16, k.einstellungen());
 			}
@@ -689,7 +650,7 @@ public class BambusMenuScreen extends Screen {
 				boolean fav = cfg().favoriten.contains(k.fav());
 				int sx = kx + kb - 40;
 				boolean sh = imInhalt(mx, my) && Neon.ueber(mx, my, sx - 2, ky + 4, 12, 12);
-				if (fav || hover) {   // leerer Stern nur, wenn man über der Karte ist
+				if (fav || hover) {
 					g.drawString(font, Sprache.t(fav ? "★" : "☆"), sx, ky + 6, fav ? Farben.GELB : sh ? Farben.WEISS : 0xFF4A5A6E, false);
 				}
 				klick(sx - 2, ky + 4, 12, 12, () -> {
@@ -704,7 +665,6 @@ public class BambusMenuScreen extends Screen {
 		return zeilen * (kh + abstand);
 	}
 
-	/** Eine Modul-Karte im neuen Design: Glaskarte, Symbol im Chip, runder Schalter. */
 	private void karteNeu(GuiGraphics g, int mx, int my, Karte k, int kx, int ky, int kb, int kh,
 						  boolean an, boolean hover, float hk) {
 		Ui.karte(g, kx, ky, kb, kh, hk);
@@ -719,7 +679,7 @@ public class BambusMenuScreen extends Screen {
 		bereiche.add(new Bereich(kx, ky, kb, kh, () -> {
 			k.umschalten().run();
 			speichern();
-		}, true, k.einstellungen()));   // Rechtsklick öffnet die Einstellungen
+		}, true, k.einstellungen()));
 		if (k.einstellungen() != null) {
 			int sx = kx + kb - 17, sy = ky + kh - 16;
 			boolean sh = imInhalt(mx, my) && Neon.ueber(mx, my, sx, sy, 13, 13);
@@ -732,7 +692,7 @@ public class BambusMenuScreen extends Screen {
 			boolean fav = cfg().favoriten.contains(k.fav());
 			int sx = kx + kb - 44, sy = ky + 6;
 			boolean sh = imInhalt(mx, my) && Neon.ueber(mx, my, sx, sy, 13, 13);
-			if (fav || hover) {   // leerer Stern nur, wenn man über der Karte ist
+			if (fav || hover) {
 				Ui.icon(g, "stern", sx + 2, sy + 2, 9, fav ? Farben.GELB : sh ? Ui.text() : Ui.sehrLeise());
 			}
 			klick(sx, sy, 13, 13, () -> {
@@ -744,7 +704,6 @@ public class BambusMenuScreen extends Screen {
 		}
 	}
 
-	/** Text auf eine Breite kürzen – mit „…“ statt mitten im Wort abzuschneiden. */
 	private String kuerzen(String text, int breite, float groesse) {
 		int max = (int) (breite / groesse);
 		if (font.width(Sprache.t(text)) <= max) {
@@ -753,7 +712,6 @@ public class BambusMenuScreen extends Screen {
 		return font.plainSubstrByWidth(Sprache.t(text), max - font.width(Sprache.t("…"))).stripTrailing() + "…";
 	}
 
-	/** ⋮ – drei Punkte unten rechts auf der Karte, öffnen die Modul-Einstellungen. */
 	private void punkte(GuiGraphics g, int mx, int my, int x, int y, Runnable aktion) {
 		boolean hover = imInhalt(mx, my) && Neon.ueber(mx, my, x, y, 12, 14);
 		if (hover) {
@@ -767,16 +725,9 @@ public class BambusMenuScreen extends Screen {
 		klick(x, y, 12, 14, aktion, true);
 	}
 
-	// ------------------------------------------------------ Modul-Einstellungen (⋮)
-
-	/**
-	 * Live-Modus (Textur-Modul in einer Welt): kompakte Leiste oben in der Mitte, Zeilen in zwei Spalten –
-	 * beide Hände unten bleiben frei, jede Änderung wirkt sofort im Spiel.
-	 */
 	private void liveFenster(GuiGraphics g, int mx, int my, Einstellbar ziel) {
 		List<Einstellung> zeilen = ziel.einstellungen();
 		int zeile = 18;
-		// in zwei Spalten teilen – eine Stufe bleibt bei ihrem Schalter
 		int teilung = (zeilen.size() + 1) / 2;
 		while (teilung < zeilen.size() && zeilen.get(teilung) instanceof Einstellung.Stufe) {
 			teilung++;
@@ -785,7 +736,7 @@ public class BambusMenuScreen extends Screen {
 		int fb = Math.min(width - 20, 440);
 		int fh = 28 + proSpalte * zeile + 4;
 		int fx = (width - fb) / 2;
-		int fy = 36;   // unter den Minecraft-Einblendungen oben rechts (Tutorial, Erfolge)
+		int fy = 36;
 
 		Neon.flaeche(g, fx, fy, fb, fh, MenüStil.bambus() ? 0xE60A0F17 : Farben.PANEL);
 		Neon.leuchtRahmen(g, fx, fy, fb, fh, Farben.NEON, 0.8f);
@@ -812,7 +763,6 @@ public class BambusMenuScreen extends Screen {
 		}
 	}
 
-	/** Einstellungsfenster (⋮ oder Rechtsklick): links eine Vorschau, rechts Schalter und Stufen (scrollbar). */
 	private void einstellungsFenster(GuiGraphics g, int mx, int my, Einstellbar ziel) {
 		List<Einstellung> zeilen = ziel.einstellungen();
 		int zeile = 20;
@@ -821,7 +771,7 @@ public class BambusMenuScreen extends Screen {
 		int fh = Math.min(ph - 16, 34 + Math.max(zeilen.size() * zeile, gross ? 150 : mitVorschau ? 96 : 0) + 30);
 		int fx = px + (pb - fb) / 2;
 		int fy = py + (ph - fh) / 2;
-		if (neu()) {   // neues Design: Glasfenster über abgedunkeltem Menü
+		if (neu()) {
 			Ui.rund(g, px, py, pb, ph, Ui.radius(), 0x8C000000);
 			Ui.schatten(g, fx, fy + 4, fb, fh, Ui.radius(), 14, 0xA0000000);
 			Ui.rund(g, fx, fy, fb, fh, Ui.radius(), MenüStil.clean() ? 0xF7202329 : MenüStil.kompakt() ? 0xFF111215 : 0xF70D1824);
@@ -841,7 +791,6 @@ public class BambusMenuScreen extends Screen {
 			Neon.leuchtRahmen(g, fx, fy, fb, fh, Farben.NEON, 0.8f);
 			Neon.ecken(g, fx - 3, fy - 3, fb + 6, fh + 6, 8, Farben.NEON_CYAN);
 
-			// Kopf
 			Symbole.zeichne(g, Symbole.fuer(ziel.symbol()), fx + 10, fy + 10, 1, Farben.NEON);
 			Neon.leuchtText(g, font, ziel.titel(), fx + 24, fy + 9, 1f, Farben.NEON);
 			Neon.text(g, font, "EINSTELLUNGEN", fx + 24, fy + 20, 0.6f, Farben.GRAU, false);
@@ -854,7 +803,6 @@ public class BambusMenuScreen extends Screen {
 		int inhaltY = fy + 32;
 		int inhaltH = fh - 32 - 30;
 
-		// Vorschau links
 		int vb = 0;
 		if (ziel instanceof HudModul m) {
 			vb = Math.max(90, Math.min(130, fb * 2 / 5));
@@ -864,12 +812,11 @@ public class BambusMenuScreen extends Screen {
 			TexturAnsicht.zeichne(g, font, fx + 8, inhaltY, vb, inhaltH, mx, my,
 					(kx, ky, kb, kh, aktion) -> klick(kx, ky, kb, kh, aktion, false));
 		} else if (ziel == Fadenkreuz.MODUL) {
-			vb = fb < 320 ? 104 : Math.min(180, fb / 2 - 10);   // schmal: Platz für die Beschriftung rechts lassen
+			vb = fb < 320 ? 104 : Math.min(180, fb / 2 - 10);
 			FadenkreuzAnsicht.zeichne(g, fx + 8, inhaltY, vb, inhaltH, mx, my,
 					(kx, ky, kb, kh, aktion) -> klick(kx, ky, kb, kh, aktion, false));
 		}
 
-		// Zeilen rechts
 		int ox = vb > 0 ? fx + 8 + vb + 8 : fx + 8, ob = fb - (ox - fx) - 16;
 		einstellungsListe = new int[]{ox, inhaltY, ob, inhaltH};
 		int maxScroll = Math.max(0, zeilen.size() * zeile - inhaltH);
@@ -880,7 +827,7 @@ public class BambusMenuScreen extends Screen {
 			if (zy + zeile < inhaltY || zy > inhaltY + inhaltH) {
 				continue;
 			}
-			boolean ganz = zy >= inhaltY && zy + zeile - 2 <= inhaltY + inhaltH;   // nur ganz sichtbare Zeilen sind klickbar
+			boolean ganz = zy >= inhaltY && zy + zeile - 2 <= inhaltY + inhaltH;
 			Einstellung e = zeilen.get(i);
 			if (e instanceof Einstellung.Schalter sch) {
 				schalterZeile(g, mx, my, ziel, sch, ox, zy, ob, zeile - 2, ganz);
@@ -889,7 +836,7 @@ public class BambusMenuScreen extends Screen {
 			}
 		}
 		g.disableScissor();
-		if (maxScroll > 0) {   // Scrollbalken
+		if (maxScroll > 0) {
 			int balkenH = Math.max(10, inhaltH * inhaltH / (zeilen.size() * zeile));
 			int balkenY = inhaltY + (inhaltH - balkenH) * einstellungsScroll / maxScroll;
 			if (neu()) {
@@ -901,7 +848,6 @@ public class BambusMenuScreen extends Screen {
 			}
 		}
 
-		// Fuß
 		int knopfY = fy + fh - 24;
 		if (neu()) {
 			knopfNeu(g, mx, my, "Standard", "rueckgaengig", Ui.Art.NORMAL, fx + 8, knopfY - 1, 86, 18, true, () -> {
@@ -949,7 +895,6 @@ public class BambusMenuScreen extends Screen {
 		}
 	}
 
-	/** Zeile „Name   ‹ Wert ›“ – ausgegraut, solange der zugehörige Schalter aus ist. */
 	private void stufenZeile(GuiGraphics g, int mx, int my, Einstellung.Stufe st, int x, int y, int b, int h, boolean klickbar) {
 		boolean aktiv = st.aktiv().getAsBoolean();
 		if (neu()) {
@@ -957,7 +902,7 @@ public class BambusMenuScreen extends Screen {
 			return;
 		}
 		g.fill(x + 8, y, x + b, y + h, Farben.alpha(Farben.KARTE, 200));
-		g.fill(x + 8, y, x + 9, y + h, Farben.LINIE);   // eingerückt: gehört zum Schalter darüber
+		g.fill(x + 8, y, x + 9, y + h, Farben.LINIE);
 		Neon.text(g, font, st.name(), x + 14, y + 6, 0.75f, aktiv ? 0xFFC8D2DE : 0xFF4A5A6E, false);
 		int wb = 70, wx = x + b - wb - 4;
 		g.renderOutline(wx, y + 2, wb, h - 4, aktiv ? Farben.LINIE : 0xFF161F2B);
@@ -967,7 +912,7 @@ public class BambusMenuScreen extends Screen {
 		g.drawString(font, Sprache.t("‹"), wx + 4, y + 5, hl ? Farben.NEON : grau, false);
 		g.drawString(font, Sprache.t("›"), wx + wb - 9, y + 5, hr ? Farben.NEON : grau, false);
 		String wert = st.text();
-		float ws = Math.min(1f, (wb - 30) / (float) Math.max(1, font.width(Sprache.t(wert))));   // lange Namen kleiner
+		float ws = Math.min(1f, (wb - 30) / (float) Math.max(1, font.width(Sprache.t(wert))));
 		int wTextB = (int) (font.width(Sprache.t(wert)) * ws);
 		Neon.text(g, font, wert, wx + (wb - wTextB) / 2, y + 5 + (int) ((1 - ws) * 4), ws, aktiv ? Farben.WEISS : 0xFF4A5A6E, false);
 		if (aktiv && klickbar) {
@@ -986,7 +931,7 @@ public class BambusMenuScreen extends Screen {
 								boolean klickbar, boolean aktiv) {
 		float deck = Ui.deck;
 		if (!aktiv) Ui.deck = 0.45f;
-		Ui.rund(g, x + 8, y + h / 2f - 4, 1, 8, 0, Ui.rand(0));   // eingerückt: gehört zum Schalter darüber
+		Ui.rund(g, x + 8, y + h / 2f - 4, 1, 8, 0, Ui.rand(0));
 		Ui.text(g, font, st.name(), x + 14, y + (h - 6) / 2f, 0.75f, Ui.leise());
 		int wb = 74, wx = x + b - wb - 2, wy = y + 1, wh = h - 2;
 		Ui.rund(g, wx, wy, wb, wh, Ui.radiusKlein(), 0x14FFFFFF);
@@ -995,7 +940,7 @@ public class BambusMenuScreen extends Screen {
 		Ui.icon(g, "links", wx + 3, wy + (wh - 8) / 2f, 8, hl ? Ui.akzentText() : Ui.leise());
 		Ui.icon(g, "rechts", wx + wb - 11, wy + (wh - 8) / 2f, 8, hr ? Ui.akzentText() : Ui.leise());
 		String wert = Sprache.t(st.text());
-		float ws = Math.min(1f, (wb - 30) / (float) Math.max(1, Ui.breite(font, wert, 1f)));   // lange Namen kleiner
+		float ws = Math.min(1f, (wb - 30) / (float) Math.max(1, Ui.breite(font, wert, 1f)));
 		Ui.textMitte(g, font, wert, wx + wb / 2f, wy + (wh - 8 * ws) / 2f, ws, Ui.text());
 		Ui.deck = deck;
 		if (aktiv && klickbar) {
@@ -1010,7 +955,6 @@ public class BambusMenuScreen extends Screen {
 		}
 	}
 
-	/** Das HUD-Modul selbst, eingepasst in die Box (wie im HUD, mit Beispielwerten). */
 	private void einstellungsVorschau(GuiGraphics g, HudModul m, int x, int y, int b, int h) {
 		vorschauBox(g, x, y, b, h);
 		int mb = m.breite(minecraft, true), mh = m.hoehe(minecraft, true);
@@ -1032,7 +976,6 @@ public class BambusMenuScreen extends Screen {
 		g.disableScissor();
 	}
 
-	/** Breite einer Kategorie; enge 0 = mit Text, 1 = nur die gewählte mit Text, 2 = nur Symbole (sehr schmale Fenster). */
 	private int katBreite(String kat, int enge) {
 		return kat.equals("★") || enge == 2 || enge == 1 && !kat.equals(kategorie) ? 18 : font.width(Sprache.t(kat)) + 22;
 	}
@@ -1058,15 +1001,13 @@ public class BambusMenuScreen extends Screen {
 		};
 	}
 
-	/** Suche + Kategorien über der Modul-Liste. */
 	private void suchleiste(GuiGraphics g, int mx, int my) {
 		int y = py + 36;
-		// Suchfeld so breit, dass alle Kategorien daneben passen
 		int enge = katGesamt(0) + 68 <= ib ? 0 : katGesamt(1) + 68 <= ib ? 1 : 2;
 		int suchB = Math.max(50, Math.min(120, ib - katGesamt(enge) - 8));
 		boolean neu = neu();
 		suchFeld.setBordered(!neu);
-		if (neu) {   // eigenes rundes Feld mit Lupe, das Eingabefeld selbst ohne Rahmen
+		if (neu) {
 			boolean fokus = suchFeld.isFocused();
 			Ui.rund(g, ix, y, suchB, 16, MenüStil.clean() ? 8 : Ui.radiusKlein(), fokus ? 0x26FFFFFF : 0x14FFFFFF);
 			Ui.rundRand(g, ix, y, suchB, 16, MenüStil.clean() ? 8 : Ui.radiusKlein(), 1, fokus ? Farben.alpha(Ui.akzent(), 170) : Ui.rand(0));
@@ -1128,8 +1069,6 @@ public class BambusMenuScreen extends Screen {
 		}
 	}
 
-	// ============================================================ Freunde
-
 	private boolean istFreund(String name) {
 		return cfg().freunde.stream().anyMatch(f -> f.equalsIgnoreCase(name));
 	}
@@ -1150,7 +1089,6 @@ public class BambusMenuScreen extends Screen {
 		melde("♥ " + n + " ist jetzt dein Freund");
 	}
 
-	/** Freunde-Liste: hinzufügen, online sehen, anschreiben, entfernen – und Spieler vom Server übernehmen. */
 	private int freunde(GuiGraphics g, int mx, int my, int x, int y, int b) {
 		BambusConfig c = cfg();
 		ClientPacketListener verbindung = minecraft.getConnection();
@@ -1160,7 +1098,7 @@ public class BambusMenuScreen extends Screen {
 		zy += 12;
 		int feldB = Math.min(160, b - 90);
 		freundFeld.setBordered(!neu());
-		if (neu()) {   // rundes Feld, das Eingabefeld selbst ohne Rahmen
+		if (neu()) {
 			float r = MenüStil.clean() ? 7 : Ui.radiusKlein();
 			boolean fokus = freundFeld.isFocused();
 			Ui.rund(g, x, zy - 1, feldB, 16, r, fokus ? 0x26FFFFFF : 0x14FFFFFF);
@@ -1174,11 +1112,10 @@ public class BambusMenuScreen extends Screen {
 			freundFeld.setY(zy);
 			freundFeld.setWidth(feldB);
 		}
-		freundFeld.setVisible(zy >= iy && zy + 14 <= iy + ih);   // scrollt mit – nur ganz sichtbar zeigen
+		freundFeld.setVisible(zy >= iy && zy + 14 <= iy + ih);
 		kleinKnopf(g, mx, my, "+ HINZUFÜGEN", x + feldB + 4, zy, 76, () -> freundHinzufuegen(freundFeld.getValue()));
 		zy += 24;
 
-		// Online zuerst, dann nach Namen
 		List<String> liste = new ArrayList<>(c.freunde);
 		liste.sort(java.util.Comparator.<String, Boolean>comparing(f -> verbindung == null || verbindung.getPlayerInfo(f) == null)
 				.thenComparing(String.CASE_INSENSITIVE_ORDER));
@@ -1212,7 +1149,6 @@ public class BambusMenuScreen extends Screen {
 			zy += (liste.size() + spalten - 1) / spalten * (kh + 4) + 4;
 		}
 
-		// Spieler auf dem aktuellen Server mit einem Klick übernehmen
 		if (verbindung != null) {
 			String ich = minecraft.player == null ? "" : minecraft.player.getName().getString();
 			List<String> andere = new ArrayList<>();
@@ -1268,7 +1204,6 @@ public class BambusMenuScreen extends Screen {
 		Neon.rahmen(g, x, y, b, h, online ? Farben.alpha(Farben.NEON, 140) : Farben.LINIE);
 		g.fill(x, y + 3, x + 2, y + h - 3, online ? Farben.NEON : Farben.LINIE);
 
-		// Kopf: echter Skin, wenn er hier ist – sonst ein Platzhalter
 		if (online) {
 			PlayerFaceRenderer.draw(g, info.getSkin(), x + 6, y + 6, 16);
 		} else {
@@ -1277,7 +1212,6 @@ public class BambusMenuScreen extends Screen {
 		}
 
 		int rechts = x + b - 4;
-		// ✕ entfernen (zweimal klicken)
 		boolean frage = f.equals(entfernenFrage);
 		String xText = frage ? "SICHER?" : "✕";
 		int xb = frage ? 46 : 14;
@@ -1298,7 +1232,6 @@ public class BambusMenuScreen extends Screen {
 		}, true);
 		rechts = xx - 4;
 
-		// Nachricht schreiben (nur wenn er hier ist)
 		if (online) {
 			int nb = 52, nx = rechts - nb;
 			kleinKnopf(g, mx, my, "NACHRICHT", nx, by, nb, () -> minecraft.setScreen(new ChatScreen("/msg " + f + " ", false)));
@@ -1324,11 +1257,10 @@ public class BambusMenuScreen extends Screen {
 		Neon.text(g, font, font.plainSubstrByWidth(Sprache.t(status), (int) (platz / 0.6f)), tx, y + 17, 0.6f, farbe, false);
 	}
 
-	/** MEHR: Design, Profile, Teilen, Tasten, Statistik und Extras. */
 	private void sprache(BambusConfig c, int richtung) {
 		c.sprache = de.bambus.client.Sprache.naechste(c.sprache, richtung);
 		de.bambus.client.Sprache.geaendert();
-		rebuildWidgets();   // Felder (z. B. Suche) mit neuem Platzhaltertext
+		rebuildWidgets();
 	}
 
 	private int mehr(GuiGraphics g, int mx, int my, int x, int y, int b) {
@@ -1380,7 +1312,6 @@ public class BambusMenuScreen extends Screen {
 			}
 		}
 		zy += 36;
-		// Server-Profil: dieses Profil automatisch laden, sobald man diesen Server betritt
 		String adresse = Profile.serverAdresse(minecraft);
 		if (adresse != null) {
 			int fest = Profile.fuerServer(adresse);
@@ -1434,7 +1365,6 @@ public class BambusMenuScreen extends Screen {
 			{"Minemen Club", "eu.minemen.club", "PvP-Training · Practice"},
 	};
 
-	/** Extras (Screenshots, Auto-Screenshot, Discord) und empfohlene Server. */
 	private int extras(GuiGraphics g, int mx, int my, int x, int zy, int b) {
 		BambusConfig c = cfg();
 		abschnitt(g, "EXTRAS", x, zy);
@@ -1473,7 +1403,6 @@ public class BambusMenuScreen extends Screen {
 		return zy + 4;
 	}
 
-	/** Zeile „NAME   ‹ Wert ›“ mit zwei Pfeilen. */
 	private void auswahl(GuiGraphics g, int mx, int my, String name, String wert, int x, int y, int b,
 						 Runnable links, Runnable rechts) {
 		int wx = x + 44;
@@ -1528,7 +1457,6 @@ public class BambusMenuScreen extends Screen {
 		}, true);
 	}
 
-	/** Überschrift eines Abschnitts im Inhalt. */
 	private void abschnitt(GuiGraphics g, String text, int x, int y) {
 		if (neu()) {
 			Ui.text(g, font, text, x, y, 0.75f, MenüStil.clean() ? Ui.leise() : Ui.akzent());
@@ -1569,8 +1497,6 @@ public class BambusMenuScreen extends Screen {
 		Neon.ecken(g, x, y, b, h, 8, Farben.NEON_CYAN);
 	}
 
-	// ------------------------------------------------------------- Knöpfe
-
 	private void knopf(GuiGraphics g, int mx, int my, String text, int x, int y, int b, int h,
 					   boolean voll, boolean aktiv, Runnable aktion) {
 		if (neu()) {
@@ -1597,8 +1523,6 @@ public class BambusMenuScreen extends Screen {
 		}
 	}
 
-	// ============================================================ Eingabe
-
 	private void klick(int x, int y, int b, int h, Runnable aktion, boolean imInhalt) {
 		bereiche.add(new Bereich(x, y, b, h, aktion, imInhalt, null));
 	}
@@ -1615,7 +1539,6 @@ public class BambusMenuScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
 		boolean rechts = e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT;
 		if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || rechts) {
-			// rückwärts, damit oben liegende Bereiche zuerst drankommen
 			for (int i = bereiche.size() - 1; i >= 0; i--) {
 				Bereich b = bereiche.get(i);
 				Runnable aktion = rechts ? b.rechts() : b.aktion();
@@ -1629,7 +1552,7 @@ public class BambusMenuScreen extends Screen {
 				}
 			}
 		}
-		if (einstellungsZiel != null) {   // Klick neben das Fenster schließt es
+		if (einstellungsZiel != null) {
 			einstellungsZiel = null;
 			return true;
 		}
@@ -1641,7 +1564,7 @@ public class BambusMenuScreen extends Screen {
 		if (einstellungsZiel != null) {
 			int[] l = einstellungsListe;
 			if (Neon.ueber(mx, my, l[0], l[1], l[2], l[3])) {
-				einstellungsScroll -= (int) (vertikal * 20);   // begrenzt wird beim Zeichnen
+				einstellungsScroll -= (int) (vertikal * 20);
 			}
 			return true;
 		}
@@ -1657,16 +1580,16 @@ public class BambusMenuScreen extends Screen {
 	public boolean keyPressed(KeyEvent e) {
 		if (tab == Tab.FREUNDE && freundFeld.isVisible() && freundFeld.isFocused()
 				&& (e.key() == InputConstants.KEY_RETURN || e.key() == InputConstants.KEY_NUMPADENTER)) {
-			freundHinzufuegen(freundFeld.getValue());   // Enter im Namensfeld fügt hinzu
+			freundHinzufuegen(freundFeld.getValue());
 			return true;
 		}
 		if (einstellungsZiel != null && (e.key() == InputConstants.KEY_ESCAPE || e.key() == InputConstants.KEY_TAB)) {
-			einstellungsZiel = null;   // ESC/Tab schließt erst das Einstellungsfenster
+			einstellungsZiel = null;
 			return true;
 		}
 		if (e.key() == InputConstants.KEY_TAB) {
 			Tab[] alle = Tab.values();
-			int richtung = (e.modifiers() & 1) != 0 ? -1 : 1; // Shift+Tab = zurück
+			int richtung = (e.modifiers() & 1) != 0 ? -1 : 1;
 			Tab neu = alle[Math.floorMod(tab.ordinal() + richtung, alle.length)];
 			while (neu.eigenesFenster()) neu = alle[Math.floorMod(neu.ordinal() + richtung, alle.length)];
 			wechsle(neu);
@@ -1679,7 +1602,7 @@ public class BambusMenuScreen extends Screen {
 	@Override
 	public void onClose() {
 		if (cfg().menueAnimation && schliessSeit == 0) {
-			schliessSeit = System.currentTimeMillis();   // erst ausblenden, dann schließen (siehe render)
+			schliessSeit = System.currentTimeMillis();
 			return;
 		}
 		if (schliessSeit == 0 || !cfg().menueAnimation) {

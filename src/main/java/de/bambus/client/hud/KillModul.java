@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Kills und Tode dieser Sitzung. */
 public class KillModul extends TextModul {
 
 	private final Option spieler = option("spieler", "Davon Spieler-Kills", true);

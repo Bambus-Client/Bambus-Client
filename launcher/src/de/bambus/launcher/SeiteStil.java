@@ -16,7 +16,6 @@ import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Style Manager: Aufbau des Launchers, fertige und eigene Styles, darunter alles zum Anpassen (Hintergrund, Farbe, Knöpfe, Design). */
 final class SeiteStil extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
@@ -26,7 +25,6 @@ final class SeiteStil extends JPanel {
 
 	private final BambusLauncher l;
 	private final JPanel inhalt = new JPanel(null);
-	/** Kleine Standbilder der Hintergründe, einmal gezeichnet – sonst liefen hier über ein Dutzend Animationen gleichzeitig. */
 	private final Map<String, BufferedImage> vorschau = new HashMap<>();
 
 	SeiteStil(BambusLauncher l) {
@@ -99,7 +97,6 @@ final class SeiteStil extends JPanel {
 		return titel(text, 0, y);
 	}
 
-	/** Überschrift eines Abschnitts; zurück kommt die Höhe, in der sein Inhalt beginnt. */
 	private int titel(String text, int x, int y) {
 		JComponent t = new JComponent() {
 			@Override
@@ -116,7 +113,6 @@ final class SeiteStil extends JPanel {
 		return y + 26;
 	}
 
-	/** Knopf, der leuchtet, solange seine Auswahl gilt; zurück kommt der Platz für den nächsten. */
 	private int wahl(int x, int y, String text, String tipp, java.util.function.BooleanSupplier gewaehlt, Runnable waehle) {
 		NeonUI.UmrissKnopf k = new NeonUI.UmrissKnopf(text, gewaehlt.getAsBoolean() ? NeonUI.NEON : NeonUI.GRAU);
 		k.setBounds(x, y + 30, 96, 36);
@@ -129,9 +125,6 @@ final class SeiteStil extends JPanel {
 		return x + 102;
 	}
 
-	// ============================================================ Anwenden und speichern
-
-	/** Speichert die Auswahl und zeigt sie im ganzen Launcher. */
 	private void uebernommen() {
 		l.speichereLauncherEinstellungen();
 		baue();
@@ -164,12 +157,11 @@ final class SeiteStil extends JPanel {
 		uebernommen();
 	}
 
-	/** Merkt sich den Aufbau und bietet den Neustart an, der ihn zeigt. */
 	private void waehleAufbau(String neu) {
 		if (neu.equals(l.aufbau)) return;
 		l.aufbau = neu;
 		uebernommen();
-		if (neu.equals(Aufbau.LINKS) == Aufbau.MIT_LEISTE_LINKS) return;   // zurück zu dem, der gerade läuft
+		if (neu.equals(Aufbau.LINKS) == Aufbau.MIT_LEISTE_LINKS) return;
 		if (Meldung.frage(this, Sprache.t("Der andere Launcher erscheint nach einem Neustart. Jetzt neu starten?"), Sprache.t("Launcher wechseln"),
 				"NEU STARTEN", "SPÄTER") && !l.jetztNeuStarten()) {
 			Meldung.zeige(this, Sprache.t("Bitte schließe den Launcher und öffne ihn wieder."), Sprache.t("Launcher wechseln"), Meldung.Art.INFO);
@@ -182,7 +174,6 @@ final class SeiteStil extends JPanel {
 		uebernommen();
 	}
 
-	/** Gilt auch im Bambus-Hauptmenü im Spiel. false = Bildauswahl abgebrochen, nichts geändert. */
 	private boolean setzeHintergrund(String id, boolean neuesBild) {
 		if (id.equals("bild") && (neuesBild || !Hintergründe.hatBild()) && !waehleBild()) return false;
 		if (id.equals(l.hintergrund) && !neuesBild) return true;
@@ -193,7 +184,6 @@ final class SeiteStil extends JPanel {
 		return true;
 	}
 
-	/** Gleiche Themen und gleiche Einstellung wie im Spiel. */
 	private void setzeFarbe(int thema) {
 		if (thema != NeonUI.thema()) {
 			l.client.setze("thema", thema);
@@ -208,10 +198,6 @@ final class SeiteStil extends JPanel {
 		return String.format("%06X,%06X,%06X", NeonUI.eigeneFarbe(0), NeonUI.eigeneFarbe(1), NeonUI.eigeneFarbe(2));
 	}
 
-	/**
-	 * Eigenes Hintergrundbild aussuchen: wird als PNG in den config-Ordner kopiert
-	 * (höchstens 2560 Pixel breit), damit auch die Mod es im Bambus-Hauptmenü zeigen kann.
-	 */
 	private boolean waehleBild() {
 		java.io.File datei = DateiWahl.oeffnen(this, Sprache.t("Hintergrundbild aussuchen"), DateiWahl.BILDER);
 		if (datei == null) return false;
@@ -246,10 +232,6 @@ final class SeiteStil extends JPanel {
 		}
 	}
 
-	/**
-	 * Dialog zum Selbermischen: drei Farben (Haupt, Akzent, zweiter Akzent).
-	 * Die Farben gelten auch im Spiel, weil sie mit in die bambus.json geschrieben werden.
-	 */
 	private boolean mischen() {
 		String[] namen = {"Hauptfarbe", "Akzentfarbe", "Zweite Akzentfarbe"};
 		Color[] start = new Color[namen.length];
@@ -263,8 +245,6 @@ final class SeiteStil extends JPanel {
 		return true;
 	}
 
-	// ============================================================ Zeichnen
-
 	@Override
 	protected void paintComponent(Graphics graphics) {
 		Graphics2D g = NeonUI.glatt(graphics);
@@ -277,14 +257,13 @@ final class SeiteStil extends JPanel {
 		g.dispose();
 	}
 
-	/** Standbild eines Hintergrunds in diesen drei Farben, füllt die Fläche. */
 	private void zeichneVorschau(Graphics2D g, String id, Color[] farben, int b, int h) {
 		String schluessel = id + farben[0] + farben[1] + farben[2];
 		BufferedImage bild = vorschau.get(schluessel);
 		if (bild == null) {
 			bild = new BufferedImage(2 * KARTE_B, 2 * KARTE_H, BufferedImage.TYPE_INT_RGB);
 			Graphics2D v = NeonUI.glatt(bild.createGraphics());
-			v.scale(0.5, 0.5);   // größer gezeichnet und verkleinert: so wirken Muster und Linien wie im Fenster
+			v.scale(0.5, 0.5);
 			v.setColor(NeonUI.HG);
 			v.fillRect(0, 0, 4 * KARTE_B, 4 * KARTE_H);
 			Hintergründe.standbild(v, id, farben, 4 * KARTE_B, 4 * KARTE_H);
@@ -295,7 +274,6 @@ final class SeiteStil extends JPanel {
 		g.drawImage(bild, 0, (h - hoehe) / 2, b, hoehe, null);
 	}
 
-	/** Anklickbare Karte mit runden Ecken; der Rand zeigt, ob sie gewählt ist. */
 	private abstract static class Kachel extends JComponent {
 		boolean ueber;
 
@@ -331,7 +309,6 @@ final class SeiteStil extends JPanel {
 			g.dispose();
 		}
 
-		/** Name unten links auf einem dunklen Verlauf. */
 		static void unterschrift(Graphics2D g, String text, int b, int h) {
 			g.setPaint(new GradientPaint(0, h * 0.4f, new Color(6, 11, 15, 0), 0, h, new Color(6, 11, 15, 220)));
 			g.fillRect(0, 0, b, h);
@@ -341,7 +318,6 @@ final class SeiteStil extends JPanel {
 		}
 	}
 
-	/** Ein Aufbau des Launchers mit seinem Bild: Ein Klick auf das Bild zeigt es groß, daneben wählt er ihn aus. */
 	private final class AufbauKarte extends Kachel {
 		private static final int BILD_B = 226, RAND = 10;
 		private final String id, name;
@@ -395,7 +371,7 @@ final class SeiteStil extends JPanel {
 			g.setStroke(new BasicStroke(1f));
 			g.setColor(new Color(255, 255, 255, ueberBild ? 140 : 50));
 			g.draw(form);
-			int x = RAND + BILD_B, y = h - RAND;   // Lupe: hier geht es zur großen Ansicht
+			int x = RAND + BILD_B, y = h - RAND;
 			g.setColor(new Color(6, 11, 15, 210));
 			g.fillRoundRect(x - 36, y - 36, 30, 30, 8, 8);
 			NeonUI.icon(g, "suche", x - 29, y - 29, 16, ueberBild ? NeonUI.NEON : Color.WHITE);
@@ -414,7 +390,6 @@ final class SeiteStil extends JPanel {
 			}
 		}
 
-		/** Das Bild in doppelter Kartengröße – sauber verkleinert und auch vergrößert noch scharf. */
 		private BufferedImage klein() {
 			return vorschau.computeIfAbsent("aufbau-" + id + Sprache.englisch(), k -> {
 				int b = 2 * BILD_B, h = 2 * (AUFBAU_H - 2 * RAND);
@@ -429,7 +404,6 @@ final class SeiteStil extends JPanel {
 		}
 	}
 
-	/** Ein Style als kleines Bild des Launchers; eigene lassen sich über das X löschen. */
 	private final class StilKarte extends Kachel {
 		private final Stil s;
 		private final boolean eigen;
@@ -474,7 +448,6 @@ final class SeiteStil extends JPanel {
 		}
 	}
 
-	/** Letzte Karte: speichert das aktuelle Aussehen als eigenen Style. */
 	private final class SpeicherKarte extends Kachel {
 		@Override void klick(int x, int y) { speichere(); }
 
@@ -500,7 +473,7 @@ final class SeiteStil extends JPanel {
 
 		@Override
 		void klick(int x, int y) {
-			if (setzeHintergrund(id, id.equals("bild") && gewaehlt())) uebernommen();   // nochmal auf das eigene Bild: ein anderes aussuchen
+			if (setzeHintergrund(id, id.equals("bild") && gewaehlt())) uebernommen();
 		}
 
 		@Override
@@ -516,7 +489,6 @@ final class SeiteStil extends JPanel {
 		}
 	}
 
-	/** Ein SPIELEN-Knopf zum Anschauen und Auswählen. */
 	private final class KnopfProbe extends NeonUI.Knopf {
 		private final String id;
 
@@ -547,7 +519,6 @@ final class SeiteStil extends JPanel {
 		}
 	}
 
-	/** Farbfelder der Themen; das letzte ist selbst gemischt. */
 	private final class Farbwahl extends JComponent {
 		private static final int ABSTAND = 8, FB = (B - 7 * ABSTAND) / 8;
 		private int ueber = -1;

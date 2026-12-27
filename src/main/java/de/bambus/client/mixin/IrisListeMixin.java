@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
-/** Iris: Shaderpacks aus dem normalen Minecraft-Ordner in der Auswahl zeigen. */
 @Pseudo
 @Mixin(targets = "net.irisshaders.iris.shaderpack.discovery.ShaderpackDirectoryManager", remap = false)
 public abstract class IrisListeMixin {

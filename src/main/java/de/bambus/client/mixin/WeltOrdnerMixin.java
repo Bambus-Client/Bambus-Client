@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Welten aus dem normalen Minecraft-Ordner mit in die Liste nehmen und an ihrem Platz öffnen. */
 @Mixin(LevelStorageSource.class)
 public abstract class WeltOrdnerMixin {
 

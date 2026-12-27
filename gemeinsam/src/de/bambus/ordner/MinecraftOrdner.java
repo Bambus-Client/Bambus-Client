@@ -9,10 +9,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
-/**
- * Bambus spielt in einem eigenen Ordner („bambus-client“ im Minecraft-Ordner). Hier steht, was es zusätzlich aus dem
- * normalen Minecraft-Ordner benutzt. Launcher und Spiel teilen sich die Datei, und sie gilt für alle Minecraft-Versionen.
- */
 public final class MinecraftOrdner {
 
 	public enum Teil {
@@ -26,7 +22,6 @@ public final class MinecraftOrdner {
 	}
 
 	private static final String ZUHAUSE = "bambus-client";
-	/** Pfad der Datei im Bambus-Ordner. */
 	public static final String DATEI = "config/bambus-minecraft-ordner.properties";
 
 	private final Path minecraft, datei;
@@ -38,7 +33,6 @@ public final class MinecraftOrdner {
 		lade();
 	}
 
-	/** spiel: Ordner, in dem gespielt wird. null, wenn er nicht im Bambus-Ordner liegt (dann gibt es nichts dazuzuholen). */
 	public static MinecraftOrdner fuer(Path spiel) {
 		for (Path p = spiel.toAbsolutePath().normalize(); p != null && p.getParent() != null; p = p.getParent()) {
 			if (p.getFileName().toString().equals(ZUHAUSE)) return new MinecraftOrdner(p);
@@ -46,14 +40,13 @@ public final class MinecraftOrdner {
 		return null;
 	}
 
-	/** Liest die Auswahl neu – der andere (Launcher oder Spiel) kann sie geändert haben. */
 	public void lade() {
 		Properties neu = new Properties();
 		if (Files.isRegularFile(datei)) {
 			try (Reader r = Files.newBufferedReader(datei, StandardCharsets.UTF_8)) {
 				neu.load(r);
 			} catch (IOException | IllegalArgumentException e) {
-				return;   // gerade nicht lesbar: bisherige Auswahl behalten
+				return;
 			}
 		}
 		werte = neu;
@@ -77,7 +70,6 @@ public final class MinecraftOrdner {
 		werte = neu;
 	}
 
-	/** Der Unterordner im normalen Minecraft-Ordner; er muss nicht existieren. */
 	public Path ordner(Teil teil) {
 		return minecraft.resolve(teil.unterordner);
 	}

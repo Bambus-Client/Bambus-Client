@@ -21,16 +21,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Die Mods des geöffneten Profils: suchen, nach an/aus filtern, einzeln oder alle zusammen schalten. Ein Klick auf
- * eine Mod zeigt ihre Beschreibung ({@link ModFenster}).
- */
 final class ModListe extends JPanel {
 
 	private static final int B = BambusLauncher.SEITE_B, ZEILE = 56, LISTE_Y = 44;
 	private static final Color CF_FARBE = new Color(0xFF8A3D);
 
-	/** Welche Mods zu sehen sind. */
 	private enum Filter {
 		ALLE("ALLE"), AN("AN"), AUS("AUS");
 
@@ -45,15 +40,12 @@ final class ModListe extends JPanel {
 		}
 	}
 
-	/** Eine Mod des Profils, egal woher sie kommt. */
 	private static final class Mod {
 		String titel, text, marke, iconAdresse;
 		Color farbe;
 		boolean an;
-		/** Schlüssel im Profil – null bei einer eigenen Datei. */
 		String slug;
 		ModVerwaltung.EigeneMod eigene;
-		/** Datei im Mods-Ordner; null, solange sie noch nicht geladen ist. */
 		Path datei;
 		boolean entfernbar;
 
@@ -70,7 +62,6 @@ final class ModListe extends JPanel {
 
 	private final BambusLauncher l;
 	private final ModVerwaltung mods;
-	/** Nach jeder Änderung an der Auswahl (Zähler, FPS-Boost und Profil-Liste auffrischen). */
 	private final Runnable geaendert;
 	private final NeonUI.Feld suche = new SuchFeld("Installierte Mods suchen …");
 	private final List<NeonUI.UmrissKnopf> filterKnoepfe = new ArrayList<>();
@@ -116,14 +107,12 @@ final class ModListe extends JPanel {
 		return k;
 	}
 
-	/** Ein anderes Profil wurde geöffnet: Suche und Filter von vorne. */
 	void neuesProfil() {
 		filter = Filter.ALLE;
 		suche.setText("");
 		aktualisiere();
 	}
 
-	/** Liest die Mods des geöffneten Profils neu ein. */
 	void aktualisiere() {
 		alle = sammle();
 		zeige();
@@ -168,20 +157,18 @@ final class ModListe extends JPanel {
 		return m;
 	}
 
-	/** Namen und Versionen aus den Mod-Dateien holen, ohne die Oberfläche aufzuhalten. */
 	private void dateienLesen() {
 		final int nr = ++lesen;
 		List<Path> dateien = new ArrayList<>();
 		for (Mod m : alle) if (m.datei != null) dateien.add(m.datei);
 		Thread t = new Thread(() -> {
 			for (Path p : dateien) ModDatei.lies(p);
-			SwingUtilities.invokeLater(() -> { if (nr == lesen) zeige(); });   // Suche und Namen kennen jetzt mehr
+			SwingUtilities.invokeLater(() -> { if (nr == lesen) zeige(); });
 		}, "Mod-Dateien lesen");
 		t.setDaemon(true);
 		t.start();
 	}
 
-	/** Zeigt die Mods, die zu Suche und Filter passen. */
 	private void zeige() {
 		int an = 0;
 		for (Mod m : alle) if (m.an) an++;
@@ -226,8 +213,6 @@ final class ModListe extends JPanel {
 		return l;
 	}
 
-	// ============================================================ Ändern
-
 	private void schalteAlle(boolean an) {
 		List<Mod> welche = sichtbar();
 		welche.removeIf(m -> m.an == an);
@@ -270,7 +255,7 @@ final class ModListe extends JPanel {
 			ModFenster.zeige(l, m.datei, m.titel(), m.text());
 		} else {
 			ModFenster.zeige(l, new ModVerwaltung.Projekt(m.slug, m.titel, m.text, 0, m.iconAdresse, ""));
-			fertig();   // im Fenster lassen sich Mod und Version ändern
+			fertig();
 		}
 	}
 
@@ -279,20 +264,15 @@ final class ModListe extends JPanel {
 		geaendert.run();
 	}
 
-	/** „mc1.21.11-0.8.13-fabric“ → „0.8.13“: Minecraft-Version und Loader weglassen, sie stehen schon im Profil. */
 	static String kurzeVersion(String nummer, String mc) {
 		String v = nummer.replace("mc" + mc, "").replace(mc, "").replaceAll("(?i)[-+_]?fabric", "")
 				.replaceAll("[-+_]{2,}", "-").replaceAll("^[-+_.]+|[-+_.]+$", "");
 		return v.isEmpty() ? nummer : v;
 	}
 
-	// ============================================================ Zeile
-
-	/** Eine Mod: Icon, Name, Herkunft und Beschreibung, rechts Entfernen, Version und Schalter. */
 	private final class Zeile extends JComponent {
 		private final Mod m;
 		private boolean ueber;
-		/** Teil unter der Maus: Schalter, Version, Entfernen oder nichts davon. */
 		private Rectangle teil;
 
 		Zeile(Mod m) {
@@ -331,7 +311,6 @@ final class ModListe extends JPanel {
 			return new Rectangle(getWidth() - 62, 0, 62, getHeight());
 		}
 
-		/** Nur für Mods von Modrinth und CurseForge. */
 		private Rectangle version() {
 			return m.slug == null ? new Rectangle() : new Rectangle(getWidth() - 212, (getHeight() - 28) / 2, 142, 28);
 		}
@@ -387,7 +366,6 @@ final class ModListe extends JPanel {
 			g.dispose();
 		}
 
-		/** „0.8.13 · automatisch“ oder die fest gewählte Version. */
 		private void versionsKnopf(Graphics2D g) {
 			Rectangle r = version();
 			boolean hell = r.equals(teil);

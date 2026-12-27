@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Textur-Modul: Low Fire und klare Sicht unter Wasser (ab Minecraft 26.3: submitWater mit WaterOverlay). */
 @Mixin(ScreenEffectRenderer.class)
 public class ScreenEffectRendererMixin {
 

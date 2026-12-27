@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** SERVER: Lieblingsserver mit Live-Status (Spieler, Ping, Beschreibung). Landen im Spiel in der Mehrspieler-Liste. */
 final class SeiteServer extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B, KARTE_H = 84;
@@ -32,7 +31,7 @@ final class SeiteServer extends JPanel {
 		@Override
 		protected void paintComponent(Graphics gr) {
 			super.paintComponent(gr);
-			if (getText().isEmpty() && !hasFocus()) {   // Platzhalter
+			if (getText().isEmpty() && !hasFocus()) {
 				Graphics2D g = NeonUI.glatt(gr);
 				g.setFont(NeonUI.normal(13));
 				g.setColor(NeonUI.alpha(NeonUI.GRAU, 170));
@@ -74,11 +73,9 @@ final class SeiteServer extends JPanel {
 		add(sp);
 		neuAufbauen();
 
-		// alle 30 Sekunden neu fragen, solange die Seite offen ist
 		new Timer(30_000, e -> { if (isShowing()) abfragen(); }).start();
 	}
 
-	/** Beim Öffnen der Seite. */
 	void aktualisiere() {
 		if (System.currentTimeMillis() - zuletzt > 10_000) abfragen();
 	}
@@ -120,14 +117,12 @@ final class SeiteServer extends JPanel {
 		return i < 0 ? eintrag : eintrag.substring(i + 1);
 	}
 
-	/** Aus „play.gommehd.net“ wird „Gommehd“. */
 	private static String name(String adresse) {
 		String[] t = adresse.split(":")[0].split("\\.");
 		String n = t.length >= 2 ? t[t.length - 2] : t[0];
 		return n.isEmpty() ? adresse : Character.toUpperCase(n.charAt(0)) + n.substring(1);
 	}
 
-	/** Adresse eines Eintrags klein geschrieben – so merkt sich auch das Spiel die Sterne. */
 	private static String schluessel(String eintrag) {
 		return adresse(eintrag).toLowerCase(java.util.Locale.ROOT);
 	}
@@ -136,7 +131,6 @@ final class SeiteServer extends JPanel {
 		return l.client.serverSterne().contains(schluessel(eintrag));
 	}
 
-	/** Reihenfolge auf dem Bildschirm: angeheftete Server zuerst, sonst wie gespeichert. */
 	private List<String> reihenfolge() {
 		List<String> fav = l.client.serverFavoriten();
 		List<String> aus = new ArrayList<>();
@@ -147,7 +141,6 @@ final class SeiteServer extends JPanel {
 
 	private static final String[] PROFIL_NAMEN = {"PvP", "Bauen", "Eigenes"};
 
-	/** Kleines Schild mit Rahmen (für die Profil-Auswahl unten auf der Karte). */
 	private static void schild(Graphics2D g, int x, int y, int b, String text, Color farbe, boolean ueber) {
 		if (NeonUI.neu) {
 			g.setColor(new Color(255, 255, 255, ueber ? 34 : 14));
@@ -164,7 +157,6 @@ final class SeiteServer extends JPanel {
 		NeonUI.zentriert(g, NeonUI.passend(g, text, b - 8), x, y, b, 18);
 	}
 
-	/** Einstellungs-Profil weiterschalten: – → PvP → Bauen → Eigenes → –. Nur Profile, die es gibt. */
 	private void naechstesEinstProfil(String eintrag) {
 		String adr = adresse(eintrag);
 		int jetzt = l.client.serverProfil(adr);
@@ -185,7 +177,6 @@ final class SeiteServer extends JPanel {
 		liste.repaint();
 	}
 
-	/** Mod-Profil weiterschalten: aktives → Profil 1 → Profil 2 … → aktives. */
 	private void naechstesModProfil(String eintrag) {
 		String adr = adresse(eintrag);
 		String jetzt = l.mods.profilFuerServer(adr);
@@ -209,7 +200,6 @@ final class SeiteServer extends JPanel {
 		liste.repaint();
 	}
 
-	/** Mod-Profil dieses Servers aktivieren und Minecraft starten. */
 	private void starte(String eintrag) {
 		String id = l.mods.profilFuerServer(adresse(eintrag));
 		if (id != null) l.mods.setzeAktivesProfil(id);
@@ -217,7 +207,6 @@ final class SeiteServer extends JPanel {
 		l.spielen();
 	}
 
-	/** Stern an oder aus – dieselbe Liste benutzt die Serverauswahl im Spiel. */
 	private void stern(String eintrag) {
 		List<String> sterne = l.client.serverSterne();
 		String k = schluessel(eintrag);
@@ -232,10 +221,6 @@ final class SeiteServer extends JPanel {
 		abfragen();
 	}
 
-	/**
-	 * Schiebt einen Eintrag an eine neue Stelle. Angeheftete Server bleiben oben,
-	 * deshalb wird das Ziel auf die eigene Gruppe begrenzt.
-	 */
 	private void verschiebe(String eintrag, int zielAnzeige) {
 		List<String> anzeige = reihenfolge();
 		int angeheftet = 0;
@@ -295,15 +280,13 @@ final class SeiteServer extends JPanel {
 		g.dispose();
 	}
 
-	// ============================================================ Karte
-
 	private final class ServerKarte extends JComponent {
 		final String eintrag;
 		volatile ServerStatus.Ergebnis status;
 		volatile boolean laedt;
 		private boolean ueber, ueberX, ueberStern;
-		private int ueberUnten;   // 1 Einstellungen, 2 Mods, 3 Start
-		private int greifY = -1;      // y beim Anfassen; -1 = wird nicht gezogen
+		private int ueberUnten;
+		private int greifY = -1;
 		private int ruheY;
 
 		ServerKarte(String eintrag) {
@@ -321,7 +304,7 @@ final class SeiteServer extends JPanel {
 					if (aufKnopf(e.getX(), e.getY())) return;
 					greifY = e.getY();
 					ruheY = getY();
-					liste.setComponentZOrder(ServerKarte.this, 0);   // beim Ziehen nach vorn
+					liste.setComponentZOrder(ServerKarte.this, 0);
 				}
 
 				@Override public void mouseReleased(MouseEvent e) {
@@ -376,7 +359,6 @@ final class SeiteServer extends JPanel {
 			return x > getWidth() - 62 && x <= getWidth() - 34 && y < 30;
 		}
 
-		// unten rechts: Einstellungs-Profil, Mod-Profil, Start
 		private boolean aufEinst(int x, int y) {
 			return x >= getWidth() - 330 && x < getWidth() - 236 && y >= 56 && y < 74;
 		}
@@ -407,7 +389,6 @@ final class SeiteServer extends JPanel {
 					: online && !NeonUI.neu ? NeonUI.alpha(NeonUI.NEON, ueber ? 160 : 90) : NeonUI.LINIE);
 			g.draw(form);
 
-			// Symbol des Servers (oder Platzhalter)
 			int sy = 13, sg = 52;
 			if (s != null && s.symbol != null) {
 				g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -448,7 +429,6 @@ final class SeiteServer extends JPanel {
 				g.drawString(kuerzen(g.getFontMetrics(), s.version, 270), 82, 68);
 			}
 
-			// rechts: Spieler und Ping
 			int rx = b - 200;
 			if (s != null && s.online) {
 				g.setFont(NeonUI.titel(15));
@@ -473,7 +453,6 @@ final class SeiteServer extends JPanel {
 			String ps = laedt ? "…" : ping >= 0 ? ping + " ms" : "–";
 			g.drawString(ps, b - 64, 66);
 
-			// unten rechts: Profil-Schilder und Start
 			String adr = adresse(eintrag);
 			int ep = l.client.serverProfil(adr);
 			String modId = l.mods.profilFuerServer(adr);
@@ -483,18 +462,15 @@ final class SeiteServer extends JPanel {
 			schild(g, b - 232, 56, 122, (NeonUI.neu ? "Mods: " : "MODS: ") + Sprache.t(modName), modId != null ? NeonUI.CYAN : NeonUI.GRAU, ueberUnten == 2);
 			schild(g, b - 106, 56, 32, "▶", NeonUI.NEON, ueberUnten == 3);
 
-			// Anheften
 			boolean fest = hatStern(eintrag);
 			g.setFont(NeonUI.normal(14));
 			g.setColor(fest ? new Color(0xFFD54A) : NeonUI.alpha(NeonUI.GRAU, ueberStern ? 230 : ueber ? 150 : 70));
 			g.drawString(fest ? "★" : "☆", b - 54, 23);
 
-			// Entfernen
 			g.setFont(NeonUI.normal(13));
 			g.setColor(ueberX ? new Color(0xFF4D6D) : NeonUI.alpha(NeonUI.GRAU, ueber ? 220 : 90));
 			g.drawString("✕", b - 24, 22);
 
-			// Griff zum Ziehen
 			if (ueber || greifY >= 0) {
 				g.setColor(NeonUI.alpha(NeonUI.GRAU, greifY >= 0 ? 220 : 120));
 				for (int r = 0; r < 3; r++) {

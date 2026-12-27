@@ -8,15 +8,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Liest und schreibt die Einstellungen des Bambus Clients (config/bambus.json im Spielordner),
- * damit man Funktionen und Kosmetik schon im Launcher wählen kann.
- * Die Namen müssen zu BambusConfig in der Mod passen.
- */
 final class ClientEinstellungen {
 
-	/** HUD-Module mit ihren Standardpositionen (wie in der Mod). */
-	static final String[][] MODULE = {   // {id, Name, Beschreibung, x, y, Standard an}
+	static final String[][] MODULE = {
 			{"titel", "Bambus-Schriftzug", "„Bambus Client“ im HUD", "4", "4", "true"},
 			{"fps", "FPS", "Bilder pro Sekunde", "4", "19", "true"},
 			{"cps", "CPS", "Klicks pro Sekunde, links und rechts", "4", "34", "true"},
@@ -46,7 +40,6 @@ final class ClientEinstellungen {
 			{"musik", "Musik (Spotify)", "Song, Songtext und 3D-Wörter wie ein Musikvideo", "20000", "3", "false"},
 	};
 
-	/** {Schlüssel, Name, Beschreibung, Standard, Warnung} */
 	static final String[][] FUNKTIONEN = {
 			{"toggleSprint", "Toggle Sprint", "Sprint-Taste 1× = dauerhaft", "false", ""},
 			{"toggleSneak", "Toggle Sneak", "Schleich-Taste 1× = dauerhaft", "false", ""},
@@ -67,7 +60,6 @@ final class ClientEinstellungen {
 			{"capeAn", "Umhang anzeigen", "Deinen Umhang im Spiel zeigen", "true", ""},
 	};
 
-	/** {id, Name, Farbe} – wie Kosmetik.CAPES in der Mod */
 	static final String[][] CAPES = {
 			{"bambus", "Bambus", "3DFF8A"},
 			{"neon", "Neon-Platine", "3DFF8A"},
@@ -77,13 +69,11 @@ final class ClientEinstellungen {
 			{"matrix", "Matrix", "39FF14"},
 			{"polarlicht", "Polarlicht", "5AFFC0"},
 			{"glut", "Glut", "FF8A3D"},
-			// Nur im Quest-Shop (siehe Quests.SHOP)
 			{"gold", "Goldhalm", "FFC846"},
 			{"eis", "Eiskristall", "AEEBFF"},
 			{"prisma", "Lichtkristall", "B06BFF"},
 	};
 
-	/** {id, Name, Farbe} – wie Kosmetik.FLUEGEL in der Mod */
 	static final String[][] FLUEGEL = {
 			{"engel", "Engel", "00E5FF"},
 			{"drache", "Drache", "FF2BD6"},
@@ -96,14 +86,12 @@ final class ClientEinstellungen {
 			{"aurora", "Aurora", "3DFFC8"},
 			{"sakura", "Sakura", "FF8CC0"},
 			{"bambus", "Bambus", "7BD65C"},
-			// Flügel-Paket 1 (Pixel-Look, quadratische Bilder aus werkzeuge/flügel_aus_bbmodel.py)
 			{"engel_classic", "Engel Classic", "E6ECF5"},
 			{"drache_classic", "Drache Classic", "C0303C"},
 			{"fee", "Fee", "8A6BFF"},
 			{"phoenix_classic", "Phönix Classic", "FFB03D"},
 	};
 
-	/** Größere Flügel (wie Kosmetik.fluegelGroesse in der Mod); alle anderen 1. */
 	static double fluegelGroesse(String id) {
 		switch (id == null ? "" : id) {
 			case "engel_classic": case "drache_classic": case "phoenix_classic": return 1.45;
@@ -112,7 +100,6 @@ final class ClientEinstellungen {
 		}
 	}
 
-	/** Höhe der Schulter im Bild der 3D-Flügel, 0 (oben) bis 64 (wie der erste Punkt der Kante in Kosmetik.FORMEN). */
 	static double fluegelSchulter(String id) {
 		switch (id == null ? "" : id) {
 			case "nachtschwinge": return 30;
@@ -126,7 +113,6 @@ final class ClientEinstellungen {
 		}
 	}
 
-	/** {id, Name, Farbe} – wie Kosmetik.PARTIKEL in der Mod */
 	static final String[][] PARTIKEL = {
 			{"funken", "Neon-Funken", "00E5FF"},
 			{"glitzer", "Sternenstaub", "FFFFFF"},
@@ -136,14 +122,12 @@ final class ClientEinstellungen {
 			{"kirsche", "Kirschblüten", "FF9BD6"},
 			{"magie", "Magie", "B06BFF"},
 			{"flammen", "Flammen", "FF8A3D"},
-			// Nur im Quest-Shop
 			{"komet", "Kometen", "FFFFFF"},
 			{"zauber", "Drachenatem", "B06BFF"},
 	};
 
 	static final String AUS = "aus";
 
-	/** {id, Name, Farbe} – wie Kosmetik.HUETE / KILL_EFFEKTE / SPUREN in der Mod */
 	static final String[][] HUETE = {
 			{"krone", "Krone", "FFD54A"}, {"zylinder", "Zylinder", "3DFF8A"}, {"heiligenschein", "Heiligenschein", "FFF3A0"},
 			{"hoerner", "Hörner", "FF4D6D"}, {"katzenohren", "Katzenohren", "FF9BD6"}, {"partyhut", "Partyhut", "B06BFF"},
@@ -168,7 +152,6 @@ final class ClientEinstellungen {
 
 	private final Path datei;
 	private Map<String, Object> daten = new LinkedHashMap<>();
-	/** Änderungszeit der Datei beim letzten Lesen oder Schreiben – ändert sie sich, hat die Mod gespeichert. */
 	private long bekannteAenderung = Long.MIN_VALUE;
 	private long letztePruefung;
 
@@ -177,11 +160,6 @@ final class ClientEinstellungen {
 		laden();
 	}
 
-	/**
-	 * Liest bambus.json neu. Die Mod schreibt dieselbe Datei, während das Spiel läuft – darum wird vor jeder
-	 * Änderung frisch gelesen (siehe {@link #frisch}). Ist die Datei gerade unlesbar, bleibt der bisherige
-	 * Stand im Speicher; es wird nie ein leerer Stand gespeichert, der alles überschreibt.
-	 */
 	synchronized void laden() {
 		if (!Files.isRegularFile(datei)) {
 			bekannteAenderung = aenderungszeit();
@@ -197,7 +175,6 @@ final class ClientEinstellungen {
 					return;
 				}
 			} catch (Exception e) {
-				// vielleicht schreibt die Mod gerade – kurz warten und noch einmal
 			}
 			try {
 				Thread.sleep(40);
@@ -209,7 +186,6 @@ final class ClientEinstellungen {
 		System.err.println("[Bambus] bambus.json ist gerade nicht lesbar – der bisherige Stand bleibt erhalten.");
 	}
 
-	/** Neu lesen, wenn die Mod die Datei inzwischen geändert hat. sofort = false: höchstens zweimal pro Sekunde prüfen. */
 	private synchronized void frisch(boolean sofort) {
 		long jetzt = System.currentTimeMillis();
 		if (!sofort && jetzt - letztePruefung < 500) return;
@@ -241,7 +217,6 @@ final class ClientEinstellungen {
 		}
 	}
 
-	/** Zahl erhöhen (oder mit negativem Wert verringern) – frisch gelesen, damit nichts von der Mod verloren geht. */
 	synchronized int addiere(String schluessel, int menge) {
 		frisch(true);
 		Object o = daten.get(schluessel);
@@ -250,8 +225,6 @@ final class ClientEinstellungen {
 		speichern();
 		return neu;
 	}
-
-	// ------------------------------------------------------------ Schalter
 
 	boolean wert(String schluessel, boolean standard) {
 		frisch(false);
@@ -289,11 +262,8 @@ final class ClientEinstellungen {
 		speichern();
 	}
 
-	// -------------------------------------------------------------- Server-Favoriten
-
 	static final String[] STANDARD_SERVER = {"Hypixel|mc.hypixel.net", "GommeHD|gommehd.net", "GrieferGames|griefergames.net", "Minemen|minemen.club"};
 
-	/** Favoriten als „Name|Adresse“. Die Mod trägt sie beim Start in die Mehrspieler-Liste ein. */
 	java.util.List<String> serverFavoriten() {
 		frisch(false);
 		java.util.List<Object> l = Json.liste(daten.get("serverFavoriten"));
@@ -306,7 +276,6 @@ final class ClientEinstellungen {
 		return aus;
 	}
 
-	/** Einstellungs-Profil (0 PvP, 1 Bauen, 2 Eigenes), das die Mod auf diesem Server lädt; -1 = keins. */
 	int serverProfil(String adresse) {
 		Map<String, Object> m = Json.objekt(daten.get("serverProfile"));
 		Object v = m == null ? null : m.get(adresse.toLowerCase(java.util.Locale.ROOT));
@@ -325,12 +294,10 @@ final class ClientEinstellungen {
 		speichern();
 	}
 
-	/** Gibt es dieses Einstellungs-Profil schon (im Spiel unter Mod-Menü → MEHR → PROFILE gespeichert)? */
 	boolean profilVorhanden(int slot) {
 		return java.nio.file.Files.isRegularFile(datei.resolveSibling("bambus-profil-" + (slot + 1) + ".json"));
 	}
 
-	/** Mit ★ markierte Server (Adressen, klein geschrieben) – dieselbe Liste wie im Spiel. */
 	java.util.List<String> serverSterne() {
 		frisch(false);
 		java.util.List<Object> l = Json.liste(daten.get("serverSterne"));
@@ -350,8 +317,6 @@ final class ClientEinstellungen {
 		daten.put("serverFavoriten", new java.util.ArrayList<Object>(liste));
 		speichern();
 	}
-
-	// -------------------------------------------------------------- Module
 
 	private Map<String, Object> modul(String id) {
 		frisch(false);
@@ -382,8 +347,6 @@ final class ClientEinstellungen {
 		for (String[] m : MODULE) if (m[0].equals(id)) return Boolean.parseBoolean(m[5]);
 		return true;
 	}
-
-	// ------------------------------------------------------------ Kosmetik
 
 	String cape() {
 		if (!wert("capeAn", true)) {

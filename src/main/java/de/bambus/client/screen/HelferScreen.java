@@ -31,11 +31,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Bambus-Helfer im Spiel: derselbe Hilfe-Chat wie im Launcher (gemeinsames {@link HelferWissen}). Antwortet offline;
- * nur was er nicht kennt, schlägt er über {@link WikiSuche} im Minecraft Wiki nach.
- * Erreichbar über Rechts-Shift → HELFER, abschaltbar unter Mod-Menü → MEHR → EXTRAS.
- */
 public class HelferScreen extends Screen {
 
 	private record Nachricht(String text, boolean vonHelfer, HelferWissen.Eintrag eintrag, boolean en) {
@@ -49,23 +44,20 @@ public class HelferScreen extends Screen {
 
 	private record Bereich(int x, int y, int b, int h, Runnable aktion) {}
 
-	/** Gegenstand zu einer Minecraft-Id aus den Helfer-Rezepten (Gruppen wie „#planks“ → Beispiel). */
 	private static Item ding(String id) {
 		if (id == null || id.isEmpty()) return null;
 		Item i = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(Rezepte.anzeige(id)));
 		return i == Items.AIR ? null : i;
 	}
 
-	private static final int FELD = 18;          // Rezept-Feld
-	private static final int PAD = 6;            // Innenabstand der Sprechblasen
+	private static final int FELD = 18;
+	private static final int PAD = 6;
 	private static final int ZEILE = 10;
-	private static final int REIHE = 13;         // Tabellenzeile
-	private static final int KURZ = 10;          // so viele Zeilen zeigt eine zugeklappte Tabelle
-	private static final float KLEIN = 0.8f;     // Schrift in Tabellen und Knöpfen
+	private static final int REIHE = 13;
+	private static final int KURZ = 10;
+	private static final float KLEIN = 0.8f;
 
-	/** Verlauf bleibt erhalten, solange das Spiel läuft. */
 	private static final List<Nachricht> VERLAUF = new ArrayList<>();
-	/** Aufgeklappte lange Tabellen. */
 	private static final Set<Nachricht> OFFEN = Collections.newSetFromMap(new IdentityHashMap<>());
 
 	private final Screen eltern;
@@ -82,7 +74,6 @@ public class HelferScreen extends Screen {
 	private final Map<HelferWissen.Tabelle, int[]> spaltenBreiten = new IdentityHashMap<>();
 	private int umbruchBreite = -1;
 
-	// Layout (wird in render berechnet)
 	private int px, py, pb, ph;
 	private int cx, cy, cb, ch;
 
@@ -108,8 +99,6 @@ public class HelferScreen extends Screen {
 		nachUnten = true;
 	}
 
-	// =================================================================== Logik
-
 	private void senden(String text) {
 		text = text.trim();
 		if (text.isEmpty() || wartendeFrage != null) {
@@ -118,7 +107,7 @@ public class HelferScreen extends Screen {
 		feld.setValue("");
 		VERLAUF.add(new Nachricht(text, false, null, englisch()));
 		wartendeFrage = text;
-		antwortAb = System.currentTimeMillis() + 380 + Math.min(500, text.length() * 8L);   // kurz „tippen“
+		antwortAb = System.currentTimeMillis() + 380 + Math.min(500, text.length() * 8L);
 		nachUnten = true;
 	}
 
@@ -128,7 +117,7 @@ public class HelferScreen extends Screen {
 		if (wartendeFrage == null || System.currentTimeMillis() < antwortAb) {
 			return;
 		}
-		boolean en = HelferWissen.englischGefragt(wartendeFrage, englisch());   // Antwort in der Sprache der Frage
+		boolean en = HelferWissen.englischGefragt(wartendeFrage, englisch());
 		if (wiki != null) {
 			if (wiki.isDone()) {
 				HelferWissen.Eintrag e = wiki.join();
@@ -152,8 +141,6 @@ public class HelferScreen extends Screen {
 		wartendeFrage = null;
 		nachUnten = true;
 	}
-
-	// =================================================================== Zeichnen
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
@@ -184,7 +171,6 @@ public class HelferScreen extends Screen {
 		ch = py + ph - 32 - cy;
 		verlauf(g, mx, my);
 
-		// Eingabe
 		int sb = 64;
 		feld.setX(px + 10);
 		feld.setY(py + ph - 24);
@@ -207,14 +193,13 @@ public class HelferScreen extends Screen {
 		g.fill(px + 8, py + 30, px + pb - 8, py + 31, Farben.LINIE);
 	}
 
-	/** Vorschlags-Chips; gibt die Unterkante zurück. */
 	private int vorschlaege(GuiGraphics g, int mx, int my, int y) {
 		String[] liste = englisch() ? HelferWissen.VORSCHLAEGE_EN : HelferWissen.VORSCHLAEGE_DE;
 		int x = px + 10;
 		for (String v : liste) {
 			int b = (int) (font.width(Sprache.t(v)) * 0.75f) + 12;
 			if (x + b > px + pb - 10) {
-				break;   // eine Zeile reicht – der Rest passt nicht
+				break;
 			}
 			boolean hover = Neon.ueber(mx, my, x, y, b, 13);
 			g.fill(x, y, x + b, y + 13, hover ? Farben.alpha(Farben.NEON, 40) : Farben.KARTE);
@@ -228,13 +213,12 @@ public class HelferScreen extends Screen {
 
 	private void verlauf(GuiGraphics g, int mx, int my) {
 		int maxB = (int) (cb * 0.78f);
-		if (maxB != umbruchBreite) {   // Maße nur neu berechnen, wenn sich die Breite ändert (nicht jedes Bild)
+		if (maxB != umbruchBreite) {
 			umbruch.clear();
 			hoehen.clear();
 			spaltenBreiten.clear();
 			umbruchBreite = maxB;
 		}
-		// erst messen: Die letzte Frage soll oben stehen, wenn die Antwort länger ist als das Fenster
 		inhaltHoehe = 0;
 		int frage = 0;
 		for (Nachricht n : VERLAUF) {
@@ -275,7 +259,6 @@ public class HelferScreen extends Screen {
 		}
 	}
 
-	/** Umgebrochene Zeilen je Nachricht. */
 	private List<FormattedCharSequence> zeilen(Nachricht n, int maxB) {
 		return umbruch.computeIfAbsent(n, m -> font.split(Component.literal(Sprache.t(m.text())), maxB - 2 * PAD));
 	}
@@ -305,7 +288,6 @@ public class HelferScreen extends Screen {
 		return k.isEmpty() ? h : h + 5 + 17 * knopfReihen(k, tabelleMax());
 	}
 
-	/** Breite des Inhalts einer Sprechblase; Tabellen dürfen breiter sein als Text. */
 	private int inhaltBreite(Nachricht n, int maxB) {
 		int b = hatRezept(n) ? 3 * FELD + 44 : 0;
 		for (FormattedCharSequence s : zeilen(n, maxB)) {
@@ -357,8 +339,6 @@ public class HelferScreen extends Screen {
 		knopfReihe(g, mx, my, knoepfe(n), x + PAD, ty + 2, inhalt);
 	}
 
-	// ------------------------------------------------------------------- Tabellen
-
 	private static List<HelferWissen.Zeile> reihen(Nachricht n, HelferWissen.Tabelle t) {
 		return t.zeilen.size() <= KURZ + 3 || OFFEN.contains(n) ? t.zeilen : t.anfang(KURZ);
 	}
@@ -367,7 +347,6 @@ public class HelferScreen extends Screen {
 		return (int) Math.ceil(font.width(s) * KLEIN);
 	}
 
-	/** Breite jeder Spalte: Die Werte bekommen, was sie brauchen, der Name höchstens den Rest. */
 	private int[] spalten(HelferWissen.Tabelle t) {
 		int[] b = spaltenBreiten.get(t);
 		if (b != null) {
@@ -377,7 +356,7 @@ public class HelferScreen extends Screen {
 		for (int i = 0; i < b.length; i++) {
 			b[i] = breite(t.kopf[i]) + 9;
 		}
-		for (HelferWissen.Zeile z : t.zeilen) {   // immer alle, damit beim Aufklappen nichts springt
+		for (HelferWissen.Zeile z : t.zeilen) {
 			b[0] = Math.max(b[0], breite(z.name) + (z.werte == null ? 9 : 22));
 			for (int i = 1; z.werte != null && i < b.length && i <= z.werte.length; i++) {
 				b[i] = Math.max(b[i], breite(z.werte[i - 1]) + 9);
@@ -400,7 +379,6 @@ public class HelferScreen extends Screen {
 		return t.fuss.isEmpty() ? List.of() : font.split(Component.literal(t.fuss), (int) (breite / 0.7f));
 	}
 
-	/** Tabelle mit echten Gegenständen; gibt die Unterkante zurück. */
 	private int tabelle(GuiGraphics g, HelferWissen.Tabelle t, List<HelferWissen.Zeile> reihen, int x, int y, int breite) {
 		int[] sp = spalten(t);
 		g.fill(x, y, x + breite, y + REIHE * (reihen.size() + 1), 0x40000000);
@@ -412,7 +390,7 @@ public class HelferScreen extends Screen {
 			y += REIHE;
 			hell = z.werte != null && !hell;
 			if (y + REIHE <= cy || y >= cy + ch) {
-				continue;   // außerhalb des Fensters
+				continue;
 			}
 			if (z.werte == null) {
 				g.fill(x, y, x + breite, y + REIHE, Farben.alpha(Farben.NEON_CYAN, 26));
@@ -447,7 +425,6 @@ public class HelferScreen extends Screen {
 		return y;
 	}
 
-	/** Werte rechtsbündig unter ihre Überschrift; {@code ab} = Stelle des ersten Werts. */
 	private void werte(GuiGraphics g, String[] werte, int ab, int[] spalten, int rechts, int y, int farbe) {
 		for (int i = spalten.length - 1; i >= 1; i--) {
 			int k = i - 1 + ab;
@@ -461,8 +438,6 @@ public class HelferScreen extends Screen {
 	private void klein(GuiGraphics g, String s, int x, int y, int farbe) {
 		Neon.text(g, font, s, x, y, KLEIN, farbe, false);
 	}
-
-	// ------------------------------------------------------------------- Knöpfe unter der Antwort
 
 	private List<Knopf> knoepfe(Nachricht n) {
 		List<Knopf> k = new ArrayList<>();
@@ -484,7 +459,7 @@ public class HelferScreen extends Screen {
 					k.add(new Knopf(text + " →", () -> senden(text)));
 				} else if (a[2].startsWith("https://")) {
 					k.add(new Knopf(text + " →", () -> ConfirmLinkScreen.confirmLinkNow(this, URI.create(a[2]))));
-				}   // Seiten des Launchers gibt es im Spiel nicht
+				}
 			}
 		}
 		return k;
@@ -515,7 +490,7 @@ public class HelferScreen extends Screen {
 				x = x0;
 				y += 17;
 			}
-			int oben = Math.max(y, cy), unten = Math.min(y + 14, cy + ch);   // nur der sichtbare Teil ist anklickbar
+			int oben = Math.max(y, cy), unten = Math.min(y + 14, cy + ch);
 			boolean hover = unten > oben && Neon.ueber(mx, my, x, oben, b, unten - oben);
 			g.fill(x, y, x + b, y + 14, Farben.alpha(Farben.NEON, hover ? 60 : 22));
 			g.renderOutline(x, y, b, 14, Farben.alpha(Farben.NEON, hover ? 230 : 120));
@@ -527,7 +502,6 @@ public class HelferScreen extends Screen {
 		}
 	}
 
-	/** 3×3-Raster mit echten Gegenständen, Pfeil und Ergebnis. */
 	private void rezept(GuiGraphics g, HelferWissen.Eintrag e, int x, int y) {
 		for (int i = 0; i < 9; i++) {
 			int fx = x + (i % 3) * FELD, fy = y + (i / 3) * FELD;
@@ -546,11 +520,10 @@ public class HelferScreen extends Screen {
 		g.renderOutline(ex, ey, FELD + 2, FELD + 2, Farben.NEON);
 		Item ergebnis = ding(e.ergebnis);
 		if (ergebnis != null) {
-			de.bambus.client.Kompat.item(g, font, ergebnis, Math.max(1, Math.min(64, e.anzahl)), ex + 2, ey + 2);   // mit Anzahl
+			de.bambus.client.Kompat.item(g, font, ergebnis, Math.max(1, Math.min(64, e.anzahl)), ex + 2, ey + 2);
 		}
 	}
 
-	/** „Helfer tippt …“ – drei hüpfende Punkte. */
 	private void tippen(GuiGraphics g, int y) {
 		g.fill(cx, y, cx + 34, y + 16, Farben.KARTE);
 		g.fill(cx, y, cx + 2, y + 16, Farben.NEON);
@@ -573,8 +546,6 @@ public class HelferScreen extends Screen {
 		g.drawString(font, Sprache.t(text), x + (b - font.width(Sprache.t(text))) / 2, y + (h - 8) / 2, Farben.SCHWARZ, false);
 		klick(x, y, b, h, aktion);
 	}
-
-	// ============================================================ Eingabe
 
 	private void klick(int x, int y, int b, int h, Runnable aktion) {
 		bereiche.add(new Bereich(x, y, b, h, aktion));

@@ -15,12 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
-/**
- * Holt deinen Minecraft-Skin:
- * 1. Name/ID aus dem Minecraft Launcher (launcher_accounts.json) – nur lesen, keine Passwörter.
- * 2. Skin-Bild von den Mojang-Servern.
- * Ohne Internet wird der zuletzt geladene Skin oder der Bambus-Standard-Skin benutzt.
- */
 final class SkinLader {
 
 	static final class Skin {
@@ -47,7 +41,6 @@ final class SkinLader {
 		this.cacheInfo = spielOrdner.resolve("skin-cache.properties");
 	}
 
-	/** Standard-Skin des Bambus Clients (eigenes Design). */
 	static Skin standard() {
 		try (InputStream in = SkinLader.class.getResourceAsStream("/standard-skin.png")) {
 			return new Skin(ImageIO.read(in), false, "Bambus-Bot", true);
@@ -56,7 +49,6 @@ final class SkinLader {
 		}
 	}
 
-	/** Zuletzt geladener Skin (sofort verfügbar, ohne Internet). */
 	Skin ausCache() {
 		try {
 			if (Files.isRegularFile(cacheBild) && Files.isRegularFile(cacheInfo)) {
@@ -70,12 +62,10 @@ final class SkinLader {
 				}
 			}
 		} catch (Exception ignoriert) {
-			// dann eben nicht
 		}
 		return null;
 	}
 
-	/** Name des angemeldeten Minecraft-Kontos aus dem offiziellen Launcher (oder null). */
 	String[] kontoAusLauncher() {
 		String[] dateien = {"launcher_accounts_microsoft_store.json", "launcher_accounts.json"};
 		for (String d : dateien) {
@@ -100,13 +90,11 @@ final class SkinLader {
 					return new String[]{(String) profil.get("id"), (String) profil.get("name")};
 				}
 			} catch (Exception ignoriert) {
-				// nächste Datei probieren
 			}
 		}
 		return null;
 	}
 
-	/** Lädt den Skin zu einem Minecraft-Namen oder einer UUID aus dem Internet. */
 	Skin lade(String nameOderId) throws IOException {
 		String id = nameOderId.replace("-", "");
 		if (!id.matches("[0-9a-fA-F]{32}")) {
@@ -158,7 +146,6 @@ final class SkinLader {
 			throw new IOException("Skin-Bild konnte nicht gelesen werden.");
 		}
 
-		// merken
 		try {
 			Files.createDirectories(cacheBild.getParent());
 			Files.write(cacheBild, daten);
@@ -169,7 +156,6 @@ final class SkinLader {
 				p.store(w, "Bambus Skin-Cache");
 			}
 		} catch (Exception ignoriert) {
-			// nicht schlimm
 		}
 		return new Skin(bild, schmal, name == null ? nameOderId : name, false);
 	}

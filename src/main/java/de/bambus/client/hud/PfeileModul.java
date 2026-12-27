@@ -9,7 +9,6 @@ import net.minecraft.world.item.Items;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Anzahl der Pfeile im Inventar (wird nur gezeigt, wenn welche da sind). */
 public class PfeileModul extends TextModul {
 
 	private final Option symbol = option("symbol", "Pfeil-Symbol ➶", true);

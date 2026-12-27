@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Beim Neustart im Hintergrund bleibt das Fenster des neuen Spiels bis zum Wechsel unsichtbar. */
 @Mixin(Window.class)
 public abstract class WindowMixin {
 
@@ -19,7 +18,6 @@ public abstract class WindowMixin {
 		return hinweis;
 	}
 
-	/** Ein Vollbild-Fenster lässt sich nicht verstecken. */
 	@Inject(method = "toggleFullScreen", at = @At("HEAD"), cancellable = true)
 	private void bambus$keinVollbild(CallbackInfo ci) {
 		if (Hintergrund.versteckt()) ci.cancel();

@@ -1,10 +1,6 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// Bambus Turbo: bringt die kleiner gezeichnete Welt auf Fenstergröße.
-// Catmull-Rom mit nur fünf Zugriffen (weicher Verlauf, klare Kanten), danach leicht nachschärfen. Das Ergebnis bleibt
-// zwischen den gelesenen Farben, damit an Kanten keine hellen oder dunklen Säume entstehen.
-
 uniform sampler2D InSampler;
 
 layout(location = 0) in vec2 texCoord;

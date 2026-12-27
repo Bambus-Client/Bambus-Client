@@ -22,17 +22,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Arbeitsspeicher, Sprache, Ordner und Updates. Das Aussehen steckt im Style Manager ({@link SeiteStil}). */
 final class SeiteEinstellungen extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
-	/** Zwei Spalten aus Karten; {@link #RAND} ist der Abstand in einer Karte. */
 	private static final int SPALTE_B = (B - 16) / 2, RX = X + SPALTE_B + 16, RAND = 18, INNEN_B = SPALTE_B - 2 * RAND;
 	private static final int REIHE1 = 88, REIHE1_H = 148, REIHE2 = REIHE1 + REIHE1_H + 16, REIHE2_H = 196, REIHE3 = REIHE2 + REIHE2_H + 16, REIHE3_H = 128,
 			REIHE4 = REIHE3 + REIHE3_H + 16, REIHE4_H = 72, UNTEN = REIHE4 + REIHE4_H + 16;
 	private static final int[] RAM = {2, 3, 4, 6, 8, 12, 16};
 
-	/** Was aus dem normalen Minecraft-Ordner mitbenutzt wird: {Name, Erklärung} zu jedem {@link Teil}. */
 	private static final String[][] MITBENUTZEN = {
 			{"Texturepacks", "Aus dem Ordner „resourcepacks“"}, {"Shaderpacks", "Aus „shaderpacks“, für Iris"}, {"Welten", "Aus „saves“ – keine Kopien"}};
 	private static final int DRITTEL = (B - 2 * RAND) / 3;
@@ -91,7 +88,7 @@ final class SeiteEinstellungen extends JPanel {
 			add(schalter);
 		}
 		addHierarchyListener(e -> {
-			if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) minecraftOrdner.lade();   // im Spiel geändert?
+			if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) minecraftOrdner.lade();
 		});
 	}
 
@@ -117,7 +114,6 @@ final class SeiteEinstellungen extends JPanel {
 		de.addActionListener(e -> setzeSprache(Sprache.DE, de, en));
 		en.addActionListener(e -> setzeSprache(Sprache.EN, en, de));
 
-		// Schriftgröße – gut, wenn man kleine Schrift schlecht lesen kann
 		float[] stufen = {0.85f, 1f, 1.15f};
 		String[] zeichen = {"A−", "A", "A+"};
 		for (int i = 0; i < stufen.length; i++) {
@@ -184,7 +180,6 @@ final class SeiteEinstellungen extends JPanel {
 			try {
 				Files.deleteIfExists(l.installer.spielOrdner.resolve("config").resolve("bambus.json"));
 			} catch (Exception ignoriert) {
-				// egal
 			}
 			l.client.laden();
 			Meldung.zeige(this, Sprache.t("Zurückgesetzt. Starte den Launcher neu, damit alle Schalter stimmen."), Sprache.t("Zurücksetzen"), Meldung.Art.INFO);
@@ -271,7 +266,6 @@ final class SeiteEinstellungen extends JPanel {
 		return "…" + text;
 	}
 
-	/** Pillen zur Auswahl des Arbeitsspeichers. */
 	private final class RamWahl extends JComponent {
 		private int ueber = -1;
 

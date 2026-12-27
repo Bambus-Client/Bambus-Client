@@ -17,22 +17,6 @@ import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Selbst-Update über den Branch „auto-update“ des GitHub-Projekts.
- *
- * So funktioniert's:
- *  1. Bei jedem Push auf main baut GitHub Actions Launcher und Mod und legt sie mit einer version.json
- *     in den Branch auto-update (siehe .github/workflows/auto-update.yml).
- *  2. Der Launcher schaut beim Start und alle 30 Minuten in die version.json. Hat sie eine höhere
- *     Bau-Nummer als er selbst, lädt er die neue BambusLauncher.jar nach ~/.bambus-launcher/updates
- *     und prüft die SHA-256-Prüfsumme.
- *  3. Beim nächsten Öffnen startet der installierte Launcher direkt die neue Version ({@link Selbststart}) –
- *     die Mod für 1.21.11 steckt darin, kommt also automatisch mit. Nichts muss neu installiert werden.
- *  4. Die Mods für Minecraft 26.x liegen einzeln im Branch. Der Launcher holt sie erst, wenn ein Profil sie
- *     braucht ({@link #holeMod}) – so bleibt er klein genug für GitHub (höchstens 100 MB je Datei).
- *
- * Es werden nur öffentliche Dateien von GitHub gelesen – kein Konto, keine persönlichen Daten.
- */
 final class Updater {
 
 	static final class Release {
@@ -54,16 +38,12 @@ final class Updater {
 
 	private Updater() {}
 
-	/** Adresse des Update-Branches (zum Testen mit -Dbambus.updatequelle=… änderbar). */
 	static String quelle() {
 		String s = System.getProperty("bambus.updatequelle", STANDARD_QUELLE).trim();
 		return s.endsWith("/") ? s.substring(0, s.length() - 1) : s;
 	}
 
-	/** Abschaltbar mit -Dbambus.selbstupdate=false (z. B. beim Entwickeln). */
 	static boolean aktiv() { return !"false".equals(System.getProperty("bambus.selbstupdate")); }
-
-	// ---------------------------------------------------------- eigene Version
 
 	private static synchronized Properties bauInfo() {
 		if (bauInfo == null) {
@@ -71,25 +51,18 @@ final class Updater {
 			try (InputStream in = Updater.class.getResourceAsStream("/bambus-build.properties")) {
 				if (in != null) bauInfo.load(in);
 			} catch (IOException ignoriert) {
-				// dann Bau 0
 			}
 		}
 		return bauInfo;
 	}
 
-	/** Bau-Nummer dieses Launchers (Anzahl der Commits auf main) – 0 bei einem Entwickler-Bau ohne Git. */
 	static int build() { return zahl(bauInfo().getProperty("build", "0")); }
 
-	/** „3.4.0 · Build 45“ */
 	static String versionText() {
 		return BambusLauncher.VERSION + (build() > 0 ? " · Build " + build() : "");
 	}
 
-	// ---------------------------------------------------------- nachfragen
-
-	/** Liest die version.json aus dem Branch auto-update. */
 	private static Map<String, Object> versionJson() throws IOException {
-		// kleiner Zusatz an der Adresse, damit kein veralteter Zwischenspeicher antwortet
 		byte[] daten;
 		try {
 			daten = Installer.lade(quelle() + "/version.json?t=" + System.currentTimeMillis() / 60000);
@@ -101,7 +74,6 @@ final class Updater {
 		return o;
 	}
 
-	/** Fragt nach der neuesten Version im Branch auto-update. */
 	static Release pruefe() throws IOException {
 		Map<String, Object> o = versionJson();
 		Release r = new Release();
@@ -128,16 +100,12 @@ final class Updater {
 		return r;
 	}
 
-	/** Neuer als der laufende Launcher? (Entwickler-Bauten ohne Nummer aktualisieren sich nie.) */
 	static boolean neuer(Release r) { return r != null && build() > 0 && r.build > build(); }
 
-	// ---------------------------------------------------------- laden
-
-	/** Lädt die neue Launcher-Version nach updates/ (mit Prüfsumme). Gibt die Datei zurück. */
 	static Path ladeLauncher(Release r, Fortschritt f) throws IOException {
 		Path ziel = ORDNER.resolve("BambusLauncher-" + r.build + ".jar");
 		if (Files.isRegularFile(ziel) && r.launcherSha.equalsIgnoreCase(sha256(Files.readAllBytes(ziel)))) {
-			return ziel;   // schon da
+			return ziel;
 		}
 		if (f != null) f.melde("Update " + r.version + " (Build " + r.build + ") wird geladen …");
 		byte[] daten = Installer.lade(r.launcherUrl);
@@ -155,10 +123,6 @@ final class Updater {
 		return ziel;
 	}
 
-	/**
-	 * Lädt die neueste Bambus-Mod für eine Hauptversion (z. B. „26.3“) nach {@code neu}, mit Prüfsumme.
-	 * false = die Datei {@code da} bleibt: Sie ist schon die neueste, oder es klappt gerade nicht (z. B. ohne Internet).
-	 */
 	static boolean holeMod(String linie, Path da, Path neu, Installer.Fortschritt f) throws IOException {
 		boolean vorhanden = Files.isRegularFile(da);
 		try {
@@ -178,19 +142,17 @@ final class Updater {
 			Files.write(neu, daten);
 			return true;
 		} catch (IOException ex) {
-			if (vorhanden) return false;   // dann mit der Mod starten, die schon da ist
+			if (vorhanden) return false;
 			throw new IOException("Der Bambus Client für Minecraft " + linie + " konnte nicht geladen werden. "
 					+ "Beim ersten Start dieser Version brauchst du Internet.\n" + ex.getMessage());
 		}
 	}
 
-	/** Bau-Nummer der neuesten geladenen Version, die neuer als dieser Launcher ist – sonst 0. */
 	static int bereitBuild() {
 		Path p = bereit();
 		return p == null ? 0 : nummer(p);
 	}
 
-	/** Die neueste geladene Launcher-Version, falls sie neuer ist als die laufende – sonst null. */
 	static Path bereit() {
 		Path beste = null;
 		for (Path p : geladene()) {
@@ -199,7 +161,6 @@ final class Updater {
 		return beste;
 	}
 
-	/** Alte geladene Versionen löschen (die laufende ist unter Windows gesperrt – dann eben beim nächsten Mal). */
 	static void aufraeumen(int behalten) {
 		for (Path p : geladene()) {
 			if (nummer(p) != behalten) {
@@ -208,7 +169,6 @@ final class Updater {
 					Files.deleteIfExists(ORDNER.resolve("versuch-" + nummer(p)));
 					Files.deleteIfExists(ORDNER.resolve("ok-" + nummer(p)));
 				} catch (IOException ignoriert) {
-					// wird gerade benutzt
 				}
 			}
 		}
@@ -216,14 +176,12 @@ final class Updater {
 			try (DirectoryStream<Path> d = Files.newDirectoryStream(ORDNER, "*.kaputt")) {
 				for (Path p : d) Files.deleteIfExists(p);
 			} catch (IOException ignoriert) {
-				// egal
 			}
 		}
 		try {
-			Files.deleteIfExists(ORDNER.resolve("bambus-client.jar"));   // aus dem alten Update-Weg
+			Files.deleteIfExists(ORDNER.resolve("bambus-client.jar"));
 			Files.deleteIfExists(ORDNER.resolve("stand.json"));
 		} catch (IOException ignoriert) {
-			// egal
 		}
 	}
 
@@ -233,7 +191,6 @@ final class Updater {
 		try (DirectoryStream<Path> d = Files.newDirectoryStream(ORDNER, "BambusLauncher-*.jar")) {
 			for (Path p : d) if (nummer(p) > 0) l.add(p);
 		} catch (IOException ignoriert) {
-			// leer
 		}
 		return l;
 	}
@@ -243,9 +200,6 @@ final class Updater {
 		return m.matches() ? zahl(m.group(1)) : 0;
 	}
 
-	// ---------------------------------------------------------- neu starten
-
-	/** Datei, mit der der Launcher gestartet wurde (.exe oder .jar) – auch wenn gerade eine geladene Version läuft. */
 	static Path startProgramm() {
 		String exe = System.getProperty("jpackage.app-path");
 		if (exe != null) return Paths.get(exe);
@@ -259,7 +213,6 @@ final class Updater {
 		}
 	}
 
-	/** Startet den Launcher neu (er nimmt dabei die neueste Version). false = geht hier nicht. */
 	static boolean neuStarten() {
 		List<String> befehl = new ArrayList<>();
 		String exe = System.getProperty("jpackage.app-path");
@@ -282,8 +235,6 @@ final class Updater {
 			return false;
 		}
 	}
-
-	// ---------------------------------------------------------- Helfer
 
 	static String sha256(byte[] d) {
 		try {

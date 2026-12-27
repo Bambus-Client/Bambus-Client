@@ -13,28 +13,19 @@ import net.minecraft.world.item.Items;
 
 import java.util.List;
 
-/**
- * Textur-Modul: PvP-Anpassungen wie in Texturpaketen – Low Fire, Low Shield, Side Shield, Short Sword,
- * kein Kürbis-Overlay und klare Sicht unter Wasser. Nur bei dir sichtbar, ändert nichts am Spiel.
- * Im Mod-Menü eine Karte unter MODULE (Hauptschalter), Einstellungen über ⋮ oder Rechtsklick.
- * Die Mixins (ScreenEffectRendererMixin, ItemInHandRendererMixin, GuiMixin) fragen hier nach.
- */
 public final class Texturen {
 
-	/** Stufen für „tiefer“ in Prozent. */
 	public static final int MIN_STAERKE = 10;
 	public static final int MAX_STAERKE = 80;
 	public static final int SCHRITT = 10;
 
-	/** Größen für Short Sword in Prozent. */
 	public static final int MIN_SCHWERT = 50;
 	public static final int MAX_SCHWERT = 90;
 
-	public static final float FEUER_WEG = 0.5f;    // so weit rutscht das Feuer bei 100 %
+	public static final float FEUER_WEG = 0.5f;
 	public static final float SCHILD_WEG = 0.5f;
 	public static final float SCHILD_SEITE = 0.12f;
 
-	/** Drehung für Side Shield in Grad. */
 	public static final int MIN_DREHUNG = 30;
 	public static final int MAX_DREHUNG = 90;
 	public static final int DREHUNG_SCHRITT = 15;
@@ -45,14 +36,10 @@ public final class Texturen {
 		return BambusClient.config;
 	}
 
-	/** Hauptschalter der Karte „Texturen“. */
 	public static boolean aktiv() {
 		return cfg().texturenAn;
 	}
 
-	// ------------------------------------------------------------- Einstellungsfenster
-
-	/** Das Textur-Modul im Einstellungsfenster des Mod-Menüs. */
 	public static final Einstellbar MODUL = new Einstellbar() {
 		@Override
 		public String titel() {
@@ -101,14 +88,10 @@ public final class Texturen {
 		}
 	};
 
-	// ------------------------------------------------------------- Werte für Spiel und Vorschau
-
-	/** Wie weit das Feuer nach unten rutscht (0 = gar nicht, in Bildschirm-Einheiten des Overlays). */
 	public static float feuerVersatz() {
 		return aktiv() && cfg().lowFire ? FEUER_WEG * cfg().lowFireStaerke / 100f : 0f;
 	}
 
-	/** Versatz des Schilds {x, y}; x wird für die linke Hand gespiegelt. */
 	public static float[] schildVersatz(boolean linkeHand) {
 		BambusConfig c = cfg();
 		if (!aktiv()) {
@@ -119,19 +102,14 @@ public final class Texturen {
 		return new float[]{x, y};
 	}
 
-	/** Side Shield: Drehung des Schilds zur Seite in Grad (0 = aus). */
 	public static float schildDrehung() {
 		return aktiv() && cfg().sideShield ? cfg().sideShieldDrehung : 0f;
 	}
 
-	/** Größe des Schwerts in der Hand (1 = normal). */
 	public static float schwertGroesse() {
 		return aktiv() && cfg().shortSword ? cfg().shortSwordGroesse / 100f : 1f;
 	}
 
-	// ------------------------------------------------------------- Aufrufe aus den Mixins
-
-	/** Low Fire: verschiebt das Feuer am Bildschirmrand nach unten. */
 	public static void feuerVerschieben(PoseStack pose) {
 		float weg = feuerVersatz();
 		if (weg > 0f) {
@@ -139,13 +117,10 @@ public final class Texturen {
 		}
 	}
 
-	/** Side Shield je Hand (0 = rechts, 1 = links): 1 = ganz zur Seite, 0 = normale Block-Position. */
 	private static final float[] SEITE_ANTEIL = {1f, 1f};
 	private static final long[] SEITE_ZEIT = {0L, 0L};
-	/** So schnell gleitet der Schild beim Blocken in die Mitte und danach zurück (Anteil pro Sekunde). */
 	private static final float SEITE_TEMPO = 9f;
 
-	/** Gegenstand in der eigenen Hand anpassen (nur 1. Person): Low/Side Shield und Short Sword. */
 	public static void handAnpassen(LivingEntity wesen, ItemStack stack, ItemDisplayContext kontext, PoseStack pose) {
 		if (!aktiv() || !kontext.firstPerson()) {
 			return;
@@ -153,23 +128,21 @@ public final class Texturen {
 		if (stack.is(Items.SHIELD)) {
 			boolean links = kontext.leftHand();
 			float[] v = schildVersatz(links);
-			// Side Shield: beim Blocken wie ein normaler Schild (gerade vor dir), danach wieder zur Seite
 			float seite = seitenAnteil(links, blocktMit(wesen, links));
 			pose.translate(v[0] * seite, v[1], 0f);
 			float drehung = schildDrehung() * seite;
-			if (drehung > 0f) {   // wie im Texturpaket: Schild zur Seite gedreht, man sieht nur noch die Kante
-				pose.mulPose(Axis.YP.rotationDegrees(links ? -drehung : drehung));   // Fläche nach außen
+			if (drehung > 0f) {
+				pose.mulPose(Axis.YP.rotationDegrees(links ? -drehung : drehung));
 			}
 		} else if (stack.is(ItemTags.SWORDS)) {
 			float f = schwertGroesse();
-			if (f < 1f) {   // kleiner und etwas nach unten, damit der Griff in der Hand bleibt
+			if (f < 1f) {
 				pose.translate(0f, -(1f - f) * 0.15f, 0f);
 				pose.scale(f, f, f);
 			}
 		}
 	}
 
-	/** Blockt der Spieler gerade mit dem Schild in der Hand auf dieser Bildschirmseite? */
 	private static boolean blocktMit(LivingEntity wesen, boolean linkeSeite) {
 		if (wesen == null || !wesen.isUsingItem() || !wesen.getUseItem().is(Items.SHIELD)) {
 			return false;
@@ -179,7 +152,6 @@ public final class Texturen {
 		return wesen.getUsedItemHand() == hand;
 	}
 
-	/** Weicher Übergang zwischen Seite (1) und Block-Position (0), damit der Schild nicht springt. */
 	private static float seitenAnteil(boolean links, boolean blockt) {
 		int i = links ? 1 : 0;
 		long jetzt = System.nanoTime();
@@ -190,15 +162,13 @@ public final class Texturen {
 		float a = SEITE_ANTEIL[i];
 		a = a < ziel ? Math.min(ziel, a + schritt) : Math.max(ziel, a - schritt);
 		SEITE_ANTEIL[i] = a;
-		return a * a * (3f - 2f * a);   // weich ein- und ausblenden
+		return a * a * (3f - 2f * a);
 	}
 
-	/** Kein Kürbis-Overlay: true, wenn dieses Bildschirm-Overlay ausgeblendet werden soll. */
 	public static boolean overlayAusblenden(Identifier textur) {
 		return aktiv() && cfg().keinKuerbisOverlay && textur.getPath().contains("pumpkinblur");
 	}
 
-	/** Klare Sicht unter Wasser: blendet die Wasser-Textur vor dem Auge aus. */
 	public static boolean wasserAusblenden() {
 		return aktiv() && cfg().klaresWasser;
 	}

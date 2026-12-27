@@ -36,17 +36,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Dateien öffnen und speichern im Bambus-Look: links die üblichen Orte, rechts Ordner und passende Dateien
- * (neueste zuerst), bei Bildern mit Vorschau. Ordner werden im Hintergrund gelesen, damit langsame
- * Laufwerke das Fenster nicht einfrieren.
- */
 final class DateiWahl extends BambusFenster {
 
 	static final String[] BILDER = {"png", "jpg", "jpeg"};
 
 	private static final int H = 560, ORTE_B = 170, LISTE_X = RAND + ORTE_B + 16, LISTE_Y = 112, ZEILE = 40, VORSCHAU = 200;
-	/** Zuletzt benutzter Ordner – die nächste Auswahl beginnt wieder dort. */
 	private static File zuletzt;
 
 	private final String[] endungen;
@@ -63,7 +57,6 @@ final class DateiWahl extends BambusFenster {
 	private File vorschauVon;
 	private final List<File> ergebnis = new ArrayList<>();
 
-	/** Datei oder Ordner mit allem, was die Liste zeigt – beim Lesen einmal geholt, nicht bei jedem Zeichnen. */
 	private static final class Eintrag {
 		final File datei;
 		final boolean istOrdner;
@@ -127,18 +120,15 @@ final class DateiWahl extends BambusFenster {
 		}
 	}
 
-	/** Eine Datei öffnen; null = abgebrochen. titel ist schon übersetzt. */
 	static File oeffnen(Component eltern, String titel, String... endungen) {
 		List<File> l = starte(new DateiWahl(eltern, titel, false, false, endungen));
 		return l.isEmpty() ? null : l.get(0);
 	}
 
-	/** Eine oder mehrere Dateien öffnen; leer = abgebrochen. */
 	static List<File> mehrere(Component eltern, String titel, String... endungen) {
 		return starte(new DateiWahl(eltern, titel, false, true, endungen));
 	}
 
-	/** Ziel zum Speichern; die Endung wird ergänzt, vor dem Überschreiben wird gefragt. null = abgebrochen. */
 	static File speichern(Component eltern, String titel, String vorschlag, String endung) {
 		DateiWahl w = new DateiWahl(eltern, titel, true, false, new String[]{endung});
 		w.name.setText(vorschlag);
@@ -154,14 +144,12 @@ final class DateiWahl extends BambusFenster {
 		return w.ergebnis;
 	}
 
-	/** Übliche Orte und Laufwerke, soweit vorhanden. */
 	private static Map<String, File> orte() {
 		FileSystemView system = FileSystemView.getFileSystemView();
 		File heim = new File(System.getProperty("user.home"));
 		boolean windows = "windows".equals(Installer.betriebssystem());
 		Map<String, File> m = new LinkedHashMap<>();
 		ort(m, "Downloads", new File(heim, "Downloads"));
-		// Windows verschiebt Desktop und Dokumente gern nach OneDrive – das System kennt den richtigen Ort
 		ort(m, "Desktop", windows ? system.getHomeDirectory() : new File(heim, "Desktop"));
 		ort(m, "Dokumente", windows ? system.getDefaultDirectory() : new File(heim, "Documents"));
 		ort(m, "Bilder", new File(heim, "Pictures"));
@@ -177,8 +165,6 @@ final class DateiWahl extends BambusFenster {
 		if (f != null && f.isDirectory() && !m.containsValue(f)) m.put(name, f);
 	}
 
-	// ============================================================ Ablauf
-
 	private void zeige(File ziel) {
 		final int nr = ++lauf;
 		ordner = ziel;
@@ -189,7 +175,7 @@ final class DateiWahl extends BambusFenster {
 		Thread t = new Thread(() -> {
 			List<Eintrag> gelesen = lies(ziel);
 			SwingUtilities.invokeLater(() -> {
-				if (nr != lauf) return;   // inzwischen in einen anderen Ordner gewechselt
+				if (nr != lauf) return;
 				status = gelesen == null ? "Dieser Ordner lässt sich nicht öffnen."
 						: gelesen.isEmpty() ? "Hier sind keine passenden Dateien." : "";
 				if (gelesen != null) for (Eintrag e : gelesen) eintraege.addElement(e);
@@ -201,7 +187,6 @@ final class DateiWahl extends BambusFenster {
 		t.start();
 	}
 
-	/** Ordner nach Name, danach passende Dateien, neueste zuerst. null = nicht lesbar. */
 	private List<Eintrag> lies(File ziel) {
 		File[] inhalt = ziel.listFiles();
 		if (inhalt == null) return null;
@@ -228,7 +213,6 @@ final class DateiWahl extends BambusFenster {
 		if (oben != null) zeige(oben);
 	}
 
-	/** Im Pfadfeld wurde Enter gedrückt: Ordner öffnen oder die Datei direkt nehmen. */
 	private void eingetippt() {
 		File f = new File(pfad.getText().trim().replace("\"", ""));
 		if (f.isDirectory()) {
@@ -278,8 +262,6 @@ final class DateiWahl extends BambusFenster {
 		dispose();
 	}
 
-	// ============================================================ Vorschau
-
 	private void ladeVorschau(File f) {
 		vorschau = null;
 		vorschauVon = f;
@@ -297,7 +279,6 @@ final class DateiWahl extends BambusFenster {
 		t.start();
 	}
 
-	/** Liest nur so viele Pixel, wie die Vorschau braucht – auch riesige Fotos bleiben schnell. */
 	private static BufferedImage verkleinert(File f) {
 		try (ImageInputStream in = ImageIO.createImageInputStream(f)) {
 			Iterator<ImageReader> leser = ImageIO.getImageReaders(in);
@@ -313,11 +294,9 @@ final class DateiWahl extends BambusFenster {
 				r.dispose();
 			}
 		} catch (Exception | OutOfMemoryError e) {
-			return null;   // kein lesbares Bild – dann eben ohne Vorschau
+			return null;
 		}
 	}
-
-	// ============================================================ Zeichnen
 
 	@Override
 	void zeichne(Graphics2D g) {
@@ -347,7 +326,6 @@ final class DateiWahl extends BambusFenster {
 		g.drawImage(vorschau, x + (VORSCHAU - bb) / 2, y + (VORSCHAU - bh) / 2, bb, bh, null);
 	}
 
-	/** Schreibt Dateinamen unverändert – die normale Zeichenfläche würde Wörter darin übersetzen. */
 	private static void roh(Graphics2D g, Graphics ziel, String text, int x, int y, int breite) {
 		Graphics2D z = (Graphics2D) ziel.create();
 		z.setRenderingHints(g.getRenderingHints());
@@ -361,7 +339,6 @@ final class DateiWahl extends BambusFenster {
 		z.dispose();
 	}
 
-	/** Zeile der Liste: Symbol, Name, bei Dateien Datum und Größe. */
 	private static final class Zeile extends JComponent implements ListCellRenderer<Eintrag> {
 		private final SimpleDateFormat datum = new SimpleDateFormat("dd.MM.yyyy");
 		private Eintrag e;
@@ -414,7 +391,6 @@ final class DateiWahl extends BambusFenster {
 		}
 	}
 
-	/** Ort in der linken Spalte. */
 	private final class Ort extends JComponent {
 		private final String text;
 		private final File ziel;

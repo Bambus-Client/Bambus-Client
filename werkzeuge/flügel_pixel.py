@@ -1,14 +1,3 @@
-"""Bambus Client – die großen 3D-Flügel als Pixel-Art, jeder mit eigener Form.
-
-Gezeichnet wird auf 128 x 64 Pixeln mit wenigen festen Farben. Schulter links (x = 0), Spitze rechts;
-der linke Flügel wird im Spiel gespiegelt. Je Flügel entstehen (512 x 256, jeder Pixel 4 x 4 groß):
-  <id>_hinten.png  hintere Ebene
-  <id>_vorne.png   vordere Ebene (liegt im Spiel davor und dahinter, das gibt Tiefe)
-  <id>.png         beides zusammen (Vorschau, Launcher)
-Die Vorderkante (KANTE) muss zu Kosmetik.FORMEN in der Mod passen.
-Danach flügel_block.py für die Bilder im Blockbench-Stil aufrufen.
-
-Aufruf: python3 werkzeuge/flügel_pixel.py <zielordner> [id ...]"""
 import math
 import os
 import random
@@ -44,10 +33,7 @@ def kante(name, x):
     return float(np.interp(x, *zip(*KANTE[name])))
 
 
-# ==================================================================== Formen
-
 def bogen(p0, p1, p2, n=48):
-    """Quadratische Bézier-Kurve als Punktliste."""
     t = np.linspace(0, 1, n)[:, None]
     return (1 - t) ** 2 * np.array(p0, float) + 2 * t * (1 - t) * np.array(p1, float) + t * t * np.array(p2, float)
 
@@ -56,7 +42,6 @@ YY, XX = np.mgrid[0:H, 0:W].astype(float)
 
 
 def feld(linie):
-    """Je Pixel: Weg s entlang der Linie (0 bis 1) und Abstand (negativ = oben/außen)."""
     linie = np.asarray(linie, float)
     a, d = linie[:-1], np.diff(linie, axis=0)
     laenge = np.hypot(d[:, 0], d[:, 1])
@@ -71,10 +56,6 @@ def feld(linie):
 
 
 def streifen(bild, linie, breite, farbe, umriss=None):
-    """
-    Fläche entlang einer Linie. {breite(s)} = halbe Breite, {farbe(s, u, x, y)} = Farbe (None = Loch);
-    s läuft von 0 bis 1 über die Länge, u von -1 (oben/außen) bis 1 über die Breite.
-    """
     s, abstand = feld(linie)
     halb = np.vectorize(breite)(s)
     flaeche(bild, np.abs(abstand) <= halb, lambda x, y: farbe(s[y, x], abstand[y, x] / max(halb[y, x], 1e-6), x, y), umriss)
@@ -96,14 +77,12 @@ def vieleck(punkte):
 
 
 def stufe(farben, wert, x, y):
-    """Farbe einer Reihe; zwischen zwei Farben wird gerastert."""
     w = min(max(wert, 0), 0.9999) * (len(farben) - 1)
     i = int(w)
     return farben[i + (BAYER[y % 4][x % 4] / 16 < w - i)]
 
 
 def feder(bild, von, bis, dicke, farben, umriss, kruemmung=0.0, spitze=None):
-    """Einzelne Feder: heller Kiel, eine Licht- und eine Schattenseite, runde Spitze."""
     hell, mitte, dunkel = farben
     dx, dy = bis[0] - von[0], bis[1] - von[1]
     knick = ((von[0] + bis[0]) / 2 + dy * kruemmung, (von[1] + bis[1]) / 2 - dx * kruemmung)
@@ -117,15 +96,11 @@ def feder(bild, von, bis, dicke, farben, umriss, kruemmung=0.0, spitze=None):
 
 
 def linie(bild, punkte, dicke, farben, umriss=None, ende=.5):
-    """Ast, Knochen oder Metallarm: oben hell, unten dunkel, zur Spitze dünner."""
     streifen(bild, punkte, lambda s: dicke * (1 - (1 - ende) * s),
              lambda s, u, x, y: farben[0] if u < -.2 else farben[1] if u < .5 else farben[2], umriss)
 
 
-# ==================================================================== Flügel
-
 def engel():
-    """Hoch aufgestellter Schwanenflügel mit langen, weichen Federn."""
     h, v = leer(), leer()
     weiss, rand = ("#ffffff", "#e8eefa", "#bccbe6"), "#8296bd"
     hand = [(124, 27), (120, 36), (113, 44), (105, 51), (96, 56), (86, 60), (76, 62)]
@@ -146,7 +121,6 @@ def engel():
 
 
 def seraph():
-    """Sechs Schwingen: drei schmale Flügel je Seite, elfenbein mit Gold."""
     h, v = leer(), leer()
     elfen, gold, rand = ("#fff9e2", "#f6e2ab", "#dcb566"), ("#fff0a0", "#ffc83f", "#cf8c1c"), "#8a5a16"
 
@@ -172,13 +146,12 @@ def seraph():
 
 
 def phoenix():
-    """Reines Feuer: Flammenzungen, die nach oben schlagen, innen weißglühend."""
     h, v = leer(), leer()
     zungen = [((24, 6), 6), ((50, 2), 7), ((82, 2), 8), ((112, 5), 8), ((126, 22), 8), ((114, 40), 8), ((90, 52), 8), ((62, 60), 7), ((32, 62), 6)]
     hitze = np.full((H, W), -1.0)
     for bis, dicke in zungen:
         wurzel = np.array((2 + .16 * bis[0], 38 + (bis[1] - 34) * .22))
-        knick = (wurzel + bis) / 2 + (4, 9)                       # Spitzen züngeln nach oben
+        knick = (wurzel + bis) / 2 + (4, 9)
         s, abstand = feld(bogen(wurzel, knick, bis))
         halb = dicke * np.where(s < .35, .8 + .57 * s, 1 - (np.maximum(0, s - .35) / .65) ** 1.3) + .2
         glut = (1 - np.abs(abstand) / halb) * .55 + (1 - s) * .62
@@ -186,13 +159,12 @@ def phoenix():
     farben = ("#b3201c", "#dd3a18", "#f8681a", "#ff9a26", "#ffc93c", "#ffec7a", "#fffbdc")
     flaeche(h, hitze >= 0, lambda x, y: stufe(farben, hitze[y, x] * .82, x, y), "#7a1420")
     flaeche(v, hitze > .62, lambda x, y: stufe(farben, hitze[y, x] * .82, x, y))
-    for x, y in ((66, 5), (98, 13), (121, 12), (123, 36), (104, 56), (78, 61), (38, 1)):   # Funken
+    for x, y in ((66, 5), (98, 13), (121, 12), (123, 36), (104, 56), (78, 61), (38, 1)):
         h.r(x, y, 2, 2, "#ffb52e")
     return h, v
 
 
 def aurora():
-    """Polarlicht: fünf wehende Lichtbänder ohne Federn."""
     h, v = leer(), leer()
     baender = (("#e6d4ff", "#b57bff", "#7a46e0", "#4a2aa8"), ("#c8e2ff", "#5cb2ff", "#2f74e6", "#2348ac"),
                ("#c9fbff", "#3fe0ee", "#1fa5cf", "#17689e"), ("#d6ffe6", "#46f0b0", "#1cbf94", "#137a76"),
@@ -209,7 +181,6 @@ def aurora():
 
 
 def nachtschwinge():
-    """Sieben breite, überlappende Sichelklingen, schwarz mit violetter Schneide und Sternen."""
     h, v = leer(), leer()
     zufall = random.Random(4)
     klingen = [((86, 9), (124, 16), (125, 50)), ((72, 6), (110, 22), (108, 59)), ((57, 5), (94, 27), (88, 62)),
@@ -226,7 +197,7 @@ def nachtschwinge():
         x, y = zufall.randrange(6, 112), zufall.randrange(8, 54)
         if h.i.getpixel((x, y))[:3] == rgb("#1b1230")[:3]:
             h.p(x, y, zufall.choice(("#ffffff", "#e2c4ff", "#8f6cd8")))
-    for i in range(9):   # kurze Panzerfedern an der Vorderkante
+    for i in range(9):
         x = 88 - i * 10
         y = kante("nachtschwinge", x)
         feder(v, (x, y), (x + 9 - i * .7, y + 11), 3.8, ("#4b2c7d", "#2c1a4e", "#1b1230"), "#07040f", .1)
@@ -234,7 +205,6 @@ def nachtschwinge():
 
 
 def kristall():
-    """Wenige große Eiskristalle mit geschliffenen Flächen, strahlenförmig."""
     h, v = leer(), leer()
     hell, mitte, dunkel, tief, rand = "#e9fcff", "#8fe3ff", "#3fa9ea", "#2069b8", "#123f7c"
 
@@ -243,7 +213,7 @@ def kristall():
         r = (bis - von) / np.hypot(*(bis - von))
         q = np.array([-r[1], r[0]]) * dicke
         if q[1] > 0:
-            q = -q                           # q zeigt nach oben: dort liegt das Licht
+            q = -q
         hals, bauch = von + r * 5, von + (bis - von) * .7
         innen = q * .25
         ganz = [von, hals + q * .8, bauch + q, bis, bauch - q, hals - q * .8]
@@ -282,7 +252,6 @@ KNOSPE = (".aa..",
 
 
 def sakura():
-    """Hängekirsche: ein Ast, von dem Blütenzweige herabhängen."""
     h, v = leer(), leer()
     zufall = random.Random(11)
     toene = ({"a": "#ff9cc4", "b": "#ffc9de", "c": "#ffe9f2", "g": "#e0457f"},
@@ -304,13 +273,12 @@ def sakura():
     linie(v, ast, 2.6, ("#a56a4c", "#7a4a36", "#4b2a20"), "#2f1a14", .45)
     for x in (4, 25, 48, 73, 96, 109):
         v.bild(x, max(0, round(kante("sakura", x + 4)) - 6), toene[x % 2], *BLUETE)
-    for x, y in ((14, 58), (88, 55), (104, 47), (118, 36), (122, 24), (36, 62)):   # fallende Blätter
+    for x, y in ((14, 58), (88, 55), (104, 47), (118, 36), (122, 24), (36, 62)):
         h.punkte("#ffb3d1", (x, y), (x + 1, y), (x + 1, y + 1)); h.p(x, y + 1, "#f277a8")
     return h, v
 
 
 def bambus():
-    """Fächer aus vier Bambusrohren mit Blattbüscheln an den Knoten."""
     h, v = leer(), leer()
 
     def blatt(bild, x, y, winkel, laenge):
@@ -341,7 +309,6 @@ def bambus():
 
 
 def drache():
-    """Gespannte Flughaut zwischen langen Fingerknochen, mit Krallen und Rissen."""
     h, v = leer(), leer()
     hand = np.array((38, 6), float)
     finger = [(126, 15), (120, 40), (97, 57), (66, 62), (36, 61)]
@@ -362,20 +329,19 @@ def drache():
         falte = math.sin(w * 30) * .09
         return stufe(haut, d + falte, x, y)
     flaeche(h, vieleck(umriss), hautfarbe, "#22082e")
-    for x, y, b, hh in ((103, 36, 3, 4), (105, 40, 2, 3), (76, 47, 3, 2), (77, 49, 2, 4)):   # Risse
+    for x, y, b, hh in ((103, 36, 3, 4), (105, 40, 2, 3), (76, 47, 3, 2), (77, 49, 2, 4)):
         h.z.rectangle((x, y, x + b - 1, y + hh - 1), fill=(0, 0, 0, 0))
     bein = ("#cfc4d6", "#8d8198", "#544a5e")
     for f in finger:
         knick = (hand + np.array(f)) / 2 + (2, -3)
         linie(v, bogen(hand, knick, f), 2.4, bein, "#221a2a", .68)
     linie(v, rand, 2.8, bein, "#221a2a", .85)
-    for von, bis in (((38, 6), (44, 0)), ((36, 6), (31, 0))):   # Krallen
+    for von, bis in (((38, 6), (44, 0)), ((36, 6), (31, 0))):
         streifen(v, [von, bis], lambda s: 1.9 * (1 - s) + .3, lambda s, u, x, y: "#fff3d6", "#5c4a36")
     return h, v
 
 
 def cyber():
-    """Maschinenflügel: Metallarm mit vier Panzerplatten und Neon-Leitungen."""
     h, v = leer(), leer()
     neon, glut = "#3dff8a", "#c8ffde"
     platten = [((4, 38), (18, 25), (30, 50), (14, 62)), ((21, 23), (37, 14), (60, 46), (38, 62)),
@@ -386,7 +352,7 @@ def cyber():
         a, b, c, d = (np.array(q, float) for q in p)
         zu = lambda s, t: tuple(int(round(k)) for k in (a * (1 - s) + b * s) * (1 - t) + (d * (1 - s) + c * s) * t)
         h.l("#4a5a6e", zu(.1, .06), zu(.9, .06)); h.l("#4a5a6e", zu(.08, .08), zu(.08, .9))
-        h.l(neon, zu(.05, .97), zu(.95, .97)); h.l(neon, zu(.95, .97), zu(.95, .5))   # leuchtende Kante
+        h.l(neon, zu(.05, .97), zu(.95, .97)); h.l(neon, zu(.95, .97), zu(.95, .5))
         h.l(neon, zu(.5, .15), zu(.5, .5), zu(.3, .66), zu(.3, .84))
         h.l("#1f9c5a", zu(.72, .15), zu(.72, .4))
         x, y = zu(.3, .84)
@@ -395,7 +361,7 @@ def cyber():
         h.r(x - 1, y - 1, 2, 2, neon)
     arm = [(x, kante("cyber", x)) for x in range(0, 79, 2)]
     linie(v, arm, 3.2, ("#93a5ba", "#5b6b80", "#333e4d"), "#0a0f16", .75)
-    for x in (15, 31, 60):   # Gelenke
+    for x in (15, 31, 60):
         y = round(kante("cyber", x))
         v.kreis(x, y, 4.2, "#0a0f16"); v.kreis(x, y, 3.2, "#5b6b80"); v.kreis(x, y, 1.9, neon); v.p(x, y, "#ffffff")
     v.v("#93a5ba", (76, 5), (92, 8), (77, 11)); v.l(neon, (79, 8), (88, 8))
@@ -403,13 +369,12 @@ def cyber():
 
 
 def schmetterling():
-    """Monarchfalter: großer runder Vorderflügel, tropfenförmiger Hinterflügel."""
     h, v = leer(), leer()
 
     def rund(punkte, n=10):
         p = [np.array(q, float) for q in punkte]
         aus = []
-        for i in range(len(p)):   # Catmull-Rom: weiche, geschlossene Linie
+        for i in range(len(p)):
             a, b, c, d = p[i - 1], p[i], p[(i + 1) % len(p)], p[(i + 2) % len(p)]
             for t in np.linspace(0, 1, n, endpoint=False):
                 aus.append(tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))

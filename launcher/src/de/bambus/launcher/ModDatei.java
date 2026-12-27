@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/** Was eine Mod-Datei über sich selbst sagt (fabric.mod.json): Name, Beschreibung und Version. */
 final class ModDatei {
 
 	private static final Map<Path, ModDatei> GELESEN = new ConcurrentHashMap<>();
@@ -24,12 +23,10 @@ final class ModDatei {
 		this.geaendert = geaendert;
 	}
 
-	/** Schon gelesene Angaben oder null – liest selbst nichts, also auch beim Zeichnen erlaubt. */
 	static ModDatei gelesen(Path jar) {
 		return jar == null ? null : GELESEN.get(jar);
 	}
 
-	/** Liest die Datei (nur, wenn sie sich geändert hat). null = keine Fabric-Mod. */
 	static ModDatei lies(Path jar) {
 		try {
 			long geaendert = Files.getLastModifiedTime(jar).toMillis();

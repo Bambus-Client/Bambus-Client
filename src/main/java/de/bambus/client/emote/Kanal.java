@@ -1,10 +1,5 @@
 package de.bambus.client.emote;
 
-/**
- * Die einstellbaren Werte einer {@link Pose} für selbst gebaute Emotes – in Einheiten, die man sich vorstellen kann:
- * Winkel in Grad, Höhe in Blöcken. Arme und Beine sind so gedreht, dass „mehr“ links wie rechts dasselbe
- * bedeutet (nach vorn heben, nach außen spreizen). Der Name in Kleinbuchstaben steht auch in der Emote-Datei.
- */
 public enum Kanal {
 	KOPF_NICKEN(Teil.KOPF, "Nicken", 90, 1, p -> p.kopfX, (p, w) -> p.kopfX = w),
 	KOPF_DREHEN(Teil.KOPF, "Drehen", 90, 1, p -> p.kopfY, (p, w) -> p.kopfY = w),
@@ -36,7 +31,6 @@ public enum Kanal {
 	HOEHE(Teil.GANZ, "Höhe", 1.5f, 0, p -> p.hoehe, (p, w) -> p.hoehe = w),
 	NEIGUNG(Teil.GANZ, "Nach vorn neigen", 180, 0, p -> p.neigung, (p, w) -> p.neigung = w);
 
-	/** Körperteile, wie man sie im Creator auswählt. */
 	public enum Teil {
 		KOPF("Kopf", null), KOERPER("Körper", null), R_ARM("Rechter Arm", "Beide Arme"), L_ARM("Linker Arm", "Beide Arme"),
 		R_ELLBOGEN("Rechter Ellenbogen", "Beide Ellenbogen"), L_ELLBOGEN("Linker Ellenbogen", "Beide Ellenbogen"),
@@ -44,7 +38,6 @@ public enum Kanal {
 		R_KNIE("Rechtes Knie", "Beide Knie"), L_KNIE("Linkes Knie", "Beide Knie"), GANZ("Ganze Figur", null);
 
 		public final String titel;
-		/** Name für links und rechts zusammen – null, wenn es das Teil nur einmal gibt. */
 		public final String paar;
 
 		Teil(String titel, String paar) {
@@ -52,7 +45,6 @@ public enum Kanal {
 			this.paar = paar;
 		}
 
-		/** Dasselbe Teil auf der anderen Seite (oder es selbst). */
 		public Teil gegenueber() {
 			return paar == null ? this : valueOf((name().startsWith("R_") ? "L_" : "R_") + name().substring(2));
 		}
@@ -70,9 +62,7 @@ public enum Kanal {
 
 	public final Teil teil;
 	public final String titel;
-	/** Der Regler geht von −grenze bis +grenze. */
 	public final float grenze;
-	/** Grad → Bogenmaß samt Vorzeichen; 1, wenn die Pose den Wert schon in unserer Einheit führt. */
 	private final float faktor;
 	private final Lesen lesen;
 	private final Setzen setzen;
@@ -90,12 +80,10 @@ public enum Kanal {
 		return name().toLowerCase(java.util.Locale.ROOT);
 	}
 
-	/** Blöcke statt Grad? */
 	public boolean inBloecken() {
 		return this == HOEHE;
 	}
 
-	/** Um welche Achse dieser Wert das Gelenk dreht (bei HOEHE: entlang welcher er schiebt) – Farben wie in Blender. */
 	public enum Achse {
 		X(0xFFFF4D5E), Y(0xFF7ED321), Z(0xFF4C9DFF);
 
@@ -113,25 +101,21 @@ public enum Kanal {
 		return Achse.X;
 	}
 
-	/** Drehung im Bogenmaß je Einheit dieses Werts, mit dem Vorzeichen der {@link Pose}. */
 	float bogen() {
 		return faktor == 1 ? (float) Math.PI / 180 : faktor;
 	}
 
-	/** Derselbe Wert auf der anderen Seite (Kopf, Körper und ganze Figur: er selbst). */
 	public Kanal gegenueber() {
 		String n = name();
 		return n.startsWith("R_") ? valueOf("L_" + n.substring(2)) : n.startsWith("L_") ? valueOf("R_" + n.substring(2)) : this;
 	}
 
-	/** Alle Werte einer Haltung. */
 	static float[] werte(Pose p) {
 		float[] w = new float[ALLE.length];
 		for (Kanal k : ALLE) w[k.ordinal()] = k.lesen.von(p) / k.faktor;
 		return w;
 	}
 
-	/** Die Grundhaltung: Arme leicht vom Körper weg, sonst alles 0. */
 	public static float[] grundhaltung() {
 		Pose p = new Pose();
 		p.zuruecksetzen();

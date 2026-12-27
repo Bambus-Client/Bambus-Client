@@ -14,20 +14,16 @@ import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
 
-/** Startseite im vorherigen Aufbau ({@link Aufbau}): großes Logo, drei Karten zur Übersicht und SPIELEN. */
 final class SeiteStartLinks extends Startseite {
 
-	/** Linke Kante und Breite des Inhalts. */
 	private static final int X = 40, B = BambusLauncher.INHALT_B - 2 * X, KARTE_B = (B - 32) / 3, RECHTS = X + B;
 
-	/** ▾ neben SPIELEN: Profil zum Spielen auswählen. */
 	private final ProfilPfeil pfeil = new ProfilPfeil();
 
 	private final Rectangle[] infoKarten = {
 			new Rectangle(X, 268, KARTE_B, 92), new Rectangle(X + KARTE_B + 16, 268, KARTE_B, 92), new Rectangle(RECHTS - KARTE_B, 268, KARTE_B, 92),
 	};
 	private final String[] infoZiel = {"profil", "kosmetik", "einstellungen"};
-	/** Hinweis auf die Profile am unteren Rand. */
 	private final Rectangle zuProfilen = new Rectangle(X + B / 2 - 90, 574, 180, 30);
 	private int hoverKarte = -1;
 	private final Rectangle tipp = new Rectangle(X, 212, B, 44);
@@ -101,7 +97,6 @@ final class SeiteStartLinks extends Startseite {
 		pfeil.setEnabled(!ja);
 	}
 
-	/** Umrandeter Pfeil-Teil des SPIELEN-Knopfs. */
 	private final class ProfilPfeil extends JComponent {
 		private boolean ueber;
 
@@ -124,7 +119,7 @@ final class SeiteStartLinks extends Startseite {
 			boolean offen = auswahlOffen();
 			Color farbe = !isEnabled() ? NeonUI.GRAU : ueber || offen ? NeonUI.CYAN : NeonUI.NEON;
 			RoundRectangle2D form = new RoundRectangle2D.Float(2, 2, b - 5, h - 5, 14, 14);
-			if (NeonUI.neu) {   // neues Design: Glasknopf mit Pfeil-Symbol
+			if (NeonUI.neu) {
 				form = new RoundRectangle2D.Float(2, 6, b - 5, h - 13, 18, 18);
 				g.setColor(new Color(255, 255, 255, ueber || offen ? 36 : 22));
 				g.fill(form);
@@ -148,7 +143,6 @@ final class SeiteStartLinks extends Startseite {
 				g.setStroke(new BasicStroke(1.6f));
 				g.draw(form);
 			}
-			// Pfeil als Pixel-Dreieck
 			g.setColor(farbe);
 			int px = b / 2, py = h / 2 + (offen ? 4 : -4), s = 3;
 			for (int r = 0; r < 4; r++) {
@@ -172,7 +166,6 @@ final class SeiteStartLinks extends Startseite {
 			return;
 		}
 
-		// --- Titel
 		g.setFont(NeonUI.mono(12));
 		g.setColor(NeonUI.CYAN);
 		g.drawString("MINECRAFT " + l.installer.version() + "  ·  FABRIC  ·  V" + BambusLauncher.VERSION, 42, 72);
@@ -192,7 +185,6 @@ final class SeiteStartLinks extends Startseite {
 			taskleistenTipp(g);
 		}
 
-		// --- Info-Karten
 		ClientEinstellungen c = l.client;
 		String cape = c.cape();
 		String[][] werte = {
@@ -214,7 +206,7 @@ final class SeiteStartLinks extends Startseite {
 				g.setStroke(new BasicStroke(1.2f));
 				g.draw(form);
 			}
-			NeonUI.ecken(g, r.x, r.y, r.width, r.height, 8, NeonUI.alpha(farben[i], hover ? 255 : 150));   // Eckwinkel wie die Karten im Spiel
+			NeonUI.ecken(g, r.x, r.y, r.width, r.height, 8, NeonUI.alpha(farben[i], hover ? 255 : 150));
 			g.setPaint(new GradientPaint(r.x + 16, 0, farben[i], r.x + r.width - 16, 0, NeonUI.alpha(farben[i], 0)));
 			g.fillRect(r.x + 16, r.y, r.width - 32, 2);
 			g.setFont(NeonUI.mono(10));
@@ -229,7 +221,6 @@ final class SeiteStartLinks extends Startseite {
 			g.drawString("ÖFFNEN →", r.x + r.width - 70, r.y + r.height - 12);
 		}
 
-		// --- Status und Fortschritt
 		int sy = 420;
 		g.setFont(NeonUI.mono(10));
 		g.setColor(NeonUI.GRAU);
@@ -254,7 +245,6 @@ final class SeiteStartLinks extends Startseite {
 			g.drawString(prozent + "%", bx + bb + 10, by + 8);
 		}
 
-		// Aktives Profil über SPIELEN, Umriss um Knopf und Pfeil
 		ModVerwaltung.Profil aktiv = l.mods.profil(l.mods.aktivesProfil());
 		g.setFont(NeonUI.mono(10));
 		g.setColor(NeonUI.GRAU);
@@ -283,12 +273,11 @@ final class SeiteStartLinks extends Startseite {
 		g.dispose();
 	}
 
-	/** Hinweis auf die Profile am unteren Rand und deren Überschrift. */
 	private void profilTitel(Graphics2D g) {
 		boolean hell = hoverKarte == 98;
 		String t = Sprache.t("Deine Profile");
 		int gescrollt = getVisibleRect().y;
-		if (gescrollt < 100) {   // verschwindet beim Scrollen, darunter steht ja die Überschrift
+		if (gescrollt < 100) {
 			g.setFont(NeonUI.titel(13));
 			int tb = g.getFontMetrics().stringWidth(t), x = zuProfilen.x + (zuProfilen.width - tb - 22) / 2;
 			int deckung = 100 - gescrollt;
@@ -306,7 +295,6 @@ final class SeiteStartLinks extends Startseite {
 		g.drawString("Klick auf ein Profil zeigt seine Mods, der runde Knopf startet es.", 40, PROFILE_Y + 68);
 	}
 
-	/** Startseite im neuen Design: ruhiger Titel, Glaskarten mit glatten Symbolen, kein Neon-Leuchten. */
 	private void zeichneNeu(Graphics2D g, int b) {
 		g.setFont(NeonUI.normal(12));
 		g.setColor(NeonUI.alpha(NeonUI.TEXT, 170));
@@ -354,7 +342,6 @@ final class SeiteStartLinks extends Startseite {
 			if (hover) NeonUI.icon(g, "rechts", r.x + r.width - 30, r.y + (r.height - 14) / 2, 14, NeonUI.GRAU);
 		}
 
-		// Status und Fortschritt
 		int sy = 420;
 		g.setFont(NeonUI.normal(12));
 		g.setColor(NeonUI.GRAU);
@@ -372,7 +359,6 @@ final class SeiteStartLinks extends Startseite {
 			g.drawString(prozent + "%", bx + bb + 10, by + 7);
 		}
 
-		// aktives Profil über SPIELEN – mit dem Bild seiner Minecraft-Version
 		ModVerwaltung.Profil aktiv = l.mods.profil(l.mods.aktivesProfil());
 		VersionsBild.zeichne(g, aktiv.version, RECHTS - 250, 380, 34, 24, 6, this);
 		g.setFont(NeonUI.titel(13));
@@ -388,7 +374,6 @@ final class SeiteStartLinks extends Startseite {
 		g.drawString("Anmeldung nur über dein Microsoft-Konto im offiziellen Minecraft Launcher – Bambus sieht nie dein Passwort.", 42, 540);
 	}
 
-	/** Ruhiges Emblem: Glaskreis mit dem Bambus-Zeichen und einem langsam kreisenden Bogen. */
 	private static void emblemNeu(Graphics2D g, int cx, int cy) {
 		double t = System.currentTimeMillis() / 1000.0;
 		g.setColor(new Color(255, 255, 255, 14));
@@ -402,7 +387,6 @@ final class SeiteStartLinks extends Startseite {
 		NeonUI.logo(g, cx - NeonUI.logoBreite(72) / 2, cy - 36, 72);
 	}
 
-	/** Hinweis: So kommt der Launcher in die Windows-Taskleiste. */
 	private void taskleistenTipp(Graphics2D g) {
 		RoundRectangle2D form = new RoundRectangle2D.Float(tipp.x, tipp.y, tipp.width, tipp.height, 12, 12);
 		g.setColor(NeonUI.KARTE);
@@ -411,7 +395,6 @@ final class SeiteStartLinks extends Startseite {
 		g.fill(form);
 		NeonUI.leuchten(g, form, NeonUI.alpha(NeonUI.CYAN, 200), 2);
 
-		// kleine Taskleiste mit angeheftetem Bambus-Symbol
 		int tx = tipp.x + 14;
 		int ty = tipp.y + 12;
 		g.setColor(new Color(0x1A2433));
@@ -439,7 +422,6 @@ final class SeiteStartLinks extends Startseite {
 		NeonUI.zentriert(g, "✕", tippZu.x, tippZu.y, tippZu.width, tippZu.height);
 	}
 
-	/** Rotierende Neon-Ringe um das Bambus-Zeichen. */
 	private static void emblem(Graphics2D g, int cx, int cy) {
 		double t = System.currentTimeMillis() / 1000.0;
 		float p = NeonUI.puls();
@@ -470,7 +452,6 @@ final class SeiteStartLinks extends Startseite {
 				g.draw(bogen);
 			}
 		}
-		// Punkte auf der äußeren Bahn
 		for (int i = 0; i < 6; i++) {
 			double w = t * 0.8 + i * Math.PI / 3;
 			int x = (int) (cx + Math.cos(w) * 118);

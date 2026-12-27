@@ -9,13 +9,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
-/** Kompass-Balken wie in großen Clients: Himmelsrichtungen gleiten beim Umsehen vorbei. */
 public class KompassModul extends HudModul {
 
 	private static final int BREITE = 180;
 	private static final int HOEHE = 20;
-	private static final int HOEHE_MIT_PUNKTEN = 30;   // Platz für Name und Entfernung darunter
-	private static final float PX_PRO_GRAD = 1.0f;   // sichtbar sind ±90°
+	private static final int HOEHE_MIT_PUNKTEN = 30;
+	private static final float PX_PRO_GRAD = 1.0f;
 	private static final String[] NAMEN = {"N", "NO", "O", "SO", "S", "SW", "W", "NW"};
 
 	private final Option gradzahl = option("grad", "Gradzahl", true);
@@ -42,10 +41,9 @@ public class KompassModul extends HudModul {
 		return false;
 	}
 
-	/** Blickrichtung als Kompasswinkel: 0 = Norden, 90 = Osten. */
 	private static float richtung(Minecraft mc) {
 		if (mc.player == null) {
-			return (System.currentTimeMillis() / 40f) % 360f;   // Vorschau im Editor
+			return (System.currentTimeMillis() / 40f) % 360f;
 		}
 		return ((Mth.wrapDegrees(mc.player.getYRot()) + 180f) % 360f + 360f) % 360f;
 	}
@@ -60,7 +58,6 @@ public class KompassModul extends HudModul {
 			float abstand = Mth.wrapDegrees(grad - r);
 			if (Math.abs(abstand) > 95) continue;
 			int px = mitte + Math.round(abstand * PX_PRO_GRAD);
-			// zum Rand hin ausblenden
 			int alpha = (int) (255 * Math.max(0.15f, 1f - Math.abs(abstand) / 95f));
 			boolean haupt = grad % 90 == 0;
 			if (grad % 45 == 0 && (haupt || zwischen.an())) {
@@ -71,7 +68,6 @@ public class KompassModul extends HudModul {
 				g.fill(px, y + 12, px + 1, y + 16, Farben.alpha(Farben.GRAU, alpha));
 			}
 		}
-		// Wegpunkte: farbiges Dreieck an der richtigen Stelle, der nächste zur Mitte mit Namen
 		if (zeigtPunkte(mc, editor) && mc.player != null) {
 			Wegpunkte.Punkt naechster = null;
 			float naechsterAbstand = 999f;
@@ -103,12 +99,10 @@ public class KompassModul extends HudModul {
 				g.enableScissor(x + 2, y, x + BREITE - 2, y + HOEHE);
 			}
 		} else if (zeigtPunkte(mc, editor)) {
-			// Vorschau im HUD-Editor
 			g.fill(mitte + 30, y + 1, mitte + 35, y + 2, 0xFF3DFF8A);
 			g.fill(mitte + 31, y + 2, mitte + 34, y + 3, 0xFF3DFF8A);
 		}
 		g.disableScissor();
-		// Markierung in der Mitte + Gradzahl
 		g.fill(mitte, y, mitte + 1, y + 4, Farben.NEON);
 		g.fill(mitte - 2, y, mitte + 3, y + 1, Farben.NEON);
 		if (!gradzahl.an()) {

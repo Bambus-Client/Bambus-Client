@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Abstand beim letzten eigenen Treffer. */
 public class ReachModul extends TextModul {
 
 	private final Option warnung = option("warnung", "Gelb über 3 Blöcke", true);

@@ -7,7 +7,6 @@ import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-/** Turbo für Mobs: Jeder Mob merkt sich seinen zuletzt ausgelesenen Zustand. */
 @Mixin(Entity.class)
 public abstract class MobZustandMixin implements MobTurbo.Gemerkt {
 	@Unique private EntityRenderState bambus$zustand;

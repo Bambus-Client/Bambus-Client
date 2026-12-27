@@ -20,23 +20,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Anmeldung mit dem Microsoft-Konto – nach dem offiziellen Ablauf (Microsoft → Xbox Live → XSTS → Minecraft).
- *
- * Bambus sieht dabei NIE ein Passwort: Der Spieler meldet sich auf der Microsoft-Seite an
- * (microsoft.com/link, „Gerätecode“-Anmeldung) und Bambus bekommt nur ein Zugangs-Token.
- *
- * Voraussetzung: eine eigene Azure-App (öffentlicher Client, „Allow public client flows“ = Ja),
- * die Mojang für die Minecraft-Dienste freigegeben hat (https://aka.ms/mce-reviewappid).
- * Ohne eingetragene App-ID bleibt die Anmeldung aus und Bambus startet wie bisher über den
- * offiziellen Minecraft Launcher.
- */
 final class MicrosoftKonto {
 
 	private static final String MS = "https://login.microsoftonline.com/consumers/oauth2/v2.0/";
 	private static final String SCOPE = "XboxLive.signin offline_access";
 
-	/** Gerätecode, den der Spieler auf microsoft.com/link eintippt. */
 	static final class Geraetecode {
 		final String deviceCode, userCode, adresse;
 		final long ablaufMs, intervallMs;
@@ -50,7 +38,6 @@ final class MicrosoftKonto {
 		}
 	}
 
-	/** Für den Spielstart: Name, UUID, Minecraft-Token. */
 	static final class Sitzung {
 		final String name, uuid, token, xuid;
 
@@ -62,7 +49,6 @@ final class MicrosoftKonto {
 		}
 	}
 
-	/** Gespeicherte Daten liegen NICHT im Spielordner (dort könnten Mods sie lesen), sondern im Benutzerordner. */
 	private final Path datei = Paths.get(System.getProperty("user.home"), ".bambus-launcher", "konto.json");
 	private Map<String, Object> daten = new LinkedHashMap<>();
 
@@ -77,12 +63,6 @@ final class MicrosoftKonto {
 		}
 	}
 
-	// ============================================================ Einstellungen
-
-	/**
-	 * Fest eingebaute App-ID (nach der Freigabe durch Mojang hier eintragen) –
-	 * dann müssen Spieler nichts selbst eintragen. Ein Eintrag im Launcher-Fenster hat Vorrang.
-	 */
 	static final String STANDARD_APP_ID = "";
 
 	String appId() {
@@ -136,18 +116,14 @@ final class MicrosoftKonto {
 		}
 	}
 
-	/** Legt die Datei leer an, lesbar nur für dieses Benutzerkonto – noch bevor etwas Geheimes darin steht. */
 	private static void nurFuerMich(Path p) throws IOException {
 		try {
 			Files.createFile(p, PosixFilePermissions.asFileAttribute(EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)));
 		} catch (UnsupportedOperationException windows) {
-			Files.createFile(p);   // unter Windows liegt die Datei ohnehin im eigenen Benutzerprofil
+			Files.createFile(p);
 		}
 	}
 
-	// ============================================================ Anmeldung
-
-	/** Schritt 1: Gerätecode bei Microsoft anfordern. */
 	Geraetecode starteAnmeldung() throws IOException {
 		Map<String, Object> r = Json.objekt(Json.parse(post(MS + "devicecode",
 				"client_id=" + enc(appId()) + "&scope=" + enc(SCOPE), "application/x-www-form-urlencoded", null)));
@@ -162,7 +138,6 @@ final class MicrosoftKonto {
 
 	interface Abbruch { boolean abgebrochen(); }
 
-	/** Schritt 2: warten, bis der Spieler den Code eingegeben hat – danach Xbox/Minecraft-Anmeldung. */
 	Sitzung warteAufAnmeldung(Geraetecode c, Abbruch abbruch) throws IOException, InterruptedException {
 		long intervall = c.intervallMs;
 		while (System.currentTimeMillis() < c.ablaufMs) {
@@ -182,7 +157,6 @@ final class MicrosoftKonto {
 		throw new IOException("Der Code ist abgelaufen. Bitte noch einmal anmelden.");
 	}
 
-	/** Für den Spielstart: gültige Sitzung (Token wird bei Bedarf erneuert). */
 	Sitzung sitzung() throws IOException {
 		if (!angemeldet()) throw new IOException("Nicht angemeldet.");
 		long ablauf = zahl(daten.get("mcAblauf"), 0);
@@ -201,7 +175,6 @@ final class MicrosoftKonto {
 	}
 
 	private Sitzung minecraftAnmeldung(String msToken) throws IOException {
-		// Xbox Live
 		Map<String, Object> props = new LinkedHashMap<>();
 		props.put("AuthMethod", "RPS");
 		props.put("SiteName", "user.auth.xboxlive.com");
@@ -214,7 +187,6 @@ final class MicrosoftKonto {
 				Json.write(xbl), "application/json", null)));
 		String xblToken = str(xr.get("Token"));
 
-		// XSTS
 		Map<String, Object> props2 = new LinkedHashMap<>();
 		props2.put("SandboxId", "RETAIL");
 		props2.put("UserTokens", Collections.singletonList(xblToken));
@@ -232,7 +204,6 @@ final class MicrosoftKonto {
 		String uhs = str(xui.get("uhs"));
 		String xuid = str(xui.get("xid"));
 
-		// Minecraft
 		Map<String, Object> mcBody = new LinkedHashMap<>();
 		mcBody.put("identityToken", "XBL3.0 x=" + uhs + ";" + xstsToken);
 		Antwort ma = postRoh("https://api.minecraftservices.com/authentication/login_with_xbox", Json.write(mcBody), "application/json", null);
@@ -246,7 +217,6 @@ final class MicrosoftKonto {
 		String token = (String) mc.get("access_token");
 		long gueltig = zahl(mc.get("expires_in"), 86400);
 
-		// Besitzt das Konto Minecraft: Java Edition?
 		Map<String, Object> rechte = Json.objekt(Json.parse(get("https://api.minecraftservices.com/entitlements/mcstore", token)));
 		List<Object> items = rechte == null ? null : Json.liste(rechte.get("items"));
 		if (items == null || items.isEmpty()) {
@@ -285,8 +255,6 @@ final class MicrosoftKonto {
 			default: return "Xbox-Anmeldung fehlgeschlagen (" + xerr + ").";
 		}
 	}
-
-	// ============================================================ HTTP
 
 	private static final class Antwort {
 		final int code;

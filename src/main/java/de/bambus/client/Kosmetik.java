@@ -16,10 +16,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-/**
- * Kosmetik: Capes, Flügel, Hüte, Partikelspuren, Kill-Effekte und Pfeil-Spuren.
- * Alles nur auf deinem Bildschirm sichtbar – andere Spieler sehen es nicht.
- */
 public final class Kosmetik {
 
 	private Kosmetik() {}
@@ -28,11 +24,6 @@ public final class Kosmetik {
 
 	public record Fluegel(String id, String name, int farbe) {}
 
-	/**
-	 * Form eines 3D-Flügels (passt zu werkzeuge/flügel_pixel.py): Vorderkante im 128×64-Raster der Textur,
-	 * bis wohin der 3D-Knochen reicht, seine Dicke (0 = kein Knochen), Knochenfarben, ob er leuchtet
-	 * und wie schnell er schlägt (1 = normal).
-	 */
 	public record FluegelForm(float[][] kante, float knochenBis, float dicke, int knochenHell, int knochenDunkel,
 							  boolean leuchtet, float tempo) {}
 
@@ -61,19 +52,16 @@ public final class Kosmetik {
 					0, 0, 0xFFAACD5F, 0xFF325816, false, 0.9f))
 	);
 
-	/** Form für eingebaute 3D-Flügel – null bei selbst erstellten Flügeln (altes Format). */
 	public static FluegelForm fluegelForm(String id) {
 		return istEigen(id) ? null : FORMEN.get(id);
 	}
 
-	/** Flügel im einfachen Format (ohne FluegelForm), die im Dunkeln voll leuchten. */
 	private static final Set<String> LEUCHTENDE_FLUEGEL = Set.of("phoenix_classic", "fee");
 
 	public static boolean fluegelLeuchtet(String id) {
 		return LEUCHTENDE_FLUEGEL.contains(id);
 	}
 
-	/** Größere Flügel im einfachen Format (Faktor auf Breite und Höhe); alle anderen 1. */
 	private static final Map<String, Float> FLUEGEL_GROESSE = Map.of(
 			"engel_classic", 1.45f, "drache_classic", 1.45f, "fee", 1.35f, "phoenix_classic", 1.45f);
 
@@ -81,8 +69,6 @@ public final class Kosmetik {
 		return FLUEGEL_GROESSE.getOrDefault(id, 1f);
 	}
 
-	/** Ebene eines eingebauten 3D-Flügels: "hinten" (Schwungfedern) oder "vorne" (Deckfedern, Knochen). */
-	/** Grobe Pixel-Textur der eingebauten Flügel für den Blockbench-Stil (32×16). */
 	public static Identifier fluegelBlock(String id) {
 		return Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/fluegel/" + id + "_block.png");
 	}
@@ -91,10 +77,6 @@ public final class Kosmetik {
 		return Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/fluegel/" + id + "_" + ebene + ".png");
 	}
 
-	/**
-	 * Animations-Ebene der eingebauten Umhänge: {Pixel pro Sekunde in x, in y, Deckkraft}.
-	 * Das Bild textures/cape/&lt;id&gt;_anim.png ist nahtlos kachelbar (200×320) und wird verschoben.
-	 */
 	private static final Map<String, float[]> CAPE_ANIMATION = Map.ofEntries(
 			Map.entry("bambus", new float[]{0, -14, 0.9f}),
 			Map.entry("neon", new float[]{0, 60, 0.8f}),
@@ -117,18 +99,15 @@ public final class Kosmetik {
 		return Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/cape/" + id + "_anim.png");
 	}
 
-	/** Was ein Spielermodell trägt (Ids, {@link #AUS} = nichts). */
 	public record Outfit(String cape, String fluegel, String hut) {
 
 		public static final Outfit NICHTS = new Outfit(AUS, AUS, AUS);
 
-		/** Die eigene, gewählte Kosmetik. */
 		public static Outfit eigenes() {
 			BambusConfig c = BambusClient.config;
 			return new Outfit(c.capeAn ? c.capeDesign : AUS, c.fluegel, c.hut);
 		}
 
-		/** Dasselbe Outfit mit einem anderen Stück; Arten, die man am Körper nicht sieht, ändern nichts. */
 		public Outfit mit(Garderobe.Art art, String id) {
 			return switch (art) {
 				case CAPES -> new Outfit(id, fluegel, hut);
@@ -139,13 +118,11 @@ public final class Kosmetik {
 		}
 	}
 
-	/** Das Outfit eines Modells: im Shop das anprobierte, sonst das eigene. */
 	public static Outfit outfit(AvatarRenderState zustand) {
 		Outfit o = zustand instanceof OutfitZustand z ? z.bambus$outfit() : null;
 		return o != null ? o : Outfit.eigenes();
 	}
 
-	/** Id des Umhangs – oder null, wenn das Outfit keinen hat. */
 	public static String capeId(Outfit o) {
 		String id = o.cape();
 		if (id == null || AUS.equals(id)) {
@@ -161,7 +138,6 @@ public final class Kosmetik {
 
 	public record Hut(String id, String name, int farbe) {}
 
-	/** Kill-Effekt oder Pfeil-Spur: Name, Farbe, Partikel. */
 	public record Effekt(String id, String name, int farbe, SimpleParticleType typ) {}
 
 	public static final String AUS = "aus";
@@ -205,11 +181,6 @@ public final class Kosmetik {
 		return liste.stream().filter(e -> e.id().equals(id)).findFirst().orElse(null);
 	}
 
-	/**
-	 * Kill-Effekt an der Stelle, an der dein Gegner besiegt wurde (nur bei dir sichtbar).
-	 * Seit 3.3 in Formen: ein Ring breitet sich am Boden aus, eine Doppelspirale steigt auf,
-	 * in der Mitte blitzt es. Blitz und Seelen bilden zusätzlich eine Lichtsäule.
-	 */
 	public static void killEffekt(net.minecraft.world.entity.LivingEntity opfer) {
 		Minecraft mc = Minecraft.getInstance();
 		Effekt e = effekt(KILL_EFFEKTE, BambusClient.config.killEffekt);
@@ -217,13 +188,11 @@ public final class Kosmetik {
 			return;
 		}
 		double x = opfer.getX(), y = opfer.getY(), z = opfer.getZ();
-		// Ring am Boden
 		for (int i = 0; i < 40; i++) {
 			double w = i * Math.PI * 2 / 40;
 			mc.level.addParticle(e.typ(), x + Math.cos(w) * 0.4, y + 0.15, z + Math.sin(w) * 0.4,
 					Math.cos(w) * 0.32, 0.01, Math.sin(w) * 0.32);
 		}
-		// Doppelspirale nach oben
 		for (int i = 0; i < 48; i++) {
 			double h = i / 48.0;
 			for (int strang = 0; strang < 2; strang++) {
@@ -232,7 +201,6 @@ public final class Kosmetik {
 				mc.level.addParticle(e.typ(), x + Math.cos(w) * r, y + h * 2.4, z + Math.sin(w) * r, 0, 0.02, 0);
 			}
 		}
-		// Blitz in der Mitte
 		for (int i = 0; i < 24; i++) {
 			double w = ZUFALL.nextDouble() * Math.PI * 2, v = 0.1 + ZUFALL.nextDouble() * 0.2;
 			mc.level.addParticle(e.typ(), x, y + 1.0, z, Math.cos(w) * v, (ZUFALL.nextDouble() - 0.3) * 0.3, Math.sin(w) * v);
@@ -245,7 +213,6 @@ public final class Kosmetik {
 		}
 	}
 
-	/** Spur hinter deinen eigenen Pfeilen, Dreizacken, Schneebällen und Perlen – seit 3.3 als Spirale. */
 	private static void spuren(Minecraft mc) {
 		Effekt e = effekt(SPUREN, BambusClient.config.spur);
 		if (e == null || mc.level == null || mc.player == null) {
@@ -255,7 +222,6 @@ public final class Kosmetik {
 			if (ent instanceof net.minecraft.world.entity.projectile.Projectile pr && pr.getOwner() == mc.player
 					&& pr.getDeltaMovement().lengthSqr() > 0.01) {
 				net.minecraft.world.phys.Vec3 v = pr.getDeltaMovement().normalize();
-				// zwei Achsen senkrecht zur Flugrichtung
 				net.minecraft.world.phys.Vec3 a = Math.abs(v.y) < 0.9 ? v.cross(new net.minecraft.world.phys.Vec3(0, 1, 0)).normalize()
 						: v.cross(new net.minecraft.world.phys.Vec3(1, 0, 0)).normalize();
 				net.minecraft.world.phys.Vec3 b = v.cross(a);
@@ -280,7 +246,6 @@ public final class Kosmetik {
 			new Cape("matrix", "Matrix", 0xFF39FF14),
 			new Cape("polarlicht", "Polarlicht", 0xFF5AFFC0),
 			new Cape("glut", "Glut", 0xFFFF8A3D),
-			// Nur im Quest-Shop freizuschalten (siehe BambusConfig.shop)
 			new Cape("gold", "Goldhalm", 0xFFFFC846),
 			new Cape("eis", "Eiskristall", 0xFFAEEBFF),
 			new Cape("prisma", "Lichtkristall", 0xFFB06BFF)
@@ -298,14 +263,12 @@ public final class Kosmetik {
 			new Fluegel("aurora", "Aurora", 0xFF3DFFC8),
 			new Fluegel("sakura", "Sakura", 0xFFFF8CC0),
 			new Fluegel("bambus", "Bambus", 0xFF7BD65C),
-			// Flügel-Paket 1 im Pixel-Look: quadratisches Bild, gezeichnet wie selbst erstellte Flügel
 			new Fluegel("engel_classic", "Engel Classic", 0xFFE6ECF5),
 			new Fluegel("drache_classic", "Drache Classic", 0xFFC0303C),
 			new Fluegel("fee", "Fee", 0xFF8A6BFF),
 			new Fluegel("phoenix_classic", "Phönix Classic", 0xFFFFB03D)
 	);
 
-	/** Eingebaute + selbst erstellte Capes. */
 	public static List<Cape> alleCapes() {
 		List<Cape> alle = new ArrayList<>(CAPES);
 		for (EigeneKosmetik.Eintrag e : EigeneKosmetik.capes()) {
@@ -314,7 +277,6 @@ public final class Kosmetik {
 		return alle;
 	}
 
-	/** Eingebaute + selbst erstellte Flügel. */
 	public static List<Fluegel> alleFluegel() {
 		List<Fluegel> alle = new ArrayList<>(FLUEGEL);
 		for (EigeneKosmetik.Eintrag e : EigeneKosmetik.fluegel()) {
@@ -336,9 +298,8 @@ public final class Kosmetik {
 			new Partikel("kirsche", "Kirschblüten", 0xFFFF9BD6, ParticleTypes.CHERRY_LEAVES, true),
 			new Partikel("magie", "Magie", 0xFFB06BFF, ParticleTypes.ENCHANT, false),
 			new Partikel("flammen", "Flammen", 0xFFFF8A3D, ParticleTypes.FLAME, false),
-			// Nur im Quest-Shop freizuschalten
 			new Partikel("komet", "Kometen", 0xFFFFFFFF, ParticleTypes.FIREWORK, false),
-			new Partikel("zauber", "Drachenatem", 0xFFB06BFF, ParticleTypes.REVERSE_PORTAL, false)   // DRAGON_BREATH braucht seit 1.21.11 eine Stärke
+			new Partikel("zauber", "Drachenatem", 0xFFB06BFF, ParticleTypes.REVERSE_PORTAL, false)
 	);
 
 	private static final Map<String, ClientAsset.Texture> TEXTUREN = new HashMap<>();
@@ -352,7 +313,6 @@ public final class Kosmetik {
 		return Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/cape/" + id + ".png");
 	}
 
-	/** Das gewählte Cape – oder null, wenn keins ausgewählt ist. */
 	public static ClientAsset.Texture gewaehltesCape() {
 		BambusConfig c = BambusClient.config;
 		if (!c.capeAn || c.capeDesign == null || AUS.equals(c.capeDesign)) {
@@ -363,7 +323,6 @@ public final class Kosmetik {
 			if (e == null) {
 				return null;
 			}
-			// Eigene Capes werden beim Neuladen neu registriert – darum nicht dauerhaft cachen
 			return new ClientAsset.ResourceTexture(e.bild(), e.bild());
 		}
 		Cape cape = CAPES.stream().filter(k -> k.id().equals(c.capeDesign)).findFirst().orElse(CAPES.get(0));
@@ -379,7 +338,6 @@ public final class Kosmetik {
 		return Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/fluegel/" + id + ".png");
 	}
 
-	/** Die Flügel des Outfits – oder null. */
 	public static Fluegel fluegel(Outfit o) {
 		String id = o.fluegel();
 		if (id == null || AUS.equals(id)) {
@@ -396,7 +354,6 @@ public final class Kosmetik {
 		return PARTIKEL.stream().filter(p -> p.id().equals(id)).findFirst().orElse(null);
 	}
 
-	/** Jeden Tick: Partikelspur um den eigenen Spieler und hinter eigenen Geschossen. */
 	public static void tick(Minecraft mc) {
 		if (!mc.isPaused()) {
 			spuren(mc);
@@ -406,7 +363,6 @@ public final class Kosmetik {
 		if (art == null || p == null || mc.level == null || p.isInvisible() || mc.isPaused()) {
 			return;
 		}
-		// Seit 3.3: Partikel kreisen um dich (Ring an der Hüfte) bzw. als Kranz über dem Kopf
 		double w = p.tickCount * 0.35;
 		if (art.ueberKopf()) {
 			if (p.tickCount % 2 != 0) {

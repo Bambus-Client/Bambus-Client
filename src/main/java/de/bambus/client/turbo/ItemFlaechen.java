@@ -8,26 +8,17 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Die Flächen eines Item-Modells, sortiert nach ihren sechs Richtungen. Ein Schwert besteht aus zwei großen Flächen und
- * weit über hundert winzigen Kanten – von der Kamera aus zeigt immer mindestens die Hälfte davon weg.
- */
 final class ItemFlaechen {
 	private static final int SCHRAEG = 6;
 	private static final int ALLE = 0b111111;
-	/** So dünn ist ein flaches Item (ein Bildpunkt der Textur), mit etwas Luft für Rundung. */
 	private static final float FLACH = 1.05f / 16;
 
 	private final List<BakedQuad> alle;
 	private final BakedQuad letzte;
-	/** Richtung je Fläche: Achse × 2, +1 für die positive Seite, {@link #SCHRAEG} = keiner Achse zugeordnet. */
 	private final byte[] richtung;
-	/** Je Richtung die Ebene, ab der die Kamera die erste Fläche von vorn sieht. */
 	private final float[] ebene = new float[6];
-	/** Bei flachen Items die Achse durch die Dicke, sonst -1. */
 	private final int dickeAchse;
 	private final float dicke;
-	/** Fertige Teil-Listen je Auswahl der sechs Richtungen. */
 	@SuppressWarnings("unchecked")
 	private final List<BakedQuad>[] auswahl = new List[ALLE + 1];
 
@@ -47,7 +38,6 @@ final class ItemFlaechen {
 				min[x] = Math.min(min[x], w);
 				max[x] = Math.max(max[x], w);
 			}
-			// Die Umlaufrichtung entscheidet wie bei der Grafikkarte, welche Seite vorn ist
 			q.position(1).sub(p, a).cross(q.position(2).sub(p, b)).normalize();
 			int r = achse(a);
 			richtung[i] = (byte) r;
@@ -60,17 +50,10 @@ final class ItemFlaechen {
 		dicke = flach < 0 ? 0 : max[flach] - min[flach];
 	}
 
-	/** Gehört dieser Eintrag noch zu der Liste? (Der Schlüssel ist nur ihre erste Fläche.) */
 	boolean passt(List<BakedQuad> flaechen) {
 		return flaechen.size() == alle.size() && flaechen.getLast() == letzte;
 	}
 
-	/**
-	 * Nur die Flächen, die man sehen kann.
-	 * @param kamera Kamera im Raum des Items
-	 * @param luft so weit kann das Auge neben der Kamera liegen
-	 * @param bildpunkte wie viele Bildpunkte eine Einheit des Items gerade groß ist
-	 */
 	List<BakedQuad> sichtbar(Vector3f kamera, float luft, float bildpunkte) {
 		int maske = 0;
 		for (int r = 0; r < 6; r++) if (seite(r) * kamera.get(r >> 1) + luft > ebene[r]) maske |= 1 << r;
@@ -79,10 +62,6 @@ final class ItemFlaechen {
 		return l != null ? l : (auswahl[maske] = filter(maske));
 	}
 
-	/**
-	 * Von schräg gesehen ragen die Kanten so weit heraus – unter einem halben Bildpunkt fällt das nicht auf. Fast genau von
-	 * der Seite gesehen sind sie dagegen alles, was vom Item übrig ist.
-	 */
 	private boolean kantenZuDuenn(Vector3f kamera, float bildpunkte) {
 		float x = kamera.x - 0.5f, y = kamera.y - 0.5f, z = kamera.z - 0.5f;
 		float laenge2 = x * x + y * y + z * z, tief = dickeAchse == 0 ? x : dickeAchse == 1 ? y : z;

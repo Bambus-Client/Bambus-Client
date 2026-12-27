@@ -14,7 +14,6 @@ import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.net.URI;
 
-/** Microsoft-Konto: App-ID eintragen, anmelden (Gerätecode), abmelden, Direktstart an/aus. */
 final class MicrosoftDialog extends JDialog {
 
 	private static final int B = 640, H = 470;
@@ -126,7 +125,6 @@ final class MicrosoftDialog extends JDialog {
 		try {
 			Desktop.getDesktop().browse(new URI(url));
 		} catch (Exception ignoriert) {
-			// Adresse steht auch im Fenster
 		}
 	}
 

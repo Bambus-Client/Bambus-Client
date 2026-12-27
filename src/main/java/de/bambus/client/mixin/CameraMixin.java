@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-/** Freelook: Die Kamera nutzt die eigene Blickrichtung statt der des Spielers. */
 @Mixin(Camera.class)
 public class CameraMixin {
 	@ModifyVariable(method = "setRotation", at = @At("HEAD"), ordinal = 0, argsOnly = true)

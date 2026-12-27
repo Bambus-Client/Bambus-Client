@@ -1,7 +1,3 @@
-# Umbau des gemeinsamen Quellcodes für Minecraft 26.1 (gilt auch für alle späteren Versionen).
-# Format: Java-Regex => Ersatz   (∅ = löschen). Wird zeilenweise angewendet.
-
-# ---- GUI-Zeichnen: GuiGraphics heißt GuiGraphicsExtractor, Methoden wurden umbenannt
 \bGuiGraphics\b => GuiGraphicsExtractor
 \.drawCenteredString\( => .centeredText(
 \.drawStringWithBackdrop\( => .textWithBackdrop(
@@ -16,7 +12,6 @@
 \.submitEntityRenderState\( => .entity(
 \.submitSkinRenderState\( => .skin(
 
-# ---- Bildschirme und Knöpfe zeichnen jetzt über „extract…“-Methoden
 void render\(GuiGraphicsExtractor => void extractRenderState(GuiGraphicsExtractor
 \bsuper\.render\( => super.extractRenderState(
 \bvoid renderBackground\( => void extractBackground(
@@ -31,7 +26,6 @@ void render\(GuiGraphicsExtractor => void extractRenderState(GuiGraphicsExtracto
 \bvanilla\.render\( => vanilla.extractRenderState(
 InventoryScreen\.renderEntityInInventoryFollowsMouse\( => InventoryScreen.extractEntityInInventoryFollowsMouse(
 
-# ---- Fabric API: neue Namen
 keybinding\.v1\.KeyBindingHelper => keymapping.v1.KeyMappingHelper
 KeyBindingHelper\.registerKeyBinding\( => KeyMappingHelper.registerKeyMapping(
 impl\.client\.keybinding\.KeyBindingRegistryImpl => impl.client.keymapping.KeyMappingRegistryImpl
@@ -40,19 +34,14 @@ LivingEntityFeatureRendererRegistrationCallback => LivingEntityRenderLayerRegist
 ScreenEvents\.afterRender\( => ScreenEvents.afterExtract(
 Screens\.getButtons\( => Screens.getWidgets(
 
-# ---- Minecraft: neue Namen
-# Inventar-Klicks (Sortieren): ClickType heißt seit 26.1 ContainerInput
 \bClickType\b => ContainerInput
 \.handleInventoryMouseClick\( => .handleContainerInput(
 \bmc\.resizeDisplay\(\) => mc.resizeGui()
-# entityCutout zeichnet seit 26.1 beide Seiten, die Fassung ohne Rückseiten heißt entityCutoutCull (Reihenfolge wichtig)
 RenderTypes\.entityCutout\( => RenderTypes.entityCutoutCull(
 RenderTypes\.entityCutoutNoCull\( => RenderTypes.entityCutout(
 OptionsScreen\(this, minecraft\.options\) => OptionsScreen(this, minecraft.options, minecraft.level != null)
 
-# ---- Modellflächen sind umgezogen
 client\.renderer\.block\.model\.BakedQuad => client.resources.model.geometry.BakedQuad
 
-# ---- Spielerkopf zeichnen
 \bPlayerFaceRenderer\.draw\( => PlayerFaceExtractor.extractRenderState(
 \bPlayerFaceRenderer\b => PlayerFaceExtractor

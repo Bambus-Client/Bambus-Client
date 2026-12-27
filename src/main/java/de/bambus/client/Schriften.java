@@ -6,10 +6,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 
-/**
- * Wählbare Schriftarten (assets/bambus/font): die Minecraft-Schrift und drei freie Schriften
- * unter der SIL Open Font License (Lizenztexte liegen daneben).
- */
 public final class Schriften {
 
 	private Schriften() {}
@@ -25,7 +21,6 @@ public final class Schriften {
 		}
 	}
 
-	/** Text in der gewählten Schrift; „fett“ gilt nur für die Minecraft-Schrift (die anderen sind schon kräftig). */
 	public static Component text(String text, int schrift, boolean fett) {
 		int i = Math.floorMod(schrift, NAMEN.length);
 		MutableComponent c = Component.literal(Sprache.t(text));

@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
-/** Eigenes Ping-Modul: Ping in ms mit farbigen Signalbalken, auf Wunsch mit Verlauf der letzten Minute. */
 public class PingModul extends HudModul {
 
 	private static final int BREITE = 112;
@@ -17,7 +16,6 @@ public class PingModul extends HudModul {
 	private static int takt = 0;
 
 	public static final String ID = "ping";
-	/** Früherer Name des Moduls – Position und „an“ werden beim Start übernommen. */
 	public static final String ALTE_ID = "pingverlauf";
 
 	private final Option signal = option("signal", "Signalbalken", true);
@@ -33,7 +31,6 @@ public class PingModul extends HudModul {
 		return info == null ? -1 : info.getLatency();
 	}
 
-	/** Einmal pro Sekunde einen Messwert merken. */
 	public static void tick(Minecraft mc) {
 		if (++takt % 20 != 0) return;
 		VERLAUF[pos] = ping(mc);
@@ -46,8 +43,8 @@ public class PingModul extends HudModul {
 
 	@Override
 	public int breite(Minecraft mc, boolean editor) {
-		if (!editor && mc.hasSingleplayerServer()) return 0;   // im Einzelspieler gibt es keinen Ping
-		if (!verlauf.an()) {   // ohne Verlauf so breit wie der Text
+		if (!editor && mc.hasSingleplayerServer()) return 0;
+		if (!verlauf.an()) {
 			return (signal.an() ? 26 : 6) + mc.font.width(Sprache.t(text(mc, wert(mc, editor)))) + 6;
 		}
 		return BREITE;
@@ -64,7 +61,7 @@ public class PingModul extends HudModul {
 	@Override
 	public int hoehe(Minecraft mc, boolean editor) {
 		if (!editor && mc.hasSingleplayerServer()) return 0;
-		return verlauf.an() ? HOEHE : 18;   // ohne Verlauf nur die Zeile mit dem Ping
+		return verlauf.an() ? HOEHE : 18;
 	}
 
 	@Override
@@ -73,7 +70,6 @@ public class PingModul extends HudModul {
 		panel(g, x, y, breite(mc, editor), hoehe(mc, editor));
 		int ms = wert(mc, editor);
 		int f = farbe(ms);
-		// 4 Signalbalken: je besser der Ping, desto mehr leuchten
 		int stufe = ms < 0 ? 0 : ms < 50 ? 4 : ms < 100 ? 3 : ms < 180 ? 2 : 1;
 		for (int i = 0; i < 4 && signal.an(); i++) {
 			int h = 3 + i * 3;
@@ -84,7 +80,6 @@ public class PingModul extends HudModul {
 		if (!verlauf.an()) {
 			return;
 		}
-		// Verlauf (60 Sekunden) als Säulen
 		int gx = x + 6, gy = y + HOEHE - 4, gh = 8;
 		int max = 50;
 		for (int v : VERLAUF) max = Math.max(max, v);

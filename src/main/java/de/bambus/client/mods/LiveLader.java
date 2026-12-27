@@ -67,49 +67,23 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/**
- * Lädt einfache Mods ohne Neustart ins laufende Spiel – und entscheidet vorher, ob das geht.
- *
- * <p>Live geht nur, was Minecraft nicht grundlegend verändert: eine Mod, die Bildschirme, HUD-Anzeigen,
- * Tastenkürzel oder Befehle mitbringt, lässt sich sofort starten. Neue Blöcke, Items, Kreaturen oder Spieldaten
- * gehen auch ohne Neustart, aber nur im Hauptmenü – dort öffnet Bambus die Register kurz ({@link OffeneRegister}).
- * Läuft gerade eine Welt, lädt die Mod, sobald man ins Hauptmenü zurückkehrt. Wer Minecraft-Code beim Start
- * umschreibt (Mixins) oder eigene Register und Netzwerk-Pakete anlegt, braucht weiterhin einen Neustart.
- * Die Prüfung liest dafür die fabric.mod.json und die Klassen der Mod (ohne sie auszuführen).</p>
- */
 public final class LiveLader {
 
 	private LiveLader() {}
 
-	/**
-	 * Ergebnis der Prüfung: {@code gruende} verlangen einen Neustart, {@code inhalte} nur das Hauptmenü
-	 * (neue Spielinhalte). Beides leer = sofort live.
-	 */
 	public record Pruefung(List<String> gruende, List<String> inhalte) {
-		/** Geht ohne Neustart, aber nur im Hauptmenü. */
 		public boolean imMenue() {
 			return gruende.isEmpty() && !inhalte.isEmpty();
 		}
 	}
 
-	/** Gerade laufen die Einstiegspunkte einer live geladenen Mod (für Tastenkürzel, siehe Mixin). */
 	private static volatile boolean laedt;
-	/** So endet der Grund, wenn eine Abhängigkeit fehlt – sie kann noch dazukommen. */
 	private static final String LAEUFT_NOCH_NICHT = ", das noch nicht läuft";
-	/** Die Mod ruft Teile von Minecraft oder Fabric auf, die es hier nicht gibt – daran ändert auch ein Neustart nichts. */
 	private static final String PASST_NICHT = "nicht für Minecraft " + de.bambus.client.BambusClient.MINECRAFT + " gebaut";
-	/** Mods, deren Live-Start fehlschlug: Ihre Klassen sind schon geladen, ein zweiter Versuch liefe nur halb. */
 	private static final Set<String> GESCHEITERT = Collections.synchronizedSet(new HashSet<>());
-	/** Tastenkürzel, die die gerade startende Mod angemeldet hat. */
 	private static final List<KeyMapping> NEUE_TASTEN = new ArrayList<>();
 	private static final Pattern ZWISCHENNAME = Pattern.compile("net/minecraft/class_\\d+");
 
-	// ================================================================ Für den Mods-Ordner
-
-	/**
-	 * Prüft Dateien, die gerade in den Mods-Ordner kamen oder wieder eingeschaltet wurden (erste = gewählte Mod,
-	 * Rest = mitgekommene Abhängigkeiten). Darf im Hintergrund laufen; die Gründe merkt sich {@link Mods}.
-	 */
 	public static Pruefung pruefeDateien(List<String> namen) {
 		Pruefung p = pruefe(pfade(namen));
 		if (!p.gruende().isEmpty()) {
@@ -119,22 +93,17 @@ public final class LiveLader {
 		return p;
 	}
 
-	/** Kann dieser Grund wegfallen, ohne dass Minecraft neu startet – im Hauptmenü oder wenn eine andere Mod geladen ist? */
 	private static boolean kannSichAendern(String grund, boolean hauptmenue) {
 		return grund.endsWith(LAEUFT_NOCH_NICHT) || !hauptmenue && grund.endsWith(MixinLive.LAEUFT_SCHON);
 	}
 
-	/**
-	 * Lädt geprüfte Dateien live (Render-Thread). Mods mit neuen Inhalten ({@link Pruefung#imMenue()}) nur im
-	 * Hauptmenü – sonst warten sie dort ({@link #tick}). Gibt null zurück, sonst warum es (noch) nicht ging.
-	 */
 	public static String ladeDateien(List<String> namen, Pruefung pruefung) {
 		if (pruefung.imMenue() && !imHauptmenue()) {
 			Mods.imMenue(namen, pruefung.inhalte());
 			return "lädt im Hauptmenü";
 		}
 		List<Path> pfade = pfade(namen);
-		for (Path p : pfade) if (!Files.isRegularFile(p)) return "nicht mehr im Mods-Ordner";   // inzwischen gelöscht oder ausgeschaltet
+		for (Path p : pfade) if (!Files.isRegularFile(p)) return "nicht mehr im Mods-Ordner";
 		String fehler = lade(pfade, pruefung.imMenue());
 		if (fehler == null) Mods.live(namen);
 		else if (fehler.equals(PASST_NICHT)) Mods.passtNicht(namen.get(0), fehler);
@@ -142,23 +111,17 @@ public final class LiveLader {
 		return fehler;
 	}
 
-	/** Hauptmenü: keine Welt, kein Server, keine Verbindung – nichts hängt an den Registern. */
 	public static boolean imHauptmenue() {
 		Minecraft mc = Minecraft.getInstance();
 		return mc.level == null && mc.player == null && mc.getConnection() == null && mc.getSingleplayerServer() == null
 				&& !(mc.screen instanceof ConnectScreen) && mc.getOverlay() == null;
 	}
 
-	/** So viele Ticks muss das Hauptmenü ruhig offen sein – bis dahin hat Minecraft die alte Welt ganz losgelassen. */
 	private static final int RUHE = 20;
 	private static int ruhig;
 	private static boolean warWeg;
 	private static volatile boolean prueft;
 
-	/**
-	 * Jeden Tick: Im Hauptmenü Mods laden, die darauf gewartet haben, und abgelehnte noch einmal prüfen – eine nach der
-	 * anderen, denn die eine kann die andere brauchen. Geprüft wird im Hintergrund, geladen im Render-Thread.
-	 */
 	public static void tick(Minecraft mc) {
 		if (!imHauptmenue()) {
 			ruhig = 0;
@@ -171,7 +134,7 @@ public final class LiveLader {
 			Weltreste.loslassen(mc);
 			Mods.nochmalPruefen();
 		}
-		boolean versprochen = Mods.wartetEtwas();   // wartende kommen vor abgelehnten an die Reihe
+		boolean versprochen = Mods.wartetEtwas();
 		List<String> namen = Mods.naechsteGruppe();
 		if (namen == null) return;
 		prueft = true;
@@ -194,7 +157,7 @@ public final class LiveLader {
 	}
 
 	private static void ladeImMenue(List<String> namen, Pruefung pruefung) {
-		if (!imHauptmenue()) {   // inzwischen einer Welt beigetreten: beim nächsten Mal
+		if (!imHauptmenue()) {
 			Mods.imMenue(namen, pruefung.inhalte());
 			return;
 		}
@@ -208,7 +171,6 @@ public final class LiveLader {
 		}
 	}
 
-	/** Name der gewählten Mod für Hinweise. */
 	private static String name(List<String> namen) {
 		try {
 			return Jar.lies(Mods.ordner().resolve(namen.get(0))).meta.getName();
@@ -217,19 +179,12 @@ public final class LiveLader {
 		}
 	}
 
-	/** Pfade im Mods-Ordner, Abhängigkeiten zuerst. */
 	private static List<Path> pfade(List<String> namen) {
 		List<Path> l = new ArrayList<>();
 		for (String n : namen) l.add(0, Mods.ordner().resolve(n));
 		return l;
 	}
 
-	// ================================================================ Prüfen
-
-	/**
-	 * Prüft Mods, die zusammen dazukommen (Mod samt Abhängigkeiten). Darf außerhalb des Render-Threads
-	 * laufen. Live geht es nur, wenn keine einzige davon einen Neustart braucht.
-	 */
 	private static Pruefung pruefe(List<Path> jars) {
 		Set<String> gruende = new LinkedHashSet<>(), inhalte = new LinkedHashSet<>();
 		try {
@@ -252,11 +207,6 @@ public final class LiveLader {
 		return new Pruefung(new ArrayList<>(gruende), new ArrayList<>(inhalte));
 	}
 
-	/**
-	 * Die Mods samt ihrer eingebauten Mods (Jar-in-Jar), die noch nicht laufen – eingebaute vor ihrer Mod. Fabric
-	 * packt sie beim Start selbst aus; live legt Bambus sie unter .fabric/bambus-live ab (Name = Prüfsumme, so
-	 * wird eine Datei, die schon im Klassenpfad steht, nie überschrieben).
-	 */
 	private static List<Path> mitEingebetteten(List<Path> jars) throws Exception {
 		List<Path> alle = new ArrayList<>();
 		Set<String> ids = new HashSet<>();
@@ -287,7 +237,7 @@ public final class LiveLader {
 				if (json == null) throw new IOException("keine Fabric-Mod");
 				id = metadaten(zip.getInputStream(json), p).getId();
 			}
-			if (!FabricLoader.getInstance().isModLoaded(id)) einbetten(p, alle, ids);   // läuft schon: Fabric nimmt auch nur eine
+			if (!FabricLoader.getInstance().isModLoaded(id)) einbetten(p, alle, ids);
 		}
 		alle.add(jar);
 	}
@@ -306,7 +256,6 @@ public final class LiveLader {
 		return ziel;
 	}
 
-	/** Eine gelesene Mod-Datei: Metadaten, Klassen und was sonst drinliegt. */
 	private static final class Jar {
 		final LoaderModMetadata meta;
 		final Path pfad;
@@ -341,7 +290,6 @@ public final class LiveLader {
 			}
 		}
 
-		/** Warum diese Mod nicht live laden kann (leer = sie kann). */
 		List<String> gruende(Map<String, Version> mitgebracht) throws Exception {
 			List<String> g = new ArrayList<>();
 			FabricLoader fl = FabricLoader.getInstance();
@@ -350,7 +298,7 @@ public final class LiveLader {
 			if (!meta.getMixinConfigs(EnvType.CLIENT).isEmpty()) {
 				String gegen = MixinLive.grundGegen();
 				if (gegen == null) gegen = MixinLive.bedenken(pfad, meta.getMixinConfigs(EnvType.CLIENT));
-				if (gegen != null && MixinLive.IM_MENUE.contains(gegen)) g.add(gegen);   // geht im Hauptmenü
+				if (gegen != null && MixinLive.IM_MENUE.contains(gegen)) g.add(gegen);
 				else if (gegen != null) g.add("verändert Minecraft-Code beim Start (Mixins) – " + gegen);
 			}
 			if (meta.getClassTweaker() != null) {
@@ -359,7 +307,7 @@ public final class LiveLader {
 				if (gegen != null) g.add("öffnet Minecraft-Klassen beim Start (Access Widener) – " + gegen);
 			}
 			for (String sprache : meta.getLanguageAdapterDefinitions().keySet()) {
-				if (sprachen().containsKey(sprache)) g.add("bringt die Programmiersprache „" + sprache + "“ mit, die schon läuft");   // Fabric kennt jeden Namen nur einmal
+				if (sprachen().containsKey(sprache)) g.add("bringt die Programmiersprache „" + sprache + "“ mit, die schon läuft");
 			}
 			if (!meta.getEntrypoints("preLaunch").isEmpty()) g.add("muss vor dem Spielstart laden");
 			for (ModDependency d : meta.getDependencies()) {
@@ -369,7 +317,6 @@ public final class LiveLader {
 				else if (d.getKind() == ModDependency.Kind.DEPENDS && !d.matches(da)) g.add("braucht eine andere Version von " + d.getModId() + " (da ist " + da.getFriendlyString() + ")");
 				if (d.getKind() == ModDependency.Kind.BREAKS && da != null && d.matches(da)) g.add("verträgt sich nicht mit " + d.getModId());
 			}
-			// … und umgekehrt: Lehnt eine Mod, die schon läuft, diese hier ab?
 			for (ModContainer c : fl.getAllMods()) {
 				for (ModDependency d : c.getMetadata().getDependencies()) {
 					if (d.getKind() != ModDependency.Kind.BREAKS || !d.getModId().equals(meta.getId()) && !meta.getProvides().contains(d.getModId())) continue;
@@ -381,7 +328,6 @@ public final class LiveLader {
 			return g;
 		}
 
-		/** Was die Klassen der Mod ins Spiel eintragen würden. */
 		private Set<String> inhalte() {
 			Set<String> g = new LinkedHashSet<>();
 			Inhalte bekannt = Inhalte.get();
@@ -413,7 +359,6 @@ public final class LiveLader {
 
 		private final Map<String, String> inhaltCache = new HashMap<>();
 
-		/** Ist diese Klasse (oder eine ihrer Oberklassen) ein Spielinhalt wie Block oder Item? Dann der Grund. */
 		private String inhalt(String name, int tiefe) {
 			if (name == null || tiefe > 24) return null;
 			if (inhaltCache.containsKey(name)) return inhaltCache.get(name);
@@ -426,11 +371,9 @@ public final class LiveLader {
 		}
 	}
 
-	/** Die Arten von Spielinhalten, die nur beim Start eingetragen werden können. */
 	private static final class Inhalte {
 		private static Inhalte instanz;
 
-		/** Fabric-APIs, die Inhalte oder Netzwerk-Pakete anmelden. */
 		static final Map<String, String> FABRIC = Map.of(
 				"net/fabricmc/fabric/api/object/builder/", "fügt neue Spielinhalte hinzu",
 				"net/fabricmc/fabric/api/event/registry/FabricRegistryBuilder", "legt neue Spiel-Register an",
@@ -440,26 +383,18 @@ public final class LiveLader {
 				"net/fabricmc/fabric/api/biome/", "verändert die Welterzeugung",
 				"net/fabricmc/fabric/api/client/rendering/v1/hud/HudStatusBarHeightRegistry", "ordnet die HUD-Leisten beim Start an");
 
-		/** Gründe, die nur das Hauptmenü brauchen statt eines Neustarts (siehe {@link OffeneRegister}). */
 		static final Set<String> IM_MENUE = Set.of(
 				"fügt neue Blöcke hinzu", "fügt neue Items hinzu", "fügt neue Kreaturen hinzu", "fügt Kreativ-Tabs hinzu",
 				"fügt neue Effekte hinzu", "fügt neue Flüssigkeiten hinzu", "fügt neue Tränke hinzu", "fügt neue Menüs hinzu",
 				"fügt neue Partikel hinzu", "fügt neue Rezeptarten hinzu", "fügt neue Spielinhalte hinzu",
 				"trägt neue Inhalte ins Spiel ein", "bringt Spieldaten mit (Rezepte, Beute, Welt)",
-				// ohne Verbindung sicher: die nächste Verbindung kennt die neuen Pakete von Anfang an
 				"nutzt eigene Netzwerk-Pakete",
-				// ohne Welt zeichnet niemand Figuren; danach baut das Neuladen der Ressourcen alle Modelle frisch
 				MixinLive.MODELLE,
-				// Welt, Server und Verbindung gibt es dort nicht; die nächsten entstehen schon mit der Mod
 				MixinLive.WELT,
-				// ohne Welt ist es still genug, damit Java die Objekte sicher vergrößert
 				MixinLive.FELDER);
 
-		/** Art von Spielinhalt → Grund; zählt für die Klasse und alle Unterklassen (als Oberklasse oder per „new“). */
 		final Map<Class<?>, String> arten = new LinkedHashMap<>();
-		/** Klassen, deren bloße Erwähnung schon reicht (Bauhelfer für Inhalte). */
 		final Map<String, String> direkt = new HashMap<>();
-		/** „Besitzer.methode“ → Grund, für die Eintrage-Methoden von Registry, Items und Blocks. */
 		final Map<String, String> register = new HashMap<>();
 		private final Map<String, String> geprueft = new HashMap<>();
 
@@ -489,11 +424,6 @@ public final class LiveLader {
 			return instanz;
 		}
 
-		/**
-		 * Statische Eintrage-Methoden: bei Registry alle mit einem Register als erstem Parameter, bei Items und
-		 * Blocks alle mit Parametern, die ein Item bzw. einen Block liefern. Die Namen kommen zur Laufzeit aus
-		 * den Klassen selbst – so passen sie zu den Namen, mit denen die Mods übersetzt sind.
-		 */
 		private void eintragen(Class<?> besitzer, Class<?> liefert, String grund) {
 			for (Method m : besitzer.getDeclaredMethods()) {
 				if (!Modifier.isStatic(m.getModifiers()) || m.getParameterCount() == 0) continue;
@@ -502,7 +432,6 @@ public final class LiveLader {
 			}
 		}
 
-		/** Grund, falls die Klasse (aus Minecraft oder einer anderen Mod) ein Spielinhalt ist. */
 		synchronized String oberklasse(String name) {
 			if (geprueft.containsKey(name)) return geprueft.get(name);
 			String grund = null;
@@ -518,7 +447,6 @@ public final class LiveLader {
 						}
 					}
 				} catch (Throwable unbekannt) {
-					// Klasse aus einer Mod, die nicht läuft – zählt nicht
 				}
 			}
 			geprueft.put(name, grund);
@@ -530,7 +458,6 @@ public final class LiveLader {
 		}
 	}
 
-	/** Die für die Prüfung nötigen Teile einer .class-Datei: Name, Oberklasse, erwähnte Klassen und Methoden. */
 	private record Klasse(String name, String oben, Set<String> klassen, List<String[]> methoden) {
 
 		static Klasse lies(byte[] b) throws IOException {
@@ -590,19 +517,9 @@ public final class LiveLader {
 		}
 	}
 
-	// ================================================================ Laden
-
-	/**
-	 * Lädt geprüfte Mods ins laufende Spiel (Abhängigkeiten zuerst): Klassen bekannt machen, bei Fabric als
-	 * geladen eintragen, Einstiegspunkte ausführen, Texte und Texturen neu laden. Nur im Render-Thread.
-	 * Mit {@code register} stehen die Spiel-Register währenddessen offen (nur im Hauptmenü).
-	 *
-	 * @return null, wenn alles geklappt hat, sonst eine Fehlermeldung (die Mods gelten dann nach dem Neustart)
-	 */
 	private static String lade(List<Path> jars, boolean register) {
 		List<ModContainerImpl> neu = new ArrayList<>();
 		boolean assets = false, zeichner = false;
-		// 1. Alles vorbereiten, ohne etwas zu verändern – schlägt hier etwas fehl, bleibt das Spiel unberührt
 		FabricLoaderImpl loader;
 		FabricLauncher launcher;
 		List<ModContainerImpl> mods;
@@ -631,7 +548,6 @@ public final class LiveLader {
 			return "Live-Laden geht hier nicht (" + t.getClass().getSimpleName() + ")";
 		}
 
-		// 2. Eintragen: ab hier gehört die Mod zum laufenden Spiel – scheitert etwas, nimmt „rueckweg“ alles zurück
 		Set<ModContainer> eigene = new HashSet<>(neu);
 		Rueckweg rueckweg = new Rueckweg(neu, mods, modMap, adapter, einstiege, offen);
 		try {
@@ -641,7 +557,6 @@ public final class LiveLader {
 		} catch (Throwable t) {
 			return rueckweg.los("Konnte nicht eingetragen werden: " + t.getMessage(), t);
 		}
-		// Programmiersprachen (z. B. Kotlin) anmelden, damit die Einstiegspunkte der Mods sie finden
 		try {
 			for (ModContainerImpl c : neu) {
 				for (Map.Entry<String, String> e : c.getInfo().getLanguageAdapterDefinitions().entrySet()) {
@@ -651,7 +566,6 @@ public final class LiveLader {
 		} catch (Throwable t) {
 			return rueckweg.los("Programmiersprache ließ sich nicht laden: " + t.getClass().getSimpleName(), t);
 		}
-		// Mixins und Access Widener: Minecraft-Klassen im laufenden Spiel umbauen – geht das nicht, ist noch nichts verändert
 		try {
 			rueckweg.einbau = MixinLive.anwenden(neu, imHauptmenue());
 		} catch (MixinLive.Bedenken b) {
@@ -673,7 +587,6 @@ public final class LiveLader {
 			return rueckweg.los("Konnte nicht eingetragen werden: " + t.getMessage(), t);
 		}
 
-		// 3. Starten wie beim Spielstart: erst „main“, dann „client“
 		Minecraft mc = Minecraft.getInstance();
 		Object[] vorher = handler(ClientLifecycleEvents.CLIENT_STARTED);
 		laedt = true;
@@ -686,7 +599,6 @@ public final class LiveLader {
 			for (EntrypointContainer<ClientModInitializer> e : loader.getEntrypointContainers("client", ClientModInitializer.class)) {
 				if (eigene.contains(e.getProvider())) e.getEntrypoint().onInitializeClient();
 			}
-			// Was sich für „Spiel ist gestartet“ angemeldet hat, verpasst diesen Moment sonst
 			for (Object h : neueHandler(ClientLifecycleEvents.CLIENT_STARTED, vorher)) ((ClientLifecycleEvents.ClientStarted) h).onClientStarted(mc);
 			if (zeichner) rueckweg.zeichner.eintragen();
 		} catch (Throwable t) {
@@ -698,15 +610,10 @@ public final class LiveLader {
 			KeyMapping.resetMapping();
 		}
 		boolean modelle = rueckweg.einbau.modelle();
-		if (fehler == null ? assets || register || modelle : register || modelle) mc.reloadResourcePacks();   // neue Blöcke, Items und umgebaute Modelle
+		if (fehler == null ? assets || register || modelle : register || modelle) mc.reloadResourcePacks();
 		return fehler;
 	}
 
-	/**
-	 * Nimmt eine Mod wieder aus dem laufenden Spiel, deren Live-Start fehlschlug: Mod-Liste, Einstiegspunkte,
-	 * Ereignisse, Tastenkürzel und umgebaute Klassen. Nur schon eingetragene Spielinhalte und geladene Klassen bleiben
-	 * bis zum Neustart – Java und Minecraft können sie nicht vergessen, ohne die Mod ruft sie aber niemand auf.
-	 */
 	private static final class Rueckweg {
 		private final List<ModContainerImpl> neu, mods;
 		private final Map<String, ModContainerImpl> modMap;
@@ -728,7 +635,6 @@ public final class LiveLader {
 			this.offen = offen;
 		}
 
-		/** Nimmt alles zurück und gibt den Grund weiter. */
 		String los(String grund, Throwable ursache) {
 			de.bambus.client.BambusClient.LOGGER.warn("[Bambus] {} konnte nicht ohne Neustart geladen werden: {}", neu.get(neu.size() - 1).getMetadata().getId(), grund, ursache);
 			for (ModContainerImpl c : neu) GESCHEITERT.add(c.getMetadata().getId());
@@ -767,7 +673,6 @@ public final class LiveLader {
 			}
 		}
 
-		/** Alle Fabric-Ereignisse mit ihren Handlern: Ereignis → {Phase → Handler}. Leer, wenn Fabric sie anders ablegt. */
 		private static Map<Object, Map<Object, Object>> ereignisse() {
 			Map<Object, Map<Object, Object>> stand = new java.util.IdentityHashMap<>();
 			try {
@@ -790,7 +695,7 @@ public final class LiveLader {
 				boolean geaendert = false;
 				for (Object phase : LiveLader.<Collection<?>>feld(e.getKey(), "sortedPhases")) {
 					Object jetzt = feld(phase, "listeners"), vorher = e.getValue().get(phase);
-					if (vorher == null) vorher = Array.newInstance(jetzt.getClass().getComponentType(), 0);   // Phase kam erst mit der Mod
+					if (vorher == null) vorher = Array.newInstance(jetzt.getClass().getComponentType(), 0);
 					if (jetzt != vorher) {
 						Field f = phase.getClass().getDeclaredField("listeners");
 						f.setAccessible(true);
@@ -809,7 +714,6 @@ public final class LiveLader {
 
 	private static final Pattern SPIELTEIL = Pattern.compile("net[./]minecraft[./]|net[./]fabricmc[./]|com[./]mojang[./]");
 
-	/** Scheiterte der Start, weil eine Klasse, Methode oder ein Feld von Minecraft oder Fabric fehlt? */
 	private static boolean fehltImSpiel(Throwable t) {
 		for (int i = 0; t != null && i < 10; i++, t = t.getCause()) {
 			boolean fehlt = t instanceof NoSuchMethodError || t instanceof NoSuchFieldError || t instanceof NoClassDefFoundError || t instanceof ClassNotFoundException;
@@ -818,7 +722,6 @@ public final class LiveLader {
 		return false;
 	}
 
-	/** Die Programmiersprachen (Language Adapter), die Fabric schon kennt. */
 	private static Map<String, Object> sprachen() throws ReflectiveOperationException {
 		return feld(FabricLoaderImpl.INSTANCE, "adapterMap");
 	}
@@ -835,17 +738,10 @@ public final class LiveLader {
 		return (T) f.get(o);
 	}
 
-	// ================================================================ Tastenkürzel
-
-	/** Läuft gerade der Start einer live geladenen Mod? */
 	public static boolean laedtGerade() {
 		return laedt;
 	}
 
-	/**
-	 * Fabric nimmt Tastenkürzel nur vor dem Laden der Optionen an. Für live geladene Mods hängt Bambus sie
-	 * selbst an die Liste der Optionen – dann stehen sie unter „Steuerung“ und werden mit gespeichert.
-	 */
 	public static KeyMapping neueTaste(KeyMapping taste) {
 		try {
 			NEUE_TASTEN.add(taste);
@@ -856,12 +752,10 @@ public final class LiveLader {
 			neu[alt.length] = taste;
 			f.set(Minecraft.getInstance().options, neu);
 		} catch (Throwable ignoriert) {
-			// die Taste funktioniert trotzdem, steht nur nicht in der Liste
 		}
 		return taste;
 	}
 
-	/** Das Feld der Optionen mit der Liste aller Tasten (nicht das mit den Schnellzugriffstasten). */
 	private static Field tastenListe() throws ReflectiveOperationException {
 		var optionen = Minecraft.getInstance().options;
 		for (Field f : optionen.getClass().getDeclaredFields()) {
@@ -872,7 +766,6 @@ public final class LiveLader {
 		throw new NoSuchFieldException("keyMappings");
 	}
 
-	/** Nimmt die Tastenkürzel der gerade gescheiterten Mod wieder aus der Steuerung und aus Minecrafts Tastentabellen. */
 	private static void tastenZurueck() throws ReflectiveOperationException {
 		if (NEUE_TASTEN.isEmpty()) return;
 		Field f = tastenListe();
@@ -886,9 +779,6 @@ public final class LiveLader {
 		}
 	}
 
-	// ================================================================ Ereignisse
-
-	/** Die angemeldeten Handler eines Fabric-Ereignisses (leer, wenn sich das nicht lesen lässt). */
 	private static Object[] handler(Object ereignis) {
 		try {
 			Field f = ereignis.getClass().getDeclaredField("handlers");
@@ -898,7 +788,6 @@ public final class LiveLader {
 			for (int i = 0; i < l.length; i++) l[i] = Array.get(a, i);
 			return l;
 		} catch (Throwable ignoriert) {
-			// dann eben ohne
 		}
 		return new Object[0];
 	}

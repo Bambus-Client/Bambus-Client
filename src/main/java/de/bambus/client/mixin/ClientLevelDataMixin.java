@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Eigene Tageszeit – nur auf deinem Bildschirm, der Server merkt davon nichts. */
 @Mixin(ClientLevel.ClientLevelData.class)
 public class ClientLevelDataMixin {
 	@Inject(method = "getDayTime", at = @At("HEAD"), cancellable = true)

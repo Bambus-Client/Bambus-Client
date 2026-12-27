@@ -27,13 +27,8 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Daten für das „Spielen“-Feld im Hauptmenü: deine Welten (zuletzt gespielte zuerst) und Server
- * (zuletzt besuchter bzw. ★-Server zuerst) samt Symbol, Ping und Spielerzahl – ein Klick startet.
- */
 public final class Schnellstart {
 
-	/** Ein Eintrag: Welt oder Server. */
 	public record Eintrag(String name, String unter, String id, LevelSummary welt, ServerData server) {}
 
 	private static final ExecutorService PING = Executors.newFixedThreadPool(3, r -> {
@@ -123,7 +118,6 @@ public final class Schnellstart {
 		hochgeladen.clear();
 	}
 
-	/** Symbol des Eintrags (Server-Favicon oder Welt-Vorschau), null wenn keins da ist. */
 	public Identifier symbol(Eintrag e) {
 		byte[] bytes = null;
 		if (e.server() != null) {
@@ -159,7 +153,6 @@ public final class Schnellstart {
 		return f.textureLocation();
 	}
 
-	/** Startet die Welt bzw. verbindet mit dem Server. */
 	public void starten(Eintrag e, Screen zurueck) {
 		if (e.server() != null) {
 			BambusClient.config.letzterServer = e.server().ip;
@@ -167,14 +160,13 @@ public final class Schnellstart {
 			ConnectScreen.startConnecting(zurueck, mc, ServerAddress.parseString(e.server().ip), e.server(), false, null);
 		} else if (e.welt() != null) {
 			if (e.welt().isLocked() || !e.welt().primaryActionActive() || e.welt().requiresManualConversion()) {
-				mc.setScreen(new SelectWorldScreen(zurueck));   // Sonderfälle (Umwandeln, gesperrt) klärt die normale Liste
+				mc.setScreen(new SelectWorldScreen(zurueck));
 			} else {
 				mc.createWorldOpenFlows().openWorld(e.welt().getLevelId(), () -> mc.setScreen(zurueck));
 			}
 		}
 	}
 
-	/** „vor 5 Min.“, „vor 3 Std.“, „gestern“, „vor 4 Tagen“ … */
 	private static String wann(long zeit) {
 		if (zeit <= 0) return "";
 		long min = (System.currentTimeMillis() - zeit) / 60000;

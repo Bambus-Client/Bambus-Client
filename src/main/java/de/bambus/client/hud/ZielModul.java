@@ -11,10 +11,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
-/**
- * Target-HUD: wen du zuletzt getroffen hast – Name, Abstand, letzter Schaden.
- * Die genauen Lebenspunkte des Gegners sind extra schaltbar, weil manche Server das verbieten.
- */
 public class ZielModul extends HudModul {
 
 	private static final int B = 140, H = 40;

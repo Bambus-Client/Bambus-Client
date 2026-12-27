@@ -14,20 +14,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Dreht ein Panorama (Bambuswald, Kirschhain, Wüste, Schneewald – eigene Dateien, weil Minecraft 26.x die
- * Panorama-Klassen anders baut).
- *
- * <p>Die sechs Bilder werden im Hintergrund gelesen – das Menü ist sofort bedienbar und die Landschaft
- * blendet weich ein, sobald sie fertig ist. Nur das Hochladen auf die Grafikkarte passiert im Spiel-Thread.
- * Es bleibt nur das Panorama im Speicher, das gerade gewählt ist.</p>
- */
 final class WaldPanorama {
 
-	/** Ein Panorama: Textur, Hintergrund-Ladevorgang und der Renderer, sobald es fertig ist. */
 	private static final class Bild {
 		final Identifier id;
-		final int unten, oben;   // Farbe, solange es lädt
+		final int unten, oben;
 		CubeMapTexture textur;
 		CompletableFuture<TextureContents> laden;
 		PanoramaRenderer renderer;
@@ -41,7 +32,7 @@ final class WaldPanorama {
 	}
 
 	private static final Map<String, Bild> BILDER = new HashMap<>();
-	private static String geladen;   // das Panorama, das gerade im Speicher ist
+	private static String geladen;
 
 	static {
 		BILDER.put("bambuswald", new Bild("bambuswald", 0xFF1E3A24, 0xFF0B1A10));
@@ -52,12 +43,10 @@ final class WaldPanorama {
 
 	private WaldPanorama() {}
 
-	/** Ist das ein Panorama-Hintergrund? */
 	static boolean ist(String art) {
 		return art != null && BILDER.containsKey(art);
 	}
 
-	/** Startet das Laden im Hintergrund (mehrfach aufrufen schadet nicht). */
 	static void vorladen(String art) {
 		Bild b = BILDER.get(art);
 		if (b == null || b.laden != null || b.renderer != null) return;
@@ -75,7 +64,6 @@ final class WaldPanorama {
 		geladen = art;
 	}
 
-	/** Gibt das zuvor gewählte Panorama frei, damit nicht alle vier im Speicher liegen. */
 	private static void freigeben(String neu) {
 		if (geladen == null || geladen.equals(neu)) return;
 		Bild alt = BILDER.get(geladen);
@@ -103,15 +91,15 @@ final class WaldPanorama {
 					bild.fertigSeit = System.currentTimeMillis();
 				} catch (Exception e) {
 					BambusClient.LOGGER.warn("Panorama {} konnte nicht geladen werden: {}", art, e.toString());
-					bild.laden = null;   // beim nächsten Bild noch einmal versuchen
+					bild.laden = null;
 				}
 			}
 		}
-		if (bild.renderer == null) {   // solange es lädt: Farbverlauf der Landschaft, damit nichts schwarz flackert
+		if (bild.renderer == null) {
 			g.fillGradient(0, 0, b, h, bild.oben, bild.unten);
 			return;
 		}
-		bild.renderer.render(g, b, h, true);   // zeichnet sofort (vor allen GUI-Flächen), darum oben kein Verlauf
+		bild.renderer.render(g, b, h, true);
 		float ein = Math.min(1f, (System.currentTimeMillis() - bild.fertigSeit) / 600f);
 		if (ein < 1f) {
 			g.fill(0, 0, b, h, ((int) ((1 - ein) * 255) << 24) | (bild.unten & 0xFFFFFF));

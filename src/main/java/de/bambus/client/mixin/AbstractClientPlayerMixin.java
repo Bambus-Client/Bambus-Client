@@ -10,10 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Bambus-Capes: Der Umhang selbst wird seit 3.3 vom CapeLayer gezeichnet (wehend, animiert).
- * Hier wird das normale Minecraft-Cape ausgeblendet und das Design auf die Elytra gelegt.
- */
 @Mixin(AbstractClientPlayer.class)
 public class AbstractClientPlayerMixin {
 	@Inject(method = "getSkin", at = @At("RETURN"), cancellable = true)

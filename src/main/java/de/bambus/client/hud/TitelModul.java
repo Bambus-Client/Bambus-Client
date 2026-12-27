@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 
 import java.util.List;
 
-/** Schriftzug „Bambus Client“ (früher die erste Zeile des Info-Kastens). */
 public class TitelModul extends TextModul {
 
 	private final Option version = option("version", "Versionsnummer", false);

@@ -17,19 +17,12 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Zeitgenauer Songtext von LRCLIB (lrclib.net – frei, ohne Konto). LRC liefert Zeitstempel je Zeile;
- * die Wörter einer Zeile werden gleichmäßig über die gesungene Zeit verteilt (Karaoke-Effekt).
- * Zum Testen ohne Internet: -Dbambus.musik.lrc=/pfad/zur/datei.lrc
- */
 public final class Songtext {
 
 	private Songtext() {}
 
-	/** Ein Wort mit Startzeit (Sekunden). */
 	public record Wort(String text, double start) {}
 
-	/** Eine Zeile: Startzeit, Ende und ihre Wörter. */
 	public record Zeile(double start, double ende, String text, List<Wort> woerter) {}
 
 	private static final Pattern ZEIT = Pattern.compile("\\[(\\d+):(\\d+(?:\\.\\d+)?)]");
@@ -41,7 +34,6 @@ public final class Songtext {
 		return !zeilen.isEmpty();
 	}
 
-	/** Neues Lied: Songtext im Hintergrund laden (einmal je Lied; übernommen wird nur, was noch zum Lied passt). */
 	public static void fuerLied(String titel, String kuenstler, String album, double dauer) {
 		String schluessel = titel + "|" + kuenstler;
 		if (schluessel.equals(fuer) || titel.isEmpty()) return;
@@ -62,12 +54,11 @@ public final class Songtext {
 	private static String lade(String titel, String kuenstler, String album, double dauer) throws Exception {
 		String test = System.getProperty("bambus.musik.lrc");
 		if (test != null) return Files.readString(Paths.get(test), StandardCharsets.UTF_8);
-		// Spotify hängt bei Künstlern oft weitere mit Komma an – LRCLIB kennt meist nur den ersten
 		String erster = kuenstler.split(",")[0].trim();
 		String adresse = "https://lrclib.net/api/get?track_name=" + enc(titel) + "&artist_name=" + enc(erster)
 				+ (album.isEmpty() ? "" : "&album_name=" + enc(album)) + (dauer > 0 ? "&duration=" + Math.round(dauer) : "");
 		String json = holen(adresse);
-		if (json == null) {   // ohne Album und Dauer noch einmal über die Suche
+		if (json == null) {
 			json = holen("https://lrclib.net/api/search?track_name=" + enc(titel) + "&artist_name=" + enc(erster));
 		}
 		if (json == null) return null;
@@ -93,7 +84,6 @@ public final class Songtext {
 		return URLEncoder.encode(s, StandardCharsets.UTF_8);
 	}
 
-	/** LRC lesen: „[01:23.45] Text“ – mehrere Zeitstempel je Zeile sind erlaubt. */
 	static List<Zeile> lies(String lrc) {
 		List<double[]> zeiten = new ArrayList<>();
 		List<String> texte = new ArrayList<>();
@@ -115,11 +105,10 @@ public final class Songtext {
 		List<Zeile> ergebnis = new ArrayList<>();
 		for (int i = 0; i < zeiten.size(); i++) {
 			String text = texte.get((int) zeiten.get(i)[1]);
-			if (text.isEmpty()) continue;   // Pause im Lied
+			if (text.isEmpty()) continue;
 			double start = zeiten.get(i)[0];
 			double naechste = i + 1 < zeiten.size() ? zeiten.get(i + 1)[0] : start + 5;
 			String[] teile = text.split("\\s+");
-			// gesungen wird nicht bis zur nächsten Zeile – höchstens ~0,5 s je Wort
 			double dauer = Math.min((naechste - start) * 0.9, teile.length * 0.5 + 0.4);
 			List<Wort> woerter = new ArrayList<>();
 			for (int k = 0; k < teile.length; k++) {
@@ -130,7 +119,6 @@ public final class Songtext {
 		return ergebnis;
 	}
 
-	/** Die Zeile, die gerade gesungen wird (oder null in Pausen). */
 	public static Zeile aktuelleZeile(double zeit) {
 		Zeile treffer = null;
 		for (Zeile z : zeilen) {

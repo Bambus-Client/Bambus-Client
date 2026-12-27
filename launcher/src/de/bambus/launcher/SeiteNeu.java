@@ -12,12 +12,10 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.geom.RoundRectangle2D;
 
-/** NEUIGKEITEN: Was in den letzten Versionen dazugekommen ist – und ob ein Update wartet. */
 final class SeiteNeu extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
 
-	/** {Version, Untertitel, Farbe(hex), Symbol, Punkte …} – neueste zuerst. */
 	private static final String[][] VERSIONEN = {
 			{"3.4", "Serverauswahl, Einstellungs-Code & mehrere Versionen", "00E5FF", "server",
 					"Launcher im neuen Look: Leiste oben, großes Startbild und deine Profile als Kacheln",
@@ -127,7 +125,6 @@ final class SeiteNeu extends JPanel {
 		g.setColor(NeonUI.GRAU);
 		g.drawString("Was neu ist im Bambus Client.", X, 86);
 
-		// Update-Hinweis
 		RoundRectangle2D form = new RoundRectangle2D.Float(X, 100, B, 38, 12, 12);
 		Updater.Release r = l.update;
 		g.setColor(NeonUI.KARTE);
@@ -177,7 +174,6 @@ final class SeiteNeu extends JPanel {
 				g.setColor(NeonUI.LINIE);
 				g.draw(form);
 			}
-			// Kopf: Symbol, Version, Untertitel
 			g.setColor(NeonUI.alpha(farbe, 30));
 			g.fillRoundRect(18, 16, 40, 40, 10, 10);
 			Symbole.zeichne(g, v[3], 18 + 8, 16 + 8, 3, farbe);
@@ -194,7 +190,6 @@ final class SeiteNeu extends JPanel {
 			g.setFont(NeonUI.normal(12));
 			g.setColor(NeonUI.GRAU);
 			g.drawString(v[1], 72, 58);
-			// Punkte
 			g.setFont(NeonUI.normal(13));
 			FontMetrics fm = g.getFontMetrics();
 			for (int i = 4; i < v.length; i++) {

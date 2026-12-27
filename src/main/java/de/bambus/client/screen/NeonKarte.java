@@ -13,25 +13,18 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 
-/**
- * Klickbare Karte im Bambus-Look: oben ein Motiv (z. B. der Spieler-Avatar), darunter Titel und Untertitel.
- * Benutzt im Escape-Menü (Garderobe) und im Auswahl-Bildschirm (Rechts-Shift).
- */
 public class NeonKarte extends AbstractButton {
 
-	/** Grün in Ruhe (etwas gedämpft) – beim Drüberfahren wird es zum vollen Neon-Grün. */
 	public static int ruhig() {
 		return Farben.mische(Farben.NEON, 0xFF0A1410, 0.3f);
 	}
 
 
-	/** Zeichnet das Motiv in den Bereich (x1, y1) – (x2, y2); hover = 0..1. */
 	@FunctionalInterface
 	public interface Motiv {
 		void zeichne(GuiGraphics g, int x1, int y1, int x2, int y2, int mx, int my, float hover);
 	}
 
-	/** Dein Spieler-Avatar, der der Maus folgt. */
 	public static final Motiv AVATAR = (g, x1, y1, x2, y2, mx, my, hover) -> {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
@@ -40,7 +33,7 @@ public class NeonKarte extends AbstractButton {
 		}
 	};
 
-	private static final int FUSS = 30;   // Platz für Titel und Untertitel
+	private static final int FUSS = 30;
 
 	private final String titel;
 	private final String untertitel;
@@ -68,7 +61,6 @@ public class NeonKarte extends AbstractButton {
 		float k = BambusClient.config.menueAnimation
 				? Anim.zu("neon-karte:" + titel, hover ? 1f : 0f, Anim.HOVER) : (hover ? 1f : 0f);
 
-		// Fläche
 		if (MenüStil.bambus()) {
 			g.fillGradient(x, y, x + b, y + h, 0xF00B1626, 0xF0050A10);
 		} else {
@@ -81,14 +73,12 @@ public class NeonKarte extends AbstractButton {
 		}
 		Neon.ecken(g, x, y, b, h, 8, Anim.mische(NeonKarte.ruhig(), Farben.NEON, k));
 
-		// Motiv
 		int motivUnten = y + h - FUSS;
 		motiv.zeichne(g, x + 4, y + 4, x + b - 4, motivUnten, mx, my, k);
 
-		// Titel und Untertitel
 		Font font = Minecraft.getInstance().font;
 		g.fill(x + 6, motivUnten, x + b - 6, motivUnten + 1, Farben.alpha(Farben.NEON, 90 + (int) (100 * k)));
-		float groesse = font.width(Sprache.t(titel)) > b - 8 ? 0.75f : 1f;   // schmale Karten: kleinerer Titel
+		float groesse = font.width(Sprache.t(titel)) > b - 8 ? 0.75f : 1f;
 		int tb = (int) (font.width(Sprache.t(titel)) * groesse);
 		Neon.leuchtText(g, font, titel, x + (b - tb) / 2, motivUnten + (groesse < 1f ? 7 : 6), groesse, Anim.mische(NeonKarte.ruhig(), Farben.NEON, k));
 		int ub = (int) (font.width(Sprache.t(untertitel)) * 0.6f);

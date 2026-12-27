@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 import java.util.List;
 
-/** Turbo für Mobs: Items nur mit den Flächen einreichen, die man sehen kann. */
 @Mixin(SubmitNodeCollection.class)
 public abstract class ItemFlaechenMixin {
 

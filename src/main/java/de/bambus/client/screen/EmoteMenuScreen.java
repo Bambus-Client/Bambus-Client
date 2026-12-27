@@ -23,11 +23,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Emote-Menü: links das Rad mit seinen Seiten, rechts alle Emotes als Karten. Karte anklicken legt das Emote auf den
- * gewählten Platz, ziehen auf einen beliebigen; gesperrte Emotes werden hier mit Blättern freigeschaltet.
- * Entwickler legen hier außerdem eigene Emotes an und bearbeiten sie ({@link EmoteCreatorScreen}).
- */
 public class EmoteMenuScreen extends Screen {
 
 	private static final int KARTE_B = 66, KARTE_H = 80, LUECKE = 6;
@@ -54,13 +49,13 @@ public class EmoteMenuScreen extends Screen {
 	private int px, py, pb, ph;
 	private float radX, radY;
 	private int radD;
-	private int kx, ky, kb, kh;          // Bereich der Karten
+	private int kx, ky, kb, kh;
 	private float scroll;
 	private int inhaltHoehe;
-	private String kaufBereit;           // Emote, für das schon einmal auf „Kaufen“ geklickt wurde
-	private Emote loeschen;              // fragt gerade nach, ob dieses Emote gelöscht werden soll
+	private String kaufBereit;
+	private Emote loeschen;
 
-	private String gezogen;              // Emote, das gerade mit der Maus gezogen wird
+	private String gezogen;
 	private double zugX, zugY;
 	private boolean zugBewegt;
 
@@ -106,8 +101,6 @@ public class EmoteMenuScreen extends Screen {
 		Emotes.gewaehlterPlatz = seite * Emotes.PLAETZE + Emotes.gewaehlterPlatz % Emotes.PLAETZE;
 	}
 
-	// ================================================================== Zeichnen
-
 	@Override
 	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
 		MenüStil.anwenden();
@@ -127,7 +120,7 @@ public class EmoteMenuScreen extends Screen {
 	public void render(GuiGraphics g, int mausX, int mausY, float delta) {
 		ziele.leeren();
 		MenüStil.anwenden();
-		int mx = loeschen != null ? -1 : mausX, my = loeschen != null ? -1 : mausY;   // die Frage liegt über allem
+		int mx = loeschen != null ? -1 : mausX, my = loeschen != null ? -1 : mausY;
 		pb = Math.min(width - 16, 640);
 		ph = Math.min(height - 16, 360);
 		px = (width - pb) / 2;
@@ -150,7 +143,7 @@ public class EmoteMenuScreen extends Screen {
 		radSpalte(g, mx, my, rad, unterMaus, spalte);
 		super.render(g, mx, my, delta);
 
-		if (gezogen != null && zugBewegt) {   // das gezogene Emote hängt an der Maus
+		if (gezogen != null && zugBewegt) {
 			Emote e = Emotes.nachId(gezogen);
 			if (e != null) {
 				Ui.schatten(g, mx - 20, my - 34, 40, 52, 6, 8, 0x90000000);
@@ -210,12 +203,9 @@ public class EmoteMenuScreen extends Screen {
 		Ui.feld(g, suche, fx, py + 32, px + pb - 14 - nb - fx, 22, "suche");
 	}
 
-	// ------------------------------------------------------------ Rad
-
 	private void radSpalte(GuiGraphics g, int mx, int my, String[] rad, String unterMaus, int spalte) {
 		int gewaehlt = Emotes.gewaehlterPlatz, erster = seite() * Emotes.PLAETZE;
 		int feld = EmoteRadScreen.feld(radX, radY, radD, mx, my, true);
-		// Vorschau: Karte unter der Maus, sonst das gezogene, sonst das Feld unter der Maus, sonst der gewählte Platz
 		String zeigen = unterMaus != null ? unterMaus : gezogen != null ? gezogen
 				: feld >= 0 && !rad[erster + feld].isEmpty() ? rad[erster + feld] : rad[gewaehlt];
 		Emote e = Emotes.nachId(zeigen);
@@ -236,15 +226,13 @@ public class EmoteMenuScreen extends Screen {
 			});
 		}
 		int platz = spalte - (spielbar ? ab + 6 : 0);
-		if (e != null && gezogen == null) {   // Name und Beschreibung dessen, was in der Mitte tanzt
+		if (e != null && gezogen == null) {
 			Ui.text(g, font, Ui.kuerzen(font, e.name(), 0.85f, platz), links, y + 9, 0.85f, EmoteRadScreen.heller(e.farbe()));
 			Ui.text(g, font, Ui.kuerzen(font, e.beschreibung(), 0.7f, platz), links, y + 19, 0.7f, Ui.leise());
 		} else {
 			Ui.text(g, font, Ui.kuerzen(font, hinweis, 0.7f, platz), links, y + 14, 0.7f, Ui.leise());
 		}
 	}
-
-	// ------------------------------------------------------------ Karten
 
 	private List<Emote> sichtbare() {
 		String text = suche.getValue().trim().toLowerCase(Locale.ROOT);
@@ -261,7 +249,6 @@ public class EmoteMenuScreen extends Screen {
 		return liste;
 	}
 
-	/** Zeichnet die Karten und liefert die Id des Emotes unter der Maus (oder null). */
 	private String karten(GuiGraphics g, int mx, int my, String[] rad) {
 		List<Emote> liste = sichtbare();
 		int spalten = Math.max(1, (kb - 8 + LUECKE) / (KARTE_B + LUECKE));
@@ -298,10 +285,8 @@ public class EmoteMenuScreen extends Screen {
 		float hv = Ui.weich("emote-karte:" + e.id(), ueber);
 		float r = Math.min(Ui.radius(), 8);
 		Ui.rund(g, x, y, b, KARTE_H, r, Ui.karte(hv));
-		// ein Hauch der Emote-Farbe hinter der Figur
 		Ui.rund(g, x + 3, y + 3, b - 6, 52, Math.max(0, r - 2), Farben.alpha(e.farbe(), Math.round(18 + 26 * hv)));
 		Ui.rundRand(g, x, y, b, KARTE_H, r, 1, Ui.mische(Ui.rand(0), Farben.alpha(e.farbe(), 200), imRad >= 0 ? Math.max(0.45f, hv) : hv));
-		// der eigene Spieler mit diesem Emote (bewegt sich, wenn die Maus darauf ist)
 		EmoteSpieler.zeichne(g, e, ueber ? zeit() : 0.6f, x + 3, y + 3, x + b - 3, y + 55, 22);
 		if (zu) EmoteRadScreen.schloss(g, x + b / 2f, y + 28, 12);
 		Ui.textMitte(g, font, Ui.kuerzen(font, e.name(), 0.75f, b - 6), x + b / 2f, y + 59, 0.75f, zu ? Ui.leise() : Ui.text());
@@ -310,7 +295,7 @@ public class EmoteMenuScreen extends Screen {
 		Ui.textMitte(g, font, Ui.kuerzen(font, unter, 0.68f, b - 6), x + b / 2f, y + 69, 0.68f,
 				zu ? Blätter.blattFarbe() : imRad >= 0 ? Ui.akzentText() : Ui.sehrLeise());
 
-		if (!entwickler || !ueber) return;   // Werkzeuge für Entwickler
+		if (!entwickler || !ueber) return;
 		int wx = x + b - 17;
 		if (eigen) {
 			werkzeug(g, mx, my, wx, y + 5, "stift", () -> bearbeite(e.id(), false));
@@ -360,14 +345,11 @@ public class EmoteMenuScreen extends Screen {
 		});
 	}
 
-	// ================================================================== Aktionen
-
 	private void lege(int platz, String id) {
 		Emotes.setzePlatz(platz, id);
 		Emotes.gewaehlterPlatz = platz;
 	}
 
-	/** Erster Klick fragt nach, zweiter Klick kauft – damit nichts aus Versehen weg ist. */
 	private void kaufe(Emote e) {
 		int fehlt = Emotes.preis(e) - Blätter.blaetter();
 		if (fehlt > 0) {
@@ -387,8 +369,6 @@ public class EmoteMenuScreen extends Screen {
 	private void klickTon() {
 		minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
 	}
-
-	// ================================================================== Eingabe
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
@@ -438,7 +418,6 @@ public class EmoteMenuScreen extends Screen {
 		return true;
 	}
 
-	/** Losgelassen: auf dem Rad → dieser Platz; nur geklickt → gewählter Platz (dann weiter zum nächsten). */
 	@Override
 	public boolean mouseReleased(MouseButtonEvent e) {
 		if (gezogen == null) return super.mouseReleased(e);

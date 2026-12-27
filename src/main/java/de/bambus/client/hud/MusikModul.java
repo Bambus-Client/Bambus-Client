@@ -17,14 +17,8 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Musik-Insel oben in der Mitte: kleines Cover, „Titel · Künstler“ bzw. der Songtext im Karaoke-Stil,
- * animierter Equalizer und Fortschritt. Dazu auf Wunsch die Songtext-Wörter groß in der Welt ({@link SongtextWelt}).
- * Quelle: Windows-Medienwiedergabe (Spotify, Browser …) – siehe {@link Musik}.
- */
 public class MusikModul extends HudModul {
 
-	/** Lila wie in der Vorlage. */
 	public static final int AKZENT = 0xFF9A7BFF;
 	private static final int BREITE = 190, HOEHE = 18;
 	private static final long EINBLENDEN_MS = 6000, AUSBLENDEN_MS = 400;
@@ -41,14 +35,11 @@ public class MusikModul extends HudModul {
 		super("musik", "Musik (Spotify)", MITTE, 3, false, "Song, Songtext und 3D-Wörter wie ein Musikvideo", "HUD");
 	}
 
-	/** „Nur Spotify“, wenn das Modul an ist – sonst null (kein Wunsch). */
 	public Boolean spotifyWunsch() {
 		return pos().an ? nurSpotify.an() : null;
 	}
 
-	/** Jeden Tick: Songtext zum aktuellen Lied laden. Die Abfrage selbst startet {@link BambusClient}. */
 	public void tick() {
-		// früher ein Schalter „nur an den Seiten“ – aus hieß: frei in der Welt
 		if (pos().optionen != null && pos().optionen.containsKey("seiten")) {
 			if (Boolean.FALSE.equals(pos().optionen.remove("seiten"))) BambusClient.config.musikWoerterOrt = SongtextWelt.UEBERALL;
 		}
@@ -57,13 +48,11 @@ public class MusikModul extends HudModul {
 		}
 	}
 
-	/** Für das HUD: 3D-Wörter zeichnen, wenn das Modul und die Option an sind. */
 	public void welt(GuiGraphics g, Minecraft mc) {
 		if (pos().an && woerter.an()) SongtextWelt.zeichne(g, mc, BambusClient.config.musikWoerterOrt);
 		else SongtextWelt.leeren();
 	}
 
-	/** Einstellungsfenster: alle Schalter plus die Durchsichtigkeit der Insel. */
 	@Override
 	public List<Einstellung> einstellungen() {
 		List<Einstellung> liste = new ArrayList<>(super.einstellungen());
@@ -90,7 +79,6 @@ public class MusikModul extends HudModul {
 		BambusClient.config.musikWoerterTempo = 2;
 	}
 
-	/** Deckkraft des Insel-Hintergrunds (0–1) aus der Einstellung „durchsichtig“. */
 	private static float deckend() {
 		int d = Math.max(0, Math.min(90, BambusClient.config.musikDurchsicht));
 		return 1f - d / 100f;
@@ -109,7 +97,6 @@ public class MusikModul extends HudModul {
 		return editor || (Musik.laeuftEtwas && sichtbar(false) > 0f) || fehlerZeigen();
 	}
 
-	/** Läuft nichts, aber die Abfrage hat einen Fehler gemeldet: kurz in der Insel anzeigen (hilft beim Finden). */
 	private boolean fehlerZeigen() {
 		return !Musik.laeuftEtwas && !Musik.fehler().isEmpty();
 	}
@@ -129,19 +116,17 @@ public class MusikModul extends HudModul {
 		if (!zeigen(editor)) return;
 		boolean beispiel = editor && !Musik.laeuftEtwas;
 		float a = sichtbar(editor);
-		y -= Math.round((1 - a) * 8);   // von oben hereingleiten
+		y -= Math.round((1 - a) * 8);
 		int b = BREITE, h = HOEHE;
 		Font font = mc.font;
 
-		// Pille mit feinem Rand
 		float deck = deckend();
-		boolean schatten = deck < 0.6f;   // durchsichtig: Schrift mit Schatten, damit sie lesbar bleibt
+		boolean schatten = deck < 0.6f;
 		if (hintergrund.an()) {
 			pille(g, x, y, b, h, Farben.alpha(0x60FFFFFF, (int) (0x60 * a * Math.max(0.5f, deck))));
 			pille(g, x + 1, y + 1, b - 2, h - 2, Farben.alpha(0xFF0C0D12, (int) (255 * a * deck)));
 		}
 
-		// Cover links (mit abgerundeten Ecken)
 		int tx = x + 8;
 		if (cover.an()) {
 			int cs = 12, cx = x + 4, cy = y + 3;
@@ -161,7 +146,6 @@ public class MusikModul extends HudModul {
 		int rechts = x + b - (equalizer.an() ? 20 : 8);
 		int textB = rechts - tx;
 
-		// Text: Songtext (Karaoke) oder „Titel · Künstler“ – oder eine Fehlermeldung der Abfrage
 		double zeit = beispiel ? 0 : Musik.positionJetzt();
 		if (!editor && fehlerZeigen()) {
 			String meldung = "⚠ " + Musik.fehler();
@@ -178,7 +162,7 @@ public class MusikModul extends HudModul {
 			String text = titel + (kuenstler.isEmpty() ? "" : "  ·  " + kuenstler);
 			int schrift = BambusClient.config.musikSchriftInsel;
 			float s = Math.min(1f, textB / (float) Math.max(1, font.width(Sprache.t(Schriften.text(text, schrift, false)))));
-			if (s < 0.75f) {   // zu lang: kürzen statt winzig
+			if (s < 0.75f) {
 				s = 0.75f;
 				while (text.length() > 1 && font.width(Sprache.t(Schriften.text(text + "…", schrift, false))) > textB / s) {
 					text = text.substring(0, text.length() - 1);
@@ -190,7 +174,6 @@ public class MusikModul extends HudModul {
 			klein(g, font, c, tx + (textB - w) / 2, y + 5 + (int) ((1 - s) * 4), s, Farben.alpha(Farben.WEISS, (int) (255 * a)), schatten);
 		}
 
-		// Equalizer rechts
 		if (equalizer.an()) {
 			boolean spielt = beispiel || Musik.spielt;
 			long ms = System.currentTimeMillis();
@@ -201,7 +184,6 @@ public class MusikModul extends HudModul {
 			}
 		}
 
-		// Fortschritt als feine Linie unten
 		if (fortschritt.an()) {
 			double dauer = beispiel ? 200 : Musik.dauer, pos = beispiel ? 60 : zeit;
 			int lx = x + 9, lb = b - 18, ly = y + h - 3;
@@ -211,13 +193,11 @@ public class MusikModul extends HudModul {
 		}
 	}
 
-	/** Songtext-Zeile: gesungene Wörter weiß, das aktuelle lila hinterlegt, kommende grau. */
 	private static void karaoke(GuiGraphics g, Font font, Songtext.Zeile zeile, double zeit, int x, int y, int breite, float a,
 								boolean schatten) {
 		List<Songtext.Wort> woerter = zeile.woerter();
 		int schrift = BambusClient.config.musikSchriftInsel;
 		int raum = font.width(Sprache.t(Schriften.text(" ", schrift, false)));
-		// Breite genauso messen wie gezeichnet wird: Wort für Wort plus Leerzeichen
 		int gesamt = raum * Math.max(0, woerter.size() - 1);
 		for (Songtext.Wort w : woerter) gesamt += font.width(Sprache.t(Schriften.text(w.text(), schrift, false)));
 		float s = Math.min(1f, breite / (float) Math.max(1, gesamt));
@@ -232,7 +212,7 @@ public class MusikModul extends HudModul {
 			boolean aktuell = gesungen && zeit < naechstes;
 			Component wort = Schriften.text(w.text(), schrift, false);
 			float ww = font.width(Sprache.t(wort)) * s;
-			if (cx + ww > x + breite + 4) break;   // passt auch verkleinert nicht mehr
+			if (cx + ww > x + breite + 4) break;
 			if (aktuell) {
 				g.fill((int) cx - 2, ty - 2, (int) (cx + ww) + 2, ty + (int) (8 * s) + 1, Farben.alpha(AKZENT, (int) (90 * a)));
 			}
@@ -242,7 +222,6 @@ public class MusikModul extends HudModul {
 		}
 	}
 
-	/** Pille: Rechteck mit halbrunden Enden. */
 	private static void pille(GuiGraphics g, int x, int y, int b, int h, int farbe) {
 		double r = h / 2.0;
 		for (int zeile = 0; zeile < h; zeile++) {

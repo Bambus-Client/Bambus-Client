@@ -11,16 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Lässt live geladene Mods eigene GUI-Zeichner anmelden (z. B. die Karte von Xaeros Minimap).
- *
- * <p>Fabric nimmt sie nur an, bis Minecraft seinen GUI-Zeichner baut, und wirft danach eine Ausnahme. Bambus öffnet
- * die Anmeldung kurz und lässt Fabric seinen letzten Schritt ({@code onReady}) noch einmal nur für die neuen
- * ausführen – er trägt sie beim laufenden GUI-Zeichner ein.</p>
- */
 final class GuiZeichner {
 
-	/** Wer das erwähnt, meldet eigene GUI-Zeichner an. */
 	static final String FABRIC = "net/fabricmc/fabric/api/client/rendering/v1/SpecialGuiElementRegistry";
 
 	private final List<Object> angemeldet, vorher;
@@ -28,7 +20,6 @@ final class GuiZeichner {
 	private final Method eintragen;
 	private final Object[] argumente;
 
-	/** Sucht alles zusammen und öffnet die Anmeldung. Wirft, wenn Fabric oder Minecraft hier anders gebaut sind. */
 	GuiZeichner() throws ReflectiveOperationException {
 		Class<?> fabric = Class.forName("net.fabricmc.fabric.impl.client.rendering.SpecialGuiElementRegistryImpl");
 		Field liste = fabric.getDeclaredField("FACTORIES");
@@ -52,7 +43,6 @@ final class GuiZeichner {
 		gesperrt.setBoolean(null, false);
 	}
 
-	/** Die Mod läuft: ihre Zeichner eintragen und die Anmeldung wieder schließen. */
 	void eintragen() throws ReflectiveOperationException {
 		List<Object> alle = new ArrayList<>(angemeldet);
 		try {
@@ -65,7 +55,6 @@ final class GuiZeichner {
 		}
 	}
 
-	/** Die Mod ist gescheitert: ihre Anmeldungen vergessen. */
 	void verwerfen() throws ReflectiveOperationException {
 		angemeldet.retainAll(vorher);
 		gesperrt.setBoolean(null, true);
@@ -81,7 +70,6 @@ final class GuiZeichner {
 		throw new NoSuchFieldException("guiRenderer");
 	}
 
-	/** Das Feld des GUI-Zeichners mit dieser Art; bei der Tabelle die, in der seine Zeichner stehen. */
 	private static Object wert(GuiRenderer zeichner, Class<?> art) throws ReflectiveOperationException {
 		for (Field f : GuiRenderer.class.getDeclaredFields()) {
 			if (f.getType() != art || Modifier.isStatic(f.getModifiers())) continue;

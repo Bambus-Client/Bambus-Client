@@ -11,14 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Texturepacks, Shaderpacks und Welten aus dem normalen Minecraft-Ordner – jedes einzeln einschaltbar. */
 public final class MinecraftDateien {
 
-	/**
-	 * Kennzeichen am Ordnernamen fremder Welten. Neue Welten prüft Minecraft nur im eigenen Ordner: Ohne Kennzeichen
-	 * würde eine neue „Neue Welt“ die gleichnamige im Minecraft-Ordner überschreiben. Das ` kann in keinem Namen
-	 * vorkommen, den Minecraft selbst vergibt (es ersetzt das Zeichen durch _).
-	 */
 	private static final String KENNZEICHEN = " `Minecraft`";
 
 	private static final MinecraftOrdner ORDNER = MinecraftOrdner.fuer(FabricLoader.getInstance().getGameDir());
@@ -29,13 +23,10 @@ public final class MinecraftDateien {
 
 	private MinecraftDateien() {}
 
-	// ------------------------------------------------------------------ Auswahl
-
 	private static Einstellung.Schalter schalter(String name, Teil teil) {
 		return new Einstellung.Schalter(name, () -> an(teil), () -> setze(teil, !an(teil)));
 	}
 
-	/** Liegt der Spielordner im Bambus-Ordner? Sonst gibt es keinen Minecraft-Ordner daneben. */
 	public static boolean moeglich() {
 		return ORDNER != null;
 	}
@@ -62,7 +53,6 @@ public final class MinecraftDateien {
 		}
 	}
 
-	/** Der fremde Ordner, wenn er benutzt werden soll und existiert, sonst null. */
 	private static Path ordner(Teil teil) {
 		if (ORDNER == null) return null;
 		ORDNER.lade();
@@ -70,17 +60,11 @@ public final class MinecraftDateien {
 		return ORDNER.an(teil) && Files.isDirectory(p) ? p : null;
 	}
 
-	// ------------------------------------------------------------------ Texturepacks
-
-	/** Der Texturepack-Ordner von Minecraft, wenn eigene gerade der Texturepack-Ordner von Bambus ist, sonst null. */
 	public static Path texturepacks(Path eigene) {
 		Path bambus = FabricLoader.getInstance().getGameDir().resolve("resourcepacks");
 		return eigene.toAbsolutePath().normalize().equals(bambus.toAbsolutePath().normalize()) ? ordner(Teil.TEXTUREPACKS) : null;
 	}
 
-	// ------------------------------------------------------------------ Shaderpacks (Iris)
-
-	/** Hängt die Shaderpacks von Minecraft an; bei gleichem Namen gilt das von Bambus. */
 	public static List<String> mitShaderpacks(List<String> eigene) {
 		Path fremd = ordner(Teil.SHADER);
 		if (fremd == null) return eigene;
@@ -94,7 +78,6 @@ public final class MinecraftDateien {
 		return alle;
 	}
 
-	/** Wo das Shaderpack wirklich liegt. */
 	public static Path shaderpack(Path eigenes) {
 		if (Files.exists(eigenes)) return eigenes;
 		Path fremd = ordner(Teil.SHADER);
@@ -103,9 +86,6 @@ public final class MinecraftDateien {
 		return Files.exists(pack) ? pack : eigenes;
 	}
 
-	// ------------------------------------------------------------------ Welten
-
-	/** Alle Ordner im Welten-Ordner von Minecraft, die eine Welt enthalten. */
 	public static List<Path> welten() {
 		Path fremd = ordner(Teil.WELTEN);
 		if (fremd == null) return List.of();
@@ -117,12 +97,10 @@ public final class MinecraftDateien {
 		}
 	}
 
-	/** Name, unter dem Minecraft die Welt führt: fremde Welten bekommen das Kennzeichen. */
 	public static String weltName(Path welt, String name) {
 		return ORDNER != null && ORDNER.ordner(Teil.WELTEN).equals(welt.getParent()) ? name + KENNZEICHEN : name;
 	}
 
-	/** Ordner einer fremden Welt zu ihrem Namen; null, wenn es eine eigene ist. */
 	public static Path welt(String name) {
 		if (ORDNER == null || !name.endsWith(KENNZEICHEN)) return null;
 		Path p = ORDNER.ordner(Teil.WELTEN).resolve(name.substring(0, name.length() - KENNZEICHEN.length()));

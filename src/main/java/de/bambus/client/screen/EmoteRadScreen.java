@@ -18,14 +18,8 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-/**
- * Emote-Rad: Taste (Standard B) gedrückt halten, Maus in eine Richtung, loslassen – schon tanzt du.
- * Kurz antippen lässt das Rad offen; dann per Klick oder mit den Zahlen 1–8 wählen. Das Mausrad blättert durch
- * die Seiten. In der Mitte tanzt dein eigenes Modell das Emote vor, auf das du gerade zeigst.
- */
 public class EmoteRadScreen extends Screen {
 
-	/** Maße des Rads bei Durchmesser 256 (werden mit dem Rad mitskaliert). */
 	private static final float MASS = 256f, INNEN = 62f, AUSSEN = 127f, LUECKE = 1.7f, ECKE = 8f;
 	private static final double SCHRITT = 2 * Math.PI / Emotes.PLAETZE;
 
@@ -48,9 +42,6 @@ public class EmoteRadScreen extends Screen {
 		return false;
 	}
 
-	// ================================================================ Bilder des Rads (je Größe einmal erzeugt)
-
-	/** Weiße Masken genau in Bildschirm-Pixeln, damit das Rad bei jeder GUI-Größe scharf ist; gefärbt wird beim Zeichnen. */
 	private record Bilder(int groesse, Identifier flaeche, Identifier rand, Identifier keilGerade, Identifier keilSchraeg) {}
 
 	private static Bilder bilder;
@@ -63,7 +54,6 @@ public class EmoteRadScreen extends Screen {
 		return bilder;
 	}
 
-	/** Dieselbe Id wie vorher: Der Textur-Manager gibt das Bild der alten Größe dabei selbst frei. */
 	private static Identifier maske(String art, int groesse, int strich) {
 		NativeImage b = new NativeImage(groesse, groesse, true);
 		float m = groesse / 2f, f = groesse / MASS;
@@ -72,9 +62,8 @@ public class EmoteRadScreen extends Screen {
 		for (int py = 0; py < groesse; py++) {
 			for (int px = 0; px < groesse; px++) {
 				float dx = (px + 0.5f - m) / f, dy = (py + 0.5f - m) / f;
-				// alle acht Felder sind gleich: in das Achtel neben der Senkrechten spiegeln
 				float x = Math.min(Math.abs(dx), Math.abs(dy)), y = Math.max(Math.abs(dx), Math.abs(dy));
-				float zurLinie = x * c - y * s;   // < 0: gerades Feld (0°, 90° …), > 0: schräges (45° …)
+				float zurLinie = x * c - y * s;
 				if (gerade && (zurLinie >= 0 || dy > 0 || Math.abs(dx) > -dy)) continue;
 				if (schraeg && (zurLinie <= 0 || dy > 0 || dx < 0)) continue;
 				float r = (float) Math.sqrt(x * x + y * y);
@@ -99,8 +88,6 @@ public class EmoteRadScreen extends Screen {
 		return Math.max(0, Math.min(1, v));
 	}
 
-	// ================================================================ Zeichnen
-
 	@Override
 	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
 		float auf = Ui.rein((System.currentTimeMillis() - geoeffnet) / 1000f, 0, 0.15f);
@@ -116,7 +103,6 @@ public class EmoteRadScreen extends Screen {
 		cx = width / 2f;
 		cy = 36 + (height - 84) / 2f;
 
-		// Richtung der Maus → Feld; auf den Knöpfen unten gilt sie nicht
 		float unten = cy + d / 2f;
 		int fb = fuss(g, mx, my, unten + 20);
 		boolean aufKnopf = Neon.ueber(mx, my, Math.round(cx - fb / 2f), Math.round(unten + 2), fb, 40);
@@ -135,7 +121,6 @@ public class EmoteRadScreen extends Screen {
 				: gezeigt.beschreibung(), cx, oben + 16, 0.8f, Ui.leise());
 	}
 
-	/** Knöpfe unter dem Rad; liefert ihre gesamte Breite. */
 	private int fuss(GuiGraphics g, int mx, int my, float y) {
 		String musik = BambusClient.config.emoteMusik ? "Musik: AN (M)" : "Musik: AUS (M)";
 		int b1 = Ui.chipBreite(font, musik, true), b2 = Ui.chipBreite(font, "Rad belegen", true), gesamt = b1 + b2 + 6;
@@ -150,17 +135,10 @@ public class EmoteRadScreen extends Screen {
 		BambusClient.config.speichern();
 	}
 
-	/** Dunkle Emote-Farben für Schrift aufhellen. */
 	static int heller(int farbe) {
 		return Farben.mische(farbe, 0xFFFFFFFF, 0.25f);
 	}
 
-	// ================================================================ Rad (auch für das Emote-Menü)
-
-	/**
-	 * Feld unter der Maus (0 = oben, im Uhrzeigersinn) oder −1. nurImRing: nur wenn die Maus auf dem Ring ist
-	 * (Emote-Menü); sonst zählt nur die Richtung (Rad mit Taste B).
-	 */
 	public static int feld(float cx, float cy, int d, double mx, double my, boolean nurImRing) {
 		float massstab = d / MASS;
 		double dx = mx - cx, dy = my - cy;
@@ -169,10 +147,6 @@ public class EmoteRadScreen extends Screen {
 		return Math.floorMod((int) Math.round(Math.atan2(dx, -dy) / SCHRITT), Emotes.PLAETZE);
 	}
 
-	/**
-	 * Zeichnet eine Seite des Rads; in der Mitte tanzt das eigene Modell (Emotes.setzeVorschau).
-	 * hervor: Feld unter der Maus, gewaehlt: Feld mit bleibender Markierung (jeweils 0–7 oder −1).
-	 */
 	public static void zeichneRad(GuiGraphics g, Font font, float cx, float cy, int d, String[] rad, int seite,
 								  int hervor, int gewaehlt, float t) {
 		int s = Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
@@ -190,7 +164,7 @@ public class EmoteRadScreen extends Screen {
 			float an = Math.max(Ui.weich("emote-rad:" + i, i == hervor), i == gewaehlt ? 0.45f : 0);
 			if (an < 0.01f) continue;
 			g.pose().pushMatrix();
-			g.pose().rotate((float) (i / 2 * Math.PI / 2));   // je ein Bild für gerade und schräge Felder, in Vierteldrehungen
+			g.pose().rotate((float) (i / 2 * Math.PI / 2));
 			maskeZeichnen(g, i % 2 == 0 ? b.keilGerade() : b.keilSchraeg(), groesse, Farben.alpha(e != null ? e.farbe() : Ui.akzent(), Math.round(235 * an)));
 			g.pose().popMatrix();
 		}
@@ -211,7 +185,6 @@ public class EmoteRadScreen extends Screen {
 				continue;
 			}
 			boolean zu = Emotes.gesperrt(e);
-			// der eigene Spieler führt das Emote vor (das Feld unter der Maus bewegt sich, die anderen zeigen eine Pose)
 			int halb = Math.round(22 * massstab), o = Math.round(fy - 27 * massstab), u = Math.round(fy + 14 * massstab);
 			EmoteSpieler.zeichne(g, e, an && !zu ? t : 0.6f, Math.round(fx) - halb, o, Math.round(fx) + halb, u, Math.round((an ? 21 : 19) * massstab));
 			if (zu) schloss(g, fx, fy - 7 * massstab, Math.max(7, 10 * massstab));
@@ -219,7 +192,6 @@ public class EmoteRadScreen extends Screen {
 			Ui.textMitte(g, font, n, fx, fy + 16 * massstab, 0.72f, zu ? Ui.sehrLeise() : an ? Ui.text() : Ui.mische(Ui.leise(), Ui.text(), 0.5f));
 		}
 
-		// Mitte: das eigene Modell tanzt die Vorschau groß vor
 		int r = Math.round(mitte - 3);
 		EmoteSpieler.zeichne(g, Emotes.vorschau(), Emotes.vorschauZeit(), (int) cx - r, (int) cy - r, (int) cx + r, (int) cy + r, Math.round(r * 0.72f));
 	}
@@ -228,7 +200,6 @@ public class EmoteRadScreen extends Screen {
 		g.blit(RenderPipelines.GUI_TEXTURED, id, -groesse / 2, -groesse / 2, 0f, 0f, groesse, groesse, groesse, groesse, groesse, groesse, farbe);
 	}
 
-	/** Pfeile und Punkte zum Blättern, mittig um (cx, y). */
 	static void seiten(GuiGraphics g, Font font, Ui.Ziele ziele, int mx, int my, float cx, float y, int seite, java.util.function.IntConsumer blaettern) {
 		float b = Emotes.SEITEN * 11, x = cx - b / 2f;
 		for (int i = 0; i < Emotes.SEITEN; i++) {
@@ -248,15 +219,12 @@ public class EmoteRadScreen extends Screen {
 		ziele.add("emote-pfeil-" + symbol, x, y - 6, 12, 12, aktion);
 	}
 
-	/** Kleines Schloss mit der Mitte (x, y) – für noch gesperrte Emotes. */
 	static void schloss(GuiGraphics g, float x, float y, float h) {
 		float b = h * 0.8f, k = h * 0.55f, buegel = b * 0.62f;
 		Ui.kreis(g, x, y, h * 0.95f, 0xB3080C12);
 		Ui.rundRand(g, x - buegel / 2, y - h / 2, buegel, h * 0.7f, buegel / 2, Math.max(1, h * 0.12f), Ui.akzentText());
 		Ui.rund(g, x - b / 2, y - h / 2 + h - k, b, k, h * 0.14f, Ui.akzentText());
 	}
-
-	// ================================================================ Eingabe
 
 	private Emote emote(int platz) {
 		return platz < 0 ? null : Emotes.nachId(rad[seite * Emotes.PLAETZE + platz]);
@@ -275,7 +243,6 @@ public class EmoteRadScreen extends Screen {
 
 	@Override
 	public boolean keyReleased(KeyEvent e) {
-		// Taste gehalten und losgelassen: das gezeigte Emote abspielen; nur kurz angetippt: Rad bleibt offen
 		if (BambusClient.emoteTaste().matches(e) && System.currentTimeMillis() - geoeffnet > 250) {
 			spiele(auswahl);
 			return true;

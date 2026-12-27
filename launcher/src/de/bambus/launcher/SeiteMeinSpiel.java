@@ -32,10 +32,6 @@ import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * MEIN SPIEL: vier Bereiche rund ums Spielen – die Bilder aus dem Spiel, die Spielzeit,
- * die Tastenbelegung und Hilfe, wenn Minecraft abgestürzt ist.
- */
 final class SeiteMeinSpiel extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
@@ -95,7 +91,6 @@ final class SeiteMeinSpiel extends JPanel {
 		repaint();
 	}
 
-	/** Beim Öffnen der Seite: alles frisch einlesen. */
 	void aktualisiere() {
 		if (offen.equals("bilder")) bilder.sucheBilder();
 		if (offen.equals("tasten")) tasten.neuLesen();
@@ -118,8 +113,6 @@ final class SeiteMeinSpiel extends JPanel {
 		g.drawString(NeonUI.passend(g, unter, B), X, 86);
 		g.dispose();
 	}
-
-	// ============================================================ 1) Bilder
 
 	private final class Bilder extends JPanel {
 		private static final int BB = 164, BH = 104, LUECKE = 12;
@@ -165,7 +158,6 @@ final class SeiteMeinSpiel extends JPanel {
 							.limit(120)
 							.collect(Collectors.toList());
 				} catch (Exception ignoriert) {
-					// dann bleibt die Liste leer
 				}
 			}
 			baueGitter();
@@ -208,7 +200,7 @@ final class SeiteMeinSpiel extends JPanel {
 					@Override public void mouseExited(MouseEvent e) { ueber = false; repaint(); }
 					@Override public void mouseClicked(MouseEvent e) { oeffneBild(datei); }
 				});
-				if (!vorschau.containsKey(datei)) pool.submit(() -> {   // schon geladen: nicht noch einmal entpacken
+				if (!vorschau.containsKey(datei)) pool.submit(() -> {
 					BufferedImage klein = lade(datei);
 					if (klein != null) {
 						SwingUtilities.invokeLater(() -> {
@@ -261,7 +253,6 @@ final class SeiteMeinSpiel extends JPanel {
 		}
 	}
 
-	/** Bild im Bildbetrachter des Computers öffnen. */
 	private void oeffneBild(Path datei) {
 		try {
 			Desktop.getDesktop().open(datei.toFile());
@@ -270,15 +261,12 @@ final class SeiteMeinSpiel extends JPanel {
 		}
 	}
 
-	// ============================================================ 2) Spielzeit
-
 	private final class Spielzeit extends JPanel {
 		Spielzeit() {
 			setOpaque(false);
 			setLayout(null);
 		}
 
-		/** Spielzeit je Tag aus der bambus.json: „2026-11-14:35,2026-11-13:120“. */
 		private Map<String, Integer> tage() {
 			Map<String, Integer> aus = new LinkedHashMap<>();
 			for (String t : l.client.text("spielVerlauf", "").split(",")) {
@@ -287,7 +275,6 @@ final class SeiteMeinSpiel extends JPanel {
 				try {
 					aus.put(t.substring(0, d).trim(), Integer.parseInt(t.substring(d + 1).trim()));
 				} catch (NumberFormatException ignoriert) {
-					// kaputter Eintrag
 				}
 			}
 			return aus;
@@ -329,7 +316,6 @@ final class SeiteMeinSpiel extends JPanel {
 				g.drawString(kacheln[i][1], x + 14, 58);
 			}
 
-			// Balken der letzten 14 Tage
 			g.setFont(NeonUI.mono(10));
 			g.setColor(NeonUI.NEON);
 			g.drawString(Sprache.t("LETZTE 14 TAGE"), 4, 118);
@@ -361,14 +347,12 @@ final class SeiteMeinSpiel extends JPanel {
 		}
 	}
 
-	// ============================================================ 3) Tasten
-
 	private final class Tasten extends JPanel {
 		private static final int ZEILE = 34;
 
 		private final JPanel liste = new JPanel(null);
 		private Map<String, String> belegung = new LinkedHashMap<>();
-		private String wartetAuf;        // Schlüssel, für den gerade eine Taste erwartet wird
+		private String wartetAuf;
 		private String meldung = "";
 
 		Tasten() {
@@ -398,7 +382,6 @@ final class SeiteMeinSpiel extends JPanel {
 			repaint();
 		}
 
-		/** Wie oft ist diese Taste vergeben? Doppelte werden rot angezeigt. */
 		private boolean doppelt(String taste) {
 			if (Tastenbelegung.FREI.equals(taste)) return false;
 			int n = 0;
@@ -509,7 +492,6 @@ final class SeiteMeinSpiel extends JPanel {
 				g.setColor(NeonUI.TEXT);
 				g.drawString(NeonUI.passend(g, aktion[1], B - 330), 100, h / 2 + 5);
 
-				// Tastenfeld
 				String taste = belegung.getOrDefault(aktion[0], aktion[2]);
 				boolean wartet = aktion[0].equals(wartetAuf);
 				Color rahmen = wartet ? NeonUI.CYAN : doppelt(taste) ? new Color(0xFF4D6D)
@@ -523,7 +505,6 @@ final class SeiteMeinSpiel extends JPanel {
 				g.setColor(wartet ? NeonUI.CYAN : NeonUI.TEXT);
 				NeonUI.zentriert(g, wartet ? "…" : Tastenbelegung.anzeige(taste), b - 230, 4, 170, h - 8);
 
-				// Löschen
 				g.setFont(NeonUI.normal(12));
 				g.setColor(ueberWeg ? new Color(0xFF4D6D) : NeonUI.alpha(NeonUI.GRAU, 120));
 				g.drawString("✕", b - 44, h / 2 + 5);
@@ -538,8 +519,6 @@ final class SeiteMeinSpiel extends JPanel {
 			return 99;
 		}
 	}
-
-	// ============================================================ 5) Sicherung
 
 	private final class SicherungTeil extends JPanel {
 		private String meldung = "";
@@ -655,8 +634,6 @@ final class SeiteMeinSpiel extends JPanel {
 		}
 	}
 
-	// ============================================================ 4) Probleme
-
 	private final class Hilfe extends JPanel {
 		private Absturzhilfe.Befund befund = new Absturzhilfe.Befund();
 		private final NeonUI.UmrissKnopf zeigen = new NeonUI.UmrissKnopf("BERICHT ANSEHEN", NeonUI.CYAN);
@@ -689,7 +666,6 @@ final class SeiteMeinSpiel extends JPanel {
 			repaint();
 		}
 
-		/** Prüft alle Mods wie auf der Mod-Seite und behebt, was sich beheben lässt (Autofix-Fenster). */
 		private void modsPruefen() {
 			if (!pruefen.isEnabled()) return;
 			pruefen.setEnabled(false);
@@ -789,7 +765,6 @@ final class SeiteMeinSpiel extends JPanel {
 		}
 	}
 
-	/** Text auf mehrere Zeilen verteilen, ohne Wörter zu zerschneiden. */
 	static List<String> umbrich(Graphics2D g, String text, int breite) {
 		List<String> aus = new ArrayList<>();
 		StringBuilder zeile = new StringBuilder();

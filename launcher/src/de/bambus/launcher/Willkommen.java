@@ -22,13 +22,9 @@ import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Willkommens-Seite beim ersten Start: Sprache, Minecraft-Name (Skin), Look und Leistung.
- * Lässt sich später unter EINSTELLUNGEN → WILLKOMMENS-SEITE erneut öffnen.
- */
 final class Willkommen extends JDialog {
 
-	private static final int SCHRITTE = 5;   // 0 Sprache, 1 Name, 2 Look, 3 Leistung, 4 Fertig
+	private static final int SCHRITTE = 5;
 	private static final String[][] THEMEN = {
 			{"NEON", "3DFF9A"}, {"OZEAN", "2F8CFF"}, {"SAKURA", "FF8CC0"}, {"GOLD", "FFC846"},
 			{"LILA", "B06BFF"}, {"EIS", "9FF3FF"}, {"RGB", ""}};
@@ -38,13 +34,13 @@ final class Willkommen extends JDialog {
 	private final int breite, hoehe;
 	private int schritt = 0;
 	private long schrittSeit = System.currentTimeMillis();
-	private final List<Feld> felder = new ArrayList<>();   // klickbare Flächen des aktuellen Schritts
+	private final List<Feld> felder = new ArrayList<>();
 
 	private final JTextField nameFeld = new JTextField() {
 		@Override
 		protected void paintComponent(Graphics gr) {
 			super.paintComponent(gr);
-			if (getText().isEmpty()) {   // Platzhalter
+			if (getText().isEmpty()) {
 				Graphics2D g = NeonUI.glatt(gr);
 				g.setFont(NeonUI.normal(16));
 				g.setColor(NeonUI.alpha(NeonUI.GRAU, 150));
@@ -79,7 +75,7 @@ final class Willkommen extends JDialog {
 		setUndecorated(true);
 		setSize(breite, hoehe);
 		setLocationRelativeTo(l);
-		try { setShape(new RoundRectangle2D.Double(0, 0, breite, hoehe, 22, 22)); } catch (Exception ignoriert) { /* eckig */ }
+		try { setShape(new RoundRectangle2D.Double(0, 0, breite, hoehe, 22, 22)); } catch (Exception ignoriert) { }
 		thema = l.client.zahl("thema", 0);
 		ramGesamtGb = gesamtRamGb();
 		ramEmpfohlen = ramGesamtGb >= 16 ? 6 : ramGesamtGb >= 8 ? 4 : 3;
@@ -119,11 +115,10 @@ final class Willkommen extends JDialog {
 		nameFeld.addActionListener(e -> weiter());
 		p.add(nameFeld);
 
-		animation = new Timer(33, e -> p.repaint());   // Hintergrund und Übergänge animieren
+		animation = new Timer(33, e -> p.repaint());
 		animation.start();
 	}
 
-	/** Läuft, solange das Fenster offen ist – beim Schließen anhalten, sonst bleibt das Fenster im Speicher. */
 	private Timer animation;
 
 	@Override
@@ -144,8 +139,6 @@ final class Willkommen extends JDialog {
 			return 8;
 		}
 	}
-
-	// ============================================================ Ablauf
 
 	private void geheZu(int s) {
 		schritt = Math.max(0, Math.min(SCHRITTE - 1, s));
@@ -175,7 +168,7 @@ final class Willkommen extends JDialog {
 		nameStatus = n.isEmpty() ? "" : "Suche …";
 		if (suchVerzoegerung != null) suchVerzoegerung.stop();
 		if (n.isEmpty()) return;
-		suchVerzoegerung = new Timer(600, e -> sucheSkin(n));   // erst suchen, wenn man kurz aufhört zu tippen
+		suchVerzoegerung = new Timer(600, e -> sucheSkin(n));
 		suchVerzoegerung.setRepeats(false);
 		suchVerzoegerung.start();
 	}
@@ -196,8 +189,6 @@ final class Willkommen extends JDialog {
 		t.start();
 	}
 
-	// ============================================================ Zeichnen
-
 	private void zeichne(Graphics2D g) {
 		felder.clear();
 		int b = breite, h = hoehe;
@@ -209,14 +200,12 @@ final class Willkommen extends JDialog {
 		g.fillRect(0, 0, b, h);
 		if (!NeonUI.neu) NeonUI.leuchten(g, new RoundRectangle2D.Float(1, 1, b - 3, h - 3, 22, 22), NeonUI.NEON, 2);
 
-		// Kopfzeile: Logo + Schritt
 		g.setFont(NeonUI.titel(18));
 		NeonUI.leuchtText(g, "BAMBUS", 34, 46, NeonUI.neu ? NeonUI.TEXT : NeonUI.NEON, 1);
 		g.setFont(NeonUI.mono(11));
 		g.setColor(NeonUI.GRAU);
 		if (schritt < SCHRITTE - 1) g.drawString("SCHRITT " + (schritt + 1) + " VON " + (SCHRITTE - 1), b - 160, 44);
 
-		// Inhalt gleitet beim Schrittwechsel herein
 		float k = Math.min(1f, (System.currentTimeMillis() - schrittSeit) / 260f);
 		float weich = 1 - (1 - k) * (1 - k) * (1 - k);
 		Graphics2D c = (Graphics2D) g.create();
@@ -232,14 +221,12 @@ final class Willkommen extends JDialog {
 		c.dispose();
 		nameFeld.setLocation(breite / 2 - 200 + Math.round((1 - weich) * 40), 300);
 
-		// Fortschritts-Punkte
 		for (int i = 0; i < SCHRITTE; i++) {
 			int px = b / 2 - SCHRITTE * 14 + i * 28;
 			g.setColor(i == schritt ? NeonUI.NEON : i < schritt ? NeonUI.alpha(NeonUI.NEON, 120) : NeonUI.LINIE);
 			if (i == schritt) g.fillRoundRect(px - 6, h - 46, 24, 8, 8, 8);
 			else g.fillOval(px, h - 46, 8, 8);
 		}
-		// Knöpfe unten
 		if (schritt > 0) knopf(g, "ZURÜCK", 34, h - 72, 140, 44, false, () -> geheZu(schritt - 1));
 		if (schritt < SCHRITTE - 1) {
 			g.setFont(NeonUI.mono(11));
@@ -294,7 +281,6 @@ final class Willkommen extends JDialog {
 		boolean aktiv = Sprache.code().equals(code);
 		boolean hov = new Rectangle(x, y, kb, kh).contains(maus);
 		karte(g, x, y, kb, kh, aktiv, hov);
-		// Flagge
 		int fx = x + kb / 2 - 45, fy = y + 24, fb = 90, fh = 56;
 		Graphics2D f = (Graphics2D) g.create();
 		f.setClip(new RoundRectangle2D.Float(fx, fy, fb, fh, 8, 8));
@@ -302,7 +288,7 @@ final class Willkommen extends JDialog {
 			f.setColor(new Color(0x111111)); f.fillRect(fx, fy, fb, fh / 3 + 1);
 			f.setColor(new Color(0xDD0000)); f.fillRect(fx, fy + fh / 3, fb, fh / 3 + 1);
 			f.setColor(new Color(0xFFCE00)); f.fillRect(fx, fy + 2 * fh / 3, fb, fh - 2 * fh / 3);
-		} else {   // vereinfachter Union Jack
+		} else {
 			f.setColor(new Color(0x012169)); f.fillRect(fx, fy, fb, fh);
 			f.setStroke(new BasicStroke(11)); f.setColor(Color.WHITE);
 			f.drawLine(fx, fy, fx + fb, fy + fh); f.drawLine(fx + fb, fy, fx, fy + fh);
@@ -314,7 +300,6 @@ final class Willkommen extends JDialog {
 		f.dispose();
 		g.setFont(NeonUI.titel(20));
 		g.setColor(aktiv ? NeonUI.NEON : NeonUI.TEXT);
-		// Sprachnamen nicht übersetzen: direkt mit der Original-Zeichenfläche messen
 		int nb = g.getFontMetrics().stringWidth(name);
 		g.drawString(name, x + kb / 2 - nb / 2, y + kh - 30);
 		felder.add(new Feld(x, y, kb, kh, () -> {
@@ -326,7 +311,6 @@ final class Willkommen extends JDialog {
 
 	private void name(Graphics2D g, int b) {
 		ueberschrift(g, b, "DEIN MINECRAFT-NAME", "Für die 3D-Vorschau mit deinem Skin. Du kannst das auch überspringen.", 150);
-		// Kopf des Skins
 		int kg = 84, kx = b / 2 - kg / 2, ky = 200;
 		g.setColor(NeonUI.KARTE);
 		g.fillRoundRect(kx - 6, ky - 6, kg + 12, kg + 12, 16, 16);
@@ -429,7 +413,6 @@ final class Willkommen extends JDialog {
 		String info = "Dein Computer hat " + ramGesamtGb + " GB Arbeitsspeicher";
 		g.drawString(info, b / 2 - g.getFontMetrics().stringWidth(info) / 2, y + kh + 26);
 
-		// FPS-Boost
 		boolean an = l.mods.fpsBoost();
 		int fx = b / 2 - 260, fy = 330, fb = 520, fh = 84;
 		karte(g, fx, fy, fb, fh, an, new Rectangle(fx, fy, fb, fh).contains(maus));
@@ -438,7 +421,6 @@ final class Willkommen extends JDialog {
 		g.setFont(NeonUI.normal(12));
 		g.setColor(NeonUI.GRAU);
 		g.drawString("FPS-Boost: Sodium, Lithium & Co. für flüssigeres Spielen", fx + 24, fy + 62);
-		// Schalter
 		int sx = fx + fb - 80, sy = fy + fh / 2 - 14;
 		g.setColor(an ? NeonUI.alpha(NeonUI.NEON, 90) : new Color(0x2A3445));
 		g.fillRoundRect(sx, sy, 56, 28, 28, 28);
@@ -475,8 +457,6 @@ final class Willkommen extends JDialog {
 		for (String[] a : Hintergründe.ARTEN) if (a[0].equals(id)) return a[1];
 		return id;
 	}
-
-	// ============================================================ Bauteile
 
 	private static void karte(Graphics2D g, int x, int y, int b, int h, boolean aktiv, boolean hover) {
 		RoundRectangle2D form = new RoundRectangle2D.Float(x, y, b, h, 16, 16);

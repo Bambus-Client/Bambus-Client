@@ -1,25 +1,19 @@
 package de.bambus.client;
 
-/** Neon-Farben im ARGB-Format (das erste Byte ist die Deckkraft und muss gesetzt sein). */
 public final class Farben {
-	// Neon – nicht final, weil das Farbthema sie ändern kann
-	public static int NEON = 0xFF3DFF8A;          // Hauptfarbe
-	public static int NEON_CYAN = 0xFF00E5FF;     // Akzent
+	public static int NEON = 0xFF3DFF8A;
+	public static int NEON_CYAN = 0xFF00E5FF;
 	public static int NEON_PINK = 0xFFFF2BD6;
 
-	// alte Namen – zeigen jetzt auf die Neon-Farben
 	public static int GRUEN = NEON;
 	public static final int GRUEN_GEDRUECKT = 0xC03DFF8A;
 
-	// Flächen
-	// Flächen – nicht final, weil der Menü-Stil (screen.MenüStil) sie ändern kann
 	public static int HINTERGRUND = 0xA0060B10;
 	public static int PANEL = 0xE00A0F17;
 	public static int KARTE = 0xFF101824;
 	public static int KARTE_HOVER = 0xFF152233;
 	public static int LINIE = 0xFF1E2C3D;
 
-	// Text
 	public static final int WEISS = 0xFFFFFFFF;
 	public static final int GRAU = 0xFF8A9BB0;
 	public static final int SCHWARZ = 0xFF05080C;
@@ -28,7 +22,6 @@ public final class Farben {
 
 	private Farben() {}
 
-	/** Farbthemen: {Name, Haupt, Akzent, Zweitakzent}. "RGB" läuft durch alle Farben. */
 	public static final String[] THEMEN = {"Neon", "Ozean", "Sakura", "Gold", "Lila", "Eis", "RGB"};
 	private static final int[][] THEMA_FARBEN = {
 			{0xFF3DFF8A, 0xFF00E5FF, 0xFFFF2BD6},
@@ -40,7 +33,6 @@ public final class Farben {
 			{0xFF3DFF8A, 0xFF00E5FF, 0xFFFF2BD6},
 	};
 
-	/** HSB → RGB ohne AWT (AWT soll im Spiel nicht geladen werden). */
 	private static int hsb(float h, float s, float v) {
 		float r, g, b;
 		float f = (h * 6f) % 6f;
@@ -57,12 +49,10 @@ public final class Farben {
 		return ((int) (r * 255) << 16) | ((int) (g * 255) << 8) | (int) (b * 255);
 	}
 
-	/** Farbe, die in acht Sekunden einmal durch den ganzen Farbkreis läuft. */
 	public static int regenbogen() {
 		return 0xFF000000 | hsb((System.currentTimeMillis() % 8000L) / 8000f, 0.75f, 1f);
 	}
 
-	/** Jedes Bild aufrufen: setzt die Farben des gewählten Themas (RGB dreht sich langsam weiter). */
 	public static void themaAnwenden(int thema) {
 		int t = Math.floorMod(thema, THEMEN.length);
 		if (THEMEN[t].equals("RGB")) {
@@ -76,7 +66,6 @@ public final class Farben {
 			NEON_PINK = THEMA_FARBEN[t][2];
 		}
 		GRUEN = NEON;
-		// Bambus-Flächen (der Menü-Stil setzt danach eigene)
 		HINTERGRUND = 0xA0060B10;
 		PANEL = 0xE00A0F17;
 		KARTE = 0xFF101824;
@@ -84,7 +73,6 @@ public final class Farben {
 		LINIE = 0xFF1E2C3D;
 	}
 
-	/** Zwei Farben mischen (t = 0 → a, t = 1 → b), Deckkraft von a. */
 	public static int mische(int a, int b, float t) {
 		int r = (int) (((a >> 16) & 0xFF) * (1 - t) + ((b >> 16) & 0xFF) * t);
 		int g = (int) (((a >> 8) & 0xFF) * (1 - t) + ((b >> 8) & 0xFF) * t);
@@ -92,12 +80,10 @@ public final class Farben {
 		return (a & 0xFF000000) | (r << 16) | (g << 8) | bl;
 	}
 
-	/** Gleiche Farbe mit anderer Deckkraft (0–255). */
 	public static int alpha(int farbe, int alpha) {
 		return (alpha << 24) | (farbe & 0x00FFFFFF);
 	}
 
-	/** Langsames Pulsieren zwischen 0 und 1 – für Neon-Leuchten. */
 	public static float puls() {
 		return (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 450.0));
 	}

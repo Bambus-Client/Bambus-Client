@@ -8,7 +8,6 @@ import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Bambus Turbo: Ab 26.2 merkt sich der Himmel sein Bildziel. Er soll aber immer dorthin, wo gerade die Welt entsteht. */
 @Mixin(SkyRenderer.class)
 public abstract class SkyRendererMixin {
 

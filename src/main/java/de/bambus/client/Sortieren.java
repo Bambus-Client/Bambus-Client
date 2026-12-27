@@ -23,13 +23,6 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Inventar sortieren: ein Knopf neben Inventar, Truhe und Shulkerkiste.
- *
- * Es werden nur ganz normale Klicks geschickt – genau die, die man auch mit der Maus machen würde
- * (aufnehmen, ablegen). Deshalb geht nichts verloren, und Server sehen nichts Ungewöhnliches.
- * Die Hotbar und die Rüstung bleiben unberührt. Pro Tick gehen nur wenige Klicks raus.
- */
 public final class Sortieren {
 
 	public static final String[] REGELN = {"art", "name", "menge"};
@@ -41,9 +34,6 @@ public final class Sortieren {
 
 	private Sortieren() {}
 
-	// ------------------------------------------------------------ Knopf
-
-	/** Beim Öffnen eines Bildschirms: passt er, kommt ein kleiner Sortier-Knopf an die Seite. */
 	public static void knopfAnbringen(Minecraft mc, Screen screen, int breite, int hoehe) {
 		if (!(screen instanceof AbstractContainerScreen<?> acs)) return;
 		AbstractContainerMenu menu = acs.getMenu();
@@ -64,7 +54,6 @@ public final class Sortieren {
 		return REGEL_NAMEN[0];
 	}
 
-	/** Nächste Sortierregel (für das Mod-Menü). */
 	public static void naechsteRegel() {
 		int i = 0;
 		for (int k = 0; k < REGELN.length; k++) if (REGELN[k].equals(BambusClient.config.sortierRegel)) i = k;
@@ -72,9 +61,6 @@ public final class Sortieren {
 		BambusClient.config.speichern();
 	}
 
-	// ------------------------------------------------------------ Planen
-
-	/** Welche Slots gehören sortiert? Bei Truhen die Truhe, im Inventar nur die 27 Plätze über der Hotbar. */
 	private static int[] bereich(AbstractContainerMenu menu) {
 		if (menu instanceof ChestMenu chest) return reihe(0, chest.getRowCount() * 9);
 		if (menu instanceof ShulkerBoxMenu) return reihe(0, 27);
@@ -111,7 +97,6 @@ public final class Sortieren {
 		for (int k : plan) klicks.add(slots[k]);
 	}
 
-	/** Halbe Stapel desselben Gegenstands zusammenlegen (wie mit der Maus: aufnehmen, drauflegen, Rest zurück). */
 	private static void zusammenlegen(ItemStack[] sim, List<Integer> plan) {
 		for (int a = 0; a < sim.length; a++) {
 			if (sim[a].isEmpty() || sim[a].getCount() >= sim[a].getMaxStackSize()) continue;
@@ -119,17 +104,16 @@ public final class Sortieren {
 				if (sim[b].isEmpty() || !ItemStack.isSameItemSameComponents(sim[a], sim[b])) continue;
 				int passt = sim[a].getMaxStackSize() - sim[a].getCount();
 				int mehr = Math.min(passt, sim[b].getCount());
-				plan.add(b);                       // aufnehmen
-				plan.add(a);                       // drauflegen
+				plan.add(b);
+				plan.add(a);
 				sim[a].grow(mehr);
 				sim[b].shrink(mehr);
-				if (!sim[b].isEmpty()) plan.add(b); // Rest zurück auf den (jetzt leeren) Platz
+				if (!sim[b].isEmpty()) plan.add(b);
 				if (sim[b].isEmpty()) sim[b] = ItemStack.EMPTY;
 			}
 		}
 	}
 
-	/** Sortieren durch Tauschen. Gleiche Gegenstände werden nie getauscht (sie würden sonst verschmelzen). */
 	private static void ordnen(ItemStack[] sim, List<Integer> plan) {
 		List<ItemStack> soll = new ArrayList<>();
 		for (ItemStack s : sim) if (!s.isEmpty()) soll.add(s);
@@ -145,13 +129,13 @@ public final class Sortieren {
 				}
 			}
 			if (j < 0) continue;
-			if (sim[i].isEmpty()) {               // j nach i schieben
+			if (sim[i].isEmpty()) {
 				plan.add(j);
 				plan.add(i);
 			} else if (sim[j].isEmpty()) {
 				plan.add(i);
 				plan.add(j);
-			} else {                              // tauschen: i aufnehmen, auf j (Tausch), zurück auf i
+			} else {
 				plan.add(i);
 				plan.add(j);
 				plan.add(i);
@@ -162,11 +146,6 @@ public final class Sortieren {
 		}
 	}
 
-	/**
-	 * Gleich im Sinne der Sortierung: derselbe Gegenstand (Menge egal) oder beide leer.
-	 * Wichtig: Zwei Stapel desselben Gegenstands dürfen nie „getauscht“ werden – Minecraft würde sie
-	 * zusammenlegen statt tauschen. So tauschen wir immer nur verschiedene Dinge oder mit leeren Plätzen.
-	 */
 	private static boolean gleich(ItemStack a, ItemStack b) {
 		if (a.isEmpty() || b.isEmpty()) return a.isEmpty() && b.isEmpty();
 		return ItemStack.isSameItemSameComponents(a, b);
@@ -186,7 +165,6 @@ public final class Sortieren {
 		}
 	}
 
-	/** Grobe Art: Blöcke, Werkzeuge und Waffen, Essen, alles andere. */
 	private static int art(ItemStack s) {
 		if (s.getItem() instanceof BlockItem) return 0;
 		if (s.isDamageableItem()) return 1;
@@ -194,9 +172,6 @@ public final class Sortieren {
 		return 3;
 	}
 
-	// ------------------------------------------------------------ Ausführen
-
-	/** Jeden Tick ein paar Klicks. Wird das Fenster geschlossen, hört es sofort auf. */
 	public static void tick(Minecraft mc) {
 		if (klicks.isEmpty()) return;
 		if (mc.player == null || mc.gameMode == null || mc.player.containerMenu.containerId != fensterId) {

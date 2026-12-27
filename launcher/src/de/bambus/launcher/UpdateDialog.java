@@ -10,7 +10,6 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Zeigt, was im neuen Update steckt, und spielt den Launcher auf Wunsch neu ein. */
 final class UpdateDialog extends JDialog {
 
 	private static final int B = 640, H = 480;
@@ -46,7 +45,7 @@ final class UpdateDialog extends JDialog {
 		seite.setBounds(386, H - 84, 150, 38);
 		seite.setVisible(r != null && !r.seite.isEmpty());
 		seite.addActionListener(e -> {
-			try { Desktop.getDesktop().browse(new URI(r.seite)); } catch (Exception ignoriert) { /* Adresse steht im Fenster */ }
+			try { Desktop.getDesktop().browse(new URI(r.seite)); } catch (Exception ignoriert) { }
 		});
 		p.add(seite);
 	}
@@ -101,7 +100,6 @@ final class UpdateDialog extends JDialog {
 		g.dispose();
 	}
 
-	/** Bricht den Release-Text (Markdown) in Zeilen um und entfernt die gröbsten Zeichen. */
 	private static List<String> umbrechen(FontMetrics fm, String text, int breite) {
 		List<String> aus = new ArrayList<>();
 		for (String roh : text.replace("\r", "").split("\n")) {

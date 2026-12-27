@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 
 import java.util.List;
 
-/** Klicks pro Sekunde (links und auf Wunsch rechts). */
 public class CpsModul extends TextModul {
 
 	private final Option rechts = option("rechts", "Rechtsklick-CPS", true);

@@ -13,32 +13,26 @@ import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Alle kleinen Bilder der Garderobe: Symbole der Reiter, Vorschaubilder der Karten und die bewegten Effekte. */
 final class KosmetikBild {
 
-	/** Vorschaubilder entstehen in doppelter Größe, damit sie auch auf scharfen Bildschirmen gut aussehen. */
 	private static final int FEIN = 2;
 
 	private final Map<String, BufferedImage> fertig = new HashMap<>();
 	private final Spielermodell kopf = new Spielermodell();
 
-	/** Neuer Skin: Die Hüte sitzen auf deinem eigenen Kopf, also neu zeichnen. */
 	void setzeSkin(BufferedImage skin, boolean schmal) {
 		kopf.setSkin(skin, schmal);
 		fertig.keySet().removeIf(k -> k.startsWith("hut:"));
 	}
 
-	/** Eigene Kosmetik wurde neu eingelesen. */
 	void vergissEigene() {
 		fertig.keySet().removeIf(k -> k.contains(":eigen"));
 	}
 
-	/** Der Flügel-Stil hat gewechselt. */
 	void vergissFluegel() {
 		fertig.keySet().removeIf(k -> k.startsWith("fluegel:"));
 	}
 
-	/** Umhang mit runden Ecken, Schatten und Lichtkante, mittig um (mx, my). */
 	void umhang(Graphics2D g, String id, BufferedImage bild, int mx, int my, int hoehe) {
 		int b = Math.round(hoehe * 10 / 16f);
 		BufferedImage klein = fertig.computeIfAbsent("cape:" + id + ":" + hoehe, k -> {
@@ -53,9 +47,8 @@ final class KosmetikBild {
 		g.drawImage(klein, mx - b / 2, my - hoehe / 2, b, hoehe, null);
 	}
 
-	/** Flügelpaar, links gespiegelt. */
 	void fluegel(Graphics2D g, String id, BufferedImage bild, int mx, int my, int breite) {
-		boolean breit = bild.getWidth() >= bild.getHeight() * 1.6;   // 3D-Flügel sind 2:1
+		boolean breit = bild.getWidth() >= bild.getHeight() * 1.6;
 		int b = breit ? breite / 2 : breite * 3 / 8;
 		int h = b * bild.getHeight() / bild.getWidth();
 		BufferedImage klein = fertig.computeIfAbsent("fluegel:" + id + ":" + breite,
@@ -68,7 +61,6 @@ final class KosmetikBild {
 		if (alt != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, alt);
 	}
 
-	/** Dein Kopf mit dem Hut – das echte 3D-Modell, einmal gezeichnet und gemerkt. */
 	void hut(Graphics2D g, String id, int x, int y, int b, int h) {
 		BufferedImage bild = fertig.computeIfAbsent("hut:" + id + ":" + b + "x" + h, k -> {
 			BufferedImage aus = new BufferedImage(b * FEIN, h * FEIN, BufferedImage.TYPE_INT_ARGB);
@@ -84,7 +76,6 @@ final class KosmetikBild {
 		g.drawImage(bild, x, y, b, h, null);
 	}
 
-	/** Bewegte Vorschau: Partikel kreisen, Kill-Effekte platzen auf, Pfeilspuren ziehen vorbei. */
 	static void effekt(Graphics2D g, int art, String id, Color farbe, int mx, int my, int radius, double t) {
 		if (art == SeiteKosmetik.KILL) {
 			double phase = t * 0.55 % 1;
@@ -134,7 +125,6 @@ final class KosmetikBild {
 		g.setTransform(alt);
 	}
 
-	/** Ein einzelnes Teilchen mit weichem Schein. */
 	static void teilchen(Graphics2D g, String id, double x, double y, double gross, Color farbe, int a, int nr) {
 		if (a <= 2) return;
 		AffineTransform alt = g.getTransform();
@@ -193,7 +183,7 @@ final class KosmetikBild {
 				g.rotate(Math.PI / 4);
 				g.fill(new RoundRectangle2D.Double(-3.2, -3.2, 6.4, 6.4, 2, 2));
 				break;
-			default:   // Funken, Sternenstaub, Feuerwerk: vierzackiger Stern
+			default:
 				for (int i = 0; i < 8; i++) {
 					double w = i * Math.PI / 4, r = i % 2 == 0 ? 6.4 : 1.7;
 					if (i == 0) p.moveTo(r, 0); else p.lineTo(Math.cos(w) * r, Math.sin(w) * r);
@@ -211,7 +201,6 @@ final class KosmetikBild {
 		p.curveTo(-5 * s, 0, -2 * s, -1.5 * s, 0, -8 * s);
 	}
 
-	/** Liniensymbol eines Reiters, gezeichnet in einem Feld von 24 × 24 wie die übrigen Symbole. */
 	static void symbol(Graphics2D g, int art, double x, double y, double groesse, Color farbe) {
 		AffineTransform alt = g.getTransform();
 		g.translate(x, y);
@@ -256,7 +245,6 @@ final class KosmetikBild {
 		g.setTransform(alt);
 	}
 
-	/** Verkleinert in Halbschritten – ein einziger großer Schritt würde feine Linien verschlucken. */
 	static BufferedImage verkleinert(BufferedImage bild, int b, int h) {
 		BufferedImage jetzt = bild;
 		int jb = bild.getWidth(), jh = bild.getHeight();

@@ -2,10 +2,6 @@ package de.bambus.client.mods;
 
 import net.minecraft.client.Minecraft;
 
-/**
- * Minecraft 26.3 legt sein Fenster nicht mehr mit GLFW an. Der Neustart im {@link Hintergrund} ist dort deshalb aus
- * (das {@code WindowMixin} meldet sich nicht), und es bleibt beim normalen Neustart.
- */
 final class Fenster {
 
 	private Fenster() {}

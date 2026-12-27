@@ -24,22 +24,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Das Bambus-Hauptmenü: ersetzt den Minecraft-Titelbildschirm.
- *
- * <p>Oben Logo, Bereiche (Spielen · Garderobe · Mod-Menü · Quests) und Einstellungen/Beenden.
- * Rechts unten das Spielen-Feld: Einzelspieler oder Mehrspieler wählen, die zuletzt gespielte Welt bzw. der
- * zuletzt besuchte Server steht schon bereit – ein Klick auf „Spielen“ (oder Enter) startet.
- * Links unten dein Profil und – wenn Musik läuft – der aktuelle Song.</p>
- *
- * <p>Über „Minecraft-Menü“ kommt man jederzeit zum normalen Titelbildschirm.</p>
- */
 public class BambusTitelScreen extends Screen {
 
-	/** Wenn true, ersetzt der Client den normalen Titelbildschirm in dieser Sitzung nicht mehr. */
 	public static boolean vanillaGewuenscht = false;
 
-	/** Design-Schalter: neues oder klassisches Design wählen, speichern und das passende Hauptmenü zeigen. */
 	public static void designWechseln(boolean neu) {
 		BambusClient.config.neuesDesign = neu;
 		BambusClient.config.speichern();
@@ -52,7 +40,6 @@ public class BambusTitelScreen extends Screen {
 	private final long start = System.currentTimeMillis();
 	private final Ui.Ziele ziele = new Ui.Ziele();
 	private final Schnellstart schnell = new Schnellstart();
-	/** Gewählter Eintrag je Modus (Index in der Liste). */
 	private int wahlWelt, wahlServer;
 
 	public BambusTitelScreen() {
@@ -80,7 +67,6 @@ public class BambusTitelScreen extends Screen {
 		schnell.schliessen();
 	}
 
-	/** Öffnet die Mod-Liste von Mod Menu (über dessen öffentliche API, ohne feste Abhängigkeit). */
 	private void oeffneModMenu() {
 		try {
 			Class<?> api = Class.forName("com.terraformersmc.modmenu.api.ModMenuApi");
@@ -134,39 +120,34 @@ public class BambusTitelScreen extends Screen {
 		minecraft.setScreen(mehrspieler() ? new JoinMultiplayerScreen(this) : new SelectWorldScreen(this));
 	}
 
-	// ============================================================ Zeichnen
-
 	@Override
 	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
 		MenüStil.anwenden();
 		float t = zeit();
 		if (MenüHintergrund.zeichne(g, font, BambusClient.config.menueHintergrund, width, height, t)) {
 			g.fillGradient(0, 0, width, height / 5, 0x90000000, 0x00000000);
-			return;   // anderer Hintergrund gewählt (Launcher-Einstellungen oder Bambus-Menü)
+			return;
 		}
-		// Himmel: dunkler Verlauf
 		g.fillGradient(0, 0, width, height, 0xFF03060C, 0xFF0A0418);
 		int horizont = (int) (height * 0.62f);
 
-		// Neon-Sonne hinter dem Horizont
 		int sx = width * 3 / 4;
 		int sr = Math.min(width, height) / 5;
 		for (int y = -sr; y < 0; y += 2) {
 			float k = (float) Math.sqrt(Math.max(0, sr * sr - y * y));
-			float p = (y + sr) / (float) sr;            // 0 oben .. 1 Horizont
+			float p = (y + sr) / (float) sr;
 			if (p > 0.45f && ((int) ((y + t * 8) / 3) & 3) == 0) {
-				continue;                                 // Synthwave-Streifen
+				continue;
 			}
 			int farbe = mischen(Farben.NEON_PINK, 0xFFFFD54A, 1 - p);
 			g.fill((int) (sx - k), horizont + y, (int) (sx + k), horizont + y + 2, Farben.alpha(farbe, 150));
 		}
 		g.fill(0, horizont - 1, width, horizont + 1, Farben.alpha(Farben.NEON_PINK, 200));
 
-		// Boden: perspektivisches Gitter, das auf dich zufährt
 		g.fill(0, horizont + 1, width, height, 0xFF05030C);
 		float lauf = (t * 0.6f) % 1f;
 		for (int i = 0; i < 18; i++) {
-			float z = (i + 1 - lauf);                      // 0.x .. 18
+			float z = (i + 1 - lauf);
 			int y = horizont + (int) ((height - horizont) * 1.6f / (z + 0.6f));
 			if (y > height || y <= horizont) {
 				continue;
@@ -186,7 +167,6 @@ public class BambusTitelScreen extends Screen {
 			}
 		}
 
-		// Fliegende Bambus-Segmente
 		for (Segment s : segmente) {
 			float y = (s.y() - t * s.tempo()) % 1f;
 			if (y < 0) {
@@ -200,7 +180,6 @@ public class BambusTitelScreen extends Screen {
 			g.fill(x, py, x + b, py + h, Farben.alpha(s.farbe(), 120));
 			g.fill(x, py + h / 2, x + b, py + h / 2 + 1, Farben.alpha(0xFF000000, 120));
 		}
-		// leichte Vignette
 		g.fillGradient(0, 0, width, height / 5, 0x90000000, 0x00000000);
 	}
 
@@ -209,7 +188,6 @@ public class BambusTitelScreen extends Screen {
 		super.render(g, mx, my, delta);
 		ziele.leeren();
 		float t = zeit();
-		// unten etwas dunkler, damit Karten und Text auf jedem Hintergrund lesbar sind
 		g.fillGradient(0, height / 2, width, height, 0x00000000, Math.round(160 * Ui.rein(t, 0, 0.6f)) << 24);
 
 		oberleiste(g, mx, my, t);
@@ -219,14 +197,12 @@ public class BambusTitelScreen extends Screen {
 		Ui.deck = 1f;
 	}
 
-	/** Oben: Logo, Bereiche, Einstellungen und Beenden. */
 	private void oberleiste(GuiGraphics g, int mx, int my, float t) {
 		float k = Ui.rein(t, 0.05f, 0.4f);
 		Ui.deck = k;
 		float y = 12 - (1 - k) * 10;
 		int rand = width < 480 ? 10 : 16;
 
-		// Logo und Schriftzug
 		Neon.logo(g, rand, Math.round(y), 22);
 		float wx = rand + Neon.logoBreite(22) + 7;
 		int farbe = MenüStil.bambus() ? Farben.NEON : Ui.text();
@@ -236,7 +212,6 @@ public class BambusTitelScreen extends Screen {
 		Ui.text(g, font, MenüStil.kompakt() ? "CLIENT" : "Client", wx + markeB + 4, y + 9, 0.75f, Ui.leise());
 		float logoEnde = wx + markeB + 4 + Ui.breite(font, "Client", 0.75f);
 
-		// Bereiche in der Mitte
 		String[][] tabs = {{"Spielen", "spiel"}, {"Garderobe", "garderobe"}, {"Shop", "shop"}, {"Mod-Menü", "werkzeug"}, {"Quests", "pokal"}};
 		Runnable[] aktionen = {
 				null,
@@ -249,10 +224,9 @@ public class BambusTitelScreen extends Screen {
 		boolean schmal = Ui.tabBreite(font, tabs, false) > width - 2 * Math.max(logoEnde, knoepfeB + rand) - 16;
 		int tb = Ui.tabBreite(font, tabs, schmal);
 		float tx = (width - tb) / 2f;
-		if (tx < logoEnde + 8) tx = logoEnde + 8;   // auf sehr schmalen Fenstern rechts vom Logo
+		if (tx < logoEnde + 8) tx = logoEnde + 8;
 		Ui.tabLeiste(g, font, ziele, mx, my, tx, y + 1, tabs, 0, aktionen, "titel:tab", schmal);
 
-		// rechts: Einstellungen und Beenden
 		float bx = width - rand - 24;
 		Ui.symbolKnopf(g, ziele, mx, my, bx, y, 24, "beenden", Ui.ROT, "titel:beenden", () -> minecraft.stop());
 		Ui.symbolKnopf(g, ziele, mx, my, bx - 30, y, 24, "einstellungen", Ui.akzentText(), "titel:optionen",
@@ -262,7 +236,6 @@ public class BambusTitelScreen extends Screen {
 		}
 	}
 
-	/** Rechts unten: Modus, Auswahl, Spielen, zuletzt gespielt. */
 	private void spielenFeld(GuiGraphics g, int mx, int my, float t) {
 		int rand = width < 480 ? 10 : 16;
 		int b = Math.max(170, Math.min(224, Math.round(width * 0.36f)));
@@ -271,7 +244,6 @@ public class BambusTitelScreen extends Screen {
 		float unten = height - 26;
 		float y = unten - (hModus + hKarte + hSpielen + hZuletzt + 3 * abst);
 
-		// Modus: Einzelspieler | Mehrspieler
 		float k = Ui.rein(t, 0.12f, 0.4f);
 		Ui.deck = k;
 		float yy = y + (1 - k) * 16;
@@ -298,9 +270,8 @@ public class BambusTitelScreen extends Screen {
 		}
 		y += hModus + abst;
 
-		// Auswahl-Karte
 		k = Ui.rein(t, 0.18f, 0.4f);
-		float wechsel = 1 - Math.min(1, Math.abs(m - (mehrspieler() ? 1 : 0)) * 3);   // Inhalt blendet beim Wechsel neu ein
+		float wechsel = 1 - Math.min(1, Math.abs(m - (mehrspieler() ? 1 : 0)) * 3);
 		Ui.deck = k;
 		yy = y + (1 - k) * 16;
 		Schnellstart.Eintrag e = gewaehlt();
@@ -311,13 +282,12 @@ public class BambusTitelScreen extends Screen {
 		if (e != null) ziele.add("karte", x, yy, b, hKarte, this::spielen);
 		y += hKarte + abst;
 
-		// Spielen
 		k = Ui.rein(t, 0.24f, 0.4f);
 		Ui.deck = k;
 		yy = y + (1 - k) * 16;
 		boolean ueber = Neon.ueber(mx, my, Math.round(x), Math.round(yy), b, hSpielen);
 		String text = e != null ? "Spielen" : mehrspieler() ? "Server hinzufügen" : "Welt erstellen";
-		if (MenüStil.bambus() && e != null) {   // ruhiges Atmen, damit der wichtigste Knopf auffällt
+		if (MenüStil.bambus() && e != null) {
 			float puls = 0.5f + 0.5f * Mth.sin(t * 2.2f);
 			Ui.schatten(g, x, yy, b, hSpielen, Ui.radiusKlein(), 8, Farben.alpha(Ui.akzent(), Math.round(30 * puls)));
 		}
@@ -326,7 +296,6 @@ public class BambusTitelScreen extends Screen {
 		ziele.add("spielen", x, yy, b, hSpielen, this::spielen);
 		y += hSpielen + abst;
 
-		// Zuletzt gespielt + „Alle …“
 		k = Ui.rein(t, 0.3f, 0.4f);
 		Ui.deck = k * wechsel;
 		yy = y + (1 - k) * 16;
@@ -353,7 +322,7 @@ public class BambusTitelScreen extends Screen {
 		Ui.knopf(g, font, ax, yy, ab, s, mehrspieler() ? "Alle Server" : "Alle Welten", "ordner", Ui.Art.NORMAL,
 				Ui.weich("titel:alle", ueAlle), ziele.druck("alle"));
 		ziele.add("alle", ax, yy, ab, s, this::alle);
-		if (hover != null) {   // Name als kleine Blase über dem Kästchen
+		if (hover != null) {
 			String name = Ui.kuerzen(font, hover.name(), 0.75f, 160);
 			float nb = Ui.breite(font, name, 0.75f) + 12;
 			float nx = Math.min(x + b - nb, Math.max(x, mx - nb / 2));
@@ -364,7 +333,6 @@ public class BambusTitelScreen extends Screen {
 		Ui.deck = 1f;
 	}
 
-	/** Inhalt der Auswahl-Karte. */
 	private void auswahl(GuiGraphics g, Schnellstart.Eintrag e, float x, float y, int b, int h) {
 		float is = 32;
 		float ix = x + 8, iy = y + (h - is) / 2f;
@@ -413,7 +381,6 @@ public class BambusTitelScreen extends Screen {
 		Ui.text(g, font, Ui.kuerzen(font, e.unter(), 0.7f, Math.round(rechts - tx - (spieler != null ? 50 : 0))), tx, y + 26, 0.7f, Ui.leise());
 	}
 
-	/** Server-Favicon / Welt-Vorschau – oder ein ruhiges Ersatz-Symbol. */
 	private void symbol(GuiGraphics g, Schnellstart.Eintrag e, float x, float y, int groesse) {
 		Identifier bild = schnell.symbol(e);
 		if (bild != null) {
@@ -426,11 +393,10 @@ public class BambusTitelScreen extends Screen {
 		Ui.icon(g, e.server() != null ? "server" : "welt", x + (groesse - is) / 2, y + (groesse - is) / 2, is, Ui.akzentText());
 	}
 
-	/** Links unten: Musik (wenn etwas läuft) und dein Profil. */
 	private void linksUnten(GuiGraphics g, int mx, int my, float t) {
 		int rand = width < 480 ? 10 : 16;
 		int b = Math.min(190, width - 224 - 3 * rand);
-		if (b < 120) return;   // zu schmal: das Spielen-Feld hat Vorrang
+		if (b < 120) return;
 		float k = Ui.rein(t, 0.2f, 0.45f);
 		Ui.deck = k;
 		float x = rand - (1 - k) * 16;
@@ -470,11 +436,9 @@ public class BambusTitelScreen extends Screen {
 		}
 	}
 
-	/** Ganz unten: Pflichthinweis, Version und der Weg zum normalen Minecraft-Menü. */
 	private void fuss(GuiGraphics g, int mx, int my, float t) {
 		Ui.deck = Ui.rein(t, 0.35f, 0.5f);
 		int rand = width < 480 ? 10 : 16;
-		// Pflichthinweis nach den Minecraft-Markenrichtlinien von Mojang
 		Ui.text(g, font, "Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.",
 				rand, height - 13, 0.55f, Ui.sehrLeise());
 		String vanilla = "Minecraft-Menü";
@@ -492,7 +456,6 @@ public class BambusTitelScreen extends Screen {
 		Ui.text(g, font, version, sx - 10 - versB, vy + 1, 0.55f, Ui.sehrLeise());
 	}
 
-	/** Kleiner Umschalter „Neu | Klassisch“, rechtsbündig bis {@code rechts}. Gibt die linke Kante zurück. */
 	private float designSchalter(GuiGraphics g, int mx, int my, float rechts, float y) {
 		String[] namen = {"Neu", "Klassisch"};
 		float s = 0.6f, h = 12, pad = 6;
@@ -501,7 +464,7 @@ public class BambusTitelScreen extends Screen {
 		float x = rechts - gesamt;
 		Ui.rund(g, x, y, gesamt, h, Ui.radiusKlein(), MenüStil.kompakt() ? 0x99000000 : 0x660B0F14);
 		Ui.rundRand(g, x, y, gesamt, h, Ui.radiusKlein(), 1, Ui.rand(0));
-		Ui.rund(g, x + 1, y + 1, b[0], h - 2, Math.max(0, Ui.radiusKlein() - 1), Ui.akzent());   // „Neu“ ist hier gewählt
+		Ui.rund(g, x + 1, y + 1, b[0], h - 2, Math.max(0, Ui.radiusKlein() - 1), Ui.akzent());
 		Ui.text(g, font, namen[0], x + 1 + pad, y + 3, s, Ui.aufAkzent());
 		float kx = x + 1 + b[0];
 		boolean ueber = Neon.ueber(mx, my, Math.round(kx), Math.round(y), Math.round(b[1]), Math.round(h));
@@ -521,8 +484,6 @@ public class BambusTitelScreen extends Screen {
 		return 0xFF000000 | (r << 16) | (gr << 8) | bl;
 	}
 
-	// ============================================================ Eingabe
-
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
 		if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && ziele.klick(e.x(), e.y())) {
@@ -538,7 +499,7 @@ public class BambusTitelScreen extends Screen {
 			spielen();
 			return true;
 		}
-		if (k == com.mojang.blaze3d.platform.InputConstants.KEY_TAB) {   // Tab: Einzelspieler ⇄ Mehrspieler
+		if (k == com.mojang.blaze3d.platform.InputConstants.KEY_TAB) {
 			modus(!mehrspieler());
 			return true;
 		}

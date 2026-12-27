@@ -6,15 +6,10 @@ import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * Zeichnet einen Quader, der in der Mitte abknickt – Arm mit Ellenbogen, Bein mit Knie. Jede Seitenfläche wird am
- * Gelenk geteilt; beide Hälften treffen sich auf der Winkelhalbierenden, darum entsteht weder Lücke noch Überlappung.
- */
 public final class Knick {
 
 	private Knick() {}
 
-	/** Drehung des unteren Teils: um eine waagerechte Achse, die {@code richtung} dreht. */
 	public static Quaternionf drehung(float beuge, float richtung) {
 		return new Quaternionf().rotateAxis(beuge, (float) Math.cos(richtung), 0, (float) Math.sin(richtung));
 	}
@@ -22,7 +17,7 @@ public final class Knick {
 	public static void zeichne(PoseStack.Pose pose, VertexConsumer ziel, ModelPart.Cube q, int licht, int overlay, int farbe,
 							   float beuge, float richtung, float hoehe) {
 		float teilung = (hoehe - q.minY) / (q.maxY - q.minY);
-		if (teilung <= 0 || teilung >= 1) {   // das Gelenk liegt nicht in diesem Quader
+		if (teilung <= 0 || teilung >= 1) {
 			q.compile(pose, ziel, licht, overlay, farbe);
 			return;
 		}
@@ -44,7 +39,6 @@ public final class Knick {
 	private record Rechner(PoseStack.Pose pose, VertexConsumer ziel, int licht, int overlay, int farbe, Quaternionf drehung,
 						   float schraege, float bx, float bz, float cx, float cy, float cz) {
 
-		/** Eine Fläche oder – bei Seitenflächen (geteilt) – ihre obere bzw. untere Hälfte. */
 		void flaeche(ModelPart.Polygon f, boolean untere, boolean geteilt, float mitte, float teilung) {
 			Vector3f n = new Vector3f(f.normal());
 			if (untere) drehung.transform(n);
@@ -59,7 +53,6 @@ public final class Knick {
 			}
 		}
 
-		/** Ecke auf der Schnittfläche am Gelenk (anteil = wie weit von v zum Partner am anderen Ende der Kante). */
 		private void am(ModelPart.Vertex v, ModelPart.Vertex partner, float anteil, Vector3f n) {
 			float x = v.x() - cx, z = v.z() - cz;
 			ecke(new Vector3f(v.x(), cy - (x * bx + z * bz) * schraege, v.z()),

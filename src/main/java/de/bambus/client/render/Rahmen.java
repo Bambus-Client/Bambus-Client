@@ -1,10 +1,5 @@
 package de.bambus.client.render;
 
-/**
- * Kleine 3D-Transformation (Drehung + Verschiebung) für selbst gebaute Geometrie wie Flügel und Umhang.
- * Funktioniert wie ein PoseStack: jede Drehung/Verschiebung wirkt im aktuellen (schon gedrehten) Rahmen.
- * Winkel in Grad. Drehmatrizen wie in CSS/DOMMatrix, damit die Werte aus der Web-Vorschau direkt passen.
- */
 final class Rahmen {
 
 	private final float[] m = {1, 0, 0, 0, 1, 0, 0, 0, 1};
@@ -45,19 +40,16 @@ final class Rahmen {
 		return mal(c, -s, 0, s, c, 0, 0, 0, 1);
 	}
 
-	/** Spiegelt die x-Achse (für den linken Flügel: faktor -1). */
 	Rahmen spiegelX(float faktor) {
 		return mal(faktor, 0, 0, 0, 1, 0, 0, 0, 1);
 	}
 
-	/** Wendet den Rahmen auf einen Punkt an; Ergebnis in ziel[0..2]. */
 	void punkt(float x, float y, float z, float[] ziel, int ab) {
 		ziel[ab] = m[0] * x + m[1] * y + m[2] * z + tx;
 		ziel[ab + 1] = m[3] * x + m[4] * y + m[5] * z + ty;
 		ziel[ab + 2] = m[6] * x + m[7] * y + m[8] * z + tz;
 	}
 
-	/** Wendet nur die Drehung an (für Normalen). */
 	void richtung(float x, float y, float z, float[] ziel, int ab) {
 		ziel[ab] = m[0] * x + m[1] * y + m[2] * z;
 		ziel[ab + 1] = m[3] * x + m[4] * y + m[5] * z;

@@ -27,13 +27,6 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
 
-/**
- * Emote-Creator (nur für Entwickler): Haltungen auf einer Zeitleiste setzen, dazwischen bewegt sich der Spieler weich.
- *
- * <p>Links steht das eigene Modell, dessen Körperteile man direkt greift und dreht ({@link FigurGriffe}), rechts die
- * Regler für das gewählte Körperteil, der Beat und die Angaben zum Emote samt Preis, unten die Zeitleiste. Wer etwas
- * bewegt, ändert das Schlüsselbild an der aktuellen Stelle – gibt es dort keins, entsteht es von selbst.</p>
- */
 public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 
 	private static final int[] PALETTE = {0xFF3DFF8A, 0xFF6BFFB0, 0xFF00E5FF, 0xFF38BDF8, 0xFF2B6BFF, 0xFFB06BFF,
@@ -43,45 +36,40 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 
 	private enum Reiter { POSE, BEAT, ANGABEN }
 
-	/** Ein Regler auf dem Bildschirm (für Ziehen und Mausrad). */
 	private record Regler(Kanal kanal, float x, float y, float b, float h) {}
 
-	/** Kopierte Haltung – bleibt auch für das nächste Emote erhalten. */
 	private static float[] zwischenablage;
 	private static boolean beidseitig = true;
 
 	private final Screen eltern;
 	private final Ui.Ziele ziele = new Ui.Ziele();
 	private EmoteEntwurf entwurf;
-	private String id;                       // null = noch nie gespeichert
-	private String gespeichert;              // Stand der Datei (JSON), um Änderungen zu erkennen
-	/** Zeigt immer den aktuellen Entwurf; die Schleife rechnet {@link EmoteEntwurf#werteBei} selbst. */
+	private String id;
+	private String gespeichert;
 	private Emote vorschau;
 
 	private final Deque<String> zurueck = new ArrayDeque<>(), vor = new ArrayDeque<>();
 	private Reiter reiter = Reiter.POSE;
 	private Kanal.Teil teil = Kanal.Teil.R_ARM;
 	private Bild gewaehlt;
-	private float zeit;                      // läuft beim Abspielen über das Ende hinaus weiter (für den Beat)
+	private float zeit;
 	private boolean laeuft;
 	private long letztesBild;
 	private int letzterSchritt = -1;
 	private final FigurGriffe griffe = new FigurGriffe(this);
-	private String zugStart;                 // Stand vor dem laufenden Zug an der Figur
-	private boolean verlassen;               // fragt gerade, was mit den Änderungen passieren soll
+	private String zugStart;
+	private boolean verlassen;
 
 	private EditBox nameFeld, textFeld, preisFeld;
-	private Object griff;                    // was gerade gezogen wird: Regler, Bild, "zeit" oder "figur"
+	private Object griff;
 	private Regler[] regler = new Regler[0];
 	private boolean shift;
 	private String tipp;
 
-	// Aufteilung (wird in render berechnet)
 	private int vx, vy, vb, vh, rx, rb, zy;
 	private float spurX, spurY, spurB;
 	private float beatX, beatY, beatB, beatH;
 
-	/** @param id  Id des eigenen Emotes, das bearbeitet wird – null für ein neues */
 	public EmoteCreatorScreen(Screen eltern, EmoteEntwurf entwurf, String id) {
 		super(Component.literal(Sprache.t("Emote-Creator")));
 		this.eltern = eltern;
@@ -102,7 +90,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		textFeld = feld(textFeld, 60, "Beschreibung", entwurf.beschreibung, t -> entwurf.beschreibung = t.trim());
 		preisFeld = feld(preisFeld, 4, "Preis", String.valueOf(entwurf.preis), t -> {
 			String ziffern = t.replaceAll("[^0-9]", "");
-			if (!ziffern.equals(t)) preisFeld.setValue(ziffern);   // meldet sich gleich noch einmal, dann ohne Buchstaben
+			if (!ziffern.equals(t)) preisFeld.setValue(ziffern);
 			else entwurf.preis = t.isEmpty() ? 0 : Integer.parseInt(t);
 		});
 	}
@@ -119,15 +107,12 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		return f;
 	}
 
-	// ================================================================== Zeit
-
 	private float stelle() {
 		float d = entwurf.dauer;
 		if (!laeuft) return zeit;
-		return entwurf.schleife ? zeit % d : Math.min(zeit % (d + 0.6f), d);   // einmalige Emotes: am Ende kurz stehen bleiben
+		return entwurf.schleife ? zeit % d : Math.min(zeit % (d + 0.6f), d);
 	}
 
-	/** Raster der Zeitleiste: ein Achtel des Beats, ohne Beat 0,05 Sekunden. */
 	private float raster() {
 		return entwurf.takt != null ? entwurf.takt.ticksProAchtel() / 20f : 0.05f;
 	}
@@ -168,9 +153,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		letztesBild = jetzt;
 	}
 
-	// ================================================================== Ändern
-
-	/** Vor jeder Änderung aufrufen: merkt sich den Stand für „Rückgängig“. */
 	private void merken() {
 		String stand = entwurf.alsJson();
 		if (stand.equals(zurueck.peek())) return;
@@ -181,14 +163,13 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 
 	private void rueckgaengig(Deque<String> von, Deque<String> nach) {
 		String jetzt = entwurf.alsJson();
-		while (jetzt.equals(von.peek())) von.pop();   // Klick ohne Änderung
+		while (jetzt.equals(von.peek())) von.pop();
 		if (von.isEmpty()) return;
 		nach.push(jetzt);
 		laeuft = false;
 		lade(EmoteEntwurf.ausJson(von.pop()));
 	}
 
-	/** Entwurf austauschen und die Textfelder nachziehen. */
 	private void lade(EmoteEntwurf neu) {
 		zeit = Math.min(zeit, neu.dauer);
 		uebernimm(neu);
@@ -197,7 +178,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		preisFeld.setValue(String.valueOf(neu.preis));
 	}
 
-	/** Das Schlüsselbild, das die Regler gerade ändern (wird bei Bedarf angelegt). */
 	private Bild bild() {
 		if (laeuft) springe(einrasten(stelle()));
 		if (gewaehlt == null) gewaehlt = entwurf.bildAnlegen(zeit);
@@ -206,13 +186,11 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 
 	private void setze(Kanal k, float wert) {
 		Bild b = bild();
-		if (b == null) return;   // Höchstzahl an Bildern erreicht
+		if (b == null) return;
 		wert = Math.max(-k.grenze, Math.min(k.grenze, wert));
 		b.werte[k.ordinal()] = wert;
 		if (beidseitig) b.werte[k.gegenueber().ordinal()] = wert;
 	}
-
-	// ------------------------------------------------------------ für die Griffe an der Figur
 
 	@Override
 	public float[] werte() {
@@ -269,7 +247,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		springe(ziel.zeit);
 	}
 
-	/** Länger oder kürzer; mit Shift wird die ganze Bewegung mitgestreckt. */
 	private void laenge(int richtung) {
 		float alt = entwurf.dauer, schritt = entwurf.takt != null ? raster() * 2 : 0.1f;
 		float neu = Math.max(EmoteEntwurf.MIN_DAUER, Math.min(EmoteEntwurf.MAX_DAUER, Math.round(alt / schritt + richtung) * schritt));
@@ -313,8 +290,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 			Hinweise.zeige("x", "Kein Emote in der Zwischenablage", "Kopiere zuerst den Inhalt einer Emote-Datei", Ui.ROT);
 		}
 	}
-
-	// ================================================================== Zeichnen
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
@@ -392,12 +367,11 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		if (36 + fb + 70 < x && neu) Ui.text(g, font, "Nicht gespeichert", 36 + fb + 8, 17, 0.7f, Ui.leise());
 	}
 
-	/** Der Spieler auf der Bühne: Körperteile greifen, Ringe drehen, leere Fläche dreht die Ansicht. */
 	private void buehne(GuiGraphics g, int mx, int my) {
 		flaeche(g, vx, vy, vb, vh);
 		Ui.rund(g, vx + 4, vy + 4, vb - 8, vh - 8, 6, Farben.alpha(entwurf.farbe, 16));
 		vorschauFarbe();
-		boolean anfassen = minecraft.player != null && !laeuft && !verlassen;   // ohne Welt gibt es nur die Strichfigur
+		boolean anfassen = minecraft.player != null && !laeuft && !verlassen;
 		griffe.zeichne(g, font, griffe.aktiv() ? mx : ueberKnopf(mx, my) ? -1 : mx, my, vx + 3, vy + 3, vb - 6, vh - 6, vorschau, stelle(), anfassen);
 		String[][] ansichten = {{"Vorn", "0", "4"}, {"Seite", "90", "4"}, {"Hinten", "180", "4"}, {"Oben", "0", "90"}};
 		float x = vx + 8;
@@ -406,34 +380,30 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 			knopf(g, mx, my, x, vy + vh - 22, b, 15, a[0], null, griffe.istAnsicht(grad, hoch), "ansicht" + a[0], null, () -> griffe.ansicht(grad, hoch));
 			x += b + 4;
 		}
-		if (griffe.aktiv() || vh < 180) return;   // auf kleinen Bildschirmen läge der Hinweis auf der Figur
+		if (griffe.aktiv() || vh < 180) return;
 		String[] info = minecraft.player == null ? new String[]{"In einer Welt kannst du hier", "deinen Spieler direkt bewegen"}
 				: laeuft ? new String[]{"Anhalten, um die", "Figur zu bewegen"}
 				: new String[]{"Körperteil ziehen, Ringe drehen", "Leere Fläche: Ansicht", "Mausrad: Zoom"};
 		for (int i = 0; i < info.length; i++) Ui.text(g, font, Ui.kuerzen(font, info[i], 0.7f, vb - 16), vx + 9, vy + 9 + i * 10, 0.7f, Ui.sehrLeise());
 	}
 
-	/** Liegt die Maus auf den Knöpfen der Bühne? Dann gehört der Klick nicht der Figur. */
 	private boolean ueberKnopf(double mx, double my) {
 		return my >= vy + vh - 24 && mx < vx + 170;
 	}
 
-	private void vorschauFarbe() {   // die Strichfigur im Hauptmenü benutzt die Farbe des Emotes
+	private void vorschauFarbe() {
 		if (vorschau.farbe() != entwurf.farbe) {
 			vorschau = new Emote("", "", "", entwurf.farbe, true, 0, 0, vorschau.bewegung(), null, null);
 		}
 	}
 
-	// ------------------------------------------------------------ Pose
-
 	private void pose(GuiGraphics g, int mx, int my, int y) {
-		boolean eng = vh < 143;   // sonst läge „Ganz“ unter den Knöpfen
+		boolean eng = vh < 143;
 		puppe(g, mx, my, rx + 10, eng ? y - 2 : y, eng);
 		float x = rx + 66, b = rb - 66 - 10;
 		Ui.text(g, font, beidseitig && teil.paar != null ? teil.paar : teil.titel, x, y, 0.85f, Ui.akzentText());
 		float[] werte = werte();
 		java.util.List<Regler> neu = new java.util.ArrayList<>();
-		// Platz nach unten auf die Regler verteilen, damit sie auf großen Bildschirmen leichter zu treffen sind
 		float ry = y + 12, abstand = Math.max(23, Math.min(32, (vh - 33 - 12 - 26) / 3f));
 		for (Kanal k : Kanal.values()) {
 			if (k.teil != teil) continue;
@@ -453,7 +423,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 			float[] grund = Kanal.grundhaltung();
 			for (Kanal k : Kanal.values()) if (k.teil == teil) setze(k, grund[k.ordinal()]);
 		});
-		if (vy + vh - ky < 62) return;   // darunter, wenn Platz ist: wie es geht
+		if (vy + vh - ky < 62) return;
 		String[] hilfe = {"G greifen · R drehen · X Y Z Achse · Strg: 5°-Schritte", "Mittlere Maustaste: Ansicht (Shift: verschieben)",
 				"Mausrad auf einem Regler: fein einstellen", "Das Schlüsselbild entsteht von selbst"};
 		for (int i = 0; i < hilfe.length; i++) Ui.textMitte(g, font, Ui.kuerzen(font, hilfe[i], 0.7f, rb - 16), rx + rb / 2f, ky + 25 + i * 10, 0.7f, Ui.sehrLeise());
@@ -470,7 +440,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		if (b != null) System.arraycopy(zwischenablage, 0, b.werte, 0, zwischenablage.length);
 	}
 
-	/** Anklickbare Figur zur Wahl des Körperteils (von vorn gesehen: ihr rechter Arm ist links). */
 	private void puppe(GuiGraphics g, int mx, int my, float x, float y, boolean eng) {
 		koerperteil(g, mx, my, Kanal.Teil.KOPF, x + 15, y, 16, 16);
 		koerperteil(g, mx, my, Kanal.Teil.KOERPER, x + 13, y + 18, 20, 24);
@@ -499,7 +468,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		boolean aktiv = griff instanceof Regler a && a.kanal() == r.kanal();
 		float hv = Ui.weich("creator-regler:" + r.kanal(), aktiv || mx >= r.x() && my >= r.y() && mx < r.x() + r.b() && my < r.y() + r.h());
 		String zahl = FigurGriffe.zahl(r.kanal(), wert);
-		int farbe = r.kanal().achse().farbe;   // wie der Ring an der Figur
+		int farbe = r.kanal().achse().farbe;
 		Ui.kreis(g, r.x() + 2, r.y() + 4, 2, farbe);
 		Ui.text(g, font, r.kanal().titel, r.x() + 7, r.y() + 1, 0.72f, Ui.mische(Ui.leise(), Ui.text(), hv));
 		Ui.text(g, font, zahl, r.x() + r.b() - Ui.breite(font, zahl, 0.72f), r.y() + 1, 0.72f, Ui.text());
@@ -511,8 +480,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		Ui.rund(g, mitte - 0.5f, sy - 1, 1, 5, 0, 0x60FFFFFF);
 		Ui.kreis(g, knauf, sy + 1.5f, 3.5f + hv, 0xFFFFFFFF);
 	}
-
-	// ------------------------------------------------------------ Beat
 
 	private void beat(GuiGraphics g, int mx, int my, int y) {
 		Takt t = entwurf.takt;
@@ -542,7 +509,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 				int leer = i / 4 % 2 == 0 ? 0x2AFFFFFF : 0x18FFFFFF;
 				Ui.rund(g, cx + 0.5f, zeileY + 1, zb - 1, beatH - 2, 2, c == '.' ? (ueber ? 0x50FFFFFF : leer)
 						: Farben.alpha(i == spielt ? 0xFFFFFFFF : Ui.mische(Ui.akzent(), entwurf.farbe, s / 5f), 215));
-				if (c != '.' && s >= 3) {   // Tonhöhe als Strich
+				if (c != '.' && s >= 3) {
 					float hoch = Math.max(0, Math.min(1, (c - 'a') / 24f));
 					Ui.rund(g, cx + 1.5f, zeileY + beatH - 4 - hoch * (beatH - 6), zb - 3, 1.5f, 0, 0xFF0A1017);
 				}
@@ -585,14 +552,11 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		entwurf.takt = new Takt(Math.max(2, Math.min(12, t.ticksProAchtel() + um)), t.kick(), t.snare(), t.hat(), t.bass(), t.melodie());
 	}
 
-	/** Feld des Beat-Rasters unter der Maus als {Spur, Schritt} – oder null. */
 	private int[] beatFeld(double mx, double my) {
 		if (reiter != Reiter.BEAT || beatB <= 0 || mx < beatX || my < beatY) return null;
 		int i = (int) ((mx - beatX) / (beatB / SCHRITTE)), s = (int) ((my - beatY) / beatH);
 		return i < SCHRITTE && s < SPUREN.length ? new int[]{s, i} : null;
 	}
-
-	// ------------------------------------------------------------ Angaben
 
 	private void angaben(GuiGraphics g, int mx, int my, int y) {
 		float x = rx + 10, b = rb - 20;
@@ -613,7 +577,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		knopf(g, mx, my, x, y + 40, b / 2 - 2, 15, "Endlos", null, entwurf.schleife, "endlos", "Läuft, bis du dich bewegst", () -> schleife(true));
 		knopf(g, mx, my, x + b / 2 + 2, y + 40, b / 2 - 2, 15, "Einmalig", null, !entwurf.schleife, "einmal", "Endet von selbst", () -> schleife(false));
 
-		if (y + 86 > vy + vh) return;   // kleiner Bildschirm: Partikel und Weitergeben passen nicht mehr
+		if (y + 86 > vy + vh) return;
 		Ui.text(g, font, "Partikel", x, y + 61, 0.7f, Ui.leise());
 		float eb = (b - 9) / 4;
 		for (int i = 0; i < EmoteEntwurf.EFFEKTE.length; i++) {
@@ -638,7 +602,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		});
 	}
 
-	/** Preis in Blättern: eintippen, mit − und + (Shift: große Schritte) oder dem Mausrad. */
 	private void preis(GuiGraphics g, int mx, int my, float x, float y, float b) {
 		Ui.text(g, font, "Preis", x, y + 5, 0.7f, Ui.leise());
 		float px = x + 30, fb = Math.min(74, b - 30 - 38 - 44);
@@ -652,7 +615,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 
 	private void aenderePreis(int richtung) {
 		int stufe = shift ? 100 : 10;
-		setzePreis((richtung > 0 ? entwurf.preis / stufe + 1 : (entwurf.preis - 1) / stufe) * stufe);   // auf runde Zahlen
+		setzePreis((richtung > 0 ? entwurf.preis / stufe + 1 : (entwurf.preis - 1) / stufe) * stufe);
 	}
 
 	private void setzePreis(int neu) {
@@ -664,8 +627,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		merken();
 		entwurf.schleife = an;
 	}
-
-	// ------------------------------------------------------------ Zeitleiste
 
 	private void zeitleiste(GuiGraphics g, int mx, int my) {
 		flaeche(g, 8, zy, width - 16, 56);
@@ -702,7 +663,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		spurY = zy + 40;
 		Ui.rund(g, spurX - 5, spurY - 9, spurB + 10, 18, 5, 0x24FFFFFF);
 		float schritt = entwurf.takt != null ? raster() : 0.1f;
-		int jeder = Math.max(1, (int) Math.ceil(3 / (schritt / entwurf.dauer * spurB)));   // Striche nie enger als 3 Pixel
+		int jeder = Math.max(1, (int) Math.ceil(3 / (schritt / entwurf.dauer * spurB)));
 		for (int i = 0; i * schritt <= entwurf.dauer + 0.001f; i += jeder) {
 			boolean stark = i % (entwurf.takt != null ? 4 : 5) == 0;
 			Ui.rund(g, xBei(i * schritt) - 0.25f, spurY + (stark ? 2 : 5), 0.5f, stark ? 6 : 3, 0, stark ? 0x70FFFFFF : 0x38FFFFFF);
@@ -722,7 +683,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 	}
 
 	private static void raute(GuiGraphics g, float x, float y, float r, int farbe) {
-		int s = 8;   // feiner zeichnen, als die GUI-Pixel erlauben
+		int s = 8;
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().rotate((float) Math.PI / 4);
@@ -742,7 +703,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 	}
 
 	private Bild bildUnter(double mx, double my) {
-		if (Math.abs(my - spurY) > 7) return null;   // darüber sitzt der Griff der Zeit
+		if (Math.abs(my - spurY) > 7) return null;
 		Bild nah = null;
 		for (Bild b : entwurf.bilder) {
 			double weg = Math.abs(xBei(b.zeit) - mx);
@@ -750,8 +711,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		}
 		return nah;
 	}
-
-	// ------------------------------------------------------------ Hilfe und Frage
 
 	private void tippZeichnen(GuiGraphics g, int mx, int my) {
 		int b = Ui.breite(font, tipp, 0.7f) + 10;
@@ -771,7 +730,7 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		Ui.Art[] arten = {Ui.Art.NORMAL, Ui.Art.GEFAHR, Ui.Art.HAUPT};
 		Runnable[] aktionen = {() -> verlassen = false, () -> minecraft.setScreen(eltern), () -> {
 			speichere();
-			if (!geaendert()) minecraft.setScreen(eltern);   // sonst hat das Speichern nicht geklappt
+			if (!geaendert()) minecraft.setScreen(eltern);
 			else verlassen = false;
 		}};
 		for (int i = 0; i < 3; i++) {
@@ -780,8 +739,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 			ziele.add("creator-frage" + i, kx, y + 46, kb, 20, aktionen[i]);
 		}
 	}
-
-	// ================================================================== Eingabe
 
 	@Override
 	public void onClose() {
@@ -801,13 +758,13 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
 		shift = e.hasShiftDown();
-		if (griffe.perTaste()) {   // G oder R: Klick übernimmt, rechte Maustaste bricht ab
+		if (griffe.perTaste()) {
 			if (e.button() == InputConstants.MOUSE_BUTTON_LEFT) griffe.fertig();
 			else griffe.abbrechen();
 			return true;
 		}
 		if (e.button() != InputConstants.MOUSE_BUTTON_LEFT) {
-			if (griffe.aktiv()) {   // während des Ziehens: zurück
+			if (griffe.aktiv()) {
 				griffe.abbrechen();
 				griff = null;
 				return true;
@@ -849,18 +806,17 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		return true;
 	}
 
-	/** Bewegt, was gerade gegriffen ist, an die Mausposition. */
 	private void ziehe(double mx) {
 		if (griff instanceof Regler r) {
 			Kanal k = r.kanal();
 			float wert = (float) ((mx - r.x() - 4) / (r.b() - 8) * 2 - 1) * k.grenze;
 			float stufe = k.inBloecken() ? 0.05f : k.grenze > 180 ? 5 : 1;
 			wert = Math.round(wert / stufe) * stufe;
-			setze(k, Math.abs(wert) < k.grenze * 0.02f ? 0 : wert);   // rastet in der Mitte ein
+			setze(k, Math.abs(wert) < k.grenze * 0.02f ? 0 : wert);
 		} else if (griff instanceof Bild b) {
 			float neu = einrasten(zeitBei(mx));
 			Bild da = entwurf.bildBei(neu);
-			if (da != null && da != b) return;   // dort liegt schon ein Bild
+			if (da != null && da != b) return;
 			b.zeit = neu;
 			entwurf.sortiere();
 			zeit = neu;
@@ -962,7 +918,6 @@ public class EmoteCreatorScreen extends Screen implements FigurGriffe.Entwurf {
 		return super.keyPressed(e);
 	}
 
-	/** Buchstabe, der auf der Taste steht: Z und Y liegen auf deutschen Tastaturen vertauscht. */
 	private static String buchstabe(KeyEvent e) {
 		return InputConstants.getKey(e).getDisplayName().getString().toLowerCase(Locale.ROOT);
 	}

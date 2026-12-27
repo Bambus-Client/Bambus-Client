@@ -11,14 +11,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Ein kleiner 3D-Zeichner für die Minecraft-Spielfigur (ohne Bibliotheken).
- * Jede Würfelseite wird mit einer affinen Abbildung aus dem Skin-Bild gezeichnet,
- * von hinten nach vorne sortiert (Maleralgorithmus).
- *
- * Modell-Koordinaten in Minecraft-Pixeln: y nach oben (Füße bei 0),
- * +z zeigt nach vorne (Gesicht), -x ist die rechte Seite der Figur.
- */
 final class Spielermodell {
 
 	private BufferedImage skin;
@@ -39,7 +31,6 @@ final class Spielermodell {
 	void setCape(BufferedImage bild) {
 		if (bild == capeQuelle) return;
 		capeQuelle = bild;
-		// HD-Umhänge halbieren: So groß ist die Figur nie, und feine Linien flimmern sonst
 		this.cape = bild == null ? null : bild.getWidth() < 1280 ? argb(bild)
 				: KosmetikBild.verkleinert(bild, bild.getWidth() / 2, bild.getHeight() / 2);
 		schattiert.clear();
@@ -53,7 +44,6 @@ final class Spielermodell {
 
 	private final java.util.Map<Integer, BufferedImage> farbBilder = new java.util.HashMap<>();
 
-	/** Ein einfarbiger Quader in Modell-Koordinaten (y nach oben, vorne = +z), beidseitig gezeichnet. */
 	private void farbQuader(List<Flaeche> f, double x0, double y0, double z0, double x1, double y1, double z1, int argb) {
 		BufferedImage bild = farbBilder.computeIfAbsent(argb, c -> {
 			BufferedImage b = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
@@ -71,7 +61,6 @@ final class Spielermodell {
 
 	private boolean fluegelBlock;
 
-	/** Blockbench-Stil: vier starre Platten mit groben Pixeln statt zwei weicher Flächen. */
 	void setFluegelBlock(boolean block) {
 		if (block == fluegelBlock) return;
 		this.fluegelBlock = block;
@@ -84,7 +73,6 @@ final class Spielermodell {
 		setFluegel(bild, 1, 12);
 	}
 
-	/** groesse: Faktor auf Breite und Höhe (1 = normal); schulter: Höhe der Schulter im 2:1-Bild, 0 (oben) bis 64. */
 	void setFluegel(BufferedImage bild, double groesse, double schulter) {
 		this.fluegelGroesse = groesse;
 		this.fluegelSchulter = schulter;
@@ -94,16 +82,14 @@ final class Spielermodell {
 		schattiert.clear();
 	}
 
-	// ================================================================ Geometrie
-
 	private static final class Flaeche {
-		final double[] tl, tr, bl;     // Ecken im Modell: oben links, oben rechts, unten links
+		final double[] tl, tr, bl;
 		final BufferedImage bild;
 		final String schluessel;
 		final int u, v, b, h;
 		final float helligkeit;
 		final boolean beidseitig;
-		final double einheit;   // Breite des UV-Rasters (64 bei Skin und Cape)
+		final double einheit;
 		double tiefe;
 		double[] sTl, sTr, sBl;
 
@@ -124,19 +110,18 @@ final class Spielermodell {
 		}
 	}
 
-	/** Ein Quader mit Minecraft-Textur-Netz ab (u, v) und Größe W×H×D. */
 	private void quader(List<Flaeche> liste, BufferedImage bild, String sk,
 						double x0, double y0, double z0, double x1, double y1, double z1,
 						int u, int v, int w, int h, int d, double aufblasen, Drehung drehung) {
 		x0 -= aufblasen; y0 -= aufblasen; z0 -= aufblasen;
 		x1 += aufblasen; y1 += aufblasen; z1 += aufblasen;
 		double[][] p = {
-				{x0, y1, z1}, {x1, y1, z1}, {x0, y0, z1},   // vorne
-				{x1, y1, z0}, {x0, y1, z0}, {x1, y0, z0},   // hinten
-				{x0, y1, z0}, {x0, y1, z1}, {x0, y0, z0},   // rechte Seite (-x)
-				{x1, y1, z1}, {x1, y1, z0}, {x1, y0, z1},   // linke Seite (+x)
-				{x0, y1, z0}, {x1, y1, z0}, {x0, y1, z1},   // oben
-				{x0, y0, z1}, {x1, y0, z1}, {x0, y0, z0},   // unten
+				{x0, y1, z1}, {x1, y1, z1}, {x0, y0, z1},
+				{x1, y1, z0}, {x0, y1, z0}, {x1, y0, z0},
+				{x0, y1, z0}, {x0, y1, z1}, {x0, y0, z0},
+				{x1, y1, z1}, {x1, y1, z0}, {x1, y0, z1},
+				{x0, y1, z0}, {x1, y1, z0}, {x0, y1, z1},
+				{x0, y0, z1}, {x1, y0, z1}, {x0, y0, z0},
 		};
 		if (drehung != null) {
 			for (double[] punkt : p) {
@@ -158,7 +143,6 @@ final class Spielermodell {
 		}
 	}
 
-	/** Drehung um einen Punkt (für Cape-Schwung und um 180°). */
 	private static final class Drehung {
 		final double px, py, pz, xRot, yRot;
 
@@ -189,18 +173,16 @@ final class Spielermodell {
 		if (skin == null) {
 			return f;
 		}
-		boolean alt = skin.getHeight() == 32; // altes 64×32-Format ohne eigene linke Seite
+		boolean alt = skin.getHeight() == 32;
 		int arm = schmal ? 3 : 4;
 
-		// Grundkörper
-		quader(f, skin, "s", -4, 24, -4, 4, 32, 4, 0, 0, 8, 8, 8, 0, null);                 // Kopf
-		quader(f, skin, "s", -4, 12, -2, 4, 24, 2, 16, 16, 8, 12, 4, 0, null);              // Körper
-		quader(f, skin, "s", -4 - arm, 12, -2, -4, 24, 2, 40, 16, arm, 12, 4, 0, null);     // rechter Arm
+		quader(f, skin, "s", -4, 24, -4, 4, 32, 4, 0, 0, 8, 8, 8, 0, null);
+		quader(f, skin, "s", -4, 12, -2, 4, 24, 2, 16, 16, 8, 12, 4, 0, null);
+		quader(f, skin, "s", -4 - arm, 12, -2, -4, 24, 2, 40, 16, arm, 12, 4, 0, null);
 		quader(f, skin, "s", 4, 12, -2, 4 + arm, 24, 2, alt ? 40 : 32, alt ? 16 : 48, arm, 12, 4, 0, null);
-		quader(f, skin, "s", -4, 0, -2, 0, 12, 2, 0, 16, 4, 12, 4, 0, null);                // rechtes Bein
+		quader(f, skin, "s", -4, 0, -2, 0, 12, 2, 0, 16, 4, 12, 4, 0, null);
 		quader(f, skin, "s", 0, 0, -2, 4, 12, 2, alt ? 0 : 16, alt ? 16 : 48, 4, 12, 4, 0, null);
 
-		// Zweite Ebene (Hut, Jacke, Ärmel, Hose)
 		quader(f, skin, "s", -4, 24, -4, 4, 32, 4, 32, 0, 8, 8, 8, 0.5, null);
 		if (!alt) {
 			quader(f, skin, "s", -4, 12, -2, 4, 24, 2, 16, 32, 8, 12, 4, 0.25, null);
@@ -210,8 +192,6 @@ final class Spielermodell {
 			quader(f, skin, "s", 0, 0, -2, 4, 12, 2, 0, 48, 4, 12, 4, 0.25, null);
 		}
 
-		// Cape: hängt hinter dem Rücken, schwingt leicht. Wie im Spiel um 180° gedreht,
-		// damit die Außenseite (Pixel 1..10) nach hinten zeigt.
 		if (cape != null) {
 			double schwung = 0.16 + 0.05 * Math.sin(zeit * 2.2);
 			Drehung d180 = new Drehung(0, 24, -2.5, 0, Math.PI);
@@ -226,24 +206,22 @@ final class Spielermodell {
 			f.addAll(capeFlaechen);
 		}
 
-		// Flügel: je zwei Flächen (Innen- und Außenteil) mit Gelenk, der Außenteil schwingt nach
 		if (fluegel != null) {
 			double tt = zeit * 2.4;
 			double innen = 0.40 + 0.20 * Math.sin(tt);
 			double aussen = 0.50 + 0.30 * Math.sin(tt - 0.7);
 			double hub = 0.9 * Math.sin(tt - 0.4);
 			int w = fluegel.getWidth(), h = fluegel.getHeight();
-			boolean breitesBild = w >= h * 1.6;   // 3D-Flügel seit 3.3: Bild 2:1
+			boolean breitesBild = w >= h * 1.6;
 			double gr = fluegelGroesse;
 			double breite = (breitesBild ? 19 : 14) * gr;
 			double gelenk = 0.45;
 			int ug = (int) Math.round(w * gelenk);
 			double hoehe = breitesBild ? breite * h / w : 12 * gr;
-			double sitz = breitesBild ? (fluegelSchulter - 12) / 64 * hoehe : 0;   // Schulter bleibt am Rücken
+			double sitz = breitesBild ? (fluegelSchulter - 12) / 64 * hoehe : 0;
 			double oben0 = 24 + ((breitesBild ? 23.6 : 24.8) - 24) * gr + sitz, oben1 = 24 + ((breitesBild ? 27.0 : 30.4) - 24) * gr + sitz;
 			double obenG = oben0 + (oben1 - oben0) * gelenk + hub * 0.4;
 			for (int seite = -1; fluegelBlock && breitesBild && seite <= 1; seite += 2) {
-				// Blockbench-Stil: vier starre Platten, die stufig knicken; zwei Lagen wirken wie eine dicke Platte
 				int platten = 4;
 				double x = seite * 1.3, z = cape != null ? -3.6 : -2.6, oben = oben0;
 				for (int s = 0; s < platten; s++) {
@@ -267,15 +245,12 @@ final class Spielermodell {
 				double ze = z0 - breite * gelenk * Math.sin(innen);
 				double x1 = xe + seite * breite * (1 - gelenk) * Math.cos(aussen);
 				double z1 = ze - breite * (1 - gelenk) * Math.sin(aussen);
-				// Innenteil (Bild links bis zum Gelenk)
 				f.add(new Flaeche(new double[]{x0, oben0, z0}, new double[]{xe, obenG, ze}, new double[]{x0, oben0 - hoehe, z0},
 						fluegel, "f", 0, 0, ug, h, 0.95f, true, w));
-				// Außenteil (ab dem Gelenk bis zur Spitze)
 				f.add(new Flaeche(new double[]{xe, obenG, ze}, new double[]{x1, oben1 + hub, z1}, new double[]{xe, obenG - hoehe, ze},
 						fluegel, "f", ug, 0, w - ug, h, 0.95f, true, w));
 			}
 		}
-		// Hut: Maße aus HutModelle (Minecraft-Kopfkoordinaten) in Modellkoordinaten umrechnen
 		if (hut != null) {
 			HutModelle.baue(hut, (float) (zeit * 20), (x1, y1, z1, x2, y2, z2, farbe) ->
 					farbQuader(f, Math.min(x1, x2), 24 - Math.max(y1, y2), -Math.max(z1, z2),
@@ -284,14 +259,6 @@ final class Spielermodell {
 		return f;
 	}
 
-	// ================================================================== Zeichnen
-
-	/**
-	 * Zeichnet die Figur.
-	 * @param fx    Bildschirm-x der Fußmitte
-	 * @param fy    Bildschirm-y der Füße
-	 * @param massstab Bildschirmpixel pro Minecraft-Pixel
-	 */
 	void zeichne(Graphics2D g, double fx, double fy, double massstab, double yaw, double pitch, double zeit) {
 		List<Flaeche> flaechen = baue(zeit);
 		double cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -303,19 +270,15 @@ final class Spielermodell {
 			fl.sTl = projiziere(fl.tl, cy, sy, cp, sp, mitteY, fx, fy, massstab);
 			fl.sTr = projiziere(fl.tr, cy, sy, cp, sp, mitteY, fx, fy, massstab);
 			fl.sBl = projiziere(fl.bl, cy, sy, cp, sp, mitteY, fx, fy, massstab);
-			// Rückseiten weglassen (Bildschirm-Kreuzprodukt)
 			double ax = fl.sTr[0] - fl.sTl[0], ay = fl.sTr[1] - fl.sTl[1];
 			double bx = fl.sBl[0] - fl.sTl[0], by = fl.sBl[1] - fl.sTl[1];
 			double kreuz = ax * by - ay * bx;
 			if (kreuz <= 0 && !fl.beidseitig) {
 				continue;
 			}
-			// Seiten, die man genau von der Kante sieht, weglassen – manche Grafiktreiber
-			// zeichnen bei solchen fast flachen Abbildungen sonst falsche Flächen.
-			if (Math.abs(kreuz) < ("fb".equals(fl.schluessel) ? 90.0 : 2.0)) {   // Block-Platten: fast von der Kante gesehen → weglassen
+			if (Math.abs(kreuz) < ("fb".equals(fl.schluessel) ? 90.0 : 2.0)) {
 				continue;
 			}
-			// Tiefe = Mittelpunkt der Fläche (größer = näher)
 			fl.tiefe = (fl.sTr[2] + fl.sBl[2]) / 2.0;
 			sichtbar.add(fl);
 		}
@@ -324,7 +287,6 @@ final class Spielermodell {
 		Object altInterp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 		for (Flaeche fl : sichtbar) {
-			// HD-Flügel und HD-Umhänge weich skalieren, Skin-Pixel bleiben scharf
 			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, "f".equals(fl.schluessel) || "c".equals(fl.schluessel) && fl.bild.getWidth() >= 512
 					? RenderingHints.VALUE_INTERPOLATION_BILINEAR : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 			zeichneFlaeche(g, fl);
@@ -345,7 +307,6 @@ final class Spielermodell {
 	}
 
 	private void zeichneFlaeche(Graphics2D g, Flaeche fl) {
-		// HD-Texturen (z. B. Cape 256×128): UV-Werte auf die echte Bildgröße umrechnen
 		double sc = fl.bild.getWidth() / fl.einheit;
 		int su = (int) Math.round(fl.u * sc), sv = (int) Math.round(fl.v * sc);
 		int sb = Math.max(1, (int) Math.round(fl.b * sc)), sh = Math.max(1, (int) Math.round(fl.h * sc));
@@ -355,8 +316,6 @@ final class Spielermodell {
 		BufferedImage quelle = schattiert(fl.bild, fl.schluessel, fl.helligkeit).getSubimage(su, sv, sb, sh);
 		boolean rand = "fb".equals(fl.schluessel);
 		if (rand) {
-			// Block-Platten: eigene Kopie mit durchsichtigem Rand – sonst ziehen manche Grafiktreiber die
-			// Randpixel beim Vergrößern als Streifen über die Fläche hinaus
 			String k = "fb" + fl.helligkeit + ":" + su + ":" + sb;
 			BufferedImage kopie = schattiert.get(k);
 			if (kopie == null) {
@@ -369,7 +328,6 @@ final class Spielermodell {
 			quelle = kopie;
 		}
 
-		// Fläche minimal vergrößern, damit keine Ritzen zwischen den Seiten entstehen
 		double ax = fl.sTr[0] - fl.sTl[0], ay = fl.sTr[1] - fl.sTl[1];
 		double bx = fl.sBl[0] - fl.sTl[0], by = fl.sBl[1] - fl.sTl[1];
 		double la = Math.max(1e-6, Math.hypot(ax, ay)), lb = Math.max(1e-6, Math.hypot(bx, by));

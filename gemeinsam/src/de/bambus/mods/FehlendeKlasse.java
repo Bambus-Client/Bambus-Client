@@ -11,21 +11,15 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-/**
- * Manche Mod verschweigt, dass sie eine Bibliothek braucht: Fabric startet sie dann, und sie stürzt ab, weil eine
- * Klasse fehlt. Hier steht, welche das war und wo sie herkommen könnte. Ob ein Fund stimmt, zeigt immer die .jar.
- */
 public final class FehlendeKlasse {
 
 	private FehlendeKlasse() {}
 
 	private static final Pattern FEHLT = Pattern.compile("(?:NoClassDefFoundError|ClassNotFoundException): ([\\w$]+(?:[./][\\w$]+)+)");
 
-	/** Klassen, die aus keiner Bibliothek kommen: Fehlen sie, ist die Mod für ein anderes Minecraft gebaut. */
 	private static final String[] KEINE_BIBLIOTHEK = {"net.minecraft.", "com.mojang.", "net.fabricmc.", "net.neoforged.",
 			"net.minecraftforge.", "org.spongepowered.", "java.", "javax.", "de.bambus."};
 
-	/** Anfang des Klassennamens → Projekt bei Modrinth, für verbreitete Bibliotheken. */
 	private static final String[][] BEKANNT = {
 			{"me.shedaniel.clothconfig2.", "cloth-config"}, {"me.shedaniel.autoconfig.", "cloth-config"},
 			{"dev.isxander.yacl", "yacl"}, {"com.terraformersmc.modmenu.", "modmenu"}, {"dev.architectury.", "architectury-api"},
@@ -40,7 +34,6 @@ public final class FehlendeKlasse {
 			{"team.creative.creativecore.", "creativecore"},
 	};
 
-	/** Die Klasse (mit Punkten), die in diesem Absturzbericht fehlt – null, wenn es daran nicht lag. */
 	public static String aus(String bericht) {
 		Matcher m = FEHLT.matcher(bericht);
 		if (!m.find()) return null;
@@ -49,14 +42,12 @@ public final class FehlendeKlasse {
 		return klasse;
 	}
 
-	/** Modrinth-Projekte, die diese Klasse vermutlich mitbringen. */
 	public static List<String> projekte(String klasse) {
 		List<String> l = new ArrayList<>();
 		for (String[] b : BEKANNT) if (klasse.startsWith(b[0]) && !l.contains(b[1])) l.add(b[1]);
 		return l;
 	}
 
-	/** Steckt die Klasse in dieser .jar oder in einer darin eingebetteten? */
 	public static boolean stecktIn(byte[] jar, String klasse) {
 		try {
 			return stecktIn(jar, klasse.replace('.', '/') + ".class", 0);

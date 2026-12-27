@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-/** Merkt sich am Zeichenzustand, welches Emote dieses Spielermodell gerade zeigt und welche Kosmetik es anprobiert. */
 @Mixin(AvatarRenderState.class)
 public class AvatarRenderStateMixin implements EmoteZustand, OutfitZustand {
 	@Unique

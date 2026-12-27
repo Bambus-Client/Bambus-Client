@@ -25,16 +25,11 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	// Der Launcher läuft schon ab Java 8, die Mod braucht Java 21
 	it.options.release = (it.name == 'compileLauncherJava') ? 8 : 21
 	it.options.encoding = "UTF-8"
 	it.options.compilerArgs += ['-Xlint:-options']
 }
 
-// ---------------------------------------------------------------- Bambus Launcher
-// "gradlew build" baut zusätzlich build/libs/BambusLauncher.jar – mit der Mod darin.
-
-// Gemeinsamer Code für Mod und Launcher (Bambus-Helfer-Wissen) – Java-8-kompatibel halten
 sourceSets {
 	main {
 		java { srcDir 'gemeinsam/src' }
@@ -45,12 +40,10 @@ sourceSets {
 	}
 }
 
-// WebP-Bilder lesen (Modrinth liefert fast alle Mod-Icons als WebP) – reines Java, läuft ab Java 8
 dependencies {
 	launcherImplementation "com.twelvemonkeys.imageio:imageio-webp:3.12.0"
 }
 
-// Bau-Nummer für das Selbst-Update des Launchers: Anzahl der Commits (auf GitHub per BAMBUS_BUILD gesetzt)
 def bauNummer = providers.environmentVariable('BAMBUS_BUILD').orElse(providers.exec {
 	commandLine 'git', 'rev-list', '--count', 'HEAD'
 	ignoreExitValue = true
@@ -70,7 +63,6 @@ def bauInfo = tasks.register('bauInfo') {
 	}
 }
 
-// Die Cape-Bilder aus der Mod auch im Launcher anzeigen (Kosmetik-Vorschau)
 tasks.named('processLauncherResources', ProcessResources) {
 	from(bauInfo)
 	from('src/main/resources/assets/bambus/textures/cape') {
@@ -79,11 +71,9 @@ tasks.named('processLauncherResources', ProcessResources) {
 	from('src/main/resources/assets/bambus/textures/fluegel') {
 		into 'fluegel'
 	}
-	// Drop-Raten, Truhen, Handel … für den Helfer (dieselbe Datei wie im Spiel)
 	from('src/main/resources/assets/bambus/helfer') {
 		into 'assets/bambus/helfer'
 	}
-	// neues Design: gleiche Schrift und gleiche Symbole wie im Spiel
 	from('src/main/resources/assets/bambus/font') {
 		include 'poppins.ttf'
 	}
@@ -103,7 +93,6 @@ tasks.register('launcherJar', Jar) {
 	archiveFileName = 'BambusLauncher.jar'
 	destinationDirectory = layout.buildDirectory.dir('libs')
 	from sourceSets.launcher.output
-	// Bibliotheken des Launchers (WebP) mit hineinpacken
 	from({ configurations.launcherRuntimeClasspath.collect { zipTree(it) } }) {
 		exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', 'META-INF/MANIFEST.MF', 'module-info.class'
 	}
@@ -111,7 +100,6 @@ tasks.register('launcherJar', Jar) {
 	from(remapJar.archiveFile) {
 		rename { 'bambus-client.jar' }
 	}
-	// Die Mods für Minecraft 26.x (versionen/neu) stecken nicht darin: der Launcher lädt sie bei Bedarf (Updater.holeMod)
 	manifest {
 		attributes 'Main-Class': 'de.bambus.launcher.BambusLauncher'
 	}

@@ -17,10 +17,6 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
-/**
- * Ein Profil als große Karte: Bild seiner Minecraft-Version, Name, die Icons seiner Mods und ein Startknopf.
- * Steht auf der Startseite (beim Herunterscrollen) und auf der Seite PROFILE.
- */
 final class ProfilKarte extends JComponent {
 
 	private static final int SPALTEN = 3, ABSTAND = 14, HOEHE = 196, RUND = 18, ICON = 24;
@@ -29,7 +25,6 @@ final class ProfilKarte extends JComponent {
 	private final BambusLauncher l;
 	private final ModVerwaltung.Profil p;
 	private final List<ModVerwaltung.ModBild> modListe;
-	/** Klick auf „Aktivieren“ – danach baut die Seite ihre Karten neu. */
 	private final Runnable geaendert;
 	private boolean ueber, ueberStart, ueberAktiv;
 
@@ -62,7 +57,6 @@ final class ProfilKarte extends JComponent {
 		addMouseMotionListener(maus);
 	}
 
-	/** Legt für jedes Profil eine Karte in das Feld (drei Spalten). Gibt die Unterkante zurück. */
 	static int lege(BambusLauncher l, JPanel ziel, List<ModVerwaltung.Profil> profile, int x, int y, int breite, Runnable geaendert) {
 		int b = (breite - (SPALTEN - 1) * ABSTAND) / SPALTEN;
 		for (int i = 0; i < profile.size(); i++) {
@@ -97,7 +91,6 @@ final class ProfilKarte extends JComponent {
 		g.setColor(aktiv ? NeonUI.NEON : new Color(255, 255, 255, ueber ? 110 : 40));
 		g.draw(rand);
 
-		// oben: Minecraft-Version und aktiv/aktivieren
 		g.setFont(NeonUI.normal(12));
 		pille(g, p.version, 12, 12, g.getFontMetrics().stringWidth(p.version) + 22, new Color(6, 11, 15, 170), NeonUI.TEXT);
 		Rectangle ak = aktivKnopf();
@@ -108,7 +101,6 @@ final class ProfilKarte extends JComponent {
 					ueberAktiv ? NeonUI.DUNKEL : NeonUI.TEXT);
 		}
 
-		// unten: Name, Kurzinfo, Mod-Icons
 		int textB = b - 16 - 74;
 		g.setFont(NeonUI.titel(19));
 		g.setColor(NeonUI.TEXT);
@@ -122,7 +114,6 @@ final class ProfilKarte extends JComponent {
 		g.dispose();
 	}
 
-	/** Fertig skaliertes Bild samt Abdunklung – die Startseite zeichnet sich ständig neu, das soll nichts kosten. */
 	private BufferedImage fertig;
 	private BufferedImage fertigAus;
 
@@ -137,7 +128,7 @@ final class ProfilKarte extends JComponent {
 			f.scale(pb / (double) b, ph / (double) h);
 			RoundRectangle2D form = new RoundRectangle2D.Float(0, 0, b, h, RUND, RUND);
 			f.setColor(Color.BLACK);
-			f.fill(form);   // glatte Ecken: das Bild füllt danach nur diese Fläche
+			f.fill(form);
 			f.setComposite(java.awt.AlphaComposite.SrcAtop);
 			VersionsBild.zeichne(f, p.version, 0, 0, b, h, 0, null);
 			f.setPaint(new GradientPaint(0, h * 0.36f, new Color(6, 11, 15, 0), 0, h * 0.86f, new Color(6, 11, 15, 228)));
@@ -166,14 +157,13 @@ final class ProfilKarte extends JComponent {
 		NeonUI.zentriert(g, text, x, y, b, 24);
 	}
 
-	/** Die Icons der Mods nebeneinander; was nicht in die Breite passt, steht als „+7“ dahinter. */
 	static void modIcons(Graphics2D g, ModIcons icons, List<ModVerwaltung.ModBild> mods, int x, int y, int groesse, int breite) {
 		int schritt = groesse + 5, passt = Math.max(0, breite / schritt), zeigen = mods.size() <= passt ? mods.size() : Math.max(0, passt - 1);
 		for (int i = 0; i < zeigen; i++, x += schritt) {
 			ModVerwaltung.ModBild m = mods.get(i);
 			BufferedImage bild = m.datei != null ? icons.ausDatei(m.datei) : icons.icon(m.adresse);
 			RoundRectangle2D form = new RoundRectangle2D.Float(x, y, groesse, groesse, 7, 7);
-			if (bild == null) {   // lädt noch oder hat keins: Anfangsbuchstabe
+			if (bild == null) {
 				g.setColor(new Color(255, 255, 255, 34));
 				g.fill(form);
 				g.setFont(NeonUI.titel(groesse / 2));

@@ -15,10 +15,6 @@ import net.minecraft.sounds.SoundEvents;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Einstellungs-Code: eigenen Code kopieren oder einen Code einfügen und übernehmen.
- * Vor dem Übernehmen zeigt das Fenster, was im Code steckt, und man wählt Bambus und/oder Minecraft.
- */
 public class EinstellungsCodeScreen extends Screen {
 
 	private record Bereich(int x, int y, int b, int h, Runnable aktion) {}
@@ -81,15 +77,13 @@ public class EinstellungsCodeScreen extends Screen {
 		String text = EinstellungsTransfer.anwenden(minecraft, inhalt, bambusAuch, minecraftAuch);
 		melde("✓ " + text, Farben.NEON);
 		feld.setValue("");
-		rebuildWidgets();   // Größe der Oberfläche kann sich geändert haben
+		rebuildWidgets();
 	}
 
 	@Override
 	public void onClose() {
 		minecraft.setScreen(eltern);
 	}
-
-	// ================================================================ Zeichnen
 
 	@Override
 	public void render(GuiGraphics g, int mx, int my, float delta) {
@@ -105,7 +99,6 @@ public class EinstellungsCodeScreen extends Screen {
 		Neon.text(g, font, "Bambus-Module mit Anordnung + Minecraft-Einstellungen teilen", x + 26, y + 22, 0.6f, Farben.GRAU, false);
 		int zy = y + 38;
 
-		// ---- Teilen
 		Neon.text(g, font, "DEINE EINSTELLUNGEN TEILEN", x + 10, zy, 0.7f, Farben.NEON, false);
 		zy += 10;
 		knopf(g, mx, my, "CODE KOPIEREN", x + 10, zy, 100, 18, Farben.NEON, true, this::kopieren);
@@ -115,7 +108,6 @@ public class EinstellungsCodeScreen extends Screen {
 		g.fill(x + 10, zy, x + b - 10, zy + 1, Farben.LINIE);
 		zy += 8;
 
-		// ---- Einfügen
 		Neon.text(g, font, "CODE EINFÜGEN", x + 10, zy, 0.7f, Farben.NEON, false);
 		zy += 10;
 		int fb = b - 20 - 94;
@@ -142,7 +134,6 @@ public class EinstellungsCodeScreen extends Screen {
 			Neon.text(g, font, "Füge einen Code ein, den dir jemand geschickt hat.", x + 10, zy + 2, 0.75f, Farben.GRAU, false);
 		}
 
-		// ---- Meldung und Knöpfe unten
 		int fy = y + h - 26;
 		if (!meldung.isEmpty() && System.currentTimeMillis() - meldungZeit < 6000) {
 			Neon.text(g, font, meldung, x + 10, fy - 12, 0.7f, meldungFarbe, false);

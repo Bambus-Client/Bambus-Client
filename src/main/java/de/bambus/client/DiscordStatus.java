@@ -15,30 +15,19 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Discord-Status („Spielt Bambus Client“) über die lokale Discord-Schnittstelle (IPC) – ohne Zusatzbibliothek.
- * Braucht eine Discord-Anwendungs-ID (kostenlos im Discord Developer Portal). Ohne ID bleibt alles aus.
- *
- * Der Austausch mit Discord läuft in einem eigenen Hintergrund-Thread: Hängt Discord, ruckelt das Spiel nicht.
- * Der Spiel-Thread stellt nur den Text zusammen.
- */
 public final class DiscordStatus {
 
 	private DiscordStatus() {}
 
-	/** Fest eingebaute Discord-App-ID (leer = keine). Eine ID in der Konfiguration hat Vorrang. */
 	public static final String STANDARD_APP_ID = "1581739242533429480";
 
-	/** Ein einziger Hintergrund-Thread für alles, was mit Discord spricht. */
 	private static final ExecutorService ARBEITER = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "Bambus-Discord");
 		t.setDaemon(true);
 		return t;
 	});
-	/** Läuft gerade eine Aufgabe im Hintergrund? Dann wird nichts Neues eingereiht. */
 	private static final AtomicBoolean BESCHAEFTIGT = new AtomicBoolean();
 
-	// nur im Hintergrund-Thread benutzt (trennen() schließt zusätzlich vom Spiel-Thread aus, um Hänger zu lösen)
 	private static volatile SocketChannel unix;
 	private static volatile RandomAccessFile pipe;
 
@@ -55,7 +44,6 @@ public final class DiscordStatus {
 		return appId().matches("\\d{15,22}");
 	}
 
-	/** Jeden Tick; schickt höchstens alle 15 s ein Update. */
 	public static void tick(net.minecraft.client.Minecraft mc) {
 		if (!BambusClient.config.discordAn || !moeglich()) {
 			if (verbunden()) trennen();
@@ -70,7 +58,7 @@ public final class DiscordStatus {
 		if (!verbunden && jetzt - letzterVersuch < 30_000) return;
 		if (verbunden && text.equals(letzterText) && jetzt - letztesUpdate < 60_000) return;
 		if (verbunden && jetzt - letztesUpdate < 15_000) return;
-		if (!BESCHAEFTIGT.compareAndSet(false, true)) return;   // die letzte Aufgabe läuft noch
+		if (!BESCHAEFTIGT.compareAndSet(false, true)) return;
 
 		if (!verbunden) letzterVersuch = jetzt;
 		letzterText = text;
@@ -99,7 +87,6 @@ public final class DiscordStatus {
 		return (u != null && u.isOpen()) || pipe != null;
 	}
 
-	/** Im Hintergrund-Thread: mit Discord verbinden und anmelden. */
 	private static boolean verbinden(String appId) {
 		for (int i = 0; i < 10; i++) {
 			try {
@@ -119,7 +106,7 @@ public final class DiscordStatus {
 					BambusClient.LOGGER.info("Discord-Status verbunden");
 					return true;
 				}
-				schliessen();   // Anmeldung fehlgeschlagen: diese Verbindung schließen, bevor die nächste versucht wird
+				schliessen();
 			} catch (Exception e) {
 				schliessen();
 			}
@@ -137,7 +124,6 @@ public final class DiscordStatus {
 		return Paths.get("/tmp");
 	}
 
-	/** Im Hintergrund-Thread: ein Paket senden und Discords Antwort abholen, damit sich nichts anstaut. */
 	private static boolean senden(int op, String json) {
 		byte[] daten = json.getBytes(StandardCharsets.UTF_8);
 		ByteBuffer buf = ByteBuffer.allocate(8 + daten.length).order(ByteOrder.LITTLE_ENDIAN);
@@ -147,11 +133,11 @@ public final class DiscordStatus {
 			SocketChannel u = unix;
 			if (pp != null) {
 				pp.write(buf.array());
-				antwortLesen(pp);   // Discord antwortet auf jedes Paket genau einmal
+				antwortLesen(pp);
 			} else if (u != null) {
 				ByteBuffer weg = ByteBuffer.allocate(8192);
 				while (u.read(weg) > 0) {
-					weg.clear(); // Antworten von Discord verwerfen
+					weg.clear();
 				}
 				int versuche = 0;
 				while (buf.hasRemaining() && versuche++ < 200) {
@@ -164,7 +150,6 @@ public final class DiscordStatus {
 		}
 	}
 
-	/** Eine Antwort von der Windows-Pipe lesen und verwerfen (blockiert nur den Hintergrund-Thread). */
 	private static void antwortLesen(RandomAccessFile pp) throws IOException {
 		byte[] kopf = new byte[8];
 		pp.readFully(kopf);
@@ -180,13 +165,11 @@ public final class DiscordStatus {
 			if (u != null) u.close();
 			if (pp != null) pp.close();
 		} catch (IOException ignoriert) {
-			// schon zu
 		}
 		unix = null;
 		pipe = null;
 	}
 
-	/** Verbindung beenden – auch vom Spiel-Thread aus; löst dabei einen Hintergrund-Thread, der auf Discord wartet. */
 	public static void trennen() {
 		schliessen();
 	}

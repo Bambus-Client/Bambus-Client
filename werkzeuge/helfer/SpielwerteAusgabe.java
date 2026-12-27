@@ -6,7 +6,6 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.*;
-import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.*;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.tags.TagKey;
@@ -20,11 +19,6 @@ import net.minecraft.world.item.alchemy.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.FuelValues;
 
-/**
- * Schreibt die Spielwerte, die nur im Programmcode von Minecraft stehen (Leben und Schaden der Mobs, Handel,
- * Brennstoffe, Kompost, Tränke …), als JSON für spielwissen.py.
- * Aufruf mit Minecraft 1.21.11 (Mojang-Namen) und seinen Bibliotheken im Klassenpfad: SpielwerteAusgabe code.json
- */
 public class SpielwerteAusgabe {
 	static Object feld(Object o, String n) throws Exception {
 		for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) try { Field f = c.getDeclaredField(n); f.setAccessible(true); return f.get(o); } catch (NoSuchFieldException e) { }

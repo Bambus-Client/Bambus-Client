@@ -11,10 +11,6 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
-/**
- * Scoreboard-, Bossbar- und Tablisten-Anpassung: ausblenden und Größe ändern.
- * Die Chat-Größe nutzt die Minecraft-Option selbst, damit Klicks im Chat weiter stimmen.
- */
 public final class Anzeigen {
 
 	private Anzeigen() {}
@@ -50,9 +46,7 @@ public final class Anzeigen {
 		});
 	}
 
-	// ------------------------------------------------------------- Mod-Menü
-
-	private static final int MIN = 50, MAX = 150, SCHRITT = 10, CHAT_MAX = 100;   // mehr als 100 % kann Minecraft beim Chat nicht
+	private static final int MIN = 50, MAX = 150, SCHRITT = 10, CHAT_MAX = 100;
 
 	public static final Einstellbar SCOREBOARD = Einstellbar.von("Scoreboard", "scoreboard",
 			() -> List.of(groesse("Größe", () -> cfg().scoreboardGroesse, w -> cfg().scoreboardGroesse = w, MAX)),

@@ -19,13 +19,8 @@ import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
-/**
- * Grundlage der kleinen Fenster im Bambus-Look (Meldungen, Farbmischer, Dateiauswahl): ohne Rahmen des
- * Betriebssystems, oben verschiebbar, ESC schließt, Enter bestätigt.
- */
 abstract class BambusFenster extends JDialog {
 
-	/** Abstand des Inhalts zum Rand und Grundlinie der Titelzeile. */
 	static final int RAND = 32, TITEL_Y = 38;
 
 	final JPanel flaeche = new JPanel(null) {
@@ -39,10 +34,8 @@ abstract class BambusFenster extends JDialog {
 	Color farbe = NeonUI.NEON;
 	private final String titel;
 	private Point zieh;
-	/** Bauteil, in dem man nach dem Öffnen sofort tippen kann. */
 	JComponent zuerst;
 
-	/** titel ist schon übersetzt. */
 	BambusFenster(Component eltern, String titel) {
 		super(fenster(eltern), titel, ModalityType.APPLICATION_MODAL);
 		this.titel = titel;
@@ -65,13 +58,10 @@ abstract class BambusFenster extends JDialog {
 		return c == null || c instanceof Window ? (Window) c : SwingUtilities.getWindowAncestor(c);
 	}
 
-	/** Enter wurde gedrückt. */
 	abstract void bestaetigt();
 
-	/** Zeichnet den Inhalt unter den Bauteilen. */
 	void zeichne(Graphics2D g) {}
 
-	/** Setzt Größe, Schließen-Knopf und Lage über dem Elternfenster und zeigt das Fenster, bis es zu ist. */
 	final void oeffne(int b, int h) {
 		setSize(b, h);
 		NeonUI.UmrissKnopf zu = new NeonUI.UmrissKnopf("✕", NeonUI.GRAU);
@@ -97,7 +87,6 @@ abstract class BambusFenster extends JDialog {
 		return k;
 	}
 
-	/** Eingabefeld in den Farben des Launchers. */
 	static JTextField feld(String text) {
 		JTextField t = new JTextField(text);
 		t.setFont(NeonUI.normal(14));

@@ -24,25 +24,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Startschutz: Stürzt Minecraft beim Hochfahren wegen einer Mod ab, behebt Bambus das und startet das Spiel neu. Fehlt
- * der Mod nur eine Bibliothek, wird die geladen, sonst die Mod ausgeschaltet.
- *
- * <p>Greift bei jedem Start, auch direkt aus dem Minecraft Launcher – der Autofix des Bambus Launchers läuft nur bei
- * SPIELEN und kann nicht sehen, dass eine Mod beim Start selbst abstürzt (z. B. für 1.21.1 gebaut, aber auch für 1.21.11
- * eingetragen). Gehandelt wird nur, wenn der Absturzbericht die Mod eindeutig nennt.</p>
- *
- * <p>Läuft vor allen anderen Mods ({@code preLaunch}): hier noch keine Minecraft-Klassen anfassen.</p>
- */
 public final class Startschutz implements PreLaunchEntrypoint {
 
-	/** Wie oft Bambus Minecraft schon hintereinander gerettet hat (steht im Startbefehl). */
 	static final String RETTUNG = "bambus.rettung";
 	private static final int MAX_RETTUNGEN = 5;
-	/** So lange darf die Suche nach einer Bibliothek dauern – das Fenster ist schon zu, der Spieler wartet. */
 	private static final int SUCHE_S = 25;
 
-	/** Fabric und Mixin nennen im Absturzbericht die Mod, die den Start abgebrochen hat. */
 	private static final Pattern[] VERURSACHER = {
 			Pattern.compile("Could not execute entrypoint stage '[^']+' due to errors, provided by '([^']+)'"),
 			Pattern.compile("Mixin apply for mod (\\S+) failed"),
@@ -54,19 +41,17 @@ public final class Startschutz implements PreLaunchEntrypoint {
 	@Override
 	public void onPreLaunch() {
 		JavaWechsel.pruefe();
-		// Beim Schnell-Neustart passt schon der Neustarter auf
 		if (System.getProperty(Neustart.MARKER) != null && System.getProperty(RETTUNG) == null) return;
 		Runtime.getRuntime().addShutdownHook(new Thread(Startschutz::beimBeenden, "Bambus Startschutz"));
 	}
 
-	/** Das Spiel ist hochgefahren – ab jetzt ist ein Absturz kein Startfehler mehr. */
 	static void gestartet() {
 		gestartet = true;
 	}
 
 	private static void beimBeenden() {
 		if (gestartet) return;
-		Path zeichen = Mods.arbeitsOrdner().resolve("rettung.txt");   // sagt dem Bambus Launcher, dass sich schon jemand kümmert
+		Path zeichen = Mods.arbeitsOrdner().resolve("rettung.txt");
 		boolean gerettet = false;
 		try {
 			Files.createDirectories(zeichen.getParent());
@@ -78,11 +63,9 @@ public final class Startschutz implements PreLaunchEntrypoint {
 		try {
 			if (!gerettet) Files.deleteIfExists(zeichen);
 		} catch (IOException ignoriert) {
-			// dann bietet der Launcher seine Hilfe erst beim nächsten Absturz an
 		}
 	}
 
-	/** Behebt, was den Start abgebrochen hat. false = es lag nicht (erkennbar) an einer Mod. */
 	private static boolean raeumeAuf() throws IOException {
 		String bericht = bericht();
 		String id = bericht == null ? null : verursacher(bericht);
@@ -95,7 +78,6 @@ public final class Startschutz implements PreLaunchEntrypoint {
 		return true;
 	}
 
-	/** Lädt die Bibliothek mit dieser Klasse in den Mods-Ordner. Ihr Name – oder null (nicht gefunden, kein Netz, zu langsam). */
 	private static String hole(String klasse, Path modDatei) {
 		FutureTask<String> suche = new FutureTask<>(() -> Modrinth.holeBibliothek(klasse, modDatei));
 		Thread t = new Thread(suche, "Bambus Bibliothek");
@@ -109,7 +91,6 @@ public final class Startschutz implements PreLaunchEntrypoint {
 		}
 	}
 
-	/** Der Absturzbericht dieses Starts – oder null. */
 	private static String bericht() throws IOException {
 		long start = ManagementFactory.getRuntimeMXBean().getStartTime();
 		Path neuester = null;
@@ -127,7 +108,6 @@ public final class Startschutz implements PreLaunchEntrypoint {
 		return neuester == null ? null : Files.readString(neuester);
 	}
 
-	/** Die Mod, die dieser Bericht nennt – oder null. */
 	private static String verursacher(String bericht) {
 		for (Pattern p : VERURSACHER) {
 			Matcher m = p.matcher(bericht);
@@ -136,10 +116,6 @@ public final class Startschutz implements PreLaunchEntrypoint {
 		return null;
 	}
 
-	/**
-	 * Die Datei dieser Mod samt allen Mods, die ohne sie nicht starten könnten: Datei → Name. Leer, wenn Bambus selbst
-	 * oder die Fabric API betroffen wäre oder die Mod nicht aus dem Mods-Ordner kommt.
-	 */
 	private static Map<Path, String> abzuschalten(String id) {
 		FabricLoader fabric = FabricLoader.getInstance();
 		Map<Path, String> aus = new LinkedHashMap<>();
@@ -175,23 +151,19 @@ public final class Startschutz implements PreLaunchEntrypoint {
 			if (!datei.equals(Mods.wurzelDatei(m))) continue;
 			String id = m.getMetadata().getId();
 			if (id.equals("bambus") || id.equals("fabric-api")) return false;
-			if (m.getContainingMod().isEmpty()) name = m.getMetadata().getName();   // die Mod, die der Spieler kennt
+			if (m.getContainingMod().isEmpty()) name = m.getMetadata().getName();
 		}
 		aus.put(datei, name);
 		return true;
 	}
 
-	/**
-	 * Diese Mods ausschalten, sobald Minecraft weg ist, und – wenn der Launcher es zulässt – gleich neu starten.
-	 * zusatz: weitere Zeile für {@link Neustart}, das nach dem Neustart zeigt, was passiert ist (null = keine).
-	 */
 	private static void starteNeu(Map<Path, String> aus, String zusatz, String was) throws IOException {
 		List<String[]> um = new ArrayList<>();
 		aus.forEach((datei, name) -> um.add(new String[]{datei.toString(), datei + ".disabled", name}));
 		Path notiz = Mods.arbeitsOrdner().resolve("zurueckgesetzt.txt");
 		int nr = Integer.getInteger(RETTUNG, 0) + 1;
 		Set<String> zeilen = new LinkedHashSet<>();
-		if (nr > 1 && Files.isRegularFile(notiz)) zeilen.addAll(Files.readAllLines(notiz));   // mehrere Mods nacheinander
+		if (nr > 1 && Files.isRegularFile(notiz)) zeilen.addAll(Files.readAllLines(notiz));
 		for (String name : aus.values()) zeilen.add("+" + name);
 		if (zusatz != null) zeilen.add(zusatz);
 

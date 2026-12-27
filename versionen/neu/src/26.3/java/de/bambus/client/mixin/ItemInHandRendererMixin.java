@@ -17,10 +17,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Textur-Modul: Low Shield, Side Shield und Short Sword. Seit Minecraft 26.3 zeichnet
- * FirstPersonHandsAndItemsRenderer die Hand – angepasst wird direkt bevor das Item gezeichnet wird.
- */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public class ItemInHandRendererMixin {
 

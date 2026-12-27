@@ -8,7 +8,6 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Koordinaten mit Umrechnung Oberwelt ↔ Nether. Mit einer eigenen Taste in die Zwischenablage. */
 public class KoordinatenModul extends TextModul {
 
 	private final Option hoehe = option("y", "Höhe (Y)", true);
@@ -42,7 +41,6 @@ public class KoordinatenModul extends TextModul {
 		return z;
 	}
 
-	/** Text für die Zwischenablage. */
 	public static String alsText(Minecraft mc) {
 		LocalPlayer p = mc.player;
 		if (p == null) return "";

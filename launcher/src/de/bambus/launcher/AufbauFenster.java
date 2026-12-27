@@ -7,11 +7,9 @@ import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Zeigt groß, wie der Launcher mit einem {@link Aufbau} aussieht – mit Knopf, um ihn gleich zu nehmen. */
 final class AufbauFenster extends BambusFenster {
 
 	private static final int BILD_B = 900, BILD_Y = 62;
-	/** Mitgelieferte Aufnahmen beider Launcher je Sprache. */
 	private static final Map<String, BufferedImage> BILDER = new HashMap<>();
 
 	private final BufferedImage bild;
@@ -22,13 +20,11 @@ final class AufbauFenster extends BambusFenster {
 		this.bild = bild;
 	}
 
-	/** Aufnahme des Launchers mit diesem Aufbau oder null. */
 	static BufferedImage bild(String aufbau) {
 		return BILDER.computeIfAbsent(aufbau + (Sprache.englisch() ? "-en" : "-de"),
 				n -> (BufferedImage) BambusLauncher.bild("/launcher-" + n + ".jpg"));
 	}
 
-	/** Öffnet die große Ansicht; true = „Diesen nehmen“ gedrückt. waehlbar = er ist noch nicht gewählt. */
 	static boolean zeige(Component eltern, String aufbau, String titel, boolean waehlbar) {
 		BufferedImage bild = bild(aufbau);
 		if (bild == null) return false;

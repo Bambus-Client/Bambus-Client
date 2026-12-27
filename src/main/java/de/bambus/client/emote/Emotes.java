@@ -13,34 +13,23 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Alle Emotes und das gerade laufende. Emotes sind – wie die Kosmetik – nur auf deinem Bildschirm zu sehen:
- * Während eines Emotes zeigt die Kamera dich von vorn; Bewegen, Springen, Schleichen oder Angreifen beendet es.
- *
- * Alle Bewegungen und Beats sind eigene Kreationen (lockerer Stil wie in Battle-Royale-Spielen).
- */
 public final class Emotes {
 
 	private Emotes() {}
 
 	private static final float PI = (float) Math.PI;
 
-	/** Alle Emotes in der Reihenfolge der Garderobe. */
 	public static final List<Emote> ALLE = new ArrayList<>();
 	private static final Map<String, Emote> NACH_ID = new LinkedHashMap<>();
 
-	/** Ab Werk liegen nur die Emotes aus dem Start-Set im Rad – die anderen werden mit Blättern freigeschaltet. */
 	public static final String STANDARD_RAD = "winken,jubeln,klatschen,,,,,";
-	/** Plätze auf einer Seite des Rads. */
 	public static final int PLAETZE = 8;
-	/** Seiten des Rads (mit dem Mausrad umblättern). */
 	public static final int SEITEN = 3;
 
 	private static float sin(float t, float hz) {
 		return (float) Math.sin(t * hz * 2 * Math.PI);
 	}
 
-	/** 0 → 1 → 0 im Takt (für Hüpfer). */
 	private static float hops(float t, float hz) {
 		return Math.abs(sin(t, hz));
 	}
@@ -58,9 +47,8 @@ public final class Emotes {
 	}
 
 	static {
-		// ---------------------------------------------------------------- Gesten
 		neu("winken", "Winken", "Freundlich Hallo sagen", 0xFF3DFF8A, false, 2.6f, (p, t) -> {
-			p.rArmZ = 1.5f;   // Oberarm zur Seite, der Unterarm winkt
+			p.rArmZ = 1.5f;
 			p.rEllbogen = -1.35f + 0.45f * sin(t, 2.2f);
 			p.rEllbogenRichtung = -PI / 2;
 			p.kopfZ = 0.08f * sin(t, 2.2f);
@@ -84,7 +72,7 @@ public final class Emotes {
 
 		neu("muskeln", "Muskeln", "Zeig, was du hast", 0xFFFF8A3D, true, 0, (p, t) -> {
 			float pump = 0.5f + 0.5f * sin(t, 1.4f);
-			p.arme(0, 1.5f);   // Oberarme waagerecht, Fäuste nach oben
+			p.arme(0, 1.5f);
 			p.rEllbogen = -1.45f - 0.6f * pump;
 			p.lEllbogen = -1.45f - 0.6f * (1 - pump);
 			p.rEllbogenRichtung = -PI / 2;
@@ -98,14 +86,14 @@ public final class Emotes {
 		neu("lachen", "Lachen", "Bauch halten vor Lachen", 0xFFFF2BD6, true, 0, (p, t) -> {
 			float wackel = sin(t, 7f);
 			p.neigung = 14 + 3 * wackel;
-			p.arme(-0.35f, 0.2f);   // Hände auf dem Bauch
+			p.arme(-0.35f, 0.2f);
 			p.ellbogen(1.25f, 0.9f);
 			p.kopfX = -0.35f + 0.12f * wackel;
 		}, null);
 
 		neu("salut", "Salut", "Respekt!", 0xFFAEEBFF, false, 2.4f, (p, t) -> {
 			float rein = Math.min(1f, t * 4);
-			p.rArmX = -1.04f * rein;   // Ellenbogen seitlich auf Schulterhöhe, Fingerspitzen an der Schläfe
+			p.rArmX = -1.04f * rein;
 			p.rArmY = 0.75f * rein;
 			p.rArmZ = 0.06f + 1.02f * rein;
 			p.rEllbogen = -1.43f * rein;
@@ -118,7 +106,7 @@ public final class Emotes {
 			p.rArmX = -2.15f * rein;
 			p.rArmZ = -0.62f * rein;
 			p.kopfX = 0.45f * rein;
-			p.kopfY = t > 1.2f ? 0.18f * sin(t, 1.8f) : 0;   // Kopfschütteln
+			p.kopfY = t > 1.2f ? 0.18f * sin(t, 1.8f) : 0;
 			p.neigung = 6 * rein;
 		}, null);
 
@@ -135,7 +123,6 @@ public final class Emotes {
 			p.kopfX = -0.3f;
 		}, null);
 
-		// ---------------------------------------------------------------- Tänze
 		neu("wackler", "Bambus-Wackler", "Hüften im Takt wie Bambus im Wind", 0xFF3DFF8A, true, 0, (p, t) -> {
 			float s = sin(t, 1f);
 			p.koerperZ = 0.16f * s;
@@ -151,7 +138,6 @@ public final class Emotes {
 		}, new Takt(5, "x...x...", "..x...x.", "xxxxxxxx", "a.a.f.h.", null));
 
 		neu("roboter", "Roboter", "Zack, zack – wie aus Metall", 0xFF00E5FF, true, 0, (p, t) -> {
-			// acht feste Stellungen, eine pro Achtel – ohne Übergang, wie ein Roboter
 			int s = (int) (t * 3.33f) % 8;
 			float[][] arme = {{-1.57f, 0}, {-1.57f, 0}, {0, 0}, {-1.57f, 0}, {-3.1f, 0}, {-1.57f, 0}, {0, 1.57f}, {-1.57f, 0}};
 			float[][] links = {{0, 0}, {-1.57f, 0}, {-1.57f, 0}, {-1.57f, 0}, {-1.57f, 0}, {-3.1f, 0}, {0, -1.57f}, {0, 0}};
@@ -168,7 +154,7 @@ public final class Emotes {
 			float oben = 0.5f + 0.5f * s;
 			p.rArmX = -1.0f - 1.9f * oben;
 			p.rArmZ = 0.35f + 0.4f * (1 - oben);
-			p.lArmZ = -0.85f;   // Hand an der Hüfte
+			p.lArmZ = -0.85f;
 			p.lEllbogen = -1.6f;
 			p.lEllbogenRichtung = -PI / 2;
 			p.koerperZ = 0.1f * s;
@@ -220,15 +206,12 @@ public final class Emotes {
 			p.lBeinX = -1.45f;
 			p.rBeinY = 0.28f;
 			p.lBeinY = -0.28f;
-			p.arme(0.65f, 0.35f);   // auf die Hände nach hinten gestützt
+			p.arme(0.65f, 0.35f);
 			p.kopfX = -0.15f + 0.06f * sin(t, 0.5f);
 			p.kopfY = 0.2f * sin(t, 0.18f);
 		}, null);
 	}
 
-	// ================================================================ Neue Tänze und Gesten (eigene Kreationen)
-
-	/** Ein Partikel nahe beim Spieler (nur für dich sichtbar). dx/dz: seitlich versetzt, y: Höhe über den Füßen. */
 	private static void partikel(Minecraft mc, Player s, net.minecraft.core.particles.ParticleOptions art,
 								 double dx, double y, double dz, double vx, double vy, double vz) {
 		if (mc.level != null) mc.level.addParticle(art, s.getX() + dx, s.getY() + y, s.getZ() + dz, vx, vy, vz);
@@ -265,7 +248,7 @@ public final class Emotes {
 			p.rBeinZ = 0.1f;
 			p.lBeinZ = -0.1f;
 		}, new Takt(5, "x...x.x.", "..x...x.", "x.x.x.x.", "a.h.a.j.", null), (mc, s, t, nr) -> {
-			if (nr % 24 == 0) {   // alle 1,2 Sekunden eine Rakete über dir
+			if (nr % 24 == 0) {
 				double w = ZUFALL.nextDouble() * Math.PI * 2;
 				double x = Math.cos(w) * 1.6, zz = Math.sin(w) * 1.6;
 				for (int i = 0; i < 24; i++) partikel(mc, s, net.minecraft.core.particles.ParticleTypes.FIREWORK, x, 3.2, zz, z(0.18f), z(0.18f), z(0.18f));
@@ -300,14 +283,14 @@ public final class Emotes {
 
 		neu("breakdance", "Breakdance", "Toprock, ab auf den Boden und drehen", 0xFFB06BFF, true, 0, (p, t) -> {
 			float phase = t % 6f;
-			if (phase < 2f) {   // Toprock: Schritte vor und zurück, Arme locker
+			if (phase < 2f) {
 				float s = sin(t, 1.2f);
 				p.rBeinX = -0.5f * s;
 				p.lBeinX = 0.5f * s;
 				p.arme(0.5f * s, 0.6f);
 				p.drehung = 15 * s;
 				p.hoehe = 0.05f * hops(t, 1.2f);
-			} else if (phase < 5.4f) {   // auf dem Rücken drehen, Beine in V-Form
+			} else if (phase < 5.4f) {
 				float k = Math.min(1f, (phase - 2f) * 4);
 				p.neigung = -85 * k;
 				p.hoehe = -0.62f * k;
@@ -317,7 +300,7 @@ public final class Emotes {
 				p.rBeinX = -0.3f;
 				p.lBeinX = -0.3f;
 				p.arme(-0.3f, 1.4f);
-			} else {   // Freeze: eine Hand hoch
+			} else {
 				p.hoehe = -0.62f;
 				p.neigung = -40;
 				p.rArmX = -3.0f;
@@ -401,7 +384,7 @@ public final class Emotes {
 			p.rBeinZ = 0.12f;
 			p.lBeinZ = -0.12f;
 		}, null, (mc, s, t, nr) -> {
-			double w = t * 4;   // zwei Leuchtspuren schrauben sich um dich nach oben
+			double w = t * 4;
 			for (int i = 0; i < 2; i++) {
 				double a = w + i * Math.PI;
 				partikel(mc, s, net.minecraft.core.particles.ParticleTypes.END_ROD, Math.cos(a) * 0.8, (t * 0.9) % 2.2, Math.sin(a) * 0.8, 0, 0.01, 0);
@@ -432,7 +415,7 @@ public final class Emotes {
 			p.lBeinX = -0.6f * h;
 			p.kopfX = -0.25f * h;
 		}, new Takt(4, "x.x.x.x.", "..x...x.", "xxxxxxxx", "a.a.c.c.", null), (mc, s, t, nr) -> {
-			if (nr % 14 == 0) {   // bei jeder Landung ein Flammenring
+			if (nr % 14 == 0) {
 				for (int i = 0; i < 16; i++) {
 					double a = i * Math.PI / 8;
 					partikel(mc, s, net.minecraft.core.particles.ParticleTypes.FLAME, Math.cos(a) * 0.6, 0.1, Math.sin(a) * 0.6,
@@ -443,7 +426,7 @@ public final class Emotes {
 		});
 
 		neu("paddelkreisel", "Paddel-Kreisel", "Sitzen, paddeln und sich im Kreis drehen", 0xFF38BDF8, true, 0, (p, t) -> {
-			float seite = sin(t, 0.5f) > 0 ? 1 : -1;   // abwechselnd links und rechts paddeln
+			float seite = sin(t, 0.5f) > 0 ? 1 : -1;
 			float zug = sin(t, 1f);
 			p.hoehe = -0.62f;
 			p.rBeinX = -1.45f;
@@ -464,19 +447,15 @@ public final class Emotes {
 		return NACH_ID.get(id);
 	}
 
-	/** Die Gesten unter den eingebauten Emotes – alles andere sind Tänze. */
 	private static final java.util.Set<String> GESTEN = java.util.Set.of("winken", "jubeln", "klatschen", "muskeln", "lachen",
 			"salut", "facepalm", "sieger", "umarmung", "tiefenentspannt", "aura", "chillen");
 
-	/** Geste oder Tanz? Mitgelieferte und eigene Emotes mit Beat gelten als Tanz. */
 	public static boolean istGeste(Emote e) {
 		return EINGEBAUT.contains(e) ? GESTEN.contains(e.id()) : e.takt() == null;
 	}
 
-	/** Die Emotes aus dieser Klasse; alles Weitere kommt aus Dateien (siehe {@link EigeneEmotes}). */
 	private static final java.util.Set<Emote> EINGEBAUT = java.util.Set.copyOf(ALLE);
 
-	/** Ersetzt die Emotes aus Dateien. Ids eingebauter Emotes lassen sich nicht überschreiben. */
 	static void setzeZusatz(List<Emote> zusatz) {
 		ALLE.removeIf(e -> !EINGEBAUT.contains(e));
 		NACH_ID.values().removeIf(e -> !EINGEBAUT.contains(e));
@@ -485,9 +464,6 @@ public final class Emotes {
 		}
 	}
 
-	// ================================================================ Rad-Belegung
-
-	/** Die Plätze aller Seiten des Rads hintereinander (Ids, leer = frei). */
 	public static String[] rad() {
 		String gespeichert = BambusClient.config.emoteRad;
 		String[] teile = (gespeichert == null || gespeichert.isBlank() ? STANDARD_RAD : gespeichert).split(",", -1);
@@ -504,20 +480,15 @@ public final class Emotes {
 		BambusClient.config.speichern();
 	}
 
-	/** Im Emote-Menü gewählter Platz des Rads (0 = erster Platz der ersten Seite). */
 	public static int gewaehlterPlatz = 0;
-
-	// ================================================================ Abspielen
 
 	private static Emote aktiv;
 	private static long seit;
 	private static CameraType alteKamera;
 	private static int letzterSchritt = -1;
 	private static int effektTick;
-	/** Läuft, sobald das Emote aus {@link #teste} zu Ende ist. */
 	private static Runnable danach;
 
-	/** Vorschau in Menüs (Emote-Menü, Rad): tanzt nur das Modell im Menü. */
 	private static Emote vorschau;
 	private static long vorschauSeit;
 
@@ -528,7 +499,6 @@ public final class Emotes {
 		}
 	}
 
-	/** Noch nicht mit Blättern freigeschaltet? */
 	public static boolean gesperrt(Emote e) {
 		return e != null && de.bambus.client.Blätter.gesperrt("emote", e.id());
 	}
@@ -548,7 +518,6 @@ public final class Emotes {
 		spiele(e);
 	}
 
-	/** Spielt ein (auch ungespeichertes) Emote in der Welt ab und meldet sich, wenn es zu Ende ist. */
 	public static void teste(Emote e, Runnable wennFertig) {
 		spiele(e);
 		danach = wennFertig;
@@ -579,7 +548,6 @@ public final class Emotes {
 		if (fertig != null) fertig.run();
 	}
 
-	/** Jeden Tick: beenden, wenn man sich bewegt, und den Beat spielen. */
 	public static void tick(Minecraft mc) {
 		if (aktiv == null) return;
 		if (mc.player == null || mc.player.hurtTime > 0) {
@@ -608,11 +576,8 @@ public final class Emotes {
 		}
 	}
 
-	// ================================================================ Auf das Modell anwenden
-
 	private static final Pose POSE = new Pose();
 
-	/** Für das nächste gezeichnete Spielermodell im Menü: dieses Emote zeigen (danach wieder null setzen). */
 	private static Emote erzwungen;
 	private static float erzwungenT;
 
@@ -621,7 +586,6 @@ public final class Emotes {
 		erzwungenT = t;
 	}
 
-	/** Sekunden seit dem Wechsel der Vorschau (für das große Modell in Emote-Menü und Rad). */
 	public static float vorschauZeit() {
 		return (System.currentTimeMillis() - vorschauSeit) / 1000f;
 	}
@@ -630,7 +594,6 @@ public final class Emotes {
 		return vorschau;
 	}
 
-	/** Beim Auslesen des Zustands: Welches Emote zeigt dieses Modell? Nur der eigene Spieler tanzt. */
 	public static void stempeln(AvatarRenderState s, int entityId) {
 		EmoteZustand z = (EmoteZustand) s;
 		Minecraft mc = Minecraft.getInstance();
@@ -645,17 +608,15 @@ public final class Emotes {
 		}
 	}
 
-	/** Haltung für ein Modell – null, wenn es kein Emote zeigt. */
 	public static Pose poseFuer(AvatarRenderState s) {
 		EmoteZustand z = (EmoteZustand) s;
 		Emote e = z.bambus$emote();
 		if (e == null) return null;
 		float t = z.bambus$zeit();
-		if (!e.schleife()) t = t % (e.dauer() + 0.8f);   // einmalige Emotes in Menüs wiederholen
+		if (!e.schleife()) t = t % (e.dauer() + 0.8f);
 		return e.pose(t, POSE);
 	}
 
-	/** Aus den Mixins in HumanoidModel/PlayerModel.setupAnim: Gelenke überschreiben (Spieler und Rüstung). */
 	public static void anwenden(net.minecraft.client.model.HumanoidModel<?> m, AvatarRenderState s) {
 		Pose p = poseFuer(s);
 		if (p == null) return;
@@ -683,7 +644,6 @@ public final class Emotes {
 		knicke(m.leftLeg, p.lKnie, p.lKnieRichtung, Gelenk.KNIE);
 	}
 
-	/** Knickt einen Arm oder ein Bein samt der zweiten Skin-Schicht darüber. Gerade biegt es Minecraft vor jedem Bild selbst. */
 	private static void knicke(ModelPart teil, float beuge, float richtung, float hoehe) {
 		if (beuge == 0) return;
 		for (ModelPart t : teil.getAllParts()) ((Gelenk) (Object) t).bambus$knicke(beuge, richtung, hoehe);

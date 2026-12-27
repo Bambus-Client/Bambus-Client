@@ -15,10 +15,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Locale;
 
-/**
- * Farben aussuchen im Bambus-Look: Farbfläche, Farbton-Leiste, Hex-Code und fertige Farben. Mischt eine
- * oder mehrere Farben in einem Fenster (oben umschaltbar, z. B. die drei Farben des eigenen Themas).
- */
 final class Farbmischer extends BambusFenster {
 
 	private static final int B = 580, FLAECHE = 260, LEISTE_X = RAND + FLAECHE + 14, RECHTS = LEISTE_X + 44, RB = B - RAND - RECHTS;
@@ -30,7 +26,7 @@ final class Farbmischer extends BambusFenster {
 	private int nr;
 	private float ton, saettigung, helligkeit;
 	private final JTextField hex = feld("");
-	private boolean schreibt;   // das Hex-Feld wird gerade vom Programm gefüllt
+	private boolean schreibt;
 	private boolean ok;
 
 	private Farbmischer(Component eltern, String titel, String[] namen, Color[] start, String hinweis) {
@@ -70,13 +66,11 @@ final class Farbmischer extends BambusFenster {
 		waehle(0);
 	}
 
-	/** Eine Farbe wählen; null = abgebrochen. */
 	static Color waehle(Component eltern, String titel, Color start) {
 		Color[] c = mische(eltern, titel, new String[]{titel}, new Color[]{start}, "");
 		return c == null ? null : c[0];
 	}
 
-	/** Mehrere Farben in einem Fenster mischen; null = abgebrochen. */
 	static Color[] mische(Component eltern, String titel, String[] namen, Color[] start, String hinweis) {
 		Farbmischer m = new Farbmischer(eltern, titel, namen, start, hinweis);
 		int y = m.oben + FLAECHE + 24;
@@ -92,7 +86,6 @@ final class Farbmischer extends BambusFenster {
 		dispose();
 	}
 
-	/** Schaltet auf die Farbe mit dieser Nummer um. */
 	private void waehle(int i) {
 		nr = i;
 		zerlege(farben[i]);
@@ -102,12 +95,11 @@ final class Farbmischer extends BambusFenster {
 
 	private void zerlege(Color c) {
 		float[] w = Color.RGBtoHSB(c.getRed(), c.getGreen(), c.getBlue(), null);
-		if (w[1] > 0 && w[2] > 0) ton = w[0];   // Grau und Schwarz haben keinen Farbton – den alten behalten
+		if (w[1] > 0 && w[2] > 0) ton = w[0];
 		saettigung = w[1];
 		helligkeit = w[2];
 	}
 
-	/** Übernimmt die Stellung von Fläche und Leiste. */
 	private void gemischt() {
 		farben[nr] = new Color(Color.HSBtoRGB(ton, saettigung, helligkeit));
 		hexZeigen();
@@ -134,7 +126,6 @@ final class Farbmischer extends BambusFenster {
 
 	@Override
 	void zeichne(Graphics2D g) {
-		// Vorher / nachher
 		g.setColor(vorher[nr]);
 		g.fillRect(RECHTS, oben + 18, RB / 2, 38);
 		g.setColor(farben[nr]);
@@ -152,7 +143,6 @@ final class Farbmischer extends BambusFenster {
 		g.drawString(hinweis, RAND, oben + FLAECHE + 48);
 	}
 
-	/** Bauteil, das auf Drücken und Ziehen reagiert. */
 	private abstract static class Ziehbar extends JComponent {
 		Ziehbar() {
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -167,7 +157,6 @@ final class Farbmischer extends BambusFenster {
 		abstract void bei(int x, int y);
 	}
 
-	/** Farbfläche: nach rechts kräftiger, nach oben heller. */
 	private final class Feld extends Ziehbar {
 		@Override
 		void bei(int x, int y) {
@@ -197,7 +186,6 @@ final class Farbmischer extends BambusFenster {
 		}
 	}
 
-	/** Leiste mit allen Farbtönen. */
 	private final class Leiste extends Ziehbar {
 		@Override
 		void bei(int x, int y) {
@@ -224,7 +212,6 @@ final class Farbmischer extends BambusFenster {
 		}
 	}
 
-	/** Zwölf fertige Farben zum Anklicken. */
 	private final class Palette extends Ziehbar {
 		private static final int SPALTEN = 6, ABSTAND = 6;
 
@@ -253,7 +240,6 @@ final class Farbmischer extends BambusFenster {
 		}
 	}
 
-	/** Umschalter zwischen den Farben, mit Farbprobe. */
 	private final class Reiter extends Ziehbar {
 		private final int i;
 

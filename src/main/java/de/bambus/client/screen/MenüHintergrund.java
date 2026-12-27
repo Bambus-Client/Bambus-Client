@@ -18,20 +18,11 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * Die animierten Hintergründe aus dem Launcher auch im Bambus-Hauptmenü
- * (Partikel, Aurora, Datenregen, Gitter) sowie ein eigenes Bild aus dem config-Ordner.
- * „bambuswald“ ist ein langsam drehendes 360°-Panorama eines Bambuswalds (im Spiel aufgenommen und mit
- * Shader-Look nachbearbeitet), darüber wandernde Lichtstrahlen, Pollen und fallende Blätter.
- * Dazu gibt es Panoramen von Kirschhain, Wüste (mit Mesa) und Schneewald – jeweils mit passendem Wetter
- * (Blütenblätter, Flugsand, Schnee). „synthwave“ zeichnet BambusTitelScreen selbst.
- */
 public final class MenüHintergrund {
 
 	public static final String[] ARTEN = {"bambuswald", "kirschhain", "wueste", "schneewald", "synthwave", "partikel", "aurora", "datenregen", "gitter", "bild"};
 	public static final String[] NAMEN = {"Bambuswald", "Kirschhain", "Wüste", "Schneewald", "Synthwave", "Partikel", "Aurora", "Datenregen", "Gitter", "Eigenes Bild"};
 
-	/** Eigenes Hintergrundbild – dieselbe Datei, die der Launcher schreibt. */
 	public static final String BILD_DATEI = "bambus-hintergrund.png";
 	private static final Identifier BILD_ID = Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "hintergrund/eigen");
 	private static boolean bildGeladen;
@@ -58,7 +49,7 @@ public final class MenüHintergrund {
 		for (int i = 0; i < ARTEN.length; i++) {
 			if (!ARTEN[i].equals(art)) continue;
 			String n = ARTEN[(i + 1) % ARTEN.length];
-			if (n.equals("bild") && !ladeBild()) n = ARTEN[(i + 2) % ARTEN.length];   // ohne Bilddatei überspringen
+			if (n.equals("bild") && !ladeBild()) n = ARTEN[(i + 2) % ARTEN.length];
 			return n;
 		}
 		return ARTEN[0];
@@ -68,7 +59,6 @@ public final class MenüHintergrund {
 		return FabricLoader.getInstance().getConfigDir().resolve(BILD_DATEI);
 	}
 
-	/** Lädt das eigene Bild beim ersten Mal (und neu, wenn der Launcher es ausgetauscht hat). */
 	private static boolean ladeBild() {
 		Path p = bildDatei();
 		long stand;
@@ -99,7 +89,6 @@ public final class MenüHintergrund {
 		return NAMEN[0];
 	}
 
-	/** true, wenn gezeichnet wurde (sonst bleibt Synthwave). */
 	public static boolean zeichne(GuiGraphics g, Font font, String art, int b, int h, float t) {
 		if (art == null || art.equals("synthwave")) return false;
 		if (WaldPanorama.ist(art)) {
@@ -119,9 +108,6 @@ public final class MenüHintergrund {
 		return true;
 	}
 
-	// ------------------------------------------------------------------ Bambuswald
-
-	/** Pollen und Blätter: x, y (0..1), Tempo, Größe, Phase. */
 	private static final float[][] FLUG = new float[38][5];
 
 	static {
@@ -138,7 +124,6 @@ public final class MenüHintergrund {
 	private static void wald(GuiGraphics g, int b, int h, float t, String art) {
 		WaldPanorama.zeichne(g, b, h, art);
 
-		// Lichtstrahlen von oben rechts – atmen langsam, wie Sonne durch die Blätter
 		boolean ruhig = !BambusClient.config.menueAnimation;
 		int strahl = art.equals("schneewald") ? 0xDCEBFF : art.equals("kirschhain") ? 0xFFD9E6 : 0xFFE2A8;
 		for (int i = 0; i < 6; i++) {
@@ -152,13 +137,11 @@ public final class MenüHintergrund {
 			g.fillGradient(-breite / 2, 0, breite / 2, Math.round(h * 1.5f), (alpha << 24) | strahl, strahl & 0xFFFFFF);
 			g.pose().popMatrix();
 		}
-		// Was in der Luft liegt: Pollen und Bambusblätter, Blütenblätter, Flugsand oder Schnee
 		switch (art) {
 			case "schneewald" -> schnee(g, b, h, t, ruhig);
 			case "wueste" -> flugsand(g, b, h, t, ruhig);
 			default -> pollen(g, b, h, t, ruhig, art.equals("kirschhain"));
 		}
-		// Vignette: Ränder weich abdunkeln (Tiefe wie bei Shadern)
 		g.fillGradient(0, 0, b, h / 4, 0x66000000, 0x00000000);
 		for (int x = 0; x < b / 5; x += 2) {
 			int a = Math.round(70 * (1 - x / (b / 5f)) * (1 - x / (b / 5f)));
@@ -167,7 +150,6 @@ public final class MenüHintergrund {
 		}
 	}
 
-	/** Pollen (warme Lichtpunkte) und fallende Blätter – im Bambuswald grün, im Kirschhain rosa Blütenblätter. */
 	private static void pollen(GuiGraphics g, int b, int h, float t, boolean ruhig, boolean bluete) {
 		for (int i = 0; i < FLUG.length; i++) {
 			float[] p = FLUG[i];
@@ -180,7 +162,7 @@ public final class MenüHintergrund {
 				g.pose().translate(x, y);
 				g.pose().rotate(Mth.sin(t * 1.3f + p[4]) * 0.9f);
 				int l = 4 + Math.round(p[3] * 3);
-				if (bluete) {   // Blütenblatt: ein rosa Oval
+				if (bluete) {
 					g.fill(-l / 2, 0, l / 2 + 1, 3, 0xC8F6B3CB);
 					g.fill(-l / 2 + 1, 1, l / 2, 2, 0xE0FFD6E4);
 				} else {
@@ -198,7 +180,6 @@ public final class MenüHintergrund {
 		}
 	}
 
-	/** Schneeflocken: fallen langsam und wiegen sich, die größeren schneller. */
 	private static void schnee(GuiGraphics g, int b, int h, float t, boolean ruhig) {
 		for (int i = 0; i < FLUG.length; i++) {
 			float[] p = FLUG[i];
@@ -211,7 +192,6 @@ public final class MenüHintergrund {
 		}
 	}
 
-	/** Flugsand: feine Körner treiben mit dem Wind quer durchs Bild, dazu ein warmes Flimmern. */
 	private static void flugsand(GuiGraphics g, int b, int h, float t, boolean ruhig) {
 		for (int i = 0; i < FLUG.length; i++) {
 			float[] p = FLUG[i];
@@ -219,18 +199,17 @@ public final class MenüHintergrund {
 			int x = Math.round(lauf * (b + 20) - 10);
 			int y = Math.round(p[1] * h + Mth.sin(t * 0.9f + p[4]) * 6);
 			int a = Math.round(150 * (0.5f + 0.5f * Mth.sin(t * 1.4f + p[4] * 2)));
-			if (p[3] > 0.7f) g.fill(x - 3, y, x + 4, y + 1, (a / 5 << 24) | 0xF0D9A0);   // Sandfahne
+			if (p[3] > 0.7f) g.fill(x - 3, y, x + 4, y + 1, (a / 5 << 24) | 0xF0D9A0);
 			g.fill(x, y, x + 1, y + 1, (Math.max(a, 60) << 24) | 0xF6DFAE);
 		}
 	}
 
-	/** Eigenes Bild bildschirmfüllend (Überstand wird abgeschnitten) und abgedunkelt. */
 	private static boolean bild(GuiGraphics g, int b, int h) {
 		if (!ladeBild()) return false;
 		float s = Math.max(b / (float) bildB, h / (float) bildH);
 		int zb = Mth.ceil(bildB * s), zh = Mth.ceil(bildH * s);
 		g.blit(RenderPipelines.GUI_TEXTURED, BILD_ID, (b - zb) / 2, (h - zh) / 2, 0f, 0f, zb, zh, bildB, bildH, bildB, bildH);
-		g.fill(0, 0, b, h, 0x69050711);                       // abdunkeln, damit Schrift lesbar bleibt
+		g.fill(0, 0, b, h, 0x69050711);
 		g.fillGradient(0, 0, b, h, 0x28050711, 0x87050711);
 		return true;
 	}

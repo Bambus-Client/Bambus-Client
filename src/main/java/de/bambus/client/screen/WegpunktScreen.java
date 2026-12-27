@@ -20,10 +20,6 @@ import net.minecraft.sounds.SoundEvents;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * WEGPUNKTE: Orte merken, benennen, färben, ausblenden und löschen.
- * Angezeigt werden sie im Kompass-Balken – mit Namen und Entfernung, wenn man in ihre Richtung schaut.
- */
 public class WegpunktScreen extends Screen {
 
 	private record Bereich(int x, int y, int b, int h, Runnable aktion) {}
@@ -79,12 +75,10 @@ public class WegpunktScreen extends Screen {
 				+ "  ·  " + Wegpunkte.dimension(minecraft);
 		Neon.text(g, font, wo, px + 34, py + 22, 0.6f, Farben.GRAU, false);
 
-		// Eingabe + Setzen
 		g.fill(px + 10, py + 40, px + pb - 132, py + 58, 0xFF0B1220);
 		g.renderOutline(px + 10, py + 40, pb - 142, 18, name.isFocused() ? Farben.NEON : Farben.LINIE);
 		knopf(g, mx, my, "+ HIER SETZEN", px + pb - 126, py + 40, 116, 18, Farben.NEON, this::setzen);
 
-		// Liste
 		ly = py + 68;
 		lh = ph - 68 - 34;
 		List<Wegpunkte.Punkt> liste = Wegpunkte.hier(minecraft);
@@ -104,7 +98,6 @@ public class WegpunktScreen extends Screen {
 		}
 		g.disableScissor();
 
-		// Fuß: Kompass-Hinweis
 		int fy = py + ph - 28;
 		boolean kompassAn = BambusClient.config.modul("kompass", 160, 2, false).an;
 		boolean imKompass = BambusClient.config.wegpunkteImKompass;
@@ -132,7 +125,6 @@ public class WegpunktScreen extends Screen {
 		boolean ueber = Neon.ueber(mx, my, x, y, b, h) && Neon.ueber(mx, my, px, ly, pb, lh);
 		g.fill(x, y, x + b, y + h, ueber ? Farben.KARTE_HOVER : Farben.KARTE);
 		int farbe = 0xFF000000 | p.farbe;
-		// Farbfeld – Klick wechselt die Farbe
 		g.fill(x + 5, y + 4, x + 16, y + 15, farbe);
 		bereich(x + 3, y + 2, 15, 15, () -> Wegpunkte.naechsteFarbe(p));
 		Neon.text(g, font, p.name, x + 24, y + 3, 0.8f, p.sichtbar ? Farben.WEISS : Farben.GRAU, false);
@@ -141,7 +133,6 @@ public class WegpunktScreen extends Screen {
 		int abb = (int) (font.width(Sprache.t(ab)) * 0.7f);
 		Neon.text(g, font, ab, x + b - 74 - abb, y + 6, 0.7f, farbe, false);
 
-		// Umbenennen (Text aus dem Feld oben)
 		String neu = name.getValue().trim();
 		if (!neu.isEmpty() && ueber) {
 			knopfKlein(g, mx, my, "✎", x + b - 64, y + 3, () -> {
@@ -178,7 +169,6 @@ public class WegpunktScreen extends Screen {
 		bereich(x, y, 16, 13, r);
 	}
 
-	/** Klickfläche, die nur innerhalb der sichtbaren Liste zählt. */
 	private void bereich(int x, int y, int b, int h, Runnable r) {
 		int oben = Math.max(y, ly), unten = Math.min(y + h, ly + lh);
 		if (unten > oben) bereiche.add(new Bereich(x, oben, b, unten - oben, r));

@@ -10,7 +10,6 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Richtung, Biom, Tempo, Uhrzeit und Arbeitsspeicher – jede Zeile einzeln schaltbar als eigenes Modul. */
 public class WeltModul extends TextModul {
 
 	public enum Art { RICHTUNG, BIOM, TEMPO, UHR, SPEICHER }
@@ -20,7 +19,6 @@ public class WeltModul extends TextModul {
 	private static double tempo;
 
 	private final Art art;
-	/** Ein passender Schalter je Art (⋮ im Mod-Menü). */
 	private final Option extra;
 
 	public WeltModul(Art art) {
@@ -35,10 +33,6 @@ public class WeltModul extends TextModul {
 		};
 	}
 
-	/**
-	 * Standard-Höhe: Richtung (standardmäßig an) direkt unter dem Info-Kasten und über den Keystrokes,
-	 * die übrigen (standardmäßig aus) unten in der linken Spalte unter Koordinaten und Spielzeit.
-	 */
 	private static int stdY(Art a) {
 		return switch (a) {
 			case RICHTUNG -> 53;
@@ -79,7 +73,6 @@ public class WeltModul extends TextModul {
 		};
 	}
 
-	/** Jeden Tick: Tempo aus der Bewegung messen (waagerecht). */
 	public static void tick(Minecraft mc) {
 		LocalPlayer p = mc.player;
 		if (p == null) {
@@ -87,7 +80,7 @@ public class WeltModul extends TextModul {
 		}
 		double dx = p.getX() - letzteX, dz = p.getZ() - letzteZ;
 		double neu = Math.sqrt(dx * dx + dz * dz) * 20.0;
-		tempo = neu > 200 ? tempo : tempo * 0.7 + neu * 0.3; // Teleports ignorieren, sanft glätten
+		tempo = neu > 200 ? tempo : tempo * 0.7 + neu * 0.3;
 		letzteX = p.getX();
 		letzteZ = p.getZ();
 	}

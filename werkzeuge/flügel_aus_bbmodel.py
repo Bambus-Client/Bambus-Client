@@ -1,18 +1,7 @@
-"""Blockbench-Flügel (Box-UV, flache Platten) in das Bambus-Flügelbild umrechnen.
-
-Liest aus jeder .bbmodel-Datei die Platten des rechten Flügels (Elemente "right_panel*"),
-nimmt jeweils die Südseite (von hinten gesehen) und setzt sie zu einem quadratischen PNG zusammen:
-Gelenk/Schulter oben links, Flügel nach rechts – das Format, das Launcher und Mod für
-quadratische Flügelbilder erwarten (der linke Flügel wird gespiegelt).
-
-Aufruf: python3 werkzeuge/flügel_aus_bbmodel.py <zielordner> <datei.bbmodel>=<id> [...]
-Beispiel: python3 werkzeuge/flügel_aus_bbmodel.py src/main/resources/assets/bambus/textures/fluegel \\
-          angel_wings.bbmodel=engel_classic
-"""
 import base64, io, json, sys
 from PIL import Image
 
-GROESSE = 256  # Ausgabe in Pixeln (Pixelkunst wird ohne Glätten hochskaliert)
+GROESSE = 256
 
 
 def textur(modell):
@@ -35,7 +24,6 @@ def umrechnen(pfad):
         stueck = tex.crop((min(u0, u1), min(v0, v1), max(u0, u1), max(v0, v1)))
         if u1 < u0:
             stueck = stueck.transpose(Image.FLIP_LEFT_RIGHT)
-        # Südseite: Spalte 0 = kleinstes x (Schulterseite), Zeile 0 = oben
         ziel = (int(round(p["from"][0] - x_min)), int(round(y_max - p["to"][1])))
         bild.alpha_composite(stueck, ziel)
     return bild.resize((GROESSE, GROESSE), Image.NEAREST)

@@ -9,13 +9,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Turbo für Mobs: Modelle entfernter Mobs aus dem Speicher zeichnen. */
 @Mixin(ModelFeatureRenderer.class)
 public abstract class ModellSpeicherMixin {
 
 	@Inject(method = "prepareModel", at = @At(value = "INVOKE_ASSIGN", target = "Lnet/minecraft/client/renderer/feature/ModelFeatureRenderer;getVertexBuilder(Lnet/minecraft/client/renderer/rendertype/RenderType;)Lcom/mojang/blaze3d/vertex/VertexConsumer;"), cancellable = true, require = 0)
 	private void bambus$ausSpeicher(ModelFeatureRenderer.Submit<?> m, CallbackInfo ci, @Local VertexConsumer ziel) {
-		Object zustand = m.sheetedDecalPose() == null ? m.state() : null; // Risse haben eigene Bildkoordinaten
+		Object zustand = m.sheetedDecalPose() == null ? m.state() : null;
 		if (MobTurbo.ausSpeicher(zustand, ziel, m.model(), m.renderType(), m.sprite(), m.lightCoords(), m.overlayCoords(), m.tintedColor(), m.pose().pose())) ci.cancel();
 	}
 

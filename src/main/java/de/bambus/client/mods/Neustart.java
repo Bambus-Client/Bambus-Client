@@ -24,15 +24,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/**
- * Schnell-Neustart nach Mod-Änderungen: Minecraft merkt sich Welt oder Server, beendet sich sauber
- * (die Welt wird gespeichert), der {@link Neustarter} benennt die Mods um und startet Minecraft mit
- * demselben Befehl neu – per Quick Play direkt zurück in die Welt bzw. auf den Server.
- *
- * <p>Geht nur, wenn Minecraft direkt mit Fabric gestartet wurde (offizieller Launcher über den
- * Bambus Launcher, Modrinth App, Entwicklungsumgebung). Launcher mit eigenem Startprogramm
- * (z. B. Prism) bekommen die Änderungen beim nächsten Start.</p>
- */
 public final class Neustart {
 
 	private Neustart() {}
@@ -40,7 +31,6 @@ public final class Neustart {
 	private static final String KNOT = "net.fabricmc.loader.impl.launch.knot.KnotClient";
 	private static final String ENTWICKLUNG = "net.fabricmc.devlaunchinjector.Main";
 	static final String MARKER = "bambus.neustart.marker";
-	/** Gesetzt, wenn der Neustart per Quick Play in eine Welt bzw. auf einen Server führt. */
 	private static final String MIT_ZIEL = "bambus.neustart.ziel";
 	private static final Set<String> QUICK_PLAY = Set.of("--quickPlayPath", "--quickPlaySingleplayer",
 			"--quickPlayMultiplayer", "--quickPlayRealms");
@@ -48,7 +38,6 @@ public final class Neustart {
 	private static boolean bereitGemeldet;
 	private static int inWeltTicks;
 	private static long ohneLadebildSeit;
-	/** Was nach einem Absturz zurückgenommen wurde – das Mods-Fenster zeigt es, bis man es schließt. */
 	private static String zurueckgenommen;
 
 	public static String zurueckgenommen() {
@@ -59,7 +48,6 @@ public final class Neustart {
 		zurueckgenommen = null;
 	}
 
-	/** null, wenn ein Schnell-Neustart geht – sonst der Grund, warum nicht. */
 	public static String warumNicht() {
 		String haupt = hauptKlasse();
 		if (!KNOT.equals(haupt) && !ENTWICKLUNG.equals(haupt)) return "Dein Launcher erlaubt keinen Schnell-Neustart";
@@ -67,7 +55,6 @@ public final class Neustart {
 		return null;
 	}
 
-	/** Wohin es nach dem Neustart geht (für die Anzeige) – oder null fürs Hauptmenü. */
 	public static String ziel(Minecraft mc) {
 		IntegratedServer s = mc.getSingleplayerServer();
 		if (s != null) return "Welt „" + s.getWorldData().getLevelName() + "“";
@@ -76,7 +63,6 @@ public final class Neustart {
 		return null;
 	}
 
-	/** Art („welt“ oder „server“) und Ordner bzw. Adresse, wo man gerade ist – Name leer = Hauptmenü. */
 	static String[] zielTeile(Minecraft mc) {
 		IntegratedServer s = mc.getSingleplayerServer();
 		ServerData server = mc.getCurrentServer();
@@ -89,10 +75,6 @@ public final class Neustart {
 		return new String[]{"", ""};
 	}
 
-	/**
-	 * Jetzt neu starten (im Spiel-Faden aufrufen). Gibt eine Fehlermeldung zurück – oder beendet Minecraft
-	 * und kehrt nicht zurück.
-	 */
 	public static String jetzt(Minecraft mc) {
 		String grund = warumNicht();
 		if (grund != null) return grund;
@@ -114,7 +96,6 @@ public final class Neustart {
 		return null;
 	}
 
-	/** Beim Beenden: abgeschaltete Mods umbenennen, sobald Minecraft weg ist (kein Neustart). */
 	public static void beimBeenden() {
 		Hintergrund.abbrechen();
 		if (Mods.uebergeben() || !Mods.offeneUmbenennungen()) return;
@@ -128,11 +109,6 @@ public final class Neustart {
 		}
 	}
 
-	/**
-	 * Jeden Tick: sobald das Spiel wirklich läuft, dem Neustarter melden und Notizen zeigen. Mit Ziel erst, wenn man
-	 * zwei Sekunden in der Welt steht – manche Mods stürzen erst beim Betreten ab. Klappt das Verbinden nicht
-	 * (Server weg), gilt das Spiel nach einer Minute ohne Ladebild trotzdem als gestartet.
-	 */
 	public static void tick(Minecraft mc) {
 		if (bereitGemeldet || Hintergrund.versteckt()) return;
 		if (mc.getOverlay() != null) {
@@ -150,7 +126,6 @@ public final class Neustart {
 		try {
 			if (marker != null) Files.writeString(Path.of(marker), "bereit");
 		} catch (IOException ignoriert) {
-			// der Neustarter hört nach ein paar Minuten von selbst auf
 		}
 		Path arbeit = Mods.arbeitsOrdner();
 		Path notiz = arbeit.resolve("zurueckgesetzt.txt"), erfolg = arbeit.resolve("geaendert.txt");
@@ -175,11 +150,8 @@ public final class Neustart {
 			Files.deleteIfExists(notiz);
 			Files.deleteIfExists(erfolg);
 		} catch (IOException ignoriert) {
-			// nur eine Anzeige
 		}
 	}
-
-	// ================================================================ Startbefehl
 
 	private static String hauptKlasse() {
 		String c = System.getProperty("sun.java.command", "").trim();
@@ -187,14 +159,12 @@ public final class Neustart {
 		return i < 0 ? c : c.substring(0, i);
 	}
 
-	/** Startbefehl, nachdem der {@link Startschutz} eine Mod ausgeschaltet hat – er zählt mit, wie oft schon. */
 	static List<String> befehlNachRettung(int nr) throws IOException {
 		List<String> b = befehl(List.of());
 		b.add(1, "-D" + Startschutz.RETTUNG + "=" + nr);
 		return b;
 	}
 
-	/** Derselbe Start noch einmal, nur auf der Bambus-Java – kein Neustart, also auch ohne dessen Kennung. */
 	static List<String> befehlMitBambusJava() throws IOException {
 		List<String> start = Arrays.asList(FabricLoader.getInstance().getLaunchArguments(false));
 		List<String> quickPlay = new ArrayList<>();
@@ -206,19 +176,17 @@ public final class Neustart {
 		return b;
 	}
 
-	/** Derselbe Befehl, mit dem dieses Minecraft gestartet wurde – mit neuem Quick-Play-Ziel. */
 	static List<String> befehl(List<String> quickPlay) throws IOException {
 		Path arbeit = Mods.arbeitsOrdner();
 		Files.createDirectories(arbeit);
 		List<String> b = new ArrayList<>();
-		Path bambusJava = MixinLive.bambusJava();   // läuft noch ohne Bambus-Java: jetzt auf sie wechseln (Mixin-Mods live)
+		Path bambusJava = MixinLive.bambusJava();
 		b.add(bambusJava != null ? bambusJava.toString() : javaProgramm());
 
 		List<String> jvm = new ArrayList<>(ManagementFactory.getRuntimeMXBean().getInputArguments());
 		if (bambusJava != null) for (String s : MixinLive.SCHALTER) if (!jvm.contains(s)) jvm.add(s);
 		jvm.removeIf(a -> a.startsWith("-D" + MARKER + "=") || a.startsWith("-D" + MIT_ZIEL + "=") || a.startsWith("-D" + Startschutz.RETTUNG + "=")
 				|| System.getProperty(Hintergrund.KENNUNG) != null && (a.startsWith("-D" + Hintergrund.KENNUNG + "=") || a.startsWith("-D" + Hintergrund.OHNE_MODS + "=")) || a.startsWith("-Djava.awt.headless="));
-		// Minecraft schaltet AWT ohnehin ab; so zeigt Fabric bei Mod-Fehlern kein Fenster, das den Rückfall blockiert
 		jvm.add("-Djava.awt.headless=true");
 		nativesSichern(jvm, arbeit);
 		b.addAll(jvm);
@@ -226,7 +194,7 @@ public final class Neustart {
 		if (!quickPlay.isEmpty()) b.add("-D" + MIT_ZIEL + "=1");
 
 		String klassenpfad = System.getProperty("java.class.path", "");
-		if (klassenpfad.length() > 6000) {   // Windows-Befehlszeilen sind auf 32 767 Zeichen begrenzt
+		if (klassenpfad.length() > 6000) {
 			Path datei = arbeit.resolve("klassenpfad.txt");
 			schreibeArgumente(datei, "-cp \"" + klassenpfad.replace("\\", "\\\\").replace("\"", "\\\"") + "\"");
 			b.add("@" + datei);
@@ -239,7 +207,6 @@ public final class Neustart {
 		b.add(haupt);
 		List<String> spiel = new ArrayList<>();
 		if (ENTWICKLUNG.equals(haupt)) {
-			// in der Entwicklungsumgebung ergänzt der Injector die Argumente selbst – nur die ursprünglichen nehmen
 			String c = System.getProperty("sun.java.command", "").trim();
 			for (String t : c.substring(haupt.length()).trim().split(" +")) if (!t.isEmpty()) spiel.add(t);
 		} else {
@@ -252,7 +219,6 @@ public final class Neustart {
 				if (i < spiel.size() && !spiel.get(i).startsWith("--")) spiel.remove(i);
 				i--;
 			} else if (a.equals("--versionType") && i + 1 < spiel.size()) {
-				// Fabric hängt beim Start „Fabric“ an – beim Neustart nicht doppelt
 				String v = spiel.get(i + 1);
 				spiel.set(i + 1, v.equals("Fabric") ? "release" : v.endsWith("/Fabric") ? v.substring(0, v.length() - 7) : v);
 			}
@@ -262,10 +228,6 @@ public final class Neustart {
 		return b;
 	}
 
-	/**
-	 * Argument-Dateien (@datei) liest Java in der Kodierung des Systems, unter Windows also meist nicht als UTF-8 –
-	 * sonst findet es bei Ordnern mit Umlauten wie „Müller“ keine einzige Bibliothek.
-	 */
 	private static void schreibeArgumente(Path datei, String text) throws IOException {
 		Charset system;
 		try {
@@ -277,10 +239,6 @@ public final class Neustart {
 		Files.write(datei, text.getBytes(system));
 	}
 
-	/**
-	 * Der offizielle Launcher räumt den Ordner mit den Native-Bibliotheken (LWJGL) auf, sobald Minecraft
-	 * beendet ist. Für den Neustart eine eigene Kopie nehmen.
-	 */
 	private static void nativesSichern(List<String> jvm, Path arbeit) {
 		String alt = null;
 		for (String a : jvm) if (a.startsWith("-Djava.library.path=")) alt = a.substring("-Djava.library.path=".length());
@@ -295,7 +253,7 @@ public final class Neustart {
 				else Files.copy(p, z, StandardCopyOption.REPLACE_EXISTING);
 			}
 		} catch (IOException e) {
-			return;   // dann den Originalordner behalten
+			return;
 		}
 		String vorher = alt;
 		jvm.replaceAll(a -> a.contains(vorher) ? a.replace(vorher, ziel.toString()) : a);
@@ -311,8 +269,6 @@ public final class Neustart {
 		return null;
 	}
 
-	// ================================================================ Helfer
-
 	static void merkeAenderungen(List<String[]> um, List<String[]> neu) throws IOException {
 		List<String> zeilen = new ArrayList<>();
 		for (String[] n : neu) zeilen.add(n[1] + " ist an");
@@ -320,7 +276,6 @@ public final class Neustart {
 		Files.write(Mods.arbeitsOrdner().resolve("geaendert.txt"), zeilen, StandardCharsets.UTF_8);
 	}
 
-	/** Startet den Neustarter als eigenen Prozess (aus einer Kopie seiner Klasse) und gibt ihm den Plan. */
 	static Process starteHelfer(String modus, List<String> befehl, List<String[]> um, List<String[]> neu) throws IOException {
 		Path arbeit = Mods.arbeitsOrdner();
 		Path klassen = arbeit.resolve("helfer");

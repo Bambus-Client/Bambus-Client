@@ -24,40 +24,26 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Richtet den Bambus Client im offiziellen Minecraft Launcher ein:
- * Fabric, Fabric API, Bambus-Mod und ein eigenes Profil mit eigenem Spielordner.
- */
 final class Installer {
 
-	/** Version, für die die Bambus-Mod gebaut ist – nur hier gibt es den Client selbst. */
 	static final String MC_VERSION = "1.21.11";
-	/** Minecraft-Versionen, die man im Launcher wählen kann (älteste zuerst). */
 	static final String[] VERSIONEN = {"1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3"};
-	/** Fabric-Loader, der verwendet wird, wenn Fabric gerade nichts Neueres meldet. */
 	static final String LOADER_VERSION = "0.18.1";
 	static final String PROFIL_ID = "bambus-client";
 	static final String PROFIL_NAME = "Bambus Client";
 	static final String MOD_DATEI = "bambus-client.jar";
-	/** Profile des Minecraft Launchers (normale Ausgabe und Microsoft Store). */
 	private static final String[] PROFIL_DATEIEN = {"launcher_profiles.json", "launcher_profiles_microsoft_store.json"};
 
-	/**
-	 * Hauptversion, für die eine Bambus-Mod gebaut wird: Zwischenversionen teilen sich eine
-	 * (26.1, 26.1.1 und 26.1.2 → 26.1). Ältere Versionen wie 1.21.11 bleiben, wie sie sind.
-	 */
 	static String modLinie(String v) {
 		String[] t = v.split("\\.");
 		boolean neu = t.length >= 2 && t[0].matches("\\d+") && Integer.parseInt(t[0]) >= 26;
 		return neu ? t[0] + "." + t[1] : v;
 	}
 
-	/** Läuft der Bambus Client auf dieser Minecraft-Version? (1.21.11 ist eingebaut, die anderen lädt {@link Updater#holeMod}.) */
 	static boolean bambusFuer(String v) {
 		return kenntVersion(v);
 	}
 
-	/** Gibt es diese Minecraft-Version im Launcher? */
 	static boolean kenntVersion(String v) {
 		for (String k : VERSIONEN) if (k.equals(v)) return true;
 		return false;
@@ -69,19 +55,13 @@ final class Installer {
 	}
 
 	final Path mcOrdner;
-	/** Bambus-Zuhause: Einstellungen, Kosmetik, Zwischenspeicher – für alle Versionen dasselbe. */
 	final Path spielOrdner;
-	/** Spielordner der gewählten Version (bei 1.21.11 ist das der Bambus-Ordner selbst). */
 	Path startOrdner;
-	/** Mods-Ordner der gewählten Version. */
 	Path modsOrdner;
 	private String version = MC_VERSION;
 	private String loader = LOADER_VERSION;
-	/** Ist {@link #loader} schon der, mit dem gestartet wird (und nicht nur der eingebaute Ersatzwert)? */
 	private boolean loaderBekannt;
-	/** Mods-Verwaltung (FPS-Boost, Mod Menu, Modrinth-Mods) – wird vom Launcher gesetzt. */
 	ModVerwaltung mods;
-	/** Hinweise vom letzten Einrichten (z. B. Mod gibt es noch nicht für diese Version). */
 	List<String> letzteHinweise = new ArrayList<>();
 
 	Installer(Path mcOrdner) {
@@ -90,21 +70,13 @@ final class Installer {
 		nutzeVersion(MC_VERSION);
 	}
 
-	// ------------------------------------------------------- gewählte Version
-
-	/** Spielordner einer Minecraft-Version (mit eigenen Mods und Welten). */
 	Path startOrdner(String version) {
 		return MC_VERSION.equals(version) ? spielOrdner : spielOrdner.resolve("versionen").resolve(version);
 	}
 
-	/**
-	 * Stellt den Installer auf eine Minecraft-Version ein. Jede Version bekommt einen eigenen
-	 * Spielordner mit eigenen Mods und eigenen Welten – sonst würde eine neuere Version alte
-	 * Welten umbauen, und sie wären in der alten Version nicht mehr zu öffnen.
-	 */
 	void nutzeVersion(String v) {
 		String neu = kenntVersion(v) ? v : MC_VERSION;
-		if (loaderBekannt && neu.equals(version)) return;   // schon eingestellt, der Loader muss nicht noch einmal gesucht werden
+		if (loaderBekannt && neu.equals(version)) return;
 		version = neu;
 		loader = LOADER_VERSION;
 		loaderBekannt = false;
@@ -120,7 +92,6 @@ final class Installer {
 		return loader;
 	}
 
-	/** Läuft die Bambus-Mod auf der gewählten Version? */
 	boolean bambusPasst() {
 		return bambusFuer(version);
 	}
@@ -137,10 +108,6 @@ final class Installer {
 		return MC_VERSION.equals(version) ? PROFIL_NAME : PROFIL_NAME + " " + version;
 	}
 
-	/**
-	 * Neuester stabiler Fabric-Loader für diese Minecraft-Version. Klappt die Abfrage nicht, der neueste, der schon
-	 * eingerichtet ist, sonst {@link #LOADER_VERSION}. Lädt aus dem Netz – nur im Hintergrund aufrufen.
-	 */
 	void sucheLoader() {
 		if (loaderBekannt) return;
 		try {
@@ -159,7 +126,6 @@ final class Installer {
 				}
 			}
 		} catch (Exception ignoriert) {
-			// kein Netz oder unerwartete Antwort – dann mit dem weiter, was schon da ist
 		}
 		String anfang = "fabric-loader-", ende = "-" + version;
 		try (DirectoryStream<Path> ordner = Files.newDirectoryStream(mcOrdner.resolve("versions"), anfang + "*" + ende)) {
@@ -170,14 +136,9 @@ final class Installer {
 						&& ModPruefung.Versionen.vergleiche(nr, loader) > 0) loader = nr;
 			}
 		} catch (IOException ignoriert) {
-			// noch nichts eingerichtet
 		}
 	}
 
-	/**
-	 * Stellt das vorhandene Bambus-Profil im Minecraft Launcher auf den aktuellen Fabric Loader um. Sonst liefe es nach
-	 * „MODS PRÜFEN“ noch mit dem alten, zu dem die gerade geprüften Mods vielleicht nicht passen.
-	 */
 	void frischeProfilAuf() throws IOException {
 		for (String name : PROFIL_DATEIEN) {
 			Path datei = mcOrdner.resolve(name);
@@ -191,8 +152,6 @@ final class Installer {
 			schreibeSicher(datei, Json.write(wurzel).getBytes(StandardCharsets.UTF_8));
 		}
 	}
-
-	// ------------------------------------------------------------ Ordner finden
 
 	static String betriebssystem() {
 		String test = System.getProperty("bambus.os");
@@ -223,17 +182,13 @@ final class Installer {
 		}
 	}
 
-	// ----------------------------------------------------------- Bambus-Mod
-
-	/** Ist die Mod im Launcher eingebaut (nach „gradlew build“)? */
 	static boolean modEingebaut() {
 		return Installer.class.getResource("/" + MOD_DATEI) != null;
 	}
 
-	/** Sucht eine bambus-client-*.jar im selben Ordner wie der Launcher. */
 	static Path modNebenLauncher() {
 		try {
-			Path launcher = Updater.startProgramm();   // auch wenn gerade eine geladene neuere Version läuft
+			Path launcher = Updater.startProgramm();
 			if (launcher == null) {
 				return null;
 			}
@@ -250,7 +205,6 @@ final class Installer {
 				}
 			}
 		} catch (Exception ignoriert) {
-			// kein Problem – dann eben nicht
 		}
 		return null;
 	}
@@ -259,15 +213,12 @@ final class Installer {
 		return Files.isRegularFile(modsOrdner.resolve(MOD_DATEI));
 	}
 
-	/** Braucht der Launcher noch eine Mod-Datei vom Nutzer? */
 	boolean brauchtModDatei() {
 		if (mods != null && !MC_VERSION.equals(mods.versionDesProfils(mods.aktivesProfil()))) {
-			return false;   // dieses Profil spielt eine andere Minecraft-Version, ganz ohne Bambus-Mod
+			return false;
 		}
 		return !modEingebaut() && modNebenLauncher() == null && !modSchonInstalliert();
 	}
-
-	// ---------------------------------------------------------- Installation
 
 	void installiere(int ramGb, Path modVomNutzer, Fortschritt f) throws IOException {
 		if (mods != null) {
@@ -275,10 +226,8 @@ final class Installer {
 		}
 		Files.createDirectories(modsOrdner);
 
-		// Was nicht aufeinander warten muss, läuft gleichzeitig
 		long beginn = System.currentTimeMillis();
 		CompletableFuture<Void> launcherZu = CompletableFuture.runAsync(MinecraftStart::schliesseLauncher);
-		// Bambus-Java: Mixin-Mods ohne Neustart. Klappt der Download nicht, startet Minecraft mit Mojangs Java.
 		CompletableFuture<Path> java = CompletableFuture.supplyAsync(() -> BambusJava.passtZu(version) ? BambusJava.sorge(spielOrdner) : null);
 		if (mods != null) mods.bereiteVor(true);
 
@@ -310,14 +259,13 @@ final class Installer {
 
 		f.melde("Profil „" + profilName() + "“ wird angelegt …", 90);
 		launcherZu.join();
-		if (System.currentTimeMillis() - beginn > 10_000) MinecraftStart.schliesseLauncher();   // inzwischen vielleicht wieder geöffnet
+		if (System.currentTimeMillis() - beginn > 10_000) MinecraftStart.schliesseLauncher();
 		launcherProfil(ramGb, bambusJava);
 		MinecraftStart.zeigeJavaSeite(mcOrdner);
 
 		f.melde("Fertig! Viel Spaß mit dem Bambus Client.", 100);
 	}
 
-	/** Nur die Mods des aktiven Profils einrichten, ohne zu starten – für „MODS PRÜFEN“. */
 	void richteModsEin() throws IOException {
 		Fortschritt f = (text, prozent) -> { };
 		Files.createDirectories(modsOrdner);
@@ -326,7 +274,6 @@ final class Installer {
 		letzteHinweise = mods.installiere(f, 0, 100);
 	}
 
-	/** Gibt es die Datei und enthält sie ein vollständiges JSON-Objekt? */
 	static boolean gueltigesJson(Path datei) {
 		try {
 			return Files.isRegularFile(datei) && Files.size(datei) > 0
@@ -336,7 +283,6 @@ final class Installer {
 		}
 	}
 
-	/** Erst in eine Zwischendatei schreiben, dann in einem Schritt austauschen – nie eine halbe Datei. */
 	static void schreibeSicher(Path ziel, byte[] daten) throws IOException {
 		Path tmp = ziel.resolveSibling(ziel.getFileName() + ".tmp");
 		Files.write(tmp, daten);
@@ -352,15 +298,15 @@ final class Installer {
 		Path ordner = mcOrdner.resolve("versions").resolve(id);
 		Path json = ordner.resolve(id + ".json");
 		Files.createDirectories(ordner);
-		if (!gueltigesJson(json)) {   // fehlt, leer oder halb geschrieben → neu laden
+		if (!gueltigesJson(json)) {
 			String text = new String(lade("https://meta.fabricmc.net/v2/versions/loader/"
 					+ version + "/" + loader + "/profile/json"), StandardCharsets.UTF_8);
-			Json.parse(text); // prüfen, dass es gültiges JSON ist
+			Json.parse(text);
 			schreibeSicher(json, text.getBytes(StandardCharsets.UTF_8));
 		}
 		Path jar = ordner.resolve(id + ".jar");
 		if (!Files.exists(jar)) {
-			Files.createFile(jar); // leere Datei, genau wie beim offiziellen Fabric-Installer
+			Files.createFile(jar);
 		}
 	}
 
@@ -369,7 +315,7 @@ final class Installer {
 		try (DirectoryStream<Path> dateien = Files.newDirectoryStream(modsOrdner, "fabric-api-*.jar")) {
 			for (Path p : dateien) {
 				if (p.getFileName().toString().contains("+" + version + ".jar")) {
-					return; // passende Version ist schon da
+					return;
 				}
 				alte.add(p);
 			}
@@ -389,21 +335,15 @@ final class Installer {
 		}
 	}
 
-	/**
-	 * Datei direkt im Mods-Ordner. Der Name kommt aus dem Internet oder aus einer eingespielten Sicherung; einer, der
-	 * woanders hinzeigt („../…“), wird abgelehnt.
-	 */
 	Path modDatei(String name) throws IOException {
 		try {
 			Path ordner = modsOrdner.toAbsolutePath().normalize(), datei = ordner.resolve(name).normalize();
 			if (ordner.equals(datei.getParent()) && datei.getFileName().toString().equals(name)) return datei;
 		} catch (InvalidPathException e) {
-			// kein gültiger Dateiname
 		}
 		throw new IOException("Unerlaubter Dateiname: " + name);
 	}
 
-	/** Erst vollständig schreiben, dann einsetzen – so liegt nie eine halbe .jar im Mods-Ordner. */
 	void legeMod(String name, byte[] jar) throws IOException {
 		Path ziel = modDatei(name), tmp = modDatei(name + ".download");
 		Files.write(tmp, jar);
@@ -413,9 +353,9 @@ final class Installer {
 	void bambusMod(Path vomNutzer, Fortschritt f) throws IOException {
 		Path ziel = modsOrdner.resolve(MOD_DATEI);
 		Path tmp = modsOrdner.resolve(MOD_DATEI + ".download");
-		if (!MC_VERSION.equals(version)) {   // neuere Minecraft-Versionen: eigene Mod, wird bei Bedarf geladen
+		if (!MC_VERSION.equals(version)) {
 			if (!Updater.holeMod(modLinie(version), ziel, tmp, f)) return;
-		} else if (modEingebaut()) {   // beim Selbst-Update kommt die Mod mit dem neuen Launcher
+		} else if (modEingebaut()) {
 			if (modAktuell(ziel)) return;
 			try (InputStream in = Installer.class.getResourceAsStream("/" + MOD_DATEI)) {
 				Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
@@ -432,7 +372,6 @@ final class Installer {
 		}
 		Files.move(tmp, ziel, StandardCopyOption.REPLACE_EXISTING);
 
-		// ältere Kopien mit Versionsnummer im Namen entfernen
 		try (DirectoryStream<Path> dateien = Files.newDirectoryStream(modsOrdner, "bambus-client*.jar")) {
 			for (Path p : dateien) {
 				if (!p.getFileName().toString().equals(MOD_DATEI)) {
@@ -442,7 +381,6 @@ final class Installer {
 		}
 	}
 
-	/** Liegt genau die eingebaute Mod schon im Mods-Ordner? */
 	private static boolean modAktuell(Path ziel) throws IOException {
 		if (!Files.isRegularFile(ziel)) return false;
 		try (InputStream in = Installer.class.getResourceAsStream("/" + MOD_DATEI)) {
@@ -520,7 +458,7 @@ final class Installer {
 			einstellungen = new LinkedHashMap<>();
 			wurzel.put("settings", einstellungen);
 		}
-		einstellungen.put("keepLauncherOpen", false);   // der Minecraft Launcher schließt sich, wenn das Spiel startet
+		einstellungen.put("keepLauncherOpen", false);
 
 		Files.createDirectories(datei.getParent());
 		Path tmp = datei.resolveSibling(datei.getFileName() + ".tmp");
@@ -539,9 +477,6 @@ final class Installer {
 		}
 	}
 
-	// ------------------------------------------------- Minecraft Launcher starten
-
-	/** Versucht, den offiziellen Minecraft Launcher zu öffnen. */
 	static boolean starteMinecraftLauncher() {
 		try {
 			switch (betriebssystem()) {
@@ -557,7 +492,6 @@ final class Installer {
 							return true;
 						}
 					}
-					// Minecraft Launcher aus dem Microsoft Store / der Xbox-App
 					new ProcessBuilder("explorer.exe",
 							"shell:AppsFolder\\Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft").start();
 					return true;
@@ -576,18 +510,11 @@ final class Installer {
 		}
 	}
 
-	// ------------------------------------------------ Windows-Verknüpfungen
-
-	/** Pfad zum laufenden Programm: die .exe (mit eingebautem Java) oder die .jar. */
 	static Path eigenesProgramm() {
-		Path p = Updater.startProgramm();   // die installierte Datei, nicht die geladene Update-Version
+		Path p = Updater.startProgramm();
 		return p != null && Files.isRegularFile(p) ? p : null;
 	}
 
-	/**
-	 * Legt unter Windows eine Verknüpfung an.
-	 * @param ordner "Desktop" oder "Programs" (= Startmenü)
-	 */
 	static void erstelleVerknuepfung(String ordner) throws IOException {
 		if (!"windows".equals(betriebssystem())) {
 			throw new IOException("Verknüpfungen gibt es nur unter Windows.");
@@ -628,25 +555,21 @@ final class Installer {
 		}
 	}
 
-	/** Text für PowerShell in einfache Anführungszeichen setzen. */
 	private static String ps(String text) {
 		return "'" + text.replace("'", "''") + "'";
 	}
-
-	// ------------------------------------------------------------- Download
 
 	static byte[] lade(String adresse) throws IOException {
 		return lade(adresse, new String[0]);
 	}
 
-	/** Wie {@link #lade(String)}, mit zusätzlichen Kopfzeilen (Name, Wert, Name, Wert …) – nur für die erste Adresse. */
 	static byte[] lade(String adresse, String... kopf) throws IOException {
 		String url = adresse;
 		for (int umleitung = 0; umleitung < 5; umleitung++) {
 			if (!verschluesselt(url)) throw new IOException("Unsichere Adresse (ohne https): " + url);
 			HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
 			c.setRequestProperty("User-Agent", USER_AGENT);
-			if (umleitung == 0) {   // Schlüssel nie an eine Weiterleitung auf einen anderen Server mitgeben
+			if (umleitung == 0) {
 				for (int i = 0; i + 1 < kopf.length; i += 2) c.setRequestProperty(kopf[i], kopf[i + 1]);
 			}
 			c.setConnectTimeout(15000);
@@ -667,7 +590,6 @@ final class Installer {
 		throw new IOException("Zu viele Weiterleitungen: " + adresse);
 	}
 
-	/** Nur https, auch nach einer Weiterleitung – außer von diesem Rechner selbst (zum Testen). */
 	private static boolean verschluesselt(String url) {
 		return url.startsWith("https://") || url.matches("http://(localhost|127\\.0\\.0\\.1)[:/].*");
 	}

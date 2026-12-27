@@ -7,26 +7,18 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Punkte, Quests, Ränge und der Shop – alles kostenlos und nur auf diesem Computer.
- * Gespeichert wird in bambus.json, damit auch die Mod den Rang und die gekauften Sachen kennt.
- * Punkte heißen im Spiel „Blätter“.
- */
 final class Fortschritt {
 
-	private static final int LOGIN_GRUND = 10;      // Blätter fürs Einloggen
-	private static final int LOGIN_PRO_TAG = 3;     // dazu pro Tag Serie
+	private static final int LOGIN_GRUND = 10;
+	private static final int LOGIN_PRO_TAG = 3;
 	private static final int LOGIN_MAX = 40;
 
 	private final ClientEinstellungen c;
-	/** Wird gesetzt, wenn beim Start Blätter dazugekommen sind (für die Begrüßung). */
 	int begruessungBlaetter;
 
 	Fortschritt(ClientEinstellungen c) {
 		this.c = c;
 	}
-
-	// ============================================================ Punkte und Rang
 
 	int blaetter() { return c.zahl("punkte", 0); }
 
@@ -44,15 +36,10 @@ final class Fortschritt {
 
 	java.awt.Color rangFarbe() { return new java.awt.Color(Quests.rangFarbe(gesammelt()), true); }
 
-	/** 0..1 bis zum nächsten Rang; 1, wenn der höchste erreicht ist. */
 	float rangFortschritt() { return Quests.rangFortschritt(gesammelt()); }
 
-	/** Noch fehlende Blätter bis zum nächsten Rang, oder 0. */
 	int bisNaechsterRang() { return Quests.bisNaechsterRang(gesammelt()); }
 
-	// ============================================================ Tages-Bonus
-
-	/** Beim Start aufrufen: zählt die Serie weiter und schenkt die Blätter des Tages. */
 	void tagesBonus() {
 		stelleUm();
 		String heute = LocalDate.now().toString();
@@ -73,13 +60,8 @@ final class Fortschritt {
 
 	int serie() { return c.zahl("streak", 0); }
 
-	/** Wird beim Start gesetzt, wenn die Serie gerissen ist – für die Meldung. */
 	String verlorenerRang = "";
 
-	/**
-	 * Serie gerissen: ein Rang zurück. Gekaufte Kosmetik bleibt dir erhalten,
-	 * nur die gesammelten Blätter fallen auf den Anfang des vorherigen Rangs.
-	 */
 	private void rangVerlust() {
 		int r = rang();
 		if (r <= 0) return;
@@ -87,25 +69,19 @@ final class Fortschritt {
 		c.setze("punkteGesamt", Integer.parseInt(Quests.RAENGE[r - 1][1]));
 	}
 
-	// ============================================================ Quests
-
-	/** Die drei Launcher-Quests von heute – jeden Tag dieselben drei, aber über die Tage wechselnd. */
 	List<String[]> heutigeQuests() {
 		return Quests.auswahl(Quests.TAGES, LocalDate.now().toEpochDay(), Quests.TAGES_ANZAHL);
 	}
 
-	/** Die drei Herausforderungen von heute (werden im Spiel erledigt). */
 	List<String[]> heutigeHart() {
 		return Quests.auswahl(Quests.HART, LocalDate.now().toEpochDay(), Quests.HART_ANZAHL);
 	}
 
-	/** Im Spiel erledigte Herausforderungen von heute (die Mod schreibt sie). */
 	boolean hartFertig(String id) {
 		if (!LocalDate.now().toString().equals(c.text("hartTag", ""))) return false;
 		return menge("hartFertig").contains(id);
 	}
 
-	/** Zwischenstand einer Herausforderung, z. B. 340 von 1000 Blöcken. */
 	int hartStand(String id) {
 		if (!LocalDate.now().toString().equals(c.text("hartTag", ""))) return 0;
 		for (String t : c.text("hartStand", "").split(",")) {
@@ -131,7 +107,6 @@ final class Fortschritt {
 		c.setze(schluessel, String.join(",", s));
 	}
 
-	/** Erledigte Quests von heute (werden um Mitternacht wieder frei). */
 	private Set<String> heuteFertig() {
 		if (!LocalDate.now().toString().equals(c.text("questTag", ""))) {
 			c.setze("questTag", LocalDate.now().toString());
@@ -143,10 +118,6 @@ final class Fortschritt {
 
 	boolean questFertig(String id) { return heuteFertig().contains(id); }
 
-	/**
-	 * Meldet eine Tat aus dem Launcher (z. B. „cape“). Erledigt die Quest, falls sie heute dran ist.
-	 * Gibt die verdienten Blätter zurück (0, wenn nichts passiert ist).
-	 */
 	int tat(String id) {
 		Set<String> fertig = heuteFertig();
 		if (fertig.contains(id)) return 0;
@@ -161,11 +132,8 @@ final class Fortschritt {
 		return 0;
 	}
 
-	// ============================================================ Erfolge
-
 	boolean erfolgFertig(String id) { return menge("erfolge").contains(id); }
 
-	/** Schaltet einen Erfolg frei; gibt die Blätter zurück (0, wenn er schon da war). */
 	int erfolg(String id) {
 		Set<String> e = menge("erfolge");
 		if (e.contains(id)) return 0;
@@ -180,7 +148,6 @@ final class Fortschritt {
 		return 0;
 	}
 
-	/** Erfolge, die sich am Zustand ablesen lassen – beim Öffnen der Quest-Seite prüfen. */
 	int pruefeErfolge(BambusLauncher l) {
 		int summe = 0;
 		if (c.serverFavoriten().size() >= 3) summe += erfolg("server3");
@@ -197,12 +164,10 @@ final class Fortschritt {
 				}
 			}
 		} catch (Exception ignoriert) {
-			// kein Kosmetik-Ordner, kein Erfolg
 		}
 		return summe;
 	}
 
-	/** Merkt sich eine ausprobierte Farbe (für den Erfolg „Regenbogen“). */
 	void farbeGesehen(int nr) {
 		Set<String> s = menge("farbenGesehen");
 		if (s.add(String.valueOf(nr))) merke("farbenGesehen", s);
@@ -212,17 +177,10 @@ final class Fortschritt {
 		c.setze("helferFragen", c.zahl("helferFragen", 0) + 1);
 	}
 
-	// ============================================================ Shop
-
-	/** Entwickler-Konto: alle Kosmetik frei (siehe Quests.ENTWICKLER). */
 	volatile boolean entwickler;
 
 	boolean gekauft(String id) { return entwickler || menge("shop").contains(id); }
 
-	/**
-	 * Einmalige Umstellung: Wer vorher schon Kosmetik getragen hat, behält sie.
-	 * Das Start-Set gehört sowieso allen.
-	 */
 	void stelleUm() {
 		if (c.wert("kosmetikUmgestellt", false)) return;
 		Set<String> m = menge("shop");
@@ -239,17 +197,15 @@ final class Fortschritt {
 		c.setze("kosmetikUmgestellt", true);
 	}
 
-	/** Ist dieses Kosmetik-Stück noch gesperrt? „Aus“, Start-Set und eigene Sachen nie. */
 	boolean gesperrtKosmetik(String art, String id) {
 		if (id == null || id.isEmpty() || ClientEinstellungen.AUS.equals(id)) return false;
-		if (id.startsWith("+")) return false;   // "+neu" ist der Knopf fürs Studio, keine Kosmetik
+		if (id.startsWith("+")) return false;
 		if (Quests.imStartset(id) || EigeneKosmetik.istEigen(id)) return false;
 		return !gekauft(id);
 	}
 
 	int preisKosmetik(String art, String id) { return Quests.preis(art, id); }
 
-	/** Kauft ein Kosmetik-Stück, wenn genug Blätter da sind. */
 	boolean kaufeKosmetik(String art, String id) {
 		if (!gesperrtKosmetik(art, id)) return false;
 		int p = Quests.preis(art, id);
@@ -261,17 +217,13 @@ final class Fortschritt {
 		return true;
 	}
 
-	// ============================================================ Saison
-
 	String[] saison() { return Quests.saison(LocalDate.now().getMonthValue()); }
 
-	/** Fehlen noch Stücke aus dem Saison-Set? */
 	boolean saisonOffen() {
 		for (String[] st : Quests.saisonStuecke(saison())) if (gesperrtKosmetik(st[0], st[1])) return true;
 		return false;
 	}
 
-	/** Kauft das ganze Saison-Set auf einmal (günstiger als einzeln). */
 	boolean kaufeSaison() {
 		String[] s = saison();
 		int p = Integer.parseInt(s[3]);
@@ -283,9 +235,6 @@ final class Fortschritt {
 		return true;
 	}
 
-	// ============================================================ Stufen der Herausforderungen
-
-	/** Aktuelle Stufe einer Herausforderung (1 = noch nie geschafft). */
 	int stufe(String id) {
 		for (String t : c.text("hartStufe", "").split(",")) {
 			String[] teil = t.split(":");
@@ -302,7 +251,6 @@ final class Fortschritt {
 
 	static String[] shopEintrag(String id) { return Quests.finde(Quests.SHOP, id); }
 
-	/** Kauft den Gegenstand, wenn genug Blätter da sind. */
 	boolean kaufe(String id) {
 		String[] s = shopEintrag(id);
 		if (s == null || gekauft(id)) return false;

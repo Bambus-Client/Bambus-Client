@@ -8,7 +8,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Aktive Trank-Effekte mit Stufe und Restzeit. */
 public class EffekteModul extends TextModul {
 
 	private static final String[] ROEMISCH = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
@@ -17,7 +16,6 @@ public class EffekteModul extends TextModul {
 	private final Option schlechte = option("schlechte", "Schlechte Effekte (rot)", true);
 
 	public EffekteModul() {
-		// x = 10000 bedeutet: ganz rechts am Bildschirmrand
 		super("effekte", "Trank-Effekte", 10000, 137);
 	}
 

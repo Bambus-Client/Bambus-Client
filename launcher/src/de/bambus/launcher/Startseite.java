@@ -15,16 +15,10 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.nio.file.Files;
 
-/**
- * Was beide Startseiten können ({@link SeiteStart} und {@link SeiteStartLinks}): SPIELEN mit Status und Fortschritt,
- * die Auswahl des Profils und darunter – beim Herunterscrollen – alle Profile als Karten.
- */
 abstract class Startseite extends JPanel {
 
-	/** Hier beginnen „Deine Profile“ – so hoch ist die Startseite selbst. */
 	static final int PROFILE_Y = BambusLauncher.HOEHE - BambusLauncher.KOPF;
 
-	/** Pflichthinweis nach den Minecraft-Markenrichtlinien von Mojang. */
 	static final String[] PFLICHTHINWEIS = {
 			"Kein offizielles Minecraft-Produkt.", "Nicht von Mojang oder Microsoft genehmigt", "oder mit ihnen verbunden.",
 	};
@@ -64,10 +58,8 @@ abstract class Startseite extends JPanel {
 		repaint();
 	}
 
-	/** Baut alles neu auf, was von den Profilen abhängt. */
 	abstract void baue();
 
-	/** Legt die Karten aller Profile in dieser Breite unter die Startseite. */
 	final void legeProfile(int x, int y, int breite) {
 		profile.removeAll();
 		int h = ProfilKarte.lege(l, profile, l.mods.profileSortiert(), 0, 0, breite, this::aktualisiere);
@@ -98,18 +90,14 @@ abstract class Startseite extends JPanel {
 		return s.toString();
 	}
 
-	/** Windows: der Hinweis, wie der Launcher in die Taskleiste kommt – bis man ihn schließt. */
 	final boolean tippSichtbar() {
 		return BambusLauncher.istWindows() && !l.taskleisteTippGesehen;
 	}
-
-	// ============================================================ Profil-Auswahl
 
 	final boolean auswahlOffen() {
 		return auswahl != null && auswahl.isVisible();
 	}
 
-	/** Liste aller Profile; ein Klick macht das Profil zum aktiven. Sie klappt nach unten auf – oder nach oben, dann ist y ihr Ende. */
 	final void zeigeAuswahl(int x, int y, boolean nachOben) {
 		if (auswahlOffen()) {
 			auswahl.setVisible(false);
@@ -133,7 +121,6 @@ abstract class Startseite extends JPanel {
 		javax.swing.SwingUtilities.invokeLater(this::repaint);
 	}
 
-	/** Eine Zeile der Profil-Auswahl (p == null: „Profile verwalten“). */
 	private final class AuswahlZeile extends JComponent {
 		private final ModVerwaltung.Profil p;
 		private boolean ueber;
@@ -177,7 +164,6 @@ abstract class Startseite extends JPanel {
 				g.setColor(NeonUI.NEON);
 				g.fillRect(0, 8, 3, h - 16);
 			}
-			// Bild der Minecraft-Version (Titelbild zum Release)
 			VersionsBild.zeichne(g, p.version, 10, 7, 58, h - 14, 8, this);
 			g.setColor(new Color(255, 255, 255, aktiv ? 90 : 36));
 			g.setStroke(new BasicStroke(1f));

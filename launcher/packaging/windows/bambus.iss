@@ -1,9 +1,4 @@
-﻿; Bambus Launcher – Windows-Installationsprogramm (Inno Setup 6)
-; Wird automatisch auf GitHub gebaut (siehe .github/workflows/build.yml).
-; Installiert ohne Administratorrechte nach %LOCALAPPDATA%\Programs\Bambus Launcher,
-; legt Startmenü- und Desktop-Verknüpfung an und startet den Launcher danach.
-
-#define AppName "Bambus Launcher"
+﻿#define AppName "Bambus Launcher"
 #define AppExe "Bambus Launcher.exe"
 #ifndef AppVersion
   #define AppVersion "3.4.0"
@@ -58,5 +53,4 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "Bambus 
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Bambus Launcher jetzt starten"; Flags: nowait postinstall skipifsilent
-; Nach einem automatischen Update (still) den Launcher gleich wieder öffnen
 Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WizardSilent
