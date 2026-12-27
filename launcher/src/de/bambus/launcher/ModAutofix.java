@@ -20,18 +20,12 @@ import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
-/**
- * Autofix-Fenster: zeigt, was mit den Mods nicht stimmt (siehe {@link ModPruefung}), und behebt es auf Knopfdruck.
- * Läuft vor jedem Start, über „MODS PRÜFEN“ im geöffneten Profil und nach einem gescheiterten Start ({@link Startwaechter}).
- */
 final class ModAutofix extends JDialog {
 
 	static final int BEHEBEN = 0, WEITER = 1, ABBRECHEN = 2;
-	/** Farbe für „abgeschaltet“: kein Fehler, aber gut zu wissen. */
 	private static final Color AUS = new Color(0xFFC857);
 	private static final int B = 720, H = 560, ZEILE = 78;
 
-	/** Wann das Fenster aufgeht: vor SPIELEN, über „MODS PRÜFEN“ oder weil Minecraft nicht gestartet ist. */
 	private enum Anlass { VOR_START, PRUEFUNG, FEHLSTART }
 
 	private final List<ModPruefung.Problem> probleme;
@@ -57,7 +51,6 @@ final class ModAutofix extends JDialog {
 		zu.addActionListener(e -> waehle(ABBRECHEN));
 		p.add(zu);
 
-		// Liste: erst was erledigt wurde, dann die offenen Probleme
 		JPanel liste = new JPanel(null);
 		liste.setOpaque(false);
 		int y = 0;
@@ -147,7 +140,6 @@ final class ModAutofix extends JDialog {
 		g.dispose();
 	}
 
-	/** Eine erledigte Aufgabe („✓ …“, „○ …“ = Mod abgeschaltet, „✕ …“ = Fehlschlag). */
 	private static final class Erledigt extends JComponent {
 		private final String text;
 		private final String zeichen;
@@ -174,7 +166,6 @@ final class ModAutofix extends JDialog {
 		}
 	}
 
-	/** Ein Problem: was los ist, warum, und was der Autofix tun würde. */
 	private static final class Karte extends JComponent {
 		private final ModPruefung.Problem p;
 
@@ -216,14 +207,11 @@ final class ModAutofix extends JDialog {
 		}
 	}
 
-	// ================================================================ Ablauf
-
-	/** Zeigt das Fenster (auch aus einem Hintergrund-Thread) und gibt die Wahl zurück. */
 	private static int zeige(BambusLauncher l, List<ModPruefung.Problem> p, List<String> erledigt, Anlass anlass, boolean beheben) {
 		int[] wahl = {ABBRECHEN};
 		Runnable r = () -> {
 			ModAutofix d = new ModAutofix(l, p, new ArrayList<>(erledigt), anlass, beheben);
-			if (anlass == Anlass.FEHLSTART) {   // Minecraft liegt davor – das Fenster nach vorn holen
+			if (anlass == Anlass.FEHLSTART) {
 				l.setState(java.awt.Frame.NORMAL);
 				l.toFront();
 			}
@@ -236,20 +224,14 @@ final class ModAutofix extends JDialog {
 			try {
 				SwingUtilities.invokeAndWait(r);
 			} catch (Exception e) {
-				return anlass == Anlass.VOR_START ? WEITER : ABBRECHEN;   // Fenster ging nicht auf – den Start nicht blockieren
+				return anlass == Anlass.VOR_START ? WEITER : ABBRECHEN;
 			}
 		}
 		return wahl[0];
 	}
 
-	/** Höchstens so oft wird nach dem Beheben neu eingerichtet und geprüft. */
 	private static final int MAX_RUNDEN = 8;
 
-	/**
-	 * Prüft den Mods-Ordner des aktiven Profils (nachdem er eingerichtet wurde) und behebt auf Wunsch die Probleme –
-	 * ein Klick genügt, auch wenn eine Lösung das nächste Problem aufdeckt. Im Hintergrund-Thread aufrufen.
-	 * Gibt zurück, ob gestartet werden soll (vorStart) – ohne Probleme immer true.
-	 */
 	static boolean ablauf(BambusLauncher l, Installer installer, ModVerwaltung mods, Installer.Fortschritt f, boolean vorStart) {
 		f.melde("Mods werden geprüft …", 92);
 		if (!vorStart) frischeProfilAuf(installer);
@@ -270,21 +252,17 @@ final class ModAutofix extends JDialog {
 		return wahl == WEITER;
 	}
 
-	/**
-	 * Minecraft ist gerade nicht gestartet, z. B. aus dem Minecraft Launcher: zeigt, woran es liegt, und behebt es auf
-	 * Wunsch. Passen die Mods zusammen, liegt es an der Mod, die abgestürzt ist (absturz, null = unbekannt).
-	 */
 	static void nachFehlstart(BambusLauncher l, Installer installer, ModVerwaltung mods, ModPruefung.Problem absturz) {
-		installer.sucheLoader();   // gleich nach dem Öffnen des Launchers ist er noch unbekannt
+		installer.sucheLoader();
 		List<ModPruefung.Problem> probleme = ModPruefung.pruefe(installer, mods, new HashSet<>());
 		boolean abgestuerzt = probleme.isEmpty() && absturz != null;
 		if (abgestuerzt) probleme = Collections.singletonList(absturz);
-		if (probleme.isEmpty()) return;   // schon behoben, z. B. vom Startschutz im Spiel
+		if (probleme.isEmpty()) return;
 		if (zeige(l, probleme, Collections.emptyList(), Anlass.FEHLSTART, true) != BEHEBEN) return;
 		List<String> erledigt = new ArrayList<>();
 		if (abgestuerzt) {
 			erledigt.add(loese(absturz, new HashSet<>()));
-			mods.installiere((text, prozent) -> { }, 0, 100);   // eine neue Bibliothek gleich laden
+			mods.installiere((text, prozent) -> { }, 0, 100);
 		}
 		frischeProfilAuf(installer);
 		zeige(l, behebe(installer, mods, (text, prozent) -> { }, erledigt), erledigt, Anlass.FEHLSTART, false);
@@ -294,15 +272,9 @@ final class ModAutofix extends JDialog {
 		try {
 			installer.frischeProfilAuf();
 		} catch (IOException ignoriert) {
-			// kein Netz – SPIELEN richtet das Profil ohnehin neu ein
 		}
 	}
 
-	/**
-	 * Behebt Runde für Runde, bis nichts mehr klemmt. Jedes Problem bekommt erst seine eigentliche Lösung; hilft die
-	 * nicht oder kommt es wieder, wird die Mod abgeschaltet. So dreht sich der Autofix nie im Kreis.
-	 * Gibt zurück, was übrig bleibt; in „erledigt“ steht, was passiert ist.
-	 */
 	static List<ModPruefung.Problem> behebe(Installer installer, ModVerwaltung mods, Installer.Fortschritt f, List<String> erledigt) {
 		Set<String> versucht = new HashSet<>(), aufgegeben = new HashSet<>();
 		for (int runde = 0; ; runde++) {
@@ -311,7 +283,6 @@ final class ModAutofix extends JDialog {
 			Set<String> geaendert = new HashSet<>();
 			boolean etwasGetan = false;
 			for (ModPruefung.Problem p : probleme) {
-				// Eine der Mods wurde in dieser Runde schon geändert: erst neu prüfen, vielleicht passt es jetzt
 				if (!Collections.disjoint(p.beteiligt, geaendert)) continue;
 				f.melde("Autofix: " + p.titel, 93);
 				String ergebnis = loese(p, versucht);
@@ -329,7 +300,6 @@ final class ModAutofix extends JDialog {
 		}
 	}
 
-	/** „✓ …“ = behoben, „○ …“ = abgeschaltet, „✕ …“ = ging nicht, null = schon alles versucht. */
 	private static String loese(ModPruefung.Problem p, Set<String> versucht) {
 		String grund = null;
 		if (p.behebung != null && versucht.add(p.kennung)) {

@@ -19,25 +19,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Selbst erstellte Capes und Flügel.
- *
- * Ordner: config/bambus-kosmetik/capes/ und config/bambus-kosmetik/fluegel/
- * Jede Kosmetik ist ein PNG (z. B. "mein-cape.png"), optional mit gleichnamiger
- * .json daneben: {"name": "Mein Cape", "farbe": "#3DFF8A"}.
- *
- * Capes: Minecraft-Cape-Layout im Seitenverhältnis 2:1 (64×32, 128×64, 256×128 …).
- * Flügel: quadratisch, Gelenk oben links, Flügel breitet sich nach rechts aus.
- *
- * Der Launcher (Kosmetik-Studio) schreibt genau dieses Format.
- */
 public final class EigeneKosmetik {
 
 	private EigeneKosmetik() {}
 
 	public static final String PRAEFIX = "eigen:";
 
-	/** Eine eigene Kosmetik: id ist "eigen:<dateiname>". */
 	public record Eintrag(String id, String name, int farbe, Identifier bild) {}
 
 	private static final List<Eintrag> CAPES = new ArrayList<>();
@@ -73,7 +60,6 @@ public final class EigeneKosmetik {
 		}
 	}
 
-	/** Liest beide Ordner neu ein. Muss auf dem Render-Thread laufen (Texturen). */
 	public static synchronized void neuLaden() {
 		geladen = true;
 		Minecraft mc = Minecraft.getInstance();
@@ -140,7 +126,6 @@ public final class EigeneKosmetik {
 							farbe = 0xFF000000 | Integer.parseInt(o.get("farbe").getAsString().replace("#", ""), 16);
 						}
 					} catch (Exception ignoriert) {
-						// kaputte Info-Datei: Dateiname reicht
 					}
 				}
 				ziel.add(new Eintrag(PRAEFIX + stamm, name, farbe, id));
@@ -150,7 +135,6 @@ public final class EigeneKosmetik {
 		}
 	}
 
-	/** Identifier dürfen nur a-z, 0-9, _ - . / enthalten. */
 	static String sauber(String s) {
 		String t = s.toLowerCase(Locale.ROOT)
 				.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")

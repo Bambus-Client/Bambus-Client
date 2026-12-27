@@ -23,26 +23,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Das Bambus-Pause-Menü (Escape im Spiel).
- *
- * <p>Oben die Bereiche Spiel · Garderobe · Mod-Menü · HUD, links Karten mit dem, was gerade wichtig ist
- * (Musik, Leistung, Server, dein Profil), rechts die Knöpfe – „Zurück zum Spiel“ groß und zuerst.
- * Das Spiel bleibt weichgezeichnet im Hintergrund sichtbar.</p>
- *
- * <p>Die Klasse erbt vom Minecraft-Pause-Menü: Dessen Knöpfe werden ganz normal angelegt (samt allem,
- * was Server oder andere Mods dort ergänzen), aber versteckt – die Bambus-Knöpfe lösen sie aus.
- * So bleibt Trennen, LAN, Melden usw. exakt wie im Original.</p>
- */
 public class BambusPauseScreen extends PauseScreen {
 
-	/** Einmal das normale Minecraft-Menü zeigen (über „Mehr → Klassisches Menü“). */
 	public static boolean vanillaEinmal = false;
 
 	private final Ui.Ziele ziele = new Ui.Ziele();
-	/** Versteckte Minecraft-Knöpfe nach Übersetzungsschlüssel. */
 	private final Map<String, Button> vanilla = new LinkedHashMap<>();
-	/** Weitere Minecraft-/Mod-Knöpfe ohne eigenen Platz – erscheinen unter „Mehr“. */
 	private final List<Button> weitere = new ArrayList<>();
 
 	private long start = System.currentTimeMillis();
@@ -50,7 +36,6 @@ public class BambusPauseScreen extends PauseScreen {
 	private boolean mehrOffen;
 	private long mehrSeit;
 
-	// Leistung: Bilder pro Sekunde der letzten Sekunden, CPU-Last
 	private static final float[] FPS_VERLAUF = new float[48];
 	private static int verlaufPos;
 	private static long naechsteMessung;
@@ -68,7 +53,7 @@ public class BambusPauseScreen extends PauseScreen {
 		for (var w : List.copyOf(children())) {
 			if (w instanceof AbstractWidget aw) {
 				aw.visible = false;
-				aw.setX(-10000);   // auch Zusatz-Symbole an den Knöpfen landen außerhalb
+				aw.setX(-10000);
 			}
 			if (w instanceof Button b) {
 				String k = schluessel(b);
@@ -76,12 +61,11 @@ public class BambusPauseScreen extends PauseScreen {
 				if (k == null || !BEKANNT.contains(k) && !k.startsWith("modmenu")) weitere.add(b);
 			}
 		}
-		if (schliessen >= 0) {   // z. B. nach Fenstergröße ändern
+		if (schliessen >= 0) {
 			schliessen = -1;
 		}
 	}
 
-	/** Knöpfe, die einen festen Platz bekommen. */
 	private static final List<String> BEKANNT = List.of("menu.returnToGame", "menu.options", "gui.advancements", "gui.stats",
 			"menu.returnToMenu", "menu.disconnect", "menu.quit");
 
@@ -106,11 +90,9 @@ public class BambusPauseScreen extends PauseScreen {
 		return (System.currentTimeMillis() - start) / 1000f;
 	}
 
-	// ================================================================== Zeichnen
-
 	@Override
 	public void render(GuiGraphics g, int mx, int my, float delta) {
-		super.render(g, mx, my, delta);   // weichgezeichnetes Spiel (die Minecraft-Knöpfe sind versteckt)
+		super.render(g, mx, my, delta);
 		MenüStil.anwenden();
 		messen();
 		ziele.leeren();
@@ -130,11 +112,10 @@ public class BambusPauseScreen extends PauseScreen {
 		bereiche(g, mx, my, t, auf);
 		List<int[]> plan = kartenPlan();
 		int hoehe = Math.max(knopfHoehe(), summe(plan, 6));
-		float oben = Math.max(40, (height - hoehe) / 2f + 6);   // beide Spalten beginnen auf einer Linie
+		float oben = Math.max(40, (height - hoehe) / 2f + 6);
 		knoepfe(g, mx, my, t, auf, width - rand - spalteB, spalteB, oben);
 		karten(g, mx, my, t, auf, rand, spalteB, oben, plan);
 
-		// unten mittig: Hinweis
 		Ui.deck = Ui.rein(t, 0.25f, 0.3f) * auf;
 		Ui.textMitte(g, font, "ESC  Zurück zum Spiel", width / 2f, height - 14, 0.75f, Ui.sehrLeise());
 		Ui.deck = 1f;
@@ -146,7 +127,6 @@ public class BambusPauseScreen extends PauseScreen {
 		return Math.round(alpha * k) << 24;
 	}
 
-	/** Oben: Spiel · Garderobe · Shop · Mod-Menü · HUD – eine Leiste mit gleitender Markierung. */
 	private void bereiche(GuiGraphics g, int mx, int my, float t, float auf) {
 		String[][] tabs = {{"Spiel", "spiel"}, {"Garderobe", "garderobe"}, {"Shop", "shop"}, {"Mod-Menü", "werkzeug"}, {"HUD", "verschieben"}};
 		Runnable[] aktionen = {
@@ -164,13 +144,12 @@ public class BambusPauseScreen extends PauseScreen {
 		Ui.deck = 1f;
 	}
 
-	/** Rechte Spalte: die Knöpfe. */
 	private int haupt() { return height < 260 ? 26 : 30; }
 	private int normal() { return height < 260 ? 20 : 22; }
 	private int abst() { return height < 260 ? 4 : 5; }
 
 	private int anzahlKnoepfe() {
-		return 5 + (FabricLoader.getInstance().isModLoaded("modmenu") ? 1 : 0);   // ohne „Trennen“
+		return 5 + (FabricLoader.getInstance().isModLoaded("modmenu") ? 1 : 0);
 	}
 
 	private int knopfHoehe() {
@@ -218,7 +197,6 @@ public class BambusPauseScreen extends PauseScreen {
 		Ui.deck = 1f;
 	}
 
-	/** Welche Karten links passen: {art, höhe} – Musik fällt zuerst weg, dann Leistung. */
 	private List<int[]> kartenPlan() {
 		List<int[]> plan = new ArrayList<>();
 		boolean musik = Musik.laeuftEtwas && !Musik.titel.isEmpty();
@@ -230,7 +208,6 @@ public class BambusPauseScreen extends PauseScreen {
 		return plan;
 	}
 
-	/** Linke Spalte: Karten mit Musik, Leistung, Server und Profil. */
 	private void karten(GuiGraphics g, int mx, int my, float t, float auf, int x, int b, float y, List<int[]> plan) {
 		int abst = 6;
 		for (int i = 0; i < plan.size(); i++) {
@@ -270,7 +247,6 @@ public class BambusPauseScreen extends PauseScreen {
 		int tb = Math.round(x + b - tx - 8);
 		Ui.text(g, font, Ui.kuerzen(font, Musik.titel, 0.85f, tb), tx, cy + 2, 0.85f, Ui.text());
 		Ui.text(g, font, Ui.kuerzen(font, Musik.kuenstler, 0.7f, tb), tx, cy + 12, 0.7f, Ui.leise());
-		// Steuerung
 		String[] sym = {"zurueck", Musik.spielt ? "pause" : "spielen", "vor"};
 		Runnable[] akt = {Musik::zurueck, Musik::pause, Musik::weiter};
 		float sx = tx - 3;
@@ -283,7 +259,6 @@ public class BambusPauseScreen extends PauseScreen {
 			Ui.icon(g, sym[i], bx + (15 - gr) / 2, by + (13 - gr) / 2, gr, Anim.mische(Ui.leise(), Ui.text(), Math.max(hv, i == 1 ? 1 : 0)));
 			ziele.add("musik" + i, bx, by, 15, 13, akt[i]);
 		}
-		// Fortschritt
 		double pos = Musik.positionJetzt(), dauer = Musik.dauer;
 		float by = y + h - 13;
 		Ui.text(g, font, Musik.zeit(pos), x + 10, by - 2, 0.6f, Ui.sehrLeise());
@@ -309,7 +284,6 @@ public class BambusPauseScreen extends PauseScreen {
 		String zweite = cpu >= 0 ? "CPU " + Math.round(cpu * 100) + " %   ·   " + ram : ram;
 		Ui.text(g, font, zweite, x + 10, y + 41, 0.7f, Ui.leise());
 
-		// kleiner Verlauf rechts oben: jede Säule = 0,25 s
 		int n = FPS_VERLAUF.length;
 		float vb = Math.min(64, b * 0.4f), vh = 22, vx = x + b - 10 - vb, vy = y + 10;
 		float hoechste = 1;
@@ -344,7 +318,6 @@ public class BambusPauseScreen extends PauseScreen {
 		Ui.rund(g, x + 9, y + (h - is - 6) / 2f, is + 6, is + 6, Ui.radiusKlein(), 0x1AFFFFFF);
 		Ui.icon(g, symbol, x + 12, y + (h - is) / 2f, is, Ui.akzentText());
 		float tx = x + 9 + is + 6 + 8;
-		// rechts: Ping und Spieler
 		String ping = null;
 		int online = 0;
 		if (minecraft.getConnection() != null && minecraft.player != null) {
@@ -380,12 +353,10 @@ public class BambusPauseScreen extends PauseScreen {
 		boolean dev = Blätter.istEntwickler();
 		String rang = dev ? "Entwickler" : Blätter.rangName();
 		Ui.text(g, font, Sprache.t("Du") + "  ·  " + Sprache.t(rang), tx, y + 23, 0.65f, Ui.leise());
-		// rechts: zur Garderobe
 		Ui.icon(g, "garderobe", x + b - 10 - 12 - hv * 2, y + (h - 12) / 2f, 12, Anim.mische(Ui.leise(), Ui.akzentText(), hv));
 		ziele.add("profil", x, y, b, h, () -> minecraft.setScreen(new GarderobeScreen(this)));
 	}
 
-	/** Klappmenü „Mehr“: alles, was Minecraft, Server oder Mods sonst noch anbieten, plus Bambus-Extras. */
 	private void mehrMenue(GuiGraphics g, int mx, int my, int spalteX, int spalteB, float auf) {
 		record E(String text, String symbol, Runnable aktion) {}
 		List<E> liste = new ArrayList<>();
@@ -396,7 +367,7 @@ public class BambusPauseScreen extends PauseScreen {
 					: k.contains("bug") ? "hilfe" : k.contains("link") ? "welt" : "rechts";
 			liste.add(new E(b.getMessage().getString(), sym, () -> b.onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0))));
 		}
-		int trenner = liste.size();   // ab hier Bambus-Einträge
+		int trenner = liste.size();
 		liste.add(new E("Wegpunkte", "karte", () -> minecraft.setScreen(new WegpunktScreen(this))));
 		liste.add(new E("Screenshots", "kamera", () -> minecraft.setScreen(new ScreenshotScreen(this))));
 		liste.add(new E("Bambus-Helfer", "hilfe", () -> minecraft.setScreen(new HelferScreen(this))));
@@ -412,11 +383,9 @@ public class BambusPauseScreen extends PauseScreen {
 		float x = spalteX - b - 8 + (1 - k) * 8;
 		float y = Math.max(8, Math.min(height - h - 8, (height - h) / 2f));
 		Ui.deck = k;
-		// das Klappmenü schwebt über allem: harter Schatten, kräftigere Fläche
 		Ui.schatten(g, x, y + 3, b, h, Ui.radius(), 12, 0x99000000);
 		Ui.rund(g, x, y, b, h, Ui.radius(), MenüStil.clean() ? 0xF21C1F24 : MenüStil.kompakt() ? 0xFF0E0F12 : 0xF20B1520);
 		Ui.rundRand(g, x, y, b, h, Ui.radius(), 1, Ui.rand(0.3f));
-		// alles außerhalb schließt das Menü
 		ziele.add("mehr-zu", 0, 0, width, height, () -> mehrOffen = false);
 		for (int i = 0; i < liste.size(); i++) {
 			E e = liste.get(i);
@@ -444,7 +413,6 @@ public class BambusPauseScreen extends PauseScreen {
 		}
 	}
 
-	/** FPS-Verlauf und CPU-Last – höchstens viermal pro Sekunde. */
 	private void messen() {
 		long jetzt = System.currentTimeMillis();
 		if (jetzt < naechsteMessung) return;
@@ -460,8 +428,6 @@ public class BambusPauseScreen extends PauseScreen {
 			cpu = -1;
 		}
 	}
-
-	// ================================================================== Eingabe
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {

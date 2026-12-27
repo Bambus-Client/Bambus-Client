@@ -15,13 +15,6 @@ import java.util.List;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 
-/**
- * Die Bambus-Java: JetBrains Runtime 21. Mit ihr kann der Bambus Client Mixin-Mods ohne Neustart einbauen –
- * gewöhnliches Java erlaubt nicht, geladenen Klassen neue Methoden oder Felder zu geben. Minecraft startet damit
- * genauso wie mit Mojangs Java; fehlt sie (kein Netz, Download kaputt), startet es eben mit Mojangs Java.
- *
- * <p>Die Archive kommen von JetBrains und werden gegen fest eingetragene SHA-512-Prüfsummen geprüft.</p>
- */
 final class BambusJava {
 
 	private static final String BUILD = "21.0.8-%s-b1163.69";
@@ -35,21 +28,18 @@ final class BambusJava {
 			{"windows-aarch64", "f856551919494d71e9908c0c8ec9413e2c547fe78fc046fa65eb8d10b3de58e9c0f0526f3372772ac93ebfb5cffcb9bd04340662b7a1d60d519d1b398c4f1751"},
 	};
 
-	/** Schalter, mit denen Minecraft auf der Bambus-Java startet. */
 	static final List<String> SCHALTER = Collections.unmodifiableList(Arrays.asList(
-			"-XX:+AllowEnhancedClassRedefinition",   // Klassen im laufenden Spiel erweitern
-			"-Djdk.attach.allowAttachSelf=true",     // der Client darf sich selbst den Austausch-Agenten geben
-			"-XX:+EnableDynamicAgentLoading",        // … ohne Warnung im Protokoll
-			"-XX:MarkSweepDeadRatio=0"));            // keine toten Objekte liegen lassen, sonst kann der Austausch abstürzen
+			"-XX:+AllowEnhancedClassRedefinition",
+			"-Djdk.attach.allowAttachSelf=true",
+			"-XX:+EnableDynamicAgentLoading",
+			"-XX:MarkSweepDeadRatio=0"));
 
 	private BambusJava() {}
 
-	/** Nur der Bambus Client für diese Minecraft-Version kann Mixins live einbauen – und braucht Java 21. */
 	static boolean passtZu(String minecraftVersion) {
 		return Installer.MC_VERSION.equals(minecraftVersion);
 	}
 
-	/** Die schon eingerichtete Bambus-Java (Programmdatei) oder null. */
 	static Path java(Path spielOrdner) {
 		String p = plattform();
 		if (p == null) return null;
@@ -60,7 +50,6 @@ final class BambusJava {
 		return Files.isRegularFile(java) ? java : null;
 	}
 
-	/** Richtet die Bambus-Java ein, falls nötig (lädt dann etwa 60 MB). Gibt sie zurück – oder null, wenn es (gerade) nicht geht. */
 	static synchronized Path sorge(Path spielOrdner) {
 		Path da = java(spielOrdner);
 		if (da != null) return da;
@@ -83,12 +72,11 @@ final class BambusJava {
 		}
 	}
 
-	/** JetBrains-Name dieses Systems, oder null, wenn es keine passende Bambus-Java gibt. */
 	static String plattform() {
 		String os = DirektStart.os();
 		String a = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
 		String arch = a.contains("aarch64") || a.contains("arm64") ? "aarch64" : a.equals("amd64") || a.equals("x86_64") ? "x64" : null;
-		if (arch == null) return null;   // 32 Bit u. Ä.
+		if (arch == null) return null;
 		String p = os + "-" + arch;
 		return pruefsumme(p) == null ? null : p;
 	}
@@ -102,9 +90,6 @@ final class BambusJava {
 		return spielOrdner.resolve("runtime").resolve("bambus-java-" + String.format(BUILD, plattform));
 	}
 
-	// ================================================================ Entpacken
-
-	/** tar.gz entpacken; die oberste Ordnerebene fällt weg. Links gibt es nur bei Lizenztexten – sie bleiben weg. */
 	private static void entpacke(byte[] archiv, Path ziel) throws IOException {
 		Files.createDirectories(ziel);
 		Path wurzel = ziel.toAbsolutePath().normalize();
@@ -112,7 +97,7 @@ final class BambusJava {
 			byte[] kopf = new byte[512];
 			String langerName = null;
 			while (lies(in, kopf)) {
-				if (kopf[0] == 0) break;   // Ende des Archivs
+				if (kopf[0] == 0) break;
 				String name = text(kopf, 0, 100);
 				String praefix = text(kopf, 345, 155);
 				if (!praefix.isEmpty()) name = praefix + "/" + name;
@@ -122,11 +107,11 @@ final class BambusJava {
 				byte[] inhalt = new byte[(int) groesse];
 				if (!lies(in, inhalt)) throw new IOException("Bambus-Java-Archiv ist unvollständig");
 				ueberspringe(in, (512 - groesse % 512) % 512);
-				if (typ == 'L') {   // GNU: langer Name für den nächsten Eintrag
+				if (typ == 'L') {
 					langerName = new String(inhalt, StandardCharsets.UTF_8).replace("\0", "");
 					continue;
 				}
-				if (typ == 'x' || typ == 'g') {   // PAX: Zusatzangaben, evtl. mit Pfad
+				if (typ == 'x' || typ == 'g') {
 					String pfad = paxPfad(inhalt);
 					if (typ == 'x' && pfad != null) langerName = pfad;
 					continue;
@@ -136,7 +121,7 @@ final class BambusJava {
 					langerName = null;
 				}
 				int schnitt = name.indexOf('/');
-				if (schnitt < 0 || schnitt == name.length() - 1) continue;   // der oberste Ordner selbst
+				if (schnitt < 0 || schnitt == name.length() - 1) continue;
 				Path p = wurzel.resolve(name.substring(schnitt + 1)).normalize();
 				if (!p.startsWith(wurzel)) throw new IOException("Unerlaubter Pfad im Archiv: " + name);
 				if (typ == '5') {
@@ -158,7 +143,6 @@ final class BambusJava {
 		return null;
 	}
 
-	/** Füllt b ganz. false = das Archiv war schon vorher zu Ende. */
 	private static boolean lies(InputStream in, byte[] b) throws IOException {
 		int n = 0;
 		while (n < b.length) {

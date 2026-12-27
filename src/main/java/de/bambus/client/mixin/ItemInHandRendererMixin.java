@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Textur-Modul: Low Shield, Side Shield und Short Sword (der Aufrufer stellt die Pose danach wieder her). */
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
 

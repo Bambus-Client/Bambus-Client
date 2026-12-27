@@ -15,20 +15,14 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Startseite über dem Bild: links groß das aktive Profil mit SPIELEN, unten die Profile als Reihe von Kacheln –
- * darunter (herunterscrollen) alle Profile als Karten.
- */
 final class SeiteStart extends Startseite {
 
 	private static final int X = 64, B = BambusLauncher.BREITE - 2 * X;
 	private static final int TITEL_Y = 176, KNOPF_Y = 232, KNOPF_H = 54, STATUS_Y = KNOPF_Y + KNOPF_H + 32;
 	private static final int REIHE_H = 122, REIHE_Y = PROFILE_Y - REIHE_H - 52, KACHELN = 4, ABSTAND = 14;
 
-	/** ▾ neben SPIELEN: Profil zum Spielen auswählen. */
 	private final ProfilPfeil pfeil = new ProfilPfeil();
 
-	/** Kacheln der Reihe unten. */
 	private final JPanel reihe = new JPanel(null);
 	private final Rectangle tipp = new Rectangle(X, 22, 660, 40);
 	private final Rectangle tippZu = new Rectangle(tipp.x + tipp.width - 34, tipp.y + 6, 28, 28);
@@ -37,7 +31,7 @@ final class SeiteStart extends Startseite {
 	SeiteStart(BambusLauncher l) {
 		super(l);
 		spielen.setFont(NeonUI.titel(20));
-		spielen.setBounds(X - 6, KNOPF_Y - 6, 212 + 13, KNOPF_H + 13);   // rundum Platz für den Schatten des Knopfs
+		spielen.setBounds(X - 6, KNOPF_Y - 6, 212 + 13, KNOPF_H + 13);
 		spielen.setToolTipText("Anmeldung nur über dein Microsoft-Konto im offiziellen Minecraft Launcher – Bambus sieht nie dein Passwort.");
 		pfeil.setBounds(X + 212 + 6, KNOPF_Y, 48, KNOPF_H);
 		add(pfeil);
@@ -82,7 +76,6 @@ final class SeiteStart extends Startseite {
 		legeProfile(X, PROFILE_Y + 92, B);
 	}
 
-	/** Die ersten Profile (das aktive ist immer dabei), bei wenigen dazu „Neues Profil“, rechts der Weg zu allen. */
 	private void baueReihe() {
 		List<ModVerwaltung.Profil> alle = l.mods.profileSortiert(), gezeigt = new ArrayList<>(alle.subList(0, Math.min(KACHELN, alle.size())));
 		boolean aktivDabei = false;
@@ -111,9 +104,6 @@ final class SeiteStart extends Startseite {
 		pfeil.setEnabled(!ja);
 	}
 
-	// ============================================================ Bauteile
-
-	/** Pfeil neben SPIELEN: öffnet die Profil-Auswahl. */
 	private final class ProfilPfeil extends NeonUI.Knopf {
 
 		ProfilPfeil() {
@@ -133,7 +123,6 @@ final class SeiteStart extends Startseite {
 		}
 	}
 
-	/** Öffnet das aktive Profil mit seinen Mods. */
 	private final class ModsKnopf extends NeonUI.Knopf {
 
 		ModsKnopf() {
@@ -151,7 +140,6 @@ final class SeiteStart extends Startseite {
 		}
 	}
 
-	/** Durchscheinende dunkle Fläche für Bauteile, die direkt auf dem Bild liegen. */
 	private static void glas(Graphics2D g, RoundRectangle2D form, boolean ueber) {
 		g.setColor(NeonUI.alpha(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE, 205));
 		g.fill(form);
@@ -160,7 +148,6 @@ final class SeiteStart extends Startseite {
 		g.draw(form);
 	}
 
-	/** Ein Profil in der Reihe: Bild seiner Minecraft-Version und Name. Klick wählt es zum Spielen. */
 	private final class ProfilKachel extends JComponent {
 		private final ModVerwaltung.Profil p;
 		private boolean ueber;
@@ -206,7 +193,6 @@ final class SeiteStart extends Startseite {
 		}
 	}
 
-	/** Kachel mit Symbol, die woanders hinführt. */
 	private static final class WegKachel extends JComponent {
 		private final String symbol, text;
 		private boolean ueber;
@@ -235,8 +221,6 @@ final class SeiteStart extends Startseite {
 			g.dispose();
 		}
 	}
-
-	// ============================================================ Zeichnen
 
 	@Override
 	protected void paintComponent(Graphics graphics) {
@@ -274,7 +258,6 @@ final class SeiteStart extends Startseite {
 		g.dispose();
 	}
 
-	/** Ganz unten: der Pflichthinweis nach den Minecraft-Markenrichtlinien von Mojang und die Versionen. */
 	private static void fusszeile(Graphics2D g) {
 		g.setFont(NeonUI.neu ? NeonUI.normal(11) : new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 10));
 		g.setColor(NeonUI.alpha(NeonUI.LEISE, 190));
@@ -283,7 +266,6 @@ final class SeiteStart extends Startseite {
 		g.drawString(version, X + B - g.getFontMetrics().stringWidth(version), PROFILE_Y - 20);
 	}
 
-	/** Hinweis: So kommt der Launcher in die Windows-Taskleiste. */
 	private void taskleistenTipp(Graphics2D g) {
 		glas(g, new RoundRectangle2D.Float(tipp.x, tipp.y, tipp.width, tipp.height, 14, 14), false);
 		g.setFont(NeonUI.titel(13));

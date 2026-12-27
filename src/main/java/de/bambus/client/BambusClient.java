@@ -46,20 +46,10 @@ import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
-/**
- * Bambus Client – ein leichter PvP-/HUD-Client für Minecraft 1.21.11 und 26.x (Fabric).
- *
- * Tasten (änderbar unter Optionen → Steuerung):
- *  Rechts-Shift  Auswahl: Garderobe oder Mod-Menü
- *  C             Zoom (mit Mausrad näher/weiter)
- *  Linke Alt     Freelook
- *  H             HUD an/aus
- */
 public class BambusClient implements ClientModInitializer {
 
 	public static final String MOD_ID = "bambus";
 	public static final String VERSION = "3.4.0";
-	/** Minecraft-Version, auf der gerade gespielt wird (z. B. 1.21.11 oder 26.3). */
 	public static final String MINECRAFT = net.minecraft.SharedConstants.getCurrentVersion().name();
 	private static final String FENSTERTITEL = "Bambus Client " + VERSION + " – Minecraft " + MINECRAFT;
 
@@ -109,7 +99,6 @@ public class BambusClient implements ClientModInitializer {
 	private static KeyMapping musikPause, musikWeiter, musikZurueck;
 	private static KeyMapping emoteTaste;
 
-	/** Taste für das Emote-Rad (Standard B). */
 	public static KeyMapping emoteTaste() {
 		return emoteTaste;
 	}
@@ -120,9 +109,8 @@ public class BambusClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		config = BambusConfig.laden();
 		de.bambus.client.mods.Mods.beimStart();
-		// falls Minecraft ohne CLIENT_STOPPING endet: vorgemerkte Abschaltungen trotzdem erledigen
 		Runtime.getRuntime().addShutdownHook(new Thread(de.bambus.client.mods.Neustart::beimBeenden, "Bambus Mods"));
-		if (!config.waldEingefuehrt) {   // der Bambuswald ist der neue Standard-Hintergrund (nur der alte Standard wird umgestellt)
+		if (!config.waldEingefuehrt) {
 			config.waldEingefuehrt = true;
 			if ("synthwave".equals(config.menueHintergrund)) config.menueHintergrund = "bambuswald";
 			config.speichern();
@@ -135,7 +123,7 @@ public class BambusClient implements ClientModInitializer {
 		zoomTaste = taste("zoom", InputConstants.KEY_C, kategorie);
 		freelookTaste = taste("freelook", InputConstants.KEY_LALT, kategorie);
 		hudTaste = taste("hud", InputConstants.KEY_H, kategorie);
-		koordinatenTaste = taste("koordinaten", InputConstants.UNKNOWN.getValue(), kategorie);   // frei belegbar
+		koordinatenTaste = taste("koordinaten", InputConstants.UNKNOWN.getValue(), kategorie);
 		musikPause = taste("musik_pause", InputConstants.UNKNOWN.getValue(), kategorie);
 		musikWeiter = taste("musik_weiter", InputConstants.UNKNOWN.getValue(), kategorie);
 		musikZurueck = taste("musik_zurueck", InputConstants.UNKNOWN.getValue(), kategorie);
@@ -144,40 +132,37 @@ public class BambusClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(BambusClient::tick);
 
-		// Quests: Welt betreten und Meldungen des Servers mitlesen (Siege erkennen)
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			Blätter.weltBetreten();
-			if (client.getCurrentServer() != null && !client.isLocalServer()) {   // fürs Hauptmenü: „zuletzt gespielt“
+			if (client.getCurrentServer() != null && !client.isLocalServer()) {
 				config.letzterServer = client.getCurrentServer().ip;
 			}
-			client.execute(() -> Profile.serverBetreten(client));   // Server-Profil laden (im Spiel-Faden)
+			client.execute(() -> Profile.serverBetreten(client));
 		});
 		ClientReceiveMessageEvents.GAME.register((nachricht, ueberlagerung) -> Blätter.nachricht(nachricht.getString()));
 		Statistik.laden();
 		Kampf.killHoerer = (opfer, spieler) -> {
 			Kosmetik.killEffekt(opfer);
 			if (spieler && config.autoScreenshot) {
-				screenshotIn = 6; // ein paar Ticks warten, damit der Kill-Effekt mit drauf ist
+				screenshotIn = 6;
 			}
 		};
 		Anzeigen.registrieren();
 		Ladebildschirm.registrieren();
-		// Eigene Treffer auswerten (Combo, Reach, Target-HUD, Kills) – nur lesen, nichts verändern
 		AttackEntityCallback.EVENT.register((spieler, welt, hand, entity, treffer) -> {
 			if (welt.isClientSide()) {
 				if (Kampf.schuetzeFreund(spieler, entity)) {
-					return InteractionResult.FAIL;   // Schlag gar nicht erst schicken
+					return InteractionResult.FAIL;
 				}
 				Kampf.angriff(spieler, entity);
 			}
 			return InteractionResult.PASS;
 		});
-		// Eigene Capes/Flügel aus config/bambus-kosmetik/ laden, sobald die Texturen bereit sind
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			Musik.stoppe();
 			DiscordStatus.trennen();
 			Statistik.speichern();
-			de.bambus.client.mods.Neustart.beimBeenden();   // abgeschaltete Mods umbenennen, sobald Minecraft weg ist
+			de.bambus.client.mods.Neustart.beimBeenden();
 		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
 			EigeneKosmetik.neuLaden();
@@ -186,7 +171,6 @@ public class BambusClient implements ClientModInitializer {
 			serverFavoritenEintragen(mc);
 		});
 
-		// Flügel als zusätzliche Ebene am Spieler-Modell
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register(BambusClient::registriereFluegel);
 
 		HudElementRegistry.attachElementBefore(
@@ -204,7 +188,6 @@ public class BambusClient implements ClientModInitializer {
 
 		ScreenEvents.AFTER_INIT.register((client, screen, breite, hoehe) ->
 				ScreenEvents.afterRender(screen).register((s, grafik, mausX, mausY, d) -> Hinweise.zeichne(grafik, client)));
-		// Chat offen: Media-Player-Knöpfe anklickbar
 		ScreenEvents.AFTER_INIT.register((client, screen, breite, hoehe) -> {
 			if (screen instanceof ChatScreen) {
 				ScreenMouseEvents.allowMouseClick(screen).register((s, klick) -> {
@@ -216,7 +199,6 @@ public class BambusClient implements ClientModInitializer {
 				});
 			}
 		});
-		// Inventar, Truhe, Shulkerkiste: Sortier-Knopf an die Seite
 		ScreenEvents.AFTER_INIT.register((client, screen, breite, hoehe) -> Sortieren.knopfAnbringen(client, screen, breite, hoehe));
 		ScreenEvents.AFTER_INIT.register((client, screen, breite, hoehe) -> {
 			if (screen instanceof TitleScreen) {
@@ -226,7 +208,6 @@ public class BambusClient implements ClientModInitializer {
 				ScreenEvents.afterRender(screen).register(
 						(s, grafik, mausX, mausY, d) -> zeichneTitelLogo(grafik));
 			}
-			// Escape-Menü: Avatar-Karte „Garderobe“ an der linken Seite
 			if (screen instanceof PauseScreen pause && pause.showsPauseMenu() && !(screen instanceof de.bambus.client.screen.BambusPauseScreen)) {
 				int h = Math.max(70, Math.min(140, hoehe - 40));
 				Screens.getButtons(screen).add(new NeonKarte(10, (hoehe - h) / 2, 96, h, "GARDEROBE", "KOSMETIK ANPASSEN",
@@ -246,7 +227,6 @@ public class BambusClient implements ClientModInitializer {
 		}
 	}
 
-	/** Favoriten aus dem Launcher in die Mehrspieler-Liste übernehmen (nur fehlende, nichts wird gelöscht). */
 	private static void serverFavoritenEintragen(Minecraft mc) {
 		if (config.serverFavoriten == null || config.serverFavoriten.isEmpty()) return;
 		try {
@@ -259,7 +239,6 @@ public class BambusClient implements ClientModInitializer {
 				if (adresse.isEmpty() || liste.get(adresse) != null) continue;
 				liste.add(new net.minecraft.client.multiplayer.ServerData(name.isEmpty() ? adresse : name, adresse,
 						net.minecraft.client.multiplayer.ServerData.Type.OTHER), false);
-				// Launcher-Favoriten bekommen in der Bambus-Serverauswahl gleich einen Stern
 				String stern = adresse.toLowerCase(java.util.Locale.ROOT);
 				if (!config.serverSterne.contains(stern)) config.serverSterne.add(stern);
 				neu = true;
@@ -278,7 +257,6 @@ public class BambusClient implements ClientModInitializer {
 		throw new IllegalStateException("Toggle-Sprint-Modul fehlt");
 	}
 
-	/** Das frühere Modul „Ping-Verlauf“ ist jetzt das Modul „Ping“ (mit Verlauf) – Position und Größe mitnehmen. */
 	private static void pingVerlaufUebernehmen() {
 		BambusConfig.ModulPos alt = config.module.remove(PingModul.ALTE_ID);
 		if (alt == null || !alt.an || config.module.containsKey(PingModul.ID)) return;
@@ -296,12 +274,8 @@ public class BambusClient implements ClientModInitializer {
 				"key.bambus." + name, InputConstants.Type.KEYSYM, taste, kategorie));
 	}
 
-	// ------------------------------------------------------------------ Tick
-
-	/** Zählt Ticks für seltene Aufgaben. */
 	private static int takt;
 
-	/** Einstellungen übernehmen, die ein anderes Programm (Launcher, zweites Minecraft) gespeichert hat. */
 	public static void einstellungenNeuLesen(Minecraft mc) {
 		BambusConfig neu = BambusConfig.vonAussenGeaendert();
 		if (neu == null) return;
@@ -314,20 +288,16 @@ public class BambusClient implements ClientModInitializer {
 	private static void tick(Minecraft mc) {
 		mc.getWindow().setTitle(FENSTERTITEL);
 		de.bambus.client.mods.Hintergrund.tick(mc);
-		if (!de.bambus.client.mods.Hintergrund.amZug()) return;   // lädt nur und wartet auf den Wechsel – oder hat ihn hinter sich
+		if (!de.bambus.client.mods.Hintergrund.amZug()) return;
 		de.bambus.client.mods.Neustart.tick(mc);
-		// Lädt schon ein neues Minecraft mit allen Änderungen, wären die Mods hier doppelte Arbeit
 		if (de.bambus.client.mods.Hintergrund.stand() == de.bambus.client.mods.Hintergrund.Stand.AUS) de.bambus.client.mods.LiveLader.tick(mc);
-		// alle zwei Sekunden: Hat der Launcher bambus.json geändert (z. B. Kosmetik gekauft)? Dann übernehmen statt überschreiben
 		if (++takt % 40 == 0) {
 			einstellungenNeuLesen(mc);
 		}
 		if (mc.level != null && mc.player != null) {
-			Blätter.tick(mc);   // Spielzeit, Blätter und die Herausforderungen des Tages
+			Blätter.tick(mc);
 		}
 
-		// Eigenes Bambus-Hauptmenü statt des Minecraft-Titelbildschirms – erst wenn fertig geladen ist
-		// Design-Schalter: das Hauptmenü im gewählten Design zeigen (auch nach dem Umschalten im Mod-Menü)
 		if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && config.bambusHauptmenue && !BambusTitelScreen.vanillaGewuenscht
 				|| mc.screen instanceof BambusTitelScreen && !config.neuesDesign
 				|| mc.screen instanceof KlassischerTitelScreen && config.neuesDesign) {
@@ -341,7 +311,6 @@ public class BambusClient implements ClientModInitializer {
 			}
 			toggleSprint().ausConfigUebernehmen(config);
 			pingVerlaufUebernehmen();
-			// Low-End-Modus kann auch im Launcher geschaltet werden
 			if (config.lowEnd != (config.lowEndAlt != null) || config.lowEnd) {
 				Visuals.lowEnd(mc, config.lowEnd);
 			}
@@ -351,8 +320,6 @@ public class BambusClient implements ClientModInitializer {
 
 		while (menuTaste.consumeClick()) {
 			if (mc.screen == null) {
-				// neues Design: HUD sofort bearbeiten, Mod-Menü in der Mitte (wie in anderen PvP-Clients);
-				// ohne Welt oder im klassischen Design die Auswahl mit Karten
 				mc.setScreen(config.neuesDesign && mc.player != null ? new de.bambus.client.screen.HudEditorScreen(null, true)
 						: new BambusAuswahlScreen());
 			}
@@ -377,7 +344,6 @@ public class BambusClient implements ClientModInitializer {
 		WeltModul.tick(mc);
 		SpielzeitModul.tick(mc);
 		PingModul.tick(mc);
-		// Musik-Abfrage, solange die Insel oder der Media Player an ist; „Nur Spotify“ der Insel geht vor
 		boolean musikGebraucht = false;
 		Boolean nurSpotify = null;
 		for (HudModul m : MODULE) {
@@ -430,20 +396,18 @@ public class BambusClient implements ClientModInitializer {
 		}
 	}
 
-	// ------------------------------------------------------------------- HUD
-
 	private static void zeichneHud(GuiGraphics g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
 		Farben.themaAnwenden(config.thema);
 		Funktionen.zaehleKlicks(mc);
 
 		if (mc.screen == null && !mc.options.hideGui) {
-			Hinweise.zeichne(g, mc);   // über Menüs zeichnet sie ScreenEvents.afterRender
+			Hinweise.zeichne(g, mc);
 		}
 		if (!config.hudAn || mc.player == null || mc.options.hideGui || mc.screen instanceof HudEditorScreen) {
 			return;
 		}
-		for (HudModul m : MODULE) {   // Songtext-Wörter liegen hinter allen Anzeigen
+		for (HudModul m : MODULE) {
 			if (m instanceof MusikModul musik) musik.welt(g, mc);
 		}
 		for (HudModul m : MODULE) {
@@ -452,8 +416,6 @@ public class BambusClient implements ClientModInitializer {
 			}
 		}
 	}
-
-	// ---------------------------------------------------------- Titelbildschirm
 
 	private static void zeichneTitelLogo(GuiGraphics g) {
 		Font font = Minecraft.getInstance().font;

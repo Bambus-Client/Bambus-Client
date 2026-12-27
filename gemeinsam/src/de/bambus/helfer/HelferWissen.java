@@ -6,25 +6,17 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Wissen des Bambus-Helfers: Fragen zum Client und zu Minecraft (Java Edition 1.21).
- * Alles hier läuft offline und ohne KI; genaue Spielwerte (Drop-Raten, Truhen …) kommen aus {@link Spielwissen}.
- * Nur was hier fehlt, schlägt {@link WikiSuche} im Minecraft Wiki nach.
- * Gemeinsam genutzt vom Launcher (Seite HELFER) und vom Spiel (Rechts-Shift → Helfer),
- * darum ohne Abhängigkeiten und Java-8-kompatibel; die Sprache wird jeweils übergeben.
- * Neue Antworten: einfach unten einen Eintrag mit Stichworten ergänzen.
- */
 public final class HelferWissen {
 
 	public static final class Eintrag {
 		final String[] stichworte;
 		public final String de, en;
-		public String[] rezept;          // 9 Felder (Minecraft-Id oder "") für ein 3×3-Rezept, siehe Rezepte
+		public String[] rezept;
 		public String rezeptDe, rezeptEn;
-		public String ergebnis;          // Minecraft-Id des Ergebnisses
-		public int anzahl = 1;           // so viele Stück entstehen
+		public String ergebnis;
+		public int anzahl = 1;
 		public Tabelle tabelleDe, tabelleEn;
-		public final List<String[]> aktionen = new ArrayList<>();   // {Text de, Text en, Ziel}: Launcher-Seite, FRAGE oder Internetadresse
+		public final List<String[]> aktionen = new ArrayList<>();
 
 		Eintrag(String stichworte, String de, String en) {
 			this.stichworte = stichworte.split(",");
@@ -47,7 +39,6 @@ public final class HelferWissen {
 			return this;
 		}
 
-		/** Knopf, der eine passende Anschlussfrage stellt. */
 		void frage(String de, String en) { aktion(de, en, FRAGE); }
 
 		public String text(boolean englisch) { return englisch ? en : de; }
@@ -55,10 +46,8 @@ public final class HelferWissen {
 		public Tabelle tabelle(boolean englisch) { return englisch ? tabelleEn : tabelleDe; }
 	}
 
-	/** Ziel eines Knopfs, der seinen Text als neue Frage schickt. */
 	public static final String FRAGE = "frage:";
 
-	/** Tabelle unter einer Antwort: erste Spalte mit Bild und Name, danach kurze Werte. */
 	public static final class Tabelle {
 		public final String[] kopf;
 		public final List<Zeile> zeilen = new ArrayList<>();
@@ -70,7 +59,6 @@ public final class HelferWissen {
 
 		void titel(String text) { zeilen.add(new Zeile(null, text, null)); }
 
-		/** Die ersten n Zeilen einer zugeklappten Tabelle, ohne eine Überschrift am Ende, zu der nichts mehr käme. */
 		public List<Zeile> anfang(int n) {
 			while (n > 1 && zeilen.get(n - 1).werte == null) n--;
 			return zeilen.subList(0, n);
@@ -78,8 +66,8 @@ public final class HelferWissen {
 	}
 
 	public static final class Zeile {
-		public final String bild, name;    // bild: Minecraft-Id oder ""
-		public final String[] werte;       // null bei einer Zwischenüberschrift
+		public final String bild, name;
+		public final String[] werte;
 
 		Zeile(String bild, String name, String[] werte) {
 			this.bild = bild;
@@ -100,9 +88,6 @@ public final class HelferWissen {
 				.replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
 	}
 
-	// ================================================================ Deutsch verstehen
-
-	/** Füllwörter, die nichts über das Thema sagen („wie baue ich eine …“). */
 	private static final java.util.Set<String> FUELLWOERTER = new java.util.HashSet<>(java.util.Arrays.asList(
 			"wie", "was", "wo", "wann", "warum", "wieso", "welche", "welcher", "welches", "wer", "ich", "du", "man", "mir", "mich",
 			"mein", "meine", "meinen", "dir", "dich", "ein", "eine", "einen", "einem", "einer", "eines", "der", "die", "das", "den",
@@ -116,17 +101,12 @@ public final class HelferWissen {
 			"how", "do", "does", "i", "you", "a", "an", "the", "to", "of", "for", "make", "can", "what", "is", "are", "my",
 			"recipe", "recipes", "get", "please", "in", "with"));
 
-	/** Wörter, die nach einem Rezept fragen. */
 	private static final java.util.Set<String> REZEPT_WORTE = new java.util.HashSet<>(java.util.Arrays.asList(
 			"rezept", "rezepte", "craften", "crafte", "craft", "crafting", "bauen", "baue", "bau", "herstellen", "stelle",
 			"machen", "mache", "recipe", "make", "anleitung"));
 
 	static boolean fuellwort(String w) { return FUELLWOERTER.contains(w); }
 
-	/**
-	 * Wortstamm für die Suche: einfache deutsche (und englische) Endungen weg –
-	 * „Fackeln“ → „fackel“, „Truhen“ → „truh“, „Bretter“ → „brett“, „Spitzhacken“ → „spitzhack“, „torches“ → „torch“.
-	 */
 	static String stamm(String w) {
 		if (w.length() <= 4) return w;
 		String[] endungen = {"ern", "en", "er", "es", "e", "n", "s"};
@@ -136,7 +116,6 @@ public final class HelferWissen {
 		return w;
 	}
 
-	/** Beste Antwort zur Frage oder null: feste Antworten und Rezepte gegen die genauen Spielwerte abgewogen. */
 	public static Eintrag finde(String frage) {
 		String n = " " + norm(frage) + " ";
 		double[] wertung = new double[1];
@@ -156,15 +135,12 @@ public final class HelferWissen {
 		return wertung[0] < (neu.sicherheit == 2 ? 5 : 3) ? neu.eintrag : alt;
 	}
 
-	/** Steht der Name vollständig in der Frage und ist er länger? „Banner (Weiß)“ ist genauer als „Banner“. */
 	private static boolean nennt(String frage, String name, int laenger) {
 		String kurz = norm(name).replace(" ", "");
 		return kurz.length() > laenger && frage.replace(" ", "").contains(kurz);
 	}
 
-	/** Fragen zur Geschichte des Spiels: Spielwerte helfen da nicht, sonst hilft das Wiki. */
 	private static final Pattern GESCHICHTE = Pattern.compile(" (wann (kam|kommt|erschien|wurde)|erschienen|veroeffentlicht|erfinder|erfunden|entwickler von minecraft|when (was|did|will)|released|who (made|created|invented)|wer hat minecraft) ");
-	/** Hier helfen die Tipps zum Kämpfen mehr als Zahlen. */
 	private static final Pattern KAMPF = Pattern.compile(" (pvp|tipps?|tips?|kampf|kaempfen|bedwars|skywars|fight) ");
 
 	private static boolean rezeptFrage(String frage) {
@@ -172,10 +148,6 @@ public final class HelferWissen {
 		return false;
 	}
 
-	/**
-	 * Beste feste Antwort nach Stichworten; ihre Punktzahl steht danach in {@code wertung[0]}.
-	 * Antworten zur Geschichte des Spiels (erstes Stichwort „geschichte“) kommen nur mit {@code geschichte} – und dann nur diese.
-	 */
 	private static Eintrag suche(String frage, double[] wertung, boolean geschichte) {
 		String n = " " + norm(frage) + " ";
 		String[] alle = n.trim().split(" ");
@@ -185,7 +157,7 @@ public final class HelferWissen {
 			if (REZEPT_WORTE.contains(w)) rezeptFrage = true;
 			if (!w.isEmpty() && !FUELLWOERTER.contains(w)) liste.add(w);
 		}
-		if (liste.isEmpty()) {   // nur Füllwörter („wie geht das?“) – dann doch alles werten
+		if (liste.isEmpty()) {
 			for (String w : alle) if (!w.isEmpty()) liste.add(w);
 		}
 		String[] woerter = liste.toArray(new String[0]);
@@ -193,16 +165,14 @@ public final class HelferWissen {
 		for (int i = 0; i < woerter.length; i++) staemme[i] = stamm(woerter[i]);
 
 		Eintrag beste = null, rezept = null;
-		double besteWertung = 0, rezeptWertung = 0;      // bestes Rezept, ohne Wörter wie „craften“ gezählt
+		double besteWertung = 0, rezeptWertung = 0;
 		for (Eintrag e : WISSEN) {
 			if ("geschichte".equals(e.stichworte[0]) != geschichte) continue;
 			double w = 0;
-			double[] proWort = new double[woerter.length];   // jedes Wort der Frage zählt nur einmal
+			double[] proWort = new double[woerter.length];
 			for (String k : e.stichworte) {
 				if (k.isEmpty()) continue;
 				if (k.contains(" ")) {
-					// Mehrwort-Stichwort: alle Inhaltswörter (auch in anderer Form) müssen in der Frage stehen,
-					// Stichwörter nur aus Füllwörtern („wer bist du“) müssen wörtlich vorkommen
 					String[] teile = k.split(" ");
 					int inhalt = 0;
 					boolean alleDa = true;
@@ -227,11 +197,11 @@ public final class HelferWissen {
 					String wort = woerter[i];
 					double p = 0;
 					if (wort.equals(k)) p = 2;
-					else if (staemme[i].equals(ks)) p = 1.9;                                   // Fackeln ↔ Fackel
+					else if (staemme[i].equals(ks)) p = 1.9;
 					else {
-						if (k.length() >= 5 && wort.length() >= 4 && Math.abs(k.length() - wort.length()) <= 1 && abstand(k, wort) <= 1) p = 1.8;   // Tippfehler
+						if (k.length() >= 5 && wort.length() >= 4 && Math.abs(k.length() - wort.length()) <= 1 && abstand(k, wort) <= 1) p = 1.8;
 						if (k.length() >= 4 && wort.length() >= 4 && (wort.startsWith(k) || k.startsWith(wort))) p = Math.max(p, 1.5);
-						if (k.length() >= 5 && wort.length() >= 8 && wort.endsWith(ks)) p = Math.max(p, 1.1);   // Holztreppe → Treppe
+						if (k.length() >= 5 && wort.length() >= 8 && wort.endsWith(ks)) p = Math.max(p, 1.1);
 					}
 					proWort[i] = Math.max(proWort[i], p);
 				}
@@ -242,13 +212,13 @@ public final class HelferWissen {
 				for (int i = 0; i < woerter.length; i++) if (REZEPT_WORTE.contains(woerter[i])) r -= proWort[i];
 				if (r > rezeptWertung) { rezeptWertung = r; rezept = e; }
 			}
-			if (w > 0 && e.rezept != null && rezeptFrage) w += 0.6;   // „Rezept …“ / „wie baue ich …“
+			if (w > 0 && e.rezept != null && rezeptFrage) w += 0.6;
 			if (w > besteWertung) {
 				besteWertung = w;
 				beste = e;
 			}
 		}
-		if (beste != null && "rezept".equals(beste.stichworte[0]) && rezeptWertung >= 1.8) {   // „how to craft a beacon“ meint nicht alle Rezepte
+		if (beste != null && "rezept".equals(beste.stichworte[0]) && rezeptWertung >= 1.8) {
 			beste = rezept;
 			besteWertung = rezeptWertung;
 		}
@@ -256,10 +226,6 @@ public final class HelferWissen {
 		return besteWertung >= 1.8 ? beste : null;
 	}
 
-	/**
-	 * In welcher Sprache wurde gefragt? Eine deutsche Frage bekommt eine deutsche Antwort, auch wenn der
-	 * Launcher auf Englisch steht – und umgekehrt. Bei Unklarheit gilt die eingestellte Sprache.
-	 */
 	public static boolean englischGefragt(String frage, boolean standard) {
 		String roh = frage.toLowerCase(Locale.ROOT);
 		int de = 0, en = 0;
@@ -307,7 +273,6 @@ public final class HelferWissen {
 
 	private static final Pattern ZAHL = Pattern.compile("(-?\\d+)");
 
-	/** Nether-Rechner: „nether 800 -240“ → Koordinaten umrechnen. null, wenn die Frage keine Rechnung ist. */
 	public static String netherRechner(String frage, boolean en) {
 		String n = frage.toLowerCase(Locale.ROOT);
 		if (!n.contains("nether")) return null;
@@ -335,7 +300,6 @@ public final class HelferWissen {
 	}
 
 	static {
-		// ====================================================== Plaudern
 		e("hallo,hi,hey,moin,servus,hello,guten tag",
 				"Hallo! Wobei kann ich dir helfen? Frag mich etwas zum Bambus Client oder zu Minecraft.",
 				"Hello! How can I help? Ask me something about the Bambus Client or Minecraft.");
@@ -346,7 +310,6 @@ public final class HelferWissen {
 				"Ich bin der Bambus-Helfer, ein Hilfe-Chat im Launcher und im Spiel (RECHTS-SHIFT → HELFER). Ich bin keine echte KI, sondern kenne viele Antworten zum Client und zu Minecraft – dazu die genauen Drop-Raten, Truhen und Werte aus dem Spiel. Was ich nicht weiß, schlage ich im Minecraft Wiki nach.",
 				"I'm the Bambus Helper, a help chat in the launcher and in game (RIGHT SHIFT → HELPER). I'm not a real AI, but I know lots of answers about the client and Minecraft plus the exact drop rates, chests and values from the game. What I don't know I look up in the Minecraft Wiki.");
 
-		// ====================================================== Client
 		e("installieren,installation,einrichten,starten,spielen,install,setup,start,play,how to play",
 				"So geht's: Im Launcher auf SPIELEN klicken – beim ersten Mal wird alles automatisch eingerichtet. Dann öffnet sich der offizielle Minecraft Launcher: dort das Profil „Bambus Client“ wählen und auf Spielen klicken. Du brauchst Minecraft Java Edition.",
 				"Here's how: click PLAY in the launcher – the first time, everything is set up automatically. Then the official Minecraft Launcher opens: choose the “Bambus Client” profile there and click Play. You need Minecraft Java Edition.")
@@ -518,7 +481,6 @@ public final class HelferWissen {
 				"Der Discord-Status zeigt deinen Freunden, dass du Bambus spielst. Er braucht eine Discord-App-ID, die der Ersteller von Bambus einträgt – bis dahin bleibt er aus.",
 				"The Discord status shows your friends that you're playing Bambus. It needs a Discord app ID entered by the Bambus creator – until then it stays off.");
 
-		// ====================================================== PvP
 		e("w tap,wtap,w-tap,s tap,stap,sprint reset,what is a w tap",
 				"Ein W-Tap ist ein Sprint-Reset: Kurz vor dem Treffer lässt du W ganz kurz los und drückst es wieder. Dadurch zählt der nächste Schlag wieder als Sprint-Treffer und der Gegner fliegt weiter zurück. Das Modul „W-/S-Tap“ zeigt dir, ob du es richtig machst.",
 				"A W-tap is a sprint reset: just before the hit you release W for a moment and press it again. That way your next hit counts as a sprint hit again and knocks your opponent back further. The “W/S tap” module shows whether you're doing it right.");
@@ -532,7 +494,6 @@ public final class HelferWissen {
 				"Bedwars-Tipps: 1) Bett sofort schützen (Wolle, dann Endstein oder Holz). 2) Erst Ressourcen sammeln, dann Upgrades kaufen. 3) Immer Blöcke dabeihaben, um nicht runterzufallen. 4) Mit Freunden absprechen, wer verteidigt.",
 				"Bedwars tips: 1) Protect your bed right away (wool, then end stone or wood). 2) Collect resources first, then buy upgrades. 3) Always carry blocks so you don't fall. 4) Agree with friends who defends.");
 
-		// ------------------------------------------------------ PvP-Taktiken
 		e("pvp,pvp tipps,pvp tips,besser in pvp,besser kaempfen,kaempfen,kampf,fight,fighting,get better at pvp,pvp lernen",
 				"Die wichtigsten PvP-Grundlagen: 1) Treffe erst, wenn der Abklingbalken voll ist. 2) Sprint-Reset (W-Tap) für mehr Rückstoß. 3) Kritische Treffer aus dem Fallen. "
 						+ "4) Seitlich laufen (Strafen), damit der Gegner dich schwer trifft. 5) Bleib knapp außerhalb seiner Reichweite und geh rein, wenn sein Schlag vorbei ist. "
@@ -656,7 +617,6 @@ public final class HelferWissen {
 				"Cobwebs almost stop opponents – place one under them and hit while they're stuck. A lava bucket sets them on fire, "
 						+ "but don't walk into it yourself and carry water to put it out.");
 
-		// ====================================================== Minecraft – Rezepte (alle, aus Rezepte.java)
 		e("rezept,rezepte,craften,crafting,recipe,recipes,how to craft,herstellen,alle rezepte,welche rezepte,rezeptbuch,wie viele rezepte,rezepte kennst,how many recipes",
 				"Ich kenne alle " + Rezepte.anzahl() + " Crafting-Rezepte von Minecraft 1.21 – von Werkbank und Fackel über Rüstung, Redstone und Essen "
 						+ "bis zu jeder Holz-, Stein- und Farbvariante. Frag einfach: „Rezept Kolben“, „wie baue ich eine Eichentreppe“, "
@@ -685,7 +645,6 @@ public final class HelferWissen {
 			e(Rezepte.stichworte(r), Rezepte.text(r, false), Rezepte.text(r, true)).rezept(r);
 		}
 
-		// ====================================================== Minecraft – Wissen
 		e("nether,netherportal,nether portal,portal bauen,build portal",
 				"Netherportal: Ein Rahmen aus Obsidian, mindestens 4 breit und 5 hoch (die Ecken darfst du weglassen, dann reichen 10 Obsidian). Dann innen mit Feuerzeug anzünden. Nimm Gold-Rüstung mit, damit Piglins dich in Ruhe lassen.",
 				"Nether portal: an obsidian frame at least 4 wide and 5 tall (you can skip the corners, then 10 obsidian is enough). Light the inside with flint and steel. Wear gold armor so piglins leave you alone.");

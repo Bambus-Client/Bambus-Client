@@ -11,11 +11,6 @@ import net.minecraft.client.Minecraft;
 import java.lang.reflect.Method;
 import java.util.List;
 
-/**
- * Bambus Turbo: Die Welt wird in kleinerer Auflösung gezeichnet und danach mit einem eigenen Filter scharf auf
- * Fenstergröße gebracht. Hand, HUD und Menüs bleiben voll aufgelöst. Entlastet die Grafikkarte und arbeitet mit
- * Sodium zusammen, weil nur das Bildziel getauscht wird – wer die Welt hineinzeichnet, ist egal.
- */
 public final class Turbo {
 
 	private static final int[] ZIELE = {0, 60, 75, 100, 120, 144, 165, 240};
@@ -31,11 +26,8 @@ public final class Turbo {
 			Turbo::standard);
 
 	private static final TurboRegler REGLER = new TurboRegler();
-	/** Das kleine Bildziel – bleibt bestehen, solange sich die Größe nicht ändert. */
 	private static RenderTarget klein;
-	/** Gerade wird die Welt hineingezeichnet. */
 	private static boolean aktiv;
-	/** Auf diesem PC nicht möglich (Filter lässt sich nicht laden, andere Mod im Weg). */
 	private static boolean gesperrt;
 	private static int prozent = 100;
 
@@ -59,7 +51,6 @@ public final class Turbo {
 		prozent = 100;
 	}
 
-	/** Zeile unter dem Namen im Mod-Menü: was Turbo gerade macht. */
 	public static String status() {
 		if (!cfg().turbo) return "Mehr FPS, wenn die Grafikkarte bremst";
 		if (gesperrt) return "Geht auf diesem PC leider nicht";
@@ -68,7 +59,6 @@ public final class Turbo {
 		return "Welt gerade mit " + prozent + " %";
 	}
 
-	/** Vor dem Zeichnen der Welt: ab jetzt geht alles in das kleine Bildziel. */
 	public static void anfang() {
 		Minecraft mc = Minecraft.getInstance();
 		if (aktiv || BambusClient.config == null) return;
@@ -97,7 +87,6 @@ public final class Turbo {
 		}
 	}
 
-	/** Nach dem Zeichnen der Welt: Bild scharf auf Fenstergröße bringen. */
 	public static void ende() {
 		if (!aktiv) return;
 		aktiv = false;
@@ -108,19 +97,16 @@ public final class Turbo {
 		}
 	}
 
-	/** Ersatz für das Haupt-Bildziel, solange die Welt gezeichnet wird – sonst null. */
 	public static RenderTarget ersatz() {
 		return aktiv ? klein : null;
 	}
 
 	private static int automatisch(Minecraft mc) {
-		// Im Hintergrund oder mit Menü drosselt das Spiel selbst – das sagt nichts über die Grafikkarte
 		if (!mc.isWindowActive() || mc.screen != null) REGLER.pause();
 		else REGLER.bild(System.nanoTime(), ziel(mc), cfg().turboMin);
 		return REGLER.prozent();
 	}
 
-	/** Mehr Bilder als der Bildschirm zeigt oder die FPS-Grenze erlaubt, bringen nichts. */
 	private static int ziel(Minecraft mc) {
 		int grenze = mc.options.framerateLimit().get(), hz = TurboBild.bildrate(mc);
 		int ziel = ZIELE[Math.floorMod(cfg().turboZiel, ZIELE.length)];
@@ -141,8 +127,6 @@ public final class Turbo {
 		klein = null;
 	}
 
-	// ------------------------------------------------------------------ Shaderpacks (Iris)
-
 	private static final Object IRIS;
 	private static final Method IRIS_AN;
 
@@ -162,7 +146,6 @@ public final class Turbo {
 		IRIS_AN = an;
 	}
 
-	/** Shaderpacks haben eigene Bildziele in Fenstergröße – dann hält sich Turbo heraus. */
 	static boolean shaderpackAn() {
 		if (IRIS_AN == null) return false;
 		try {

@@ -8,18 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-/**
- * Wo die Gelenke einer Haltung auf dem Bildschirm liegen und um welche Achsen sie sich drehen – Grundlage für das
- * Greifen und Drehen an der Figur im Emote-Creator. Rechnet genau wie Minecraft beim Zeichnen des Spielers.
- *
- * <p>Bildschirm: x nach rechts, y nach unten, z zum Betrachter hin (in GUI-Pixeln).</p>
- */
 public final class Skelett {
 
-	/** Ein Ring: dreht {@code kanal} um {@code achse} (Länge 1, Bildschirm); {@code wirkung} = Bogenmaß um diese Achse je Einheit. */
 	public record Ring(Kanal kanal, Vector3f achse, float wirkung) {}
 
-	/** Getroffenes Körperteil samt Stelle auf dem Glied (Pixel im Modellteil). */
 	public record Treffer(Teil teil, float stelle, float tiefe) {}
 
 	private static final float PIXEL = 1 / 16f;
@@ -27,23 +19,18 @@ public final class Skelett {
 
 	private final Pose p = new Pose();
 	private final Matrix4f welt, modell;
-	/** Die Ansicht spiegelt: Drehungen laufen auf dem Bildschirm andersherum. */
 	private final float spiegel;
 
-	/** @param sicht  Raum des Spielers (Blöcke, Füße bei 0) → Bildschirm */
 	public Skelett(float[] werte, Matrix4f sicht) {
 		p.zuruecksetzen();
 		Kanal.anwenden(werte, p);
 		spiegel = Math.signum(sicht.determinant3x3());
 		welt = new Matrix4f(sicht).translate(0, p.hoehe, 0);
-		modell = new Matrix4f(welt).rotateY((float) Math.toRadians(p.drehung))   // wie AvatarRendererMixin …
+		modell = new Matrix4f(welt).rotateY((float) Math.toRadians(p.drehung))
 				.translate(0, 0.75f, 0).rotateX((float) Math.toRadians(p.neigung)).translate(0, -0.75f, 0)
-				.scale(-1, -1, 1).scale(0.9375f).translate(0, -1.501f, 0).scale(PIXEL);   // … und LivingEntityRenderer
+				.scale(-1, -1, 1).scale(0.9375f).translate(0, -1.501f, 0).scale(PIXEL);
 	}
 
-	// ================================================================ Körperteile
-
-	/** Teil, an dem dieses hängt (Ellenbogen → Arm, Knie → Bein), sonst es selbst. */
 	private static Teil oberes(Teil t) {
 		return switch (t) {
 			case R_ELLBOGEN -> Teil.R_ARM;
@@ -54,7 +41,6 @@ public final class Skelett {
 		};
 	}
 
-	/** Das Teil am Ende des Glieds (Arm → Unterarm, Bein → Unterschenkel), sonst es selbst. */
 	public static Teil unteres(Teil t) {
 		return switch (t) {
 			case R_ARM -> Teil.R_ELLBOGEN;
@@ -73,7 +59,6 @@ public final class Skelett {
 		return t != Teil.KOPF && t != Teil.KOERPER && t != Teil.GANZ;
 	}
 
-	/** Mitte des Glieds neben seinem Drehpunkt: Arme sitzen versetzt an der Schulter. */
 	private static float mitteX(Teil t) {
 		return oberes(t) == Teil.R_ARM ? -1 : oberes(t) == Teil.L_ARM ? 1 : 0;
 	}
@@ -82,7 +67,6 @@ public final class Skelett {
 		return istArm(t) ? Gelenk.ELLBOGEN : Gelenk.KNIE;
 	}
 
-	/** Quader des Teils {x1, y1, z1, x2, y2, z2} in seinen eigenen Pixeln. */
 	private static float[] kiste(Teil t) {
 		float x = mitteX(t), h = gelenkHoehe(t);
 		return switch (t) {
@@ -95,7 +79,6 @@ public final class Skelett {
 		};
 	}
 
-	/** Drehpunkt des Teils im Modell (Pixel). */
 	private static Vector3f drehpunkt(Teil t) {
 		return switch (oberes(t)) {
 			case R_ARM -> new Vector3f(-5, 2, 0);
@@ -106,7 +89,6 @@ public final class Skelett {
 		};
 	}
 
-	/** Drehung {x, y, z} im Bogenmaß, wie sie beim Zeichnen ankommt (siehe Emotes.anwenden). */
 	private float[] winkel(Teil t) {
 		return switch (oberes(t)) {
 			case KOPF -> new float[]{p.kopfX, p.kopfY, p.kopfZ};
@@ -119,7 +101,6 @@ public final class Skelett {
 		};
 	}
 
-	/** Knick {beuge, richtung} des Glieds. */
 	private float[] knick(Teil t) {
 		return switch (oberes(t)) {
 			case R_ARM -> new float[]{p.rEllbogen, p.rEllbogenRichtung};
@@ -130,7 +111,6 @@ public final class Skelett {
 		};
 	}
 
-	/** Pixel des Teils → Bildschirm; {@code gebeugt}: samt Knick (für Unterarm und Unterschenkel). */
 	private Matrix4f matrix(Teil t, boolean gebeugt) {
 		float[] w = winkel(t);
 		Matrix4f m = new Matrix4f(modell).translate(drehpunkt(t)).rotateZYX(w[2], w[1], w[0]);
@@ -140,31 +120,24 @@ public final class Skelett {
 		return m.translate(x, h, 0).rotate(Knick.drehung(k[0], k[1])).translate(-x, -h, 0);
 	}
 
-	// ================================================================ Punkte und Ringe
-
-	/** Das Gelenk, um das sich das Teil dreht. */
 	public Vector3f gelenk(Teil t) {
 		if (t == Teil.GANZ) return welt.transformPosition(new Vector3f(0, 0.75f, 0));
 		return punkt(t, istGlied(t) && oberes(t) != t ? gelenkHoehe(t) : 0);
 	}
 
-	/** Punkt auf der Mittellinie des Teils (Pixel unter dem Drehpunkt des ganzen Glieds). */
 	public Vector3f punkt(Teil t, float stelle) {
 		return matrix(t, true).transformPosition(new Vector3f(oberes(t) == t && stelle == 0 ? 0 : mitteX(t), stelle, 0));
 	}
 
-	/** Stelle am Ende des Teils: Hand, Fuß, Scheitel. */
 	public static float ende(Teil t) {
 		float[] k = kiste(t);
 		return t == Teil.KOPF ? k[1] : k[4];
 	}
 
-	/** Ein Block nach oben auf dem Bildschirm: Richtung und Länge der Höhen-Verschiebung. */
 	public Vector3f hoch() {
 		return welt.transformDirection(new Vector3f(OBEN));
 	}
 
-	/** Die Ringe eines Teils – je Regler, der es dreht, einer. */
 	public List<Ring> ringe(Teil t) {
 		List<Ring> ringe = new ArrayList<>();
 		for (Kanal k : Kanal.ALLE) {
@@ -175,11 +148,11 @@ public final class Skelett {
 			if (t == Teil.GANZ) {
 				raum = welt;
 				achse = k == Kanal.DREHUNG ? new Vector3f(OBEN) : new Vector3f(1, 0, 0).rotateY((float) Math.toRadians(p.drehung));
-			} else if (oberes(t) != t) {   // Ellenbogen und Knie: Knick um eine waagerechte Achse, die „Richtung“ um den Arm dreht
+			} else if (oberes(t) != t) {
 				raum = matrix(t, false);
 				float r = knick(t)[1];
 				achse = k.achse() == Kanal.Achse.Y ? new Vector3f(0, -1, 0) : new Vector3f((float) Math.cos(r), 0, (float) Math.sin(r));
-			} else {   // Drehung Z · Y · X: die inneren Achsen drehen mit
+			} else {
 				float[] w = winkel(t);
 				raum = modell;
 				achse = switch (k.achse()) {
@@ -194,9 +167,6 @@ public final class Skelett {
 		return ringe;
 	}
 
-	// ================================================================ Treffen
-
-	/** Das vorderste Körperteil unter der Maus – oder null. */
 	public Treffer treffer(float mx, float my) {
 		Treffer bester = null;
 		for (Teil t : Teil.values()) {
@@ -220,7 +190,6 @@ public final class Skelett {
 		return bester;
 	}
 
-	/** Die acht Ecken des Teils auf dem Bildschirm (Bit 0 = x, Bit 1 = y, Bit 2 = z). */
 	public Vector3f[] ecken(Teil t) {
 		float[] k = kiste(t);
 		Matrix4f m = matrix(t, true);
@@ -231,9 +200,6 @@ public final class Skelett {
 		return e;
 	}
 
-	// ================================================================ Bewegen
-
-	/** Ein Wert, den {@link #loese} ändern darf: kleineres Gewicht = wird seltener benutzt. */
 	private record Freiheit(Kanal kanal, float gewicht, float min) {}
 
 	private static List<Freiheit> freiheiten(Teil t, boolean ganzesGlied) {
@@ -245,10 +211,6 @@ public final class Skelett {
 		return f;
 	}
 
-	/**
-	 * Dreht ein Teil so, dass die gegriffene Stelle bei (zielX, zielY) liegt. Liegt das Ziel näher am Gelenk als das
-	 * Glied lang ist, zeigt es nach vorn (vorne = 1) oder nach hinten (−1).
-	 */
 	public static void ziehe(float[] werte, Matrix4f sicht, Teil t, float stelle, float zielX, float zielY, float vorne) {
 		Skelett s = new Skelett(werte, sicht);
 		Vector3f gelenk = s.gelenk(t), arm = s.punkt(t, stelle).sub(gelenk);
@@ -264,7 +226,6 @@ public final class Skelett {
 		loese(werte, freiheiten(t, false), w -> abstand(new Skelett(w, sicht).punkt(t, stelle), ziel, laenge));
 	}
 
-	/** Ellenbogen und Knie lassen sich direkt ausrechnen: Beuge = Winkel zum gestreckten Glied, Richtung = wohin. */
 	private static void beuge(float[] werte, Skelett s, Teil t, Vector3f ziel) {
 		Vector3f d = s.matrix(t, false).invert().transformDirection(ziel).normalize();
 		for (Kanal k : Kanal.ALLE) {
@@ -273,25 +234,23 @@ public final class Skelett {
 			for (Kanal b : Kanal.ALLE) if (b.teil == t && b.achse() == Kanal.Achse.X) sinn = Math.signum(b.bogen());
 			if (k.achse() == Kanal.Achse.X) {
 				werte[k.ordinal()] = Math.min(k.grenze, (float) Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, d.y)))));
-			} else if (Math.hypot(d.x, d.z) > 0.05f) {   // fast gestreckt: Richtung behalten, sonst flattert sie
+			} else if (Math.hypot(d.x, d.z) > 0.05f) {
 				werte[k.ordinal()] = (float) Math.atan2(-d.x * sinn, d.z * sinn) / k.bogen();
 			}
 		}
 	}
 
-	/** Bewegt Hand oder Fuß an die Stelle: Schulter und Ellenbogen (Hüfte und Knie) stellen sich zusammen darauf ein. */
 	public static void greife(float[] werte, Matrix4f sicht, Teil glied, Vector3f ziel) {
 		Teil unten = unteres(glied);
 		Skelett s = new Skelett(werte, sicht);
 		Vector3f schulter = s.gelenk(glied);
 		float laenge = s.punkt(unten, ende(unten)).distance(schulter);
-		for (Kanal k : Kanal.ALLE) {   // ein ganz gestreckter Arm wüsste nicht, wohin er knicken soll
+		for (Kanal k : Kanal.ALLE) {
 			if (k.teil == unten && k.achse() == Kanal.Achse.X && werte[k.ordinal()] < 10 && ziel.distance(schulter) < laenge * 0.97f) werte[k.ordinal()] = 10;
 		}
 		loese(werte, freiheiten(glied, true), w -> abstand(new Skelett(w, sicht).punkt(unten, ende(unten)), ziel, laenge));
 	}
 
-	/** Dreht das Teil um die Blickrichtung (Bogenmaß, auf dem Bildschirm im Uhrzeigersinn), ausgehend von {@code start}. */
 	public static void drehe(float[] werte, float[] start, Matrix4f sicht, Teil t, float winkel) {
 		Skelett s = new Skelett(start, sicht);
 		Vector3f mitte = s.gelenk(t);
@@ -305,7 +264,6 @@ public final class Skelett {
 		});
 	}
 
-	/** Ein Punkt am Ende des Teils und einer daneben – zusammen legen sie seine Drehung fest. */
 	private Vector3f[] merkpunkte(Teil t) {
 		Matrix4f m = matrix(t, true);
 		return new Vector3f[]{m.transformPosition(new Vector3f(mitteX(t), ende(t), 0)), m.transformPosition(new Vector3f(mitteX(t) + 6, ende(t), 0))};
@@ -315,14 +273,13 @@ public final class Skelett {
 		return new float[]{(ist.x - soll.x) / laenge, (ist.y - soll.y) / laenge, (ist.z - soll.z) / laenge};
 	}
 
-	/** Ändert die Werte schrittweise, bis der Fehler klein ist (gedämpftes Gauß-Newton-Verfahren). */
 	private static void loese(float[] werte, List<Freiheit> frei, Function<float[], float[]> fehler) {
 		int n = frei.size();
 		float daempfung = 0.01f;
 		float[] f = fehler.apply(werte);
 		float gut = summe(f);
 		for (int runde = 0; runde < 30 && gut > 1e-6f; runde++) {
-			float[][] ableitung = new float[n][];   // je Bogenmaß, nach Gewicht skaliert
+			float[][] ableitung = new float[n][];
 			for (int i = 0; i < n; i++) {
 				int o = frei.get(i).kanal().ordinal();
 				float alt = werte[o], schritt = alt + 0.5f > frei.get(i).kanal().grenze ? -0.5f : 0.5f;
@@ -367,7 +324,6 @@ public final class Skelett {
 		return s;
 	}
 
-	/** Löst das Gleichungssystem (rechte Seite in der letzten Spalte); durch die Dämpfung ist es immer lösbar. */
 	private static float[] gleichung(float[][] a) {
 		int n = a.length;
 		for (int i = 0; i < n; i++) {

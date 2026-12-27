@@ -17,40 +17,27 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Bambus-Flügel (3D, seit 3.3): Jeder Flügel besteht aus 24 schmalen, überlappenden Streifen, die sich
- * einzeln biegen – so entstehen beim Schlagen keine Lücken. Die Ebene "vorne" liegt etwas vor und hinter der
- * Ebene "hinten"; bei Flügeln mit Knochen ist die Vorderkante ein echter 3D-Knochen und ein Gelenkstück führt
- * in den Rücken. Ein Glanzstreifen läuft über den Flügel.
- * Blockbench-Stil (Einstellung fluegelBlock): dieselben Flügel eckig wie ein Minecraft-Modell – vier starre
- * Platten mit groben Pixeln und kantigen Knochen-Würfeln statt der weichen Streifen.
- * Selbst erstellte Flügel (ein Bild im alten Format) werden weiter mit zwei Flächen gezeichnet.
- * Nur auf deinem Bildschirm sichtbar.
- */
 public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	private static final Identifier WEISS = Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "textures/weiss.png");
 	private static final int VOLL_HELL = 0xF000F0;
 
-	// Maße wie in der Web-Vorschau (Einheit "px"), am Ende mit K in Blöcke umgerechnet
-	private static final int N = 24;                  // Streifen pro Flügel
-	private static final float WTW = 300f;            // Flügelbreite in px
-	private static final float WTH = WTW / 2f;        // Flügelhöhe in px (Bild 2:1)
-	private static final float PX = WTW / 128f;       // px pro Texturpixel im 128er-Raster
-	private static final float SW = WTW / N;          // Streifenbreite
-	private static final float OV = 10f;              // Überlappung der Streifen
-	private static final float EBENE_Z = 3f;          // Abstand der Deckfedern zur hinteren Ebene
-	private static final float BREITE = 1.30f;        // Flügelbreite im Spiel (Blöcke)
+	private static final int N = 24;
+	private static final float WTW = 300f;
+	private static final float WTH = WTW / 2f;
+	private static final float PX = WTW / 128f;
+	private static final float SW = WTW / N;
+	private static final float OV = 10f;
+	private static final float EBENE_Z = 3f;
+	private static final float BREITE = 1.30f;
 	private static final float K = BREITE / WTW;
 
-	// Wie stark jeder Streifen an einer Biegung beteiligt ist (Summe je 1)
 	private static final float[] W_WOELBUNG = gewichte(0, 0, true);
 	private static final float[] W_BOGEN_INNEN = gewichte(0.20f, 0.15f, false);
 	private static final float[] W_BOGEN_AUSSEN = gewichte(0.75f, 0.18f, false);
 	private static final float[] W_GELENK = gewichte(0.45f, 0.15f, false);
 	private static final float[] W_SPITZE = gewichte(0.80f, 0.12f, false);
 
-	// Bewegungszustand (sweep, lift, Gelenk-Schwenk, Gelenk-Hub, Spitzen-Hub) – weich nachgeführt
 	private static final float[] P = {30, -10, 8, 0, 0};
 	private static float phase;
 	private static long zuletzt;
@@ -71,7 +58,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 			return;
 		}
 		poseStack.pushPose();
-		// Am Oberkörper befestigt: kippt beim Schleichen automatisch mit
 		getParentModel().body.translateAndRotate(poseStack);
 		Kosmetik.FluegelForm form = Kosmetik.fluegelForm(fluegel.id());
 		if (form == null) {
@@ -83,8 +69,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		}
 		poseStack.popPose();
 	}
-
-	// ================================================================== 3D-Flügel
 
 	private void neueFluegel(PoseStack poseStack, SubmitNodeCollector sammler, int licht, AvatarRenderState zustand,
 							 LocalPlayer spieler, String id, Kosmetik.FluegelForm form) {
@@ -99,7 +83,7 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 			Ziel ziel = new Ziel(seite * 0.125f, 0.1125f, umhang ? 0.225f : 0.13f);
 			Rahmen wurzel = new Rahmen().spiegelX(seite).dreheY(P[0]).dreheZ(P[1]);
 
-			if (form.dicke() > 0) {   // Gelenkstück: ragt schräg in den Rücken
+			if (form.dicke() > 0) {
 				float tk = form.dicke() * 2 * PX * 1.3f;
 				quader(knochen, ziel, wurzel.kopie().dreheY(-35).schiebe(-tk * 0.9f, 0, 0), tk * 1.4f, tk * 0.85f, true, form, l);
 			}
@@ -116,7 +100,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 				flaeche(vorne, ziel, m, 0, 0, w, WTH, EBENE_Z, u0, 0, u1, 1, farbe, l);
 				flaeche(vorne, ziel, m, 0, 0, w, WTH, -EBENE_Z, u0, 0, u1, 1, farbe, l);
 
-				// Knochen entlang der Vorderkante
 				float x0 = i * SW / PX, x1 = (i + 1) * SW / PX;
 				if (form.dicke() > 0 && x0 < form.knochenBis()) {
 					float y0 = kante(form, x0) * PX, y1 = kante(form, Math.min(x1, form.knochenBis())) * PX;
@@ -126,7 +109,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 					quader(knochen, ziel, m.kopie().schiebe(0, y0, 0).dreheZ(winkel), laenge, t, false, form, l);
 				}
 
-				// nächster Streifen: Biegung um die Vorderkante (dort liegt der Knochen)
 				float drehpunkt = kante(form, x1) * PX;
 				float dY = 24 * W_WOELBUNG[i] + P[2] * W_GELENK[i];
 				float dZ = -8 * W_BOGEN_INNEN[i] + 14 * W_BOGEN_AUSSEN[i] + P[3] * W_GELENK[i] + P[4] * W_SPITZE[i];
@@ -141,44 +123,36 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		}
 	}
 
-	// ================================================================== Blockbench-Stil
+	private static final int NB = 4;
+	private static final float PLATTE = 2f * PX;
 
-	private static final int NB = 4;                  // starre Platten pro Flügel (N muss durch NB teilbar sein)
-	private static final float PLATTE = 2f * PX;      // halbe Plattendicke
-
-	/**
-	 * Eckige Flügel wie ein Blockbench-Modell: vier starre Platten, die an Scharnieren knicken (gleiche Bewegung
-	 * wie die HD-Flügel, nur stufig), grobe Pixel-Textur und kantige Knochen-Würfel an der Vorderkante.
-	 */
 	private void blockFluegel(PoseStack poseStack, SubmitNodeCollector sammler, int licht, AvatarRenderState zustand,
 							  LocalPlayer spieler, String id, Kosmetik.FluegelForm form) {
 		bewege(zustand, spieler, form.tempo());
 		int l = form.leuchtet() ? VOLL_HELL : licht;
 		boolean umhang = CapeLayer.zeigtUmhang(spieler, Kosmetik.outfit(zustand));
-		float sb = WTW / NB;          // Plattenbreite in px
-		int proPlatte = N / NB;       // so viele HD-Streifen stecken in einer Platte
+		float sb = WTW / NB;
+		int proPlatte = N / NB;
 
 		Geometrie platten = new Geometrie(), knochen = new Geometrie();
 		for (int seite = 1; seite >= -1; seite -= 2) {
 			Ziel ziel = new Ziel(seite * 0.125f, 0.1125f, umhang ? 0.225f : 0.13f);
 			Rahmen wurzel = new Rahmen().spiegelX(seite).dreheY(P[0]).dreheZ(P[1]);
 
-			if (form.dicke() > 0) {   // Gelenk-Würfel am Rücken
+			if (form.dicke() > 0) {
 				float tk = form.dicke() * 2 * PX * 1.6f;
 				quader(knochen, ziel, wurzel.kopie().dreheY(-35).schiebe(-tk * 0.9f, 0, 0), tk * 1.4f, tk, true, form, l);
 			}
 
 			Rahmen m = wurzel.kopie().schiebe(0, -kante(form, 0) * PX, 0);
 			for (int s = 0; s < NB; s++) {
-				float w = s == NB - 1 ? sb : sb + OV * 1.5f;   // etwas unter die nächste Platte, damit am Scharnier kein Spalt bleibt
+				float w = s == NB - 1 ? sb : sb + OV * 1.5f;
 				float u0 = s / (float) NB, u1 = u0 + w / WTW;
-				// drei Lagen ergeben eine dicke Platte; jede zweite Platte ist etwas dunkler (kantiger Look)
 				float hell = s % 2 == 0 ? 1.0f : 0.93f;
 				flaeche(platten, ziel, m, 0, 0, w, WTH, PLATTE, u0, 0, u1, 1, Geometrie.grau(hell), l);
 				flaeche(platten, ziel, m, 0, 0, w, WTH, 0, u0, 0, u1, 1, Geometrie.grau(hell * 0.9f), l);
 				flaeche(platten, ziel, m, 0, 0, w, WTH, -PLATTE, u0, 0, u1, 1, Geometrie.grau(hell * 0.8f), l);
 
-				// Knochen: ein Würfel pro Platte
 				float x0 = s * sb / PX, x1 = (s + 1) * sb / PX;
 				if (form.dicke() > 0 && x0 < form.knochenBis()) {
 					float xe = Math.min(x1, form.knochenBis());
@@ -188,7 +162,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 							(float) Math.hypot(lang, y1 - y0), t, true, form, l);
 				}
 
-				// Scharnier zur nächsten Platte: Summe der Biegungen der HD-Streifen in dieser Platte
 				float drehpunkt = kante(form, x1) * PX;
 				float dY = 0, dZ = 0;
 				for (int i = s * proPlatte; i < (s + 1) * proPlatte; i++) {
@@ -205,10 +178,8 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		}
 	}
 
-	/** Wo der Flügel am Rücken sitzt (Blöcke). Die Flügel-Geometrie wird in "px" gerechnet und hier umgerechnet. */
 	private record Ziel(float x, float y, float z) {
 		void setze(float[] p, int ab) {
-			// Vorschau-Raum → Spiel: Rücken liegt im Spiel bei +z, in der Vorschau bei -z
 			p[ab] = x + K * p[ab];
 			p[ab + 1] = y + K * p[ab + 1];
 			p[ab + 2] = z - K * p[ab + 2];
@@ -225,7 +196,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		for (int i = 0; i < 4; i++) {
 			ziel.setze(pos, i * 3);
 		}
-		// überwiegend von oben beleuchtet: die Farben bleiben kräftig, egal wie der Flügel gerade steht
 		float[] n = new float[3];
 		m.richtung(0, 0, 1, n, 0);
 		n[0] *= 0.35f;
@@ -238,7 +208,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		g.add(pos, new float[]{u0, v0, u1, v0, u1, v1, u0, v1}, n, farbe, licht);
 	}
 
-	/** Quader entlang x: Länge laenge, quadratischer Querschnitt t (wie in der Vorschau). */
 	private static void quader(Geometrie g, Ziel ziel, Rahmen b, float laenge, float t, boolean enden,
 							   Kosmetik.FluegelForm form, int licht) {
 		int hell = form.knochenHell(), dunkel = form.knochenDunkel();
@@ -253,7 +222,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		}
 	}
 
-	/** Vorderkante des Flügels in Texturpixeln (128er-Raster), aus Kosmetik.FluegelForm. */
 	private static float kante(Kosmetik.FluegelForm form, float x) {
 		float[][] p = form.kante();
 		if (x <= p[0][0]) {
@@ -268,7 +236,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		return p[p.length - 1][1];
 	}
 
-	/** Bewegung: Schlagen beim Laufen/Springen/Fliegen, Gleiten im Stand, Anlegen beim Schleichen. */
 	private static void bewege(AvatarRenderState zustand, LocalPlayer spieler, float eigenesTempo) {
 		long jetzt = System.nanoTime();
 		float dt = zuletzt == 0 ? 0 : Math.min(0.05f, Math.max(0, (jetzt - zuletzt) / 1e9f));
@@ -276,7 +243,7 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 		Vec3 v = spieler.getDeltaMovement();
 		float waagrecht = (float) Math.sqrt(v.x * v.x + v.z * v.z);
-		int modus;          // 0 = schlagen, 1 = gleiten, 2 = angelegt
+		int modus;
 		float tempo;
 		if (zustand.isCrouching) {
 			modus = 2; tempo = 0.6f;
@@ -323,11 +290,8 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		return w;
 	}
 
-	// ================================================================== Selbst erstellte Flügel (altes Format)
-
 	private void alteFluegel(PoseStack poseStack, SubmitNodeCollector sammler, int licht, AvatarRenderState zustand,
 							 Kosmetik.Fluegel fluegel) {
-		// Flattern: beim Fliegen schneller und weiter geöffnet.
 		float tempo = zustand.isFallFlying ? 0.45f : 0.12f;
 		float basis = zustand.isFallFlying ? 0.10f : 0.40f;
 		float t = zustand.ageInTicks * tempo;
@@ -343,12 +307,10 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		});
 	}
 
-	/** Wo das Gelenk im Bild liegt (Anteil der Bildbreite). */
 	private static final float GELENK_U = 0.45f;
 
 	private static void zweiFlaechen(PoseStack.Pose pose, VertexConsumer vc, int licht, int seite,
 									 float winkelInnen, float winkelAussen, float hub, float s) {
-		// s: Größe (1 = normal); skaliert Breite und Höhe, das Gelenk am Rücken bleibt an seinem Platz
 		hub *= s;
 		float breite = 1.05f * s;
 		float li = breite * GELENK_U;
@@ -380,6 +342,6 @@ public class FlügelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 				.setUv(u, v)
 				.setOverlay(OverlayTexture.NO_OVERLAY)
 				.setLight(licht)
-				.setNormal(pose, 0.0f, 0.0f, Math.signum(x));   // gespiegelte Seite umdrehen, damit beide Flügel gleich hell sind
+				.setNormal(pose, 0.0f, 0.0f, Math.signum(x));
 	}
 }

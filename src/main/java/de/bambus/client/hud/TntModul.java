@@ -8,7 +8,6 @@ import net.minecraft.world.entity.item.PrimedTnt;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Gezündetes TNT in der Nähe mit Restzeit bis zur Explosion. */
 public class TntModul extends TextModul {
 
 	private final Option abstand = option("abstand", "Abstand anzeigen", true);

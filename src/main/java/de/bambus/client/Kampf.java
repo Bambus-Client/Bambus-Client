@@ -9,17 +9,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Wertet eigene Treffer aus: Combo, Reichweite, Ziel, Schaden, Kills und Sprint-Resets (W-/S-Tap).
- * Nur Anzeige – nichts davon greift ins Spiel ein.
- */
 public final class Kampf {
 
 	private Kampf() {}
 
 	private static final long COMBO_ZEIT = 3000, ZIEL_ZEIT = 5000;
 
-	/** So nah war ein Gegner, der im Kampf verschwindet, wirklich noch da. */
 	private static final double NAH = 16;
 
 	public static int combo, besteCombo;
@@ -34,23 +29,19 @@ public final class Kampf {
 	private static int letzteHurtTime;
 	private static boolean warTot;
 
-	// Sprint-Reset seit dem letzten Treffer
 	private static boolean sprintete, resetGesehen, wGelassen, sGedrueckt;
 	public static String tapArt = "";
 	public static long tapZeit;
 
-	/** Für Kill-Effekte und Auto-Screenshot: wird bei jedem eigenen Kill aufgerufen. */
 	public interface KillHoerer { void kill(LivingEntity opfer, boolean spieler); }
 	public static KillHoerer killHoerer = (o, s) -> {};
 
-	/** Ist das ein Spieler aus deiner Freunde-Liste? */
 	public static boolean istFreund(Entity entity) {
 		if (!(entity instanceof Player p)) return false;
 		String n = p.getName().getString();
 		return BambusClient.config.freunde.stream().anyMatch(f -> f.equalsIgnoreCase(n));
 	}
 
-	/** „Freunde schützen“: Schlag auf einen Freund abfangen (nur Client). */
 	public static boolean schuetzeFreund(Player spieler, Entity entity) {
 		Minecraft mc = Minecraft.getInstance();
 		if (spieler != mc.player || !BambusClient.config.freundSchutz || !istFreund(entity)) return false;
@@ -58,7 +49,6 @@ public final class Kampf {
 		return true;
 	}
 
-	/** Aufruf aus dem AttackEntityCallback (nur Client). */
 	public static void angriff(Player spieler, Entity entity) {
 		Minecraft mc = Minecraft.getInstance();
 		if (spieler != mc.player || !(entity instanceof LivingEntity le) || !le.isAlive()) {
@@ -88,7 +78,6 @@ public final class Kampf {
 		resetGesehen = wGelassen = sGedrueckt = false;
 	}
 
-	/** Kürzester Abstand vom Auge zur Hitbox (so misst auch der Server die Reichweite ungefähr). */
 	static double abstand(Vec3 auge, AABB box) {
 		double x = Mth.clamp(auge.x, box.minX, box.maxX);
 		double y = Mth.clamp(auge.y, box.minY, box.maxY);
@@ -104,7 +93,6 @@ public final class Kampf {
 		}
 		long jetzt = System.currentTimeMillis();
 
-		// Selbst getroffen -> Combo vorbei
 		if (p.hurtTime > letzteHurtTime) {
 			combo = 0;
 		}
@@ -113,7 +101,6 @@ public final class Kampf {
 			combo = 0;
 		}
 
-		// Sprint-Reset erkennen: in dem Moment, in dem das Sprinten endet, merken wir uns warum
 		boolean sprintetJetzt = p.isSprinting();
 		if (sprintete && !sprintetJetzt) {
 			resetGesehen = true;
@@ -122,7 +109,6 @@ public final class Kampf {
 		}
 		sprintete = sprintetJetzt;
 
-		// Ziel: Schaden und Kill
 		if (ziel != null) {
 			if (ziel.level() != p.level() || jetzt - letzterTreffer > ZIEL_ZEIT) {
 				ziel = null;
@@ -146,7 +132,6 @@ public final class Kampf {
 			}
 		}
 
-		// Eigener Tod
 		boolean tot = p.isDeadOrDying();
 		if (tot && !warTot) {
 			tode++;
@@ -156,10 +141,6 @@ public final class Kampf {
 		warTot = tot;
 	}
 
-	/**
-	 * Tot – oder vom Server aus dem Kampf genommen: Viele Minispiele setzen Besiegte um, statt sie sterben zu lassen.
-	 * Wer sich ausloggt (nicht mehr in der Spielerliste) oder außer Sicht gerät, ist nicht besiegt.
-	 */
 	private static boolean besiegt(Minecraft mc, LocalPlayer p) {
 		if (ziel.isDeadOrDying() || ziel.getRemovalReason() == Entity.RemovalReason.KILLED) return true;
 		return ziel.isRemoved() && ziel instanceof Player && mc.getConnection() != null

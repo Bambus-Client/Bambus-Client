@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Abklingzeiten von Items in der Schnellleiste (Enderperle, Schild, Windkugel, Chorusfrucht …). */
 public class CooldownModul extends HudModul {
 
 	private final Option farbig = option("farbig", "Balken farbig (rot → grün)", true);

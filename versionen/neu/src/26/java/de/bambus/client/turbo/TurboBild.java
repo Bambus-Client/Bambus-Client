@@ -13,7 +13,6 @@ import net.minecraft.resources.Identifier;
 
 import java.util.OptionalInt;
 
-/** Zeichenbefehle von Bambus Turbo für Minecraft 26.1. */
 final class TurboBild {
 
 	private static final RenderPipeline FILTER = RenderPipeline.builder()
@@ -26,12 +25,10 @@ final class TurboBild {
 
 	private TurboBild() {}
 
-	/** false bei Panorama-Aufnahmen – die haben eine eigene Größe. */
 	static boolean moeglich(Minecraft mc) {
 		return !mc.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState.isPanoramicMode;
 	}
 
-	/** So viele Bilder zeigt der Bildschirm pro Sekunde (60, wenn er es nicht sagt). */
 	static int bildrate(Minecraft mc) {
 		int hz = mc.getWindow().getRefreshRate();
 		return hz > 0 ? hz : 60;

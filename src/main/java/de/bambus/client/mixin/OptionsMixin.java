@@ -8,10 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Solange das neue Spiel im Hintergrund lädt, gehört options.txt dem Spiel, in dem man gerade spielt. Und gespeichert
- * wird die eigene Helligkeit und das eigene Sichtfeld, nicht die Werte von Fullbright und Zoom.
- */
 @Mixin(Options.class)
 public abstract class OptionsMixin {
 

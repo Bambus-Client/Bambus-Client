@@ -6,15 +6,9 @@ import java.util.Base64;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
-/**
- * Einstellungs-Code zum Teilen: „BAMBUS-“ + komprimiertes JSON in Base64 (URL-sicher).
- * Was im JSON steht, entscheiden Mod bzw. Launcher – hier nur Verpacken und Entpacken.
- * Gemeinsamer Code für Mod und Launcher: Java-8-kompatibel halten.
- */
 public final class EinstellungsCode {
 
 	public static final String VORSATZ = "BAMBUS-";
-	/** Schutz vor riesigen Eingaben (entpackt höchstens 1 MB). */
 	private static final int MAX = 1 << 20;
 
 	private EinstellungsCode() {}
@@ -33,10 +27,6 @@ public final class EinstellungsCode {
 		return VORSATZ + Base64.getUrlEncoder().withoutPadding().encodeToString(out.toByteArray());
 	}
 
-	/**
-	 * Entpackt einen Code zu JSON. Leerzeichen und Zeilenumbrüche (z. B. aus einem Chat kopiert) werden ignoriert.
-	 * Reines JSON (alter Export) wird unverändert zurückgegeben. Ungültig: null.
-	 */
 	public static String entpacken(String eingabe) {
 		if (eingabe == null) return null;
 		String text = eingabe.trim();

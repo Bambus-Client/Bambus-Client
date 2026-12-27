@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Bambus Turbo: Solange die Welt gezeichnet wird, ist das kleine Bildziel das Haupt-Bildziel. */
 @Mixin(GameRenderer.class)
 public abstract class HauptbildMixin {
 

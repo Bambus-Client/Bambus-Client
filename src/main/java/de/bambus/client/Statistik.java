@@ -10,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Spieler-Statistik über alle Sitzungen: Kills, Tode, beste Combo, Spielzeit. Nur lokal gespeichert. */
 public final class Statistik {
 
 	private Statistik() {}
@@ -28,7 +27,6 @@ public final class Statistik {
 		return FabricLoader.getInstance().getConfigDir().resolve("bambus-statistik.json");
 	}
 
-	/** Beim Start – und beim Wechsel zum im Hintergrund geladenen Spiel noch einmal, mit dem neuesten Stand. */
 	public static void laden() {
 		try {
 			if (Files.exists(datei())) {
@@ -46,7 +44,7 @@ public final class Statistik {
 	}
 
 	public static void speichern() {
-		if (!Hintergrund.amZug()) return;   // sonst überschriebe das eine Spiel den Stand des anderen
+		if (!Hintergrund.amZug()) return;
 		try {
 			BambusConfig.schreibeSicher(datei(), GSON.toJson(daten));
 		} catch (Exception e) {
@@ -69,7 +67,6 @@ public final class Statistik {
 		speichern();
 	}
 
-	/** Jeden Tick aufrufen, solange eine Welt offen ist. */
 	public static void tick(boolean inWelt) {
 		if (inWelt && ++ticks >= 20) {
 			ticks = 0;

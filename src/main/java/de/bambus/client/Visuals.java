@@ -11,7 +11,6 @@ import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
 
-/** Eigene Zeit, eigenes Wetter, Treffer-Partikel und Low-End-Modus. Alles nur auf deinem Bildschirm. */
 public final class Visuals {
 
 	private Visuals() {}
@@ -35,7 +34,6 @@ public final class Visuals {
 		BambusClient.config.wetterModus = 0;
 	}
 
-	/** -1 = Zeit vom Server benutzen. */
 	public static long eigeneZeit() {
 		int i = BambusClient.config.zeitModus;
 		return i > 0 && i < ZEIT_WERTE.length ? ZEIT_WERTE[i] : -1;
@@ -55,7 +53,6 @@ public final class Visuals {
 		a.bambus$setGewitterAlt(gewitter);
 	}
 
-	/** Zusätzliche Funken beim Treffen. */
 	public static void trefferPartikel(LivingEntity ziel) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!BambusClient.config.trefferPartikel || mc.level == null) {
@@ -68,19 +65,8 @@ public final class Visuals {
 		}
 	}
 
-	// ---------------------------------------------------------------- Low-End-Modus
-
-	/**
-	 * Länge der gemerkten Werte: Sichtweite, Simulation, Biom-Übergang, Mipmaps, Wolken, Kreaturen-Sichtweite (seit
-	 * jeher, 6 Werte), dann Partikel, Schatten, weiches Licht, durchsichtiges Laub, Transparenz, Wetter-Radius, Texturfilter.
-	 */
 	private static final int ALT_ALLES = 13;
 
-	/**
-	 * Schaltet sparsame Grafik an (alte Werte werden gemerkt und beim Ausschalten zurückgesetzt). Weg fällt,
-	 * was viel Leistung kostet und beim Spielen kaum auffällt: Sichtweite und Wolken, aber auch Partikel,
-	 * Schatten unter Kreaturen, weiches Licht, durchsichtiges Laub, teure Transparenz und Texturfilter.
-	 */
 	public static void lowEnd(Minecraft mc, boolean an) {
 		BambusConfig c = BambusClient.config;
 		Options o = mc.options;
@@ -95,7 +81,7 @@ public final class Visuals {
 			o.entityDistanceScaling().set(0.75);
 			erweitern(o, c);
 		} else if (an && c.lowEndAlt.length < ALT_ALLES) {
-			erweitern(o, c);   // mit einer älteren Version eingeschaltet: die neuen Sparwerte nachziehen
+			erweitern(o, c);
 		} else if (!an && c.lowEndAlt != null) {
 			int[] a = c.lowEndAlt;
 			o.renderDistance().set(a[0]);
@@ -117,10 +103,9 @@ public final class Visuals {
 		}
 		c.lowEnd = an;
 		o.save();
-		c.speichern();   // die gemerkten Werte sofort sichern – sonst gingen sie bei einem Absturz verloren
+		c.speichern();
 	}
 
-	/** Merkt die übrigen Grafikwerte und schaltet sie sparsam. */
 	private static void erweitern(Options o, BambusConfig c) {
 		int[] a = java.util.Arrays.copyOf(c.lowEndAlt, ALT_ALLES);
 		a[6] = o.particles().get().ordinal();

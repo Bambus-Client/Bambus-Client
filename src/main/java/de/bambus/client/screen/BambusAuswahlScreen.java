@@ -8,17 +8,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/**
- * Erster Bildschirm nach Rechts-Shift: Garderobe, Mod-Menü, HUD bearbeiten oder – falls eingeschaltet –
- * Bambus-Helfer öffnen. Bewusst kompakt, damit das Spiel dahinter sichtbar bleibt.
- */
 public class BambusAuswahlScreen extends Screen {
 
 	private static final int KARTE_B = 84;
 	private static final int KARTE_MAX_H = 100;
 	private static final int ABSTAND = 8;
 
-	/** Motiv: ein Symbol groß und pulsierend in der Kartenmitte. */
 	private static NeonKarte.Motiv symbol(String name) {
 		return (g, x1, y1, x2, y2, mx, my, hover) -> {
 			int px = Math.max(3, Math.min(6, (y2 - y1) / 22));
@@ -46,7 +41,7 @@ public class BambusAuswahlScreen extends Screen {
 				() -> minecraft.setScreen(new ShopScreen(this))));
 		karten.add(new NeonKarte(0, 0, KARTE_B, h, "MOD-MENÜ", "MODULE & MEHR", symbol("alle"),
 				() -> minecraft.setScreen(new BambusMenuScreen(this))));
-		if (minecraft.player != null) {   // der HUD-Editor braucht eine Welt
+		if (minecraft.player != null) {
 			karten.add(new NeonKarte(0, 0, KARTE_B, h, "HUD", "BEARBEITEN", symbol("hud"),
 					() -> minecraft.setScreen(new HudEditorScreen(this))));
 		}
@@ -57,7 +52,7 @@ public class BambusAuswahlScreen extends Screen {
 					() -> minecraft.setScreen(new HelferScreen(this))));
 		}
 		int n = karten.size();
-		int b = Math.min(KARTE_B, ((int) (width * 0.85f) - ABSTAND * (n - 1)) / n);   // höchstens 85 % der Breite
+		int b = Math.min(KARTE_B, ((int) (width * 0.85f) - ABSTAND * (n - 1)) / n);
 		int x = (width - n * b - (n - 1) * ABSTAND) / 2;
 		int y = (height - h) / 2 + 10;
 		for (NeonKarte k : karten) {
@@ -81,7 +76,6 @@ public class BambusAuswahlScreen extends Screen {
 		MenüStil.anwenden();
 		super.render(g, mx, my, delta);
 
-		// Kopf: Logo + Schriftzug, mittig über den Karten
 		int kartenOben = children().isEmpty() ? height / 2 : ((NeonKarte) children().get(0)).getY();
 		String titel = "BAMBUS";
 		int tb = font.width(Sprache.t(titel));
@@ -93,7 +87,6 @@ public class BambusAuswahlScreen extends Screen {
 		int hb = (int) (font.width(Sprache.t(hinweis)) * 0.6f);
 		Neon.text(g, font, hinweis, (width - hb) / 2, height - 14, 0.6f, Farben.GRAU, false);
 
-		// weiches Einblenden
 		if (BambusClient.config.menueAnimation) {
 			float k = Anim.aus(Math.min(1f, (System.currentTimeMillis() - offenSeit) / Anim.OEFFNEN_MS));
 			if (k < 1f) {

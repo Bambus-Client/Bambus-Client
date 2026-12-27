@@ -3,15 +3,10 @@ package de.bambus.client;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Einheitlicher Zugriff auf alle Kosmetik-Arten: was es gibt, was gewählt ist und wie man wählt.
- * Wird von der Garderobe (Escape-Menü) und vom Kosmetik-Tab im Bambus-Menü benutzt.
- */
 public final class Garderobe {
 
 	private Garderobe() {}
 
-	/** Anzeigename eines Kosmetik-Stücks, z. B. ("cape", "gold") -> "Goldhalm". */
 	public static String name(String art, String id) {
 		Art a = Art.zuSchluessel(art);
 		if (a != null) {
@@ -20,10 +15,8 @@ public final class Garderobe {
 		return id;
 	}
 
-	/** Ein wählbarer Eintrag einer Kosmetik-Art. */
 	public record Eintrag(String id, String name, int farbe, boolean eigen) {}
 
-	/** Die Kosmetik-Arten – in derselben Reihenfolge wie die Unter-Tabs im Bambus-Menü. */
 	public enum Art {
 		CAPES("Capes", "Wehende Umhänge"),
 		FLUEGEL("Flügel", "3D-Flügel am Rücken"),
@@ -41,7 +34,6 @@ public final class Garderobe {
 			this.beschreibung = beschreibung;
 		}
 
-		/** Alle wählbaren Einträge (ohne „Keins“). */
 		public List<Eintrag> eintraege() {
 			List<Eintrag> liste = new ArrayList<>();
 			switch (this) {
@@ -56,7 +48,6 @@ public final class Garderobe {
 			return liste;
 		}
 
-		/** Kurzname der Art, wie ihn Quests.java und der Launcher verwenden. */
 		public String schluessel() {
 			return switch (this) {
 				case CAPES -> "cape";
@@ -69,13 +60,11 @@ public final class Garderobe {
 			};
 		}
 
-		/** Die Art zu einem Kurznamen, oder null. */
 		public static Art zuSchluessel(String schluessel) {
 			for (Art a : values()) if (a.schluessel().equals(schluessel)) return a;
 			return null;
 		}
 
-		/** Id in der Einstellung (kann „aus“ oder veraltet sein). */
 		private String gespeichert() {
 			BambusConfig c = BambusClient.config;
 			return switch (this) {
@@ -85,14 +74,13 @@ public final class Garderobe {
 				case HUETE -> c.hut;
 				case KILL -> c.killEffekt;
 				case PFEIL -> c.spur;
-				case EMOTES -> {   // das Emote auf dem in der Garderobe gewählten Platz des Rads
+				case EMOTES -> {
 					String id = de.bambus.client.emote.Emotes.rad()[de.bambus.client.emote.Emotes.gewaehlterPlatz];
 					yield id.isEmpty() ? Kosmetik.AUS : id;
 				}
 			};
 		}
 
-		/** Der gewählte Eintrag – oder null, wenn „Keins“ gewählt ist. */
 		public Eintrag gewaehlt() {
 			String id = gespeichert();
 			if (id == null || Kosmetik.AUS.equals(id)) {
@@ -101,7 +89,6 @@ public final class Garderobe {
 			return eintraege().stream().filter(e -> e.id().equals(id)).findFirst().orElse(null);
 		}
 
-		/** Wählt einen Eintrag; {@link Kosmetik#AUS} = keins. Speichert nicht. */
 		public void waehle(String id) {
 			BambusConfig c = BambusClient.config;
 			switch (this) {

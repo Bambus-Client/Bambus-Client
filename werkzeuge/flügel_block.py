@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Erzeugt die Blockbench-Stil-Texturen der Flügel: <id>_block.png (32×16, grobe Pixel wie ein Minecraft-Modell).
-Quelle ist das fertige HD-Bild <id>.png (512×256). Aufruf: python3 werkzeuge/flügel_block.py"""
 import glob, os
 from PIL import Image
 
@@ -12,7 +10,7 @@ for pfad in sorted(glob.glob(os.path.join(ORDNER, "*.png"))):
     if name.endswith(("_hinten", "_vorne", "_block")):
         continue
     bild = Image.open(pfad).convert("RGBA")
-    if bild.width != 2 * bild.height:           # quadratische Flügel sind schon grobe Pixel
+    if bild.width != 2 * bild.height:
         continue
     zb, zh = bild.width // B, bild.height // H
     px = bild.load()
@@ -24,8 +22,7 @@ for pfad in sorted(glob.glob(os.path.join(ORDNER, "*.png"))):
                 for xx in range(x * zb, (x + 1) * zb):
                     pr, pg, pb, pa = px[xx, yy]
                     r += pr * pa; g += pg * pa; b += pb * pa; a += pa
-            if a / (zb * zh) >= 255 * 0.4:          # Zelle überwiegend gefüllt → ein deckender Pixel
-                # leicht auf Stufen runden, damit es nach Pixel-Art aussieht
+            if a / (zb * zh) >= 255 * 0.4:
                 farbe = tuple(min(255, int(round(c / a / 17.0)) * 17) for c in (r, g, b))
                 aus.putpixel((x, y), farbe + (255,))
     aus.save(os.path.join(ORDNER, name + "_block.png"))

@@ -13,13 +13,11 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 
-/** Der vorherige Aufbau ({@link Aufbau}): Leiste links mit Logo, allen Seiten und Versionen – dazu Hintergrund und Kopfzeile. */
 final class LeisteLinks extends JPanel {
 
 	static final int BREITE = 224;
 	private static final int KOPF = BambusLauncher.KOPF;
 
-	/** {Seite, Name, glattes Symbol, Pixel-Symbol} */
 	private static final String[][] SEITEN = {
 			{"start", "START", "spielen", "spielen"},
 			{"kosmetik", "GARDEROBE", "garderobe", "person"},
@@ -46,7 +44,6 @@ final class LeisteLinks extends JPanel {
 		}
 	}
 
-	/** „MEIN SPIEL“ → „Mein Spiel“ (neues Design). */
 	private static String name(String gross) {
 		String t = Sprache.t(gross);
 		if (!NeonUI.neu) return t;
@@ -63,7 +60,7 @@ final class LeisteLinks extends JPanel {
 	protected void paintComponent(Graphics graphics) {
 		Graphics2D g = NeonUI.glatt(graphics);
 		int h = getHeight();
-		if (NeonUI.neu) {   // dunkles Glas mit feiner Kante
+		if (NeonUI.neu) {
 			g.setColor(new Color(6, 12, 16, 175));
 			g.fillRect(0, 0, BREITE, h);
 			g.setColor(new Color(255, 255, 255, 22));
@@ -93,7 +90,6 @@ final class LeisteLinks extends JPanel {
 		g.dispose();
 	}
 
-	/** Unten: Versionen und der Pflichthinweis nach den Minecraft-Markenrichtlinien von Mojang. */
 	private void versionen(Graphics2D g, int h) {
 		g.setColor(NeonUI.LINIE);
 		g.fillRect(20, h - 128, BREITE - 40, 1);
@@ -110,18 +106,17 @@ final class LeisteLinks extends JPanel {
 		for (int i = 0; i < Startseite.PFLICHTHINWEIS.length; i++) g.drawString(Startseite.PFLICHTHINWEIS[i], 24, h - 44 + i * 12);
 	}
 
-	/** Hintergrund des ganzen Fensters und rechts oben der Name der offenen Seite. */
 	static void hintergrund(Graphics2D g, String art, String seite, int b, int h) {
 		if (NeonUI.neu) {
 			Hintergründe.zeichne(g, art, 0, 0, b, h);
-		} else {   // die Leiste bleibt dunkel, daneben buntes Licht in den Ecken
+		} else {
 			Shape clip = g.getClip();
 			g.clipRect(BREITE, 0, b - BREITE, h);
 			Hintergründe.zeichne(g, art, BREITE, 0, b - BREITE, h);
 			Hintergründe.eckenLicht(g, BREITE, b - BREITE, h);
 			g.setClip(clip);
 		}
-		g.setColor(NeonUI.alpha(NeonUI.HG, "start".equals(seite) ? 90 : 150));   // damit die Texte auf jedem Bild gut lesbar sind
+		g.setColor(NeonUI.alpha(NeonUI.HG, "start".equals(seite) ? 90 : 150));
 		g.fillRect(BREITE, 0, b - BREITE, h);
 		int x = BREITE + 28;
 		if (NeonUI.neu) {
@@ -139,7 +134,6 @@ final class LeisteLinks extends JPanel {
 		g.fillRect(BREITE, KOPF - 1, b - BREITE, 1);
 	}
 
-	/** Fläche eines Knopfs in der Kopfzeile; rand = Farbe der Kante. */
 	static void chip(Graphics2D g, int b, int h, boolean ueber, Color rand) {
 		g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
 		g.fillRoundRect(0, 0, b - 1, h - 1, 14, 14);

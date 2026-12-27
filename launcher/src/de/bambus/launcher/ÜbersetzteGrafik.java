@@ -7,13 +7,6 @@ import java.awt.Graphics2D;
 import java.awt.geom.Rectangle2D;
 import java.text.AttributedCharacterIterator;
 
-/**
- * Zeichenfläche des Launchers:
- * - übersetzt jeden Text beim Zeichnen in die gewählte Sprache und schreibt ihn im neuen Design ruhig (siehe {@link Sprache}); Breiten über
- *   getFontMetrics() nutzen ebenfalls den übersetzten Text, damit Zentrierungen stimmen;
- * - macht abgerundete Kästen eckig – für den Pixel-Look wie im Spiel.
- * Alles andere wird nur weitergereicht.
- */
 final class ÜbersetzteGrafik extends Graphics2D {
 
 	private final Graphics2D d;
@@ -32,7 +25,6 @@ final class ÜbersetzteGrafik extends Graphics2D {
 
 	private String t(String s) { return uebersetzen ? Sprache.ruhig(Sprache.t(s)) : s; }
 
-	/** Abgerundete Rechtecke werden eckig (Pixel-Look). */
 	private static java.awt.Shape eckig(java.awt.Shape s) {
 		if (NeonUI.rund()) return s;
 		if (s instanceof java.awt.geom.RoundRectangle2D) {
@@ -45,7 +37,6 @@ final class ÜbersetzteGrafik extends Graphics2D {
 	@Override public void drawString(String s, int x, int y) { zeichne(t(s), x, y); }
 	@Override public void drawString(String s, float x, float y) { zeichne(t(s), x, y); }
 
-	/** Zeichen, die die Pixelschrift nicht kennt (z. B. ✓ ⚠ ➤), kommen aus einer normalen Schrift. */
 	private void zeichne(String s, float x, float y) {
 		Font f = d.getFont();
 		if (s == null || f == null || f.canDisplayUpTo(s) < 0) {
@@ -72,7 +63,6 @@ final class ÜbersetzteGrafik extends Graphics2D {
 		return new Font(Font.DIALOG, Font.BOLD, Math.round(f.getSize2D() * 1.1f));
 	}
 
-	/** Breite mit Ersatzschrift für unbekannte Zeichen. */
 	static int breite(FontMetrics m, String s, java.util.function.Function<Font, FontMetrics> metrik) {
 		Font f = m.getFont();
 		if (s == null || f.canDisplayUpTo(s) < 0) return m.stringWidth(s);
@@ -162,7 +152,6 @@ final class ÜbersetzteGrafik extends Graphics2D {
 	@Override public void drawPolygon(int[] a0, int[] a1, int a2) { d.drawPolygon(a0, a1, a2); }
 	@Override public void fillPolygon(int[] a0, int[] a1, int a2) { d.fillPolygon(a0, a1, a2); }
 
-	/** Breiten mit dem übersetzten Text. */
 	private static final class Metrik extends FontMetrics {
 		private final FontMetrics m;
 		private final boolean uebersetzen;

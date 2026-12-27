@@ -16,17 +16,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Startet Minecraft von allein über den offiziellen Minecraft Launcher (Windows): öffnet ihn auf der Java-Seite, drückt
- * dort „Spielen“ und schließt ihn, sobald das Spiel da ist. Den Knopf drückt das Skript minecraft-start.ps1.
- */
 final class MinecraftStart {
 
 	private static final String SKRIPT = "minecraft-start.ps1";
-	/** Programmnamen des Launchers, klein geschrieben: Installer von minecraft.net und Microsoft Store. */
 	private static final String[] PROGRAMME = {"minecraftlauncher.exe", "minecraft.exe"};
 	private static final int SCHLIESSEN_MS = 10_000;
-	/** Welche Seite der Launcher zuletzt zeigte – steht als Text in einem Text, daher die Schrägstriche. */
 	private static final Pattern SEITE = Pattern.compile("(\\\\\"lastVisitedPage\\\\\"\\s*:\\s*\\\\\")[^\\\\\"]*(\\\\\")");
 
 	private MinecraftStart() {}
@@ -35,12 +29,11 @@ final class MinecraftStart {
 		return "windows".equals(Installer.betriebssystem());
 	}
 
-	/** Schließt einen offenen Minecraft Launcher: Er kennt das neue Profil nicht und würde es beim Beenden überschreiben. */
 	static void schliesseLauncher() {
 		if (!moeglich()) return;
 		try {
 			List<String> offen = laufende();
-			for (String p : offen) befehl("taskkill", "/IM", p);   // ohne /F: er darf in Ruhe speichern
+			for (String p : offen) befehl("taskkill", "/IM", p);
 			long ende = System.currentTimeMillis() + SCHLIESSEN_MS;
 			while (!offen.isEmpty() && System.currentTimeMillis() < ende) {
 				Thread.sleep(100);
@@ -53,7 +46,6 @@ final class MinecraftStart {
 		}
 	}
 
-	/** Lässt den Launcher mit der Seite „Java Edition“ öffnen – nur dort steht der richtige Spielen-Knopf. */
 	static void zeigeJavaSeite(Path mcOrdner) {
 		try (DirectoryStream<Path> dateien = Files.newDirectoryStream(mcOrdner, "launcher_ui_state*.json")) {
 			for (Path datei : dateien) {
@@ -68,10 +60,6 @@ final class MinecraftStart {
 		}
 	}
 
-	/**
-	 * Wartet auf den geöffneten Launcher und drückt „Spielen“; schließen tut ihn das Skript danach allein.
-	 * @return was Bambus danach anzeigt; null, wenn der Spieler selbst drücken muss (nicht angemeldet, anderes Aussehen …)
-	 */
 	static String druecke(Path ordner, String profil, Installer.Fortschritt f) {
 		try {
 			Path skript = ordner.resolve(SKRIPT);
@@ -90,7 +78,7 @@ final class MinecraftStart {
 					rest.start();
 					return "Minecraft startet – viel Spaß!";
 				}
-				if (z.equals("ZU")) return "Der Minecraft Launcher ist geschlossen.";   // vom Spieler, vielleicht nach eigenem „Spielen“
+				if (z.equals("ZU")) return "Der Minecraft Launcher ist geschlossen.";
 				if (!z.trim().isEmpty()) System.err.println("[Bambus] Minecraft Launcher: " + z);
 			}
 		} catch (IOException e) {
@@ -99,7 +87,6 @@ final class MinecraftStart {
 		return null;
 	}
 
-	/** Nach dem Drücken: fragt der Launcher noch etwas, sagt Bambus Bescheid. */
 	private static void verfolge(BufferedReader aus, Installer.Fortschritt f) {
 		try (BufferedReader r = aus) {
 			for (String z; (z = r.readLine()) != null; ) {
@@ -107,11 +94,9 @@ final class MinecraftStart {
 				else if (z.equals("FERTIG")) f.melde("Minecraft läuft – viel Spaß!", 100);
 			}
 		} catch (IOException ignoriert) {
-			// nur die Anzeige – das Spiel läuft unabhängig davon
 		}
 	}
 
-	/** Welche der {@link #PROGRAMME} gerade laufen – mit einer Abfrage für alle, denn jede dauert unter Windows spürbar. */
 	private static List<String> laufende() throws IOException, InterruptedException {
 		List<String> offen = new ArrayList<>();
 		String liste = befehl("tasklist", "/NH", "/FO", "CSV");
@@ -121,7 +106,6 @@ final class MinecraftStart {
 		return offen;
 	}
 
-	/** Führt einen kurzen Windows-Befehl aus; null, wenn er hängt. */
 	private static String befehl(String... teile) throws IOException, InterruptedException {
 		Process p = new ProcessBuilder(teile).redirectErrorStream(true).start();
 		p.getOutputStream().close();

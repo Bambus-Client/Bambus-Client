@@ -19,10 +19,6 @@ import net.minecraft.sounds.SoundEvents;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * QUESTS im Spiel: Blätter, Rang, die Herausforderungen des Tages und der Shop.
- * Die Daten teilt sich der Bildschirm mit dem Launcher (bambus.json), es geht nie um echtes Geld.
- */
 public class QuestScreen extends Screen {
 
 	private record Bereich(int x, int y, int b, int h, Runnable aktion) {}
@@ -74,13 +70,11 @@ public class QuestScreen extends Screen {
 		Neon.leuchtText(g, font, "QUESTS", px + 30, py + 9, 1.25f, Farben.NEON);
 		Neon.text(g, font, "Blätter sammeln · kostet nie Geld", px + 30, py + 21, 0.6f, Farben.GRAU, false);
 
-		// Guthaben rechts oben
 		String bl = Blätter.blaetter() + " Blätter";
 		int bb = font.width(Sprache.t(bl));
 		Neon.text(g, font, bl, px + pb - 12 - bb, py + 11, 1f, Blätter.blattFarbe(), true);
 		Symbole.zeichne(g, "blatt", px + pb - 26 - bb, py + 11, 1, Blätter.blattFarbe());
 
-		// Rangleiste
 		int rx = px + 10, ry = py + 34, rb = pb - 20, rh = 16;
 		int gesammelt = Blätter.gesammelt();
 		int farbe = Blätter.rangFarbe();
@@ -117,7 +111,7 @@ public class QuestScreen extends Screen {
 		g.disableScissor();
 		maxScroll = Math.max(0, y + scroll - cy - ch);
 		scroll = Math.max(0, Math.min(scroll, maxScroll));
-		if (maxScroll > 0) {   // Scrollbalken
+		if (maxScroll > 0) {
 			int bh = Math.max(16, ch * ch / (ch + maxScroll));
 			int by = cy + (ch - bh) * scroll / maxScroll;
 			g.fill(cx + cb - 2, by, cx + cb, by + bh, Farben.alpha(Farben.NEON, 160));
@@ -131,7 +125,6 @@ public class QuestScreen extends Screen {
 		return y + 14;
 	}
 
-	/** {id, Name, Hinweis, Blätter, Ziel, Stand, fertig} */
 	private int questZeile(GuiGraphics g, String[] q, int y) {
 		int h = 30;
 		boolean fertig = "1".equals(q[6]);
@@ -139,7 +132,7 @@ public class QuestScreen extends Screen {
 		int stand = Math.min(Integer.parseInt(q[5]), ziel);
 		g.fill(cx, y, cx + cb - 4, y + h, Farben.KARTE);
 		g.renderOutline(cx, y, cb - 4, h, fertig ? Farben.alpha(Farben.NEON, 170) : Farben.LINIE);
-		if (!fertig && ziel > 1) {   // Fortschrittsbalken im Hintergrund
+		if (!fertig && ziel > 1) {
 			g.fill(cx + 1, y + h - 3, cx + 1 + (cb - 6) * stand / ziel, y + h - 1, Farben.alpha(Farben.NEON_CYAN, 140));
 		}
 		g.fill(cx + 5, y + 10, cx + 15, y + 20, fertig ? Farben.NEON : 0xFF2A3647);
@@ -152,7 +145,6 @@ public class QuestScreen extends Screen {
 		return y + h + 4;
 	}
 
-	/** Das Set der Jahreszeit: vier Stücke zusammen, günstiger als einzeln. */
 	private int saisonKarte(GuiGraphics g, int mx, int my, int y) {
 		String[] s = Blätter.saison();
 		boolean offen = Blätter.saisonOffen();

@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.List;
 
-/** HUD-Modul, das aus einfachen Textzeilen in einem Kasten besteht. */
 public abstract class TextModul extends HudModul {
 
 	public record Zeile(String text, int farbe) {}
@@ -33,7 +32,7 @@ public abstract class TextModul extends HudModul {
 		for (Zeile zeile : z) {
 			b = Math.max(b, mc.font.width(Sprache.t(zeile.text())));
 		}
-		return b + (BambusClient.config.neuesDesign ? 12 : 10);   // neues Design: rechts so viel Rand wie links
+		return b + (BambusClient.config.neuesDesign ? 12 : 10);
 	}
 
 	@Override

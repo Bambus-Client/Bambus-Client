@@ -12,11 +12,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 
 import java.util.Locale;
 
-/**
- * Media Player: Karte mit großem Cover, Titel, Künstler, Fortschritt und Steuerung (zurück, Pause, weiter).
- * Bei offenem Chat ist die Maus frei – dann lassen sich die Knöpfe und der Fortschrittsbalken anklicken.
- * Quelle wie beim Musik-Modul: die Windows-Medienwiedergabe (siehe {@link Musik}).
- */
 public class MediaPlayerModul extends HudModul {
 
 	private static final int BREITE = 172, RAND = 8, COVER = 40;
@@ -32,7 +27,6 @@ public class MediaPlayerModul extends HudModul {
 		super("mediaplayer", "Media Player", 10000, 62, false, "Cover, Fortschritt und Steuerung – im Chat anklickbar", "HUD");
 	}
 
-	/** „Nur Spotify“, wenn das Modul an ist – sonst null (kein Wunsch). */
 	public Boolean spotifyWunsch() {
 		return pos().an ? nurSpotify.an() : null;
 	}
@@ -51,20 +45,16 @@ public class MediaPlayerModul extends HudModul {
 		return zeigen(editor) ? RAND + COVER + (fortschritt.an() ? 16 : RAND) : 0;
 	}
 
-	// ---------------------------------------------------------------- Aufteilung (relativ zur Ecke oben links)
-
 	private int textX() {
 		return cover.an() ? RAND + COVER + 9 : RAND + 2;
 	}
 
-	/** Mitte des Pause-Knopfs, die anderen beiden liegen links und rechts davon. */
 	private int knopfMitteX() {
 		return textX() + (BREITE - RAND - textX()) / 2;
 	}
 
-	private static final int KNOPF_Y = RAND + COVER - PLAY;   // unten bündig mit dem Cover
+	private static final int KNOPF_Y = RAND + COVER - PLAY;
 
-	/** Knopf i (0 zurück, 1 Pause, 2 weiter): x, y, Größe. */
 	private int[] knopf(int i) {
 		int g = i == 1 ? PLAY : KNOPF;
 		int mx = knopfMitteX() + (i - 1) * 24;
@@ -72,8 +62,6 @@ public class MediaPlayerModul extends HudModul {
 	}
 
 	private static final int BALKEN_Y = RAND + COVER + 7;
-
-	// ---------------------------------------------------------------- Zeichnen
 
 	@Override
 	public void zeichne(GuiGraphics g, Minecraft mc, int x, int y, boolean editor) {
@@ -90,7 +78,6 @@ public class MediaPlayerModul extends HudModul {
 			Ui.rundRand(g, x, y, b, h, 7, 1, 0x1FFFFFFF);
 		}
 
-		// Cover
 		if (cover.an()) {
 			int cx = x + RAND, cy = y + RAND;
 			if (!beispiel && Musik.coverDa()) {
@@ -102,7 +89,6 @@ public class MediaPlayerModul extends HudModul {
 			}
 		}
 
-		// Texte
 		int tx = x + textX(), tb = x + b - RAND - tx;
 		String app = beispiel ? "Spotify" : leer ? "" : appName(Musik.app);
 		String titel = beispiel ? "Song-Titel" : leer ? Sprache.t("Keine Wiedergabe") : Musik.titel;
@@ -115,7 +101,6 @@ public class MediaPlayerModul extends HudModul {
 			Ui.text(g, font, Ui.kuerzen(font, Sprache.t(kuenstler), 0.7f, tb), tx, y + RAND + 17, 0.7f, 0xFF9AA1AD);
 		}
 
-		// Steuerung
 		if (steuerung.an() && !leer) {
 			int[] maus = maus(mc, x, y);
 			boolean spielt = beispiel || Musik.spielt;
@@ -135,7 +120,6 @@ public class MediaPlayerModul extends HudModul {
 			}
 		}
 
-		// Fortschritt mit Zeiten
 		if (fortschritt.an()) {
 			double dauer = beispiel ? 200 : Musik.dauer, pos = beispiel ? 72 : Musik.positionJetzt();
 			String links = Musik.zeit(pos), rechts = dauer > 0 ? Musik.zeit(dauer) : "–:––";
@@ -147,7 +131,6 @@ public class MediaPlayerModul extends HudModul {
 		}
 	}
 
-	/** Lesbarer Name der Wiedergabe-App aus der Windows-Kennung (z. B. „Spotify.exe“, „MSEdge“). */
 	private static String appName(String kennung) {
 		String k = kennung.toLowerCase(Locale.ROOT);
 		if (k.contains("spotify")) return "Spotify";
@@ -164,18 +147,14 @@ public class MediaPlayerModul extends HudModul {
 		return i >= 0 && i < n.length() - 1 ? n.substring(i + 1) : n;
 	}
 
-	// ---------------------------------------------------------------- Maus (nur bei offenem Chat)
-
-	/** Mausposition im Koordinatensystem von {@link #zeichne} – oder null, wenn der Chat nicht offen ist. */
 	private int[] maus(Minecraft mc, int x, int y) {
 		if (!(mc.screen instanceof ChatScreen)) return null;
 		double mx = mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth();
 		double my = mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight();
-		float s = skala();   // (x, y) ist die Ecke oben links, egal ob mit Größe skaliert oder nicht
+		float s = skala();
 		return new int[] {x + (int) Math.floor((mx - x(mc, false)) / s), y + (int) Math.floor((my - y(mc, false)) / s)};
 	}
 
-	/** Klick bei offenem Chat (GUI-Koordinaten). true, wenn der Klick hier verbraucht wurde. */
 	public boolean klick(Minecraft mc, double mx, double my) {
 		if (!pos().an || !Musik.laeuftEtwas || !zeigen(false)) return false;
 		float s = skala();
@@ -202,6 +181,6 @@ public class MediaPlayerModul extends HudModul {
 				return true;
 			}
 		}
-		return true;   // Klick auf die Karte selbst nicht an den Chat weitergeben
+		return true;
 	}
 }

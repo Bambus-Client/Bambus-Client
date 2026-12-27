@@ -6,10 +6,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Einheitlicher Symbol-Satz (8 × 8 Pixel) für Module, Kategorien, Tabs und Hinweise.
- * Derselbe Satz steckt im Launcher (de.bambus.launcher.Symbole) – erzeugt aus werkzeuge/symbole.txt.
- */
 public final class Symbole {
 
 	private static final Map<String, Long> BILDER = new HashMap<>();
@@ -64,7 +60,6 @@ public final class Symbole {
 
 	private Symbole() {}
 
-	/** Zeichnet ein Symbol; px = Größe eines Pixels (1 → 8 × 8, 2 → 16 × 16). */
 	public static void zeichne(GuiGraphics g, String name, int x, int y, int px, int farbe) {
 		long bits = BILDER.getOrDefault(name, BILDER.get("hud"));
 		for (int r = 0; r < 8; r++) {
@@ -72,7 +67,7 @@ public final class Symbole {
 			for (int c = 0; c <= 8; c++) {
 				boolean an = c < 8 && ((bits >>> (63 - (r * 8 + c))) & 1L) != 0;
 				if (an && start < 0) start = c;
-				if (!an && start >= 0) {   // waagerechte Läufe auf einmal füllen
+				if (!an && start >= 0) {
 					g.fill(x + start * px, y + r * px, x + c * px, y + (r + 1) * px, farbe);
 					start = -1;
 				}
@@ -80,7 +75,6 @@ public final class Symbole {
 		}
 	}
 
-	/** Passendes Symbol zu einem Modul (id) oder einer Funktion (Name). */
 	public static String fuer(String idOderName) {
 		if (idOderName == null) return "hud";
 		if (BILDER.containsKey(idOderName)) return idOderName;

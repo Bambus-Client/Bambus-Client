@@ -26,17 +26,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Kosmetik-Shop: alle Umhänge, Flügel, Hüte, Effekte und Emotes in einem Fenster. Links die Kategorien, in der Mitte
- * das Saison-Banner und die Stücke als Karten, rechts probiert die eigene Figur das gewählte Stück an (ziehen dreht sie).
- * Das Fenster hat ein eigenes, ruhiges Aussehen: dunkelgraue Flächen, weiße Schrift, Farbe nur von der Ware selbst.
- * Bezahlt wird nur mit Blättern aus den Quests – es geht nie um echtes Geld.
- */
 public class ShopScreen extends Screen {
 
 	private static final int KARTE_B = 60, KARTE_H = 88, BILD_H = 60, LUECKE = 6, SET_H = 80, TITEL_H = 18, FUSS_H = 68;
 
-	/** Eigene Farben des Fensters (deckend, damit das HUD dahinter nicht stört). */
 	private static final int FLAECHE = 0xFF18191C, SEITE = 0xFF111214, KARTE = 0xFF212327, KARTE_HELL = 0xFF2B2E33,
 			LINIE = 0x14FFFFFF, GRUEN = 0xFF2B9A5E, GRUEN_HELL = 0xFF36B872;
 
@@ -60,19 +53,17 @@ public class ShopScreen extends Screen {
 		}
 	}
 
-	/** Ein Stück im Regal. gehoert = gekauft oder geschenkt, frei = darf getragen werden (Entwickler dürfen alles). */
 	private record Ware(Garderobe.Art art, Garderobe.Eintrag eintrag, int preis, boolean gehoert, boolean frei, boolean saison) {
 		String id() {
 			return eintrag.id();
 		}
 
-		/** Eindeutig über alle Arten – „funken“ gibt es als Partikel und als Pfeil-Spur. */
 		String schluessel() {
 			return art.schluessel() + ":" + eintrag.id();
 		}
 	}
 
-	private static Garderobe.Art letzteArt;   // null = alle Arten
+	private static Garderobe.Art letzteArt;
 	private static Reihenfolge reihenfolge = Reihenfolge.NORMAL;
 
 	private final Screen eltern;
@@ -82,17 +73,17 @@ public class ShopScreen extends Screen {
 	private Garderobe.Art art = letzteArt;
 	private Filter filter = Filter.ALLE;
 	private EditBox suche;
-	private String gewaehlt;          // Schlüssel der Ware auf der Bühne, null = das Saison-Set
-	private String kaufBereit;        // dafür wurde schon einmal auf „Kaufen“ geklickt
+	private String gewaehlt;
+	private String kaufBereit;
 	private float scroll, scrollZiel;
 	private int inhaltHoehe;
-	private float drehung;            // vom Spieler gezogen, in Grad
+	private float drehung;
 	private boolean drehtGerade;
 
 	private int px, py, pb, ph;
-	private int sb;                   // Breite der Kategorien-Leiste
-	private int bx, by, bb, bh;       // Bühne
-	private int kx, ky, kb, kh;       // Regal
+	private int sb;
+	private int bx, by, bb, bh;
+	private int kx, ky, kb, kh;
 
 	public ShopScreen(Screen eltern) {
 		super(Component.literal(Sprache.t("Shop")));
@@ -113,14 +104,13 @@ public class ShopScreen extends Screen {
 		regalFuellen();
 	}
 
-	/** Liest alle Stücke samt Preis und Besitz neu ein (beim Öffnen und nach jedem Kauf). */
 	private void regalFuellen() {
 		Set<String> saison = new HashSet<>();
 		for (String[] st : Quests.saisonStuecke(Blätter.saison())) saison.add(st[0] + ":" + st[1]);
 		waren.clear();
 		for (Garderobe.Art a : Garderobe.Art.values()) {
 			for (Garderobe.Eintrag e : a.eintraege()) {
-				if (e.eigen() || EigeneEmotes.istEigen(e.id())) continue;   // selbst gemacht: nichts zu kaufen
+				if (e.eigen() || EigeneEmotes.istEigen(e.id())) continue;
 				waren.add(new Ware(a, e, Blätter.preis(a.schluessel(), e.id()), Blätter.gehoert(a.schluessel(), e.id()),
 						!Blätter.gesperrt(a.schluessel(), e.id()), saison.contains(a.schluessel() + ":" + e.id())));
 			}
@@ -144,8 +134,6 @@ public class ShopScreen extends Screen {
 	private static float zeit() {
 		return (System.currentTimeMillis() % 100_000L) / 1000f;
 	}
-
-	// ================================================================== Zeichnen
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
@@ -188,14 +176,13 @@ public class ShopScreen extends Screen {
 		buehne(g, mx, my);
 		Ui.rundRand(g, px, py, pb, ph, 7, 0.34f, 0x26FFFFFF);
 		super.render(g, mx, my, delta);
-		MenüStil.anwenden();   // alles andere (HUD, Hinweise) behält den eingestellten Stil
+		MenüStil.anwenden();
 	}
 
-	/** Linke Leiste: Name, Kategorien und unten die Blätter. In schmalen Fenstern nur Symbole. */
 	private void seite(GuiGraphics g, int mx, int my) {
 		boolean breit = sb > 30;
 		Ui.rund(g, px, py, sb, ph, 7, SEITE);
-		Ui.rund(g, px + sb - 7, py, 7, ph, 0, SEITE);   // rechts ohne Rundung
+		Ui.rund(g, px + sb - 7, py, 7, ph, 0, SEITE);
 		Ui.icon(g, "shop", px + 9, py + 12, 12, Ui.text());
 		if (breit) Ui.text(g, font, "Shop", px + 26, py + 13, 1.1f, Ui.text());
 
@@ -238,11 +225,10 @@ public class ShopScreen extends Screen {
 		if (!an) ziele.add(schluessel, px, y, sb, h, () -> wechsle(a));
 	}
 
-	/** Über den Karten: Suche, Filter und Reihenfolge. */
 	private void werkzeuge(GuiGraphics g, int mx, int my) {
 		int y = py + 10, h = 18;
 		int rb = Ui.chipBreite(font, reihenfolge.titel, true), fb = Ui.chipBreite(font, filter.titel, true);
-		boolean nurSymbole = kb - rb - fb - 10 < 80;   // schmal: der Text weicht der Suche
+		boolean nurSymbole = kb - rb - fb - 10 < 80;
 		if (nurSymbole) rb = fb = h;
 		auswahl(g, mx, my, kx + kb - rb, y, rb, h, nurSymbole ? "" : reihenfolge.titel, "verschieben", reihenfolge != Reihenfolge.NORMAL,
 				"shop-reihenfolge", () -> reihenfolge = Reihenfolge.values()[(reihenfolge.ordinal() + 1) % Reihenfolge.values().length]);
@@ -288,9 +274,6 @@ public class ShopScreen extends Screen {
 		nachOben();
 	}
 
-	// ------------------------------------------------------------ Bühne
-
-	/** Die Ware auf der Bühne – null, wenn dort das Saison-Set steht. */
 	private Ware ware() {
 		for (Ware w : waren) if (w.schluessel().equals(gewaehlt)) return w;
 		return null;
@@ -301,7 +284,7 @@ public class ShopScreen extends Screen {
 		int farbe = w != null ? w.eintrag().farbe() : Blätter.blattFarbe();
 		int bildH = bh - FUSS_H, cx = bx + bb / 2, boden = by + bildH - 14;
 		Ui.rund(g, bx, by, bb, bh, 7, SEITE);
-		Ui.rund(g, bx, by, 7, bh, 0, SEITE);   // links ohne Rundung
+		Ui.rund(g, bx, by, 7, bh, 0, SEITE);
 		g.enableScissor(bx, by, bx + bb, by + bildH);
 		schein(g, cx, by + bildH / 2, bb * 0.75f, farbe, 70);
 		Ui.schatten(g, cx - bb * 0.2f, boden - 1, bb * 0.4f, 2, 1, 7, 0xB0000000);
@@ -322,7 +305,6 @@ public class ShopScreen extends Screen {
 		knoepfe(g, mx, my, w, bx + 10, y + 20, bb - 20);
 	}
 
-	/** Weicher Lichtfleck in der Farbe der Ware. */
 	private static void schein(GuiGraphics g, float cx, float cy, float weite, int farbe, int deckkraft) {
 		Ui.schatten(g, cx - 1, cy - 1, 2, 2, 1, weite, Farben.alpha(farbe, deckkraft));
 	}
@@ -334,7 +316,7 @@ public class ShopScreen extends Screen {
 				partikelBild(g, w, cx, by + bildH / 2, 4);
 				return;
 			}
-			if (w == null) {   // ohne Welt gibt es keine Figur: die vier Stücke des Sets
+			if (w == null) {
 				String[][] teile = Quests.saisonStuecke(Blätter.saison());
 				for (int i = 0; i < teile.length; i++) {
 					stueck(g, teile[i][0], teile[i][1], cx + (i % 2 == 0 ? -1 : 1) * bb / 5, by + bildH * 2 / 5 + (i / 2) * bb / 2, bb / 130f);
@@ -345,7 +327,7 @@ public class ShopScreen extends Screen {
 			return;
 		}
 		int groesse = Math.round(Math.min((bildH - 40) / 2.15f, bb / (w == null || a == Garderobe.Art.FLUEGEL ? 2.3f : 1.8f))), x1 = bx, y1 = by, x2 = bx + bb, y2 = by + bildH;
-		float ruhe = a == Garderobe.Art.FLUEGEL ? 172 : a == Garderobe.Art.CAPES ? 152 : -24;   // Rückenstücke zuerst von hinten
+		float ruhe = a == Garderobe.Art.FLUEGEL ? 172 : a == Garderobe.Art.CAPES ? 152 : -24;
 		float blick = Anim.zu("shop-blick", ruhe, Anim.GLEITEN * 0.5f) + drehung;
 		if (a == Garderobe.Art.EMOTES) {
 			EmoteSpieler.zeichne(g, Emotes.nachId(w.id()), zeit(), x1, y1, x2, y2, groesse, 0);
@@ -356,12 +338,10 @@ public class ShopScreen extends Screen {
 		else for (String[] st : Quests.saisonStuecke(Blätter.saison())) outfit = outfit.mit(Garderobe.Art.zuSchluessel(st[0]), st[1]);
 		String partikel = a == Garderobe.Art.PARTIKEL ? w.id() : w == null ? Blätter.saison()[7] : null;
 		if (partikel != null) partikel(g, partikel, cx, boden, groesse, false);
-		// die Mitte des Bereichs so legen, dass die Füße auf dem Boden stehen
 		EmoteSpieler.anprobe(g, outfit, x1, y1, x2, y2, groesse, blick, (boden - (y1 + y2) / 2f) / groesse);
 		if (partikel != null) partikel(g, partikel, cx, boden, groesse, true);
 	}
 
-	/** Partikel kreisen um die Figur – erst die hintere Hälfte, dann (über der Figur) die vordere. */
 	private void partikel(GuiGraphics g, String id, int cx, int boden, int groesse, boolean vorn) {
 		Kosmetik.Partikel p = Kosmetik.PARTIKEL.stream().filter(q -> q.id().equals(id)).findFirst().orElse(null);
 		if (p == null) return;
@@ -376,7 +356,6 @@ public class ShopScreen extends Screen {
 		}
 	}
 
-	/** Das gezeichnete Bild eines Stücks in beliebiger Größe. */
 	private static void gross(GuiGraphics g, Garderobe.Art art, String id, int farbe, int cx, int cy, float s) {
 		g.pose().pushMatrix();
 		g.pose().translate(cx, cy);
@@ -390,9 +369,6 @@ public class ShopScreen extends Screen {
 		for (Garderobe.Eintrag e : a.eintraege()) if (e.id().equals(id)) gross(g, a, id, e.farbe(), cx, cy, s);
 	}
 
-	// ------------------------------------------------------------ Kaufen und Anziehen
-
-	/** Preis und Knopf unter der Figur: kaufen, anziehen, ablegen – oder was noch fehlt. */
 	private void knoepfe(GuiGraphics g, int mx, int my, Ware w, int x, int y, int b) {
 		String schluessel = w != null ? w.schluessel() : "saison";
 		boolean frei = w != null ? w.frei() : !Blätter.saisonOffen();
@@ -413,7 +389,7 @@ public class ShopScreen extends Screen {
 			});
 			return;
 		}
-		boolean geschenkt = w != null && !w.gehoert();   // nur Entwickler: noch nicht gekauft, trotzdem frei
+		boolean geschenkt = w != null && !w.gehoert();
 		Ui.icon(g, geschenkt ? "stern" : "haken", x, y + 2, 7, Ui.akzentText());
 		Ui.text(g, font, geschenkt ? "Für Entwickler frei" : "Gehört dir", x + 11, y + 3, 0.75f, Ui.leise());
 		if (w == null) {
@@ -431,7 +407,6 @@ public class ShopScreen extends Screen {
 		knopf(g, mx, my, "shop-knopf", x, y, b, 22, text, symbol, art == Ui.Art.HAUPT, aktion);
 	}
 
-	/** Schlichter, voll gefüllter Knopf: grün für Kaufen und Anziehen, sonst grau. */
 	private void knopf(GuiGraphics g, int mx, int my, String schluessel, int x, int y, int b, int h, String text, String symbol,
 					   boolean haupt, Runnable aktion) {
 		float hv = Ui.weich(schluessel, Neon.ueber(mx, my, x, y, b, h)), gr = h > 18 ? 0.9f : 0.75f, is = h > 18 ? 10 : 8;
@@ -444,7 +419,6 @@ public class ShopScreen extends Screen {
 		ziele.add(schluessel, x, y, b, h, aktion);
 	}
 
-	/** Blatt und Preis; vorher > 0 steht durchgestrichen daneben. Liefert die Breite. */
 	private float preis(GuiGraphics g, float x, float y, int preis, int vorher) {
 		Ui.icon(g, "blatt", x, y, 8, Blätter.blattFarbe());
 		Ui.text(g, font, String.valueOf(preis), x + 11, y + 0.5f, 0.85f, Ui.text());
@@ -473,19 +447,16 @@ public class ShopScreen extends Screen {
 		BambusClient.config.speichern();
 	}
 
-	/** Kauft die Ware (null = das Saison-Set) und zieht sie gleich an. */
 	private void kaufe(Ware w) {
 		kaufBereit = null;
 		if (w == null ? !Blätter.kaufeSaison() : !Blätter.kaufe(w.art().schluessel(), w.id())) return;
 		String name = w == null ? "Saison-Set " + Sprache.t(Blätter.saison()[1]) : w.eintrag().name();
 		int preis = w == null ? Integer.parseInt(Blätter.saison()[3]) : w.preis();
 		if (w == null) setAnziehen();
-		else if (w.art() != Garderobe.Art.EMOTES) trage(w.art(), w.id());   // Emotes: den Platz im Rad sucht man selbst aus
+		else if (w.art() != Garderobe.Art.EMOTES) trage(w.art(), w.id());
 		Hinweise.zeige("stern", name, "Gekauft für " + preis + " Blätter", Blätter.rangFarbe());
 		regalFuellen();
 	}
-
-	// ------------------------------------------------------------ Regal
 
 	private List<Ware> sichtbare() {
 		String text = suche.getValue().trim().toLowerCase(Locale.ROOT);
@@ -506,7 +477,7 @@ public class ShopScreen extends Screen {
 		List<Ware> liste = sichtbare();
 		boolean start = art == null && filter == Filter.ALLE && reihenfolge == Reihenfolge.NORMAL && suche.getValue().isBlank();
 		int b = kb - 8, spalten = Math.max(1, (b + LUECKE) / (KARTE_B + LUECKE));
-		if (kb > 260) spalten = Math.max(3, (b + LUECKE) / (80 + LUECKE));   // viel Platz: lieber größere Karten
+		if (kb > 260) spalten = Math.max(3, (b + LUECKE) / (80 + LUECKE));
 		int reihe = KARTE_H + LUECKE;
 		inhaltHoehe = 8 + (start ? SET_H + LUECKE + Garderobe.Art.values().length * (TITEL_H + reihe)
 				: TITEL_H + (liste.size() + spalten - 1) / spalten * reihe);
@@ -516,14 +487,13 @@ public class ShopScreen extends Screen {
 		if (Math.abs(scrollZiel - scroll) < 0.5f) scroll = scrollZiel;
 
 		int y = ky - Math.round(scroll);
-		if (!Neon.ueber(mx, my, kx, ky, kb, kh)) mx = -1;   // außerhalb leuchtet nichts auf
+		if (!Neon.ueber(mx, my, kx, ky, kb, kh)) mx = -1;
 		g.enableScissor(kx - 2, ky, kx + kb, ky + kh);
 		if (start) {
 			if (y + SET_H > ky) banner(g, mx, my, kx, y, b);
 			y += SET_H + LUECKE;
 			for (Garderobe.Art a : Garderobe.Art.values()) {
 				titel(g, mx, my, a.titel, null, y, b, () -> wechsle(a));
-				// zuerst, was noch fehlt
 				List<Ware> reiheA = waren.stream().filter(w -> w.art() == a).sorted(Comparator.comparing(Ware::gehoert)).limit(spalten).toList();
 				karten(g, mx, my, reiheA, y + TITEL_H, b, spalten);
 				y += TITEL_H + reihe;
@@ -544,7 +514,6 @@ public class ShopScreen extends Screen {
 		}
 	}
 
-	/** Überschrift einer Reihe – rechts „Alle ansehen“ (aktion) oder ein leiser Text. */
 	private void titel(GuiGraphics g, int mx, int my, String text, String rechts, int y, int b, Runnable aktion) {
 		if (y + TITEL_H < ky || y > ky + kh) return;
 		Ui.text(g, font, text, kx, y + 5, 0.95f, Ui.text());
@@ -568,7 +537,6 @@ public class ShopScreen extends Screen {
 		}
 	}
 
-	/** Klickfläche im Regal – abgeschnitten, damit man nichts trifft, was gerade hinausgescrollt ist. */
 	private void regalZiel(String schluessel, int x, int y, int b, int h, Runnable aktion) {
 		int y1 = Math.max(y, ky), y2 = Math.min(y + h, ky + kh);
 		if (y2 > y1) ziele.add(schluessel, x, y1, b, y2 - y1, aktion);
@@ -581,7 +549,6 @@ public class ShopScreen extends Screen {
 		setFocused(null);
 	}
 
-	/** Großes Banner mit dem Set der Jahreszeit, rechts trägt es die eigene Figur. */
 	private void banner(GuiGraphics g, int mx, int my, int x, int y, int b) {
 		String[] s = Blätter.saison();
 		int farbe = Blätter.blattFarbe(), figurB = Math.min(130, b * 2 / 5), fx = x + b - figurB;
@@ -633,7 +600,6 @@ public class ShopScreen extends Screen {
 		regalZiel("shop-karte", x, y, b, KARTE_H, () -> zeige(w.schluessel()));
 	}
 
-	/** Bild der Karte: die eigene Figur, nah an der Stelle, um die es geht – oder das gezeichnete Symbol. */
 	private void bild(GuiGraphics g, Ware w, int x, int y, int b, boolean ueber) {
 		int x2 = x + b, y2 = y + BILD_H;
 		if (w.art() == Garderobe.Art.EMOTES) {
@@ -653,12 +619,11 @@ public class ShopScreen extends Screen {
 		}
 		switch (w.art()) {
 			case CAPES -> EmoteSpieler.anprobe(g, nur, x, y, x2, y2, 40, 155, 0.95f);
-			case FLUEGEL -> EmoteSpieler.anprobe(g, nur, x, y, x2, y2, Math.min(40, Math.round(b / 2.4f)), 180, 1.45f);   // beide Flügel gleich gut zu sehen
+			case FLUEGEL -> EmoteSpieler.anprobe(g, nur, x, y, x2, y2, Math.min(40, Math.round(b / 2.4f)), 180, 1.45f);
 			default -> EmoteSpieler.anprobe(g, nur, x, y, x2, y2, 46, -28, 1.78f);
 		}
 	}
 
-	/** Drei schwebende Funken der Partikel-Art, der mittlere groß. */
 	private static void partikelBild(GuiGraphics g, Ware w, int cx, int cy, float s) {
 		float[][] funken = {{0, 0, 2}, {-9, 5, 1}, {9, -5, 1}, {7, 7, 0.7f}, {-7, -7, 0.7f}};
 		for (int i = 0; i < funken.length; i++) {
@@ -670,8 +635,6 @@ public class ShopScreen extends Screen {
 			g.pose().popMatrix();
 		}
 	}
-
-	// ================================================================== Eingabe
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
@@ -701,13 +664,13 @@ public class ShopScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double horizontal, double vertikal) {
-		scrollZiel -= (float) (vertikal * 34);   // begrenzt wird beim Zeichnen
+		scrollZiel -= (float) (vertikal * 34);
 		return true;
 	}
 
 	@Override
 	public boolean keyPressed(KeyEvent e) {
-		if (e.key() == InputConstants.KEY_TAB) {   // Shift+Tab = zurück
+		if (e.key() == InputConstants.KEY_TAB) {
 			int anzahl = Garderobe.Art.values().length + 1, jetzt = art == null ? 0 : art.ordinal() + 1;
 			int neu = Math.floorMod(jetzt + ((e.modifiers() & 1) != 0 ? -1 : 1), anzahl);
 			wechsle(neu == 0 ? null : Garderobe.Art.values()[neu - 1]);

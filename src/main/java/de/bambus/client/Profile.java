@@ -15,14 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Einstellungs-Profile (z. B. PvP, Bauen, Aufnehmen) und Import/Export über die Zwischenablage.
- *
- * Ein Profil merkt sich Module, HUD-Anordnung, Funktionen und die Ressourcenpakete. Beim Laden werden
- * nur diese Teile übernommen – Blätter, Quests und Kosmetik bleiben unangetastet.
- *
- * Server-Profile: Jedem Server kann ein Profil zugeordnet werden; die Mod lädt es beim Betreten.
- */
 public final class Profile {
 
 	private Profile() {}
@@ -53,7 +45,6 @@ public final class Profile {
 		}
 	}
 
-	/** Lädt die Einstellungen eines Profils (ohne Blätter, Quests, Kosmetik) und seine Ressourcenpakete. */
 	public static boolean laden(int slot) {
 		try {
 			String json = Files.readString(datei(slot), StandardCharsets.UTF_8);
@@ -66,10 +57,6 @@ public final class Profile {
 		}
 	}
 
-	/**
-	 * Stellt die Ressourcenpakete des Profils ein, wenn sie sich von den jetzigen unterscheiden.
-	 * Minecraft lädt dann kurz neu.
-	 */
 	private static void paketeAnwenden(Minecraft mc, String json) {
 		try {
 			JsonObject o = JsonParser.parseString(json).getAsJsonObject();
@@ -87,23 +74,18 @@ public final class Profile {
 		}
 	}
 
-	// ============================================================ Server-Profile
-
-	/** Adresse des Servers, auf dem man gerade spielt (klein geschrieben), oder null. */
 	public static String serverAdresse(Minecraft mc) {
 		if (mc.hasSingleplayerServer()) return null;
 		ServerData s = mc.getCurrentServer();
 		return s == null ? null : s.ip.toLowerCase(Locale.ROOT);
 	}
 
-	/** Zugeordnetes Profil eines Servers, oder -1. */
 	public static int fuerServer(String adresse) {
 		if (adresse == null) return -1;
 		Integer slot = BambusClient.config.serverProfile.get(adresse);
 		return slot == null || slot < 0 || slot >= NAMEN.length ? -1 : slot;
 	}
 
-	/** Ordnet einem Server ein Profil zu (-1 = keins). */
 	public static void zuordnen(String adresse, int slot) {
 		if (adresse == null) return;
 		if (slot < 0) BambusClient.config.serverProfile.remove(adresse);
@@ -111,7 +93,6 @@ public final class Profile {
 		BambusClient.config.speichern();
 	}
 
-	/** Beim Betreten eines Servers: zugeordnetes Profil laden. */
 	public static void serverBetreten(Minecraft mc) {
 		String adresse = serverAdresse(mc);
 		int slot = fuerServer(adresse);

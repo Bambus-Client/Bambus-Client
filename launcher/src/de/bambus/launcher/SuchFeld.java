@@ -3,7 +3,6 @@ package de.bambus.launcher;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 
-/** Eingabefeld mit Lupe und einem Hinweis, solange nichts drinsteht. */
 final class SuchFeld extends NeonUI.Feld {
 
 	private static final int TEXT_X = 38;

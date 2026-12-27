@@ -3,15 +3,10 @@ package de.bambus.launcher;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Macht aus der Beschreibung einer Mod (Markdown und HTML gemischt, wie bei Modrinth und CurseForge) einfache
- * Absätze zum Zeichnen: Überschriften, Punkte und Text. Bilder, Links und Tabellenlinien fallen weg.
- */
 final class ModText {
 
 	enum Art { TEXT, TITEL, PUNKT }
 
-	/** Mehr liest im Launcher niemand; der Rest steht auf der Seite der Mod. */
 	private static final int MAX_ZEICHEN = 40_000, MAX_ABSAETZE = 160;
 
 	final Art art;
@@ -68,7 +63,6 @@ final class ModText {
 		return absaetze.size() > MAX_ABSAETZE ? absaetze.subList(0, MAX_ABSAETZE) : absaetze;
 	}
 
-	/** Hängt den gesammelten Text als Absatz an und beginnt einen neuen. */
 	private static Art schliesse(List<ModText> absaetze, StringBuilder offen, Art art) {
 		String t = schlicht(offen.toString());
 		if (!t.isEmpty()) absaetze.add(new ModText(art, t));
@@ -76,7 +70,6 @@ final class ModText {
 		return Art.TEXT;
 	}
 
-	/** Trennlinien, Tabellenlinien und die Zeilen um Code-Blöcke. */
 	private static boolean nurStriche(String z) {
 		if (z.startsWith("```") || z.startsWith("~~~")) return true;
 		int zeichen = 0;
@@ -89,7 +82,6 @@ final class ModText {
 		return zeichen >= 3;
 	}
 
-	/** Auszeichnungen (fett, kursiv, Code) und HTML-Zeichen auflösen. */
 	private static String schlicht(String s) {
 		return s.replace("**", "").replace("__", "").replace("~~", "").replace("`", "")
 				.replaceAll("(?<![\\w*])\\*([^*]+)\\*(?![\\w*])", "$1").replaceAll("(?<!\\w)_([^_]+)_(?!\\w)", "$1")

@@ -16,23 +16,15 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Wehender Bambus-Umhang (seit 3.3). Statt des starren Minecraft-Capes besteht der Umhang aus 24 Reihen
- * mit Stoffdicke, die sich einzeln biegen: Wellen laufen von oben nach unten, beim Laufen, Sprinten und
- * Fallen weht er stärker nach hinten, im Stand bewegt er sich leicht im Wind.
- * Eingebaute Umhänge haben zusätzlich eine leuchtende, laufende Animations-Ebene (Kosmetik.capeAnimation).
- * Bilder im normalen Minecraft-Cape-Layout (64×32-Raster, auch in HD) – eigene Capes funktionieren genauso.
- * Nur auf deinem Bildschirm sichtbar.
- */
 public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	private static final int VOLL_HELL = 0xF000F0;
-	private static final int R = 24;                  // Reihen
-	private static final float CW = 10 / 16f;         // Breite (Blöcke)
-	private static final float CH = 16 / 16f;         // Höhe
-	private static final float CT = 1 / 16f;          // Stoffdicke
+	private static final int R = 24;
+	private static final float CW = 10 / 16f;
+	private static final float CH = 16 / 16f;
+	private static final float CT = 1 / 16f;
 	private static final float RH = CH / R;
-	private static final float UEBERLAPP = RH * 0.5f; // Reihen überlappen leicht → keine Ritzen beim Biegen
+	private static final float UEBERLAPP = RH * 0.5f;
 
 	private static float glattVor, glattHoch;
 	private static long zuletzt;
@@ -41,7 +33,6 @@ public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		super(eltern);
 	}
 
-	/** Wird der Bambus-Umhang gerade gezeigt? (nicht mit Elytra, nicht unsichtbar) */
 	public static boolean zeigtUmhang(LocalPlayer spieler, Kosmetik.Outfit outfit) {
 		if (spieler == null || spieler.isInvisible() || Kosmetik.capeId(outfit) == null) {
 			return false;
@@ -62,7 +53,6 @@ public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		Identifier bild = Kosmetik.capeBild(id);
 		float[] anim = Kosmetik.capeAnimation(id);
 
-		// ---- Bewegung messen (vorwärts / hoch), weich geglättet
 		long jetzt = System.nanoTime();
 		float dt = zuletzt == 0 ? 0 : Math.min(0.05f, Math.max(0, (jetzt - zuletzt) / 1e9f));
 		zuletzt = jetzt;
@@ -81,11 +71,9 @@ public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		boolean brustplatte = !spieler.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
 		float rueckenZ = 0.125f + (brustplatte ? 0.0625f : 0) + CT / 2 + 0.004f;
 
-		// ---- Reihen aufbauen
 		Geometrie stoff = new Geometrie(), leuchten = new Geometrie();
 		Rahmen m = new Rahmen().schiebe(0, 0.01f, rueckenZ);
 		float vorher = 0, vorherDreh = 0;
-		// in ganzen Pixeln der Zeichnung (40 × 64), damit die Pixel der Ebene auf denen des Umhangs liegen
 		float su = anim == null ? 0 : Mth.floor(frac(zeit * anim[0] / 200f) * 40) / 40f;
 		float sv = anim == null ? 0 : Mth.floor(frac(zeit * anim[1] / 320f) * 64) / 64f;
 		for (int i = 0; i < R; i++) {
@@ -101,13 +89,10 @@ public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 			float h = RH + (i == R - 1 ? 0 : UEBERLAPP);
 			float v0 = (1 + 16 * i / (float) R) / 32f, v1 = v0 + 16 * (h / CH) / 32f;
 			float a = CW / 2, d = CT / 2;
-			// außen (+z, vom Körper weg): Vorderseite des Cape-Bildes (1,1)-(11,17)
 			viereck(stoff, m, new float[]{a, 0, d, -a, 0, d, -a, h, d, a, h, d},
 					new float[]{1 / 64f, v0, 11 / 64f, v0, 11 / 64f, v1, 1 / 64f, v1}, 0, 0, 1, licht);
-			// innen: (12,1)-(22,17)
 			viereck(stoff, m, new float[]{-a, 0, -d, a, 0, -d, a, h, -d, -a, h, -d},
 					new float[]{12 / 64f, v0, 22 / 64f, v0, 22 / 64f, v1, 12 / 64f, v1}, 0, 0, -1, licht);
-			// Kanten links/rechts
 			viereck(stoff, m, new float[]{a, 0, -d, a, 0, d, a, h, d, a, h, -d},
 					new float[]{0, v0, 1 / 64f, v0, 1 / 64f, v1, 0, v1}, 1, 0, 0, licht);
 			viereck(stoff, m, new float[]{-a, 0, d, -a, 0, -d, -a, h, -d, -a, h, d},
@@ -137,10 +122,6 @@ public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		poseStack.popPose();
 	}
 
-	/**
-	 * Animations-Ebene einer Reihe. Die Ebene ist ein nahtlos kachelbares Bild, das verschoben wird.
-	 * Damit kein Wiederholungs-Modus der Textur nötig ist, wird das Viereck an der Nahtstelle geteilt.
-	 */
 	private static void animationsReihe(Geometrie g, Rahmen m, int reihe, float h, float z, float su, float sv, int farbe) {
 		float a = CW / 2;
 		float vStart = reihe * RH / CH + sv, vLaenge = h / CH;
@@ -160,7 +141,6 @@ public class CapeLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		}
 	}
 
-	/** Teilt [0,1] dort, wo start + t*laenge eine ganze Zahl überschreitet. */
 	private static float[] schnitte(float start, float laenge) {
 		float[] tmp = new float[8];
 		int n = 0;

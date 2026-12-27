@@ -6,13 +6,8 @@ import de.bambus.client.Fadenkreuz;
 import de.bambus.client.Farben;
 import net.minecraft.client.gui.GuiGraphics;
 
-/**
- * Linke Seite im Einstellungsfenster des Fadenkreuz-Moduls: große Vorschau vor verschiedenen Hintergründen,
- * darunter alle Farben und fertige Vorlagen zum Anklicken.
- */
 final class FadenkreuzAnsicht {
 
-	/** Hintergründe {oben, unten}: Himmel, Wald, Höhle – auf allen muss das Fadenkreuz zu sehen sein. */
 	private static final int[][] GRUND = {{0xFF7FB2FF, 0xFFB9D4FF}, {0xFF4F7A35, 0xFF38592A}, {0xFF1B1D22, 0xFF0D0E11}};
 	private static final int FARBE_G = 11, ABSTAND = 3;
 
@@ -65,10 +60,9 @@ final class FadenkreuzAnsicht {
 		}
 	}
 
-	/** Das Fadenkreuz in Spielgröße auf drei Hintergründen, in der Mitte mit einem vorgeführten Schlag. */
 	private static void vorschau(GuiGraphics g, int x, int y, int b, int h, Fadenkreuz.Aussehen a) {
 		BambusConfig c = BambusClient.config;
-		float t = System.currentTimeMillis() % 2600L / 1000f;   // alle 2,6 s: zielen, treffen, wieder aufladen
+		float t = System.currentTimeMillis() % 2600L / 1000f;
 		boolean schlag = t >= 0.8f;
 		float seit = t - 0.8f;
 		Fadenkreuz.Lage lage = new Fadenkreuz.Lage(t > 0.3f && t < 1.6f, schlag ? Math.min(1f, seit / 0.9f) : 1f,

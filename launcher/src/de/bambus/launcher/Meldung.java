@@ -17,10 +17,6 @@ import java.awt.geom.Path2D;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Meldungen, Fragen und kurze Eingaben im Bambus-Look – statt der weißen Standardfenster von Java.
- * Alle Texte kommen schon übersetzt an; nur die Knöpfe übersetzt der Launcher beim Zeichnen.
- */
 final class Meldung extends BambusFenster {
 
 	enum Art { INFO, FERTIG, FRAGE, WARNUNG, FEHLER }
@@ -38,12 +34,10 @@ final class Meldung extends BambusFenster {
 		farbe = art == Art.WARNUNG ? GELB : art == Art.FEHLER ? ROT : art == Art.FRAGE && !NeonUI.neu ? NeonUI.CYAN : NeonUI.NEON;
 	}
 
-	/** Hinweis mit einem OK-Knopf. */
 	static void zeige(Component eltern, String text, String titel, Art art) {
 		new Meldung(eltern, titel, art).starte(text, null, "OK", null);
 	}
 
-	/** Frage mit zwei Knöpfen; true nur, wenn der erste gedrückt wurde. Texte der Knöpfe auf Deutsch. */
 	static boolean frage(Component eltern, String text, String titel, String ja, String nein) {
 		return frage(eltern, text, titel, ja, nein, Art.FRAGE);
 	}
@@ -54,7 +48,6 @@ final class Meldung extends BambusFenster {
 		return m.ok;
 	}
 
-	/** Kurze Eingabe; null = abgebrochen. */
 	static String eingabe(Component eltern, String text, String titel, String vorschlag) {
 		Meldung m = new Meldung(eltern, titel, Art.FRAGE);
 		JTextField feld = feld(vorschlag);
@@ -65,7 +58,6 @@ final class Meldung extends BambusFenster {
 		return m.ok ? feld.getText() : null;
 	}
 
-	/** Längerer Text (z. B. ein Absturzbericht) zum Lesen und Kopieren. */
 	static void bericht(Component eltern, String titel, String inhalt) {
 		Meldung m = new Meldung(eltern, titel, Art.INFO);
 		JTextArea t = new JTextArea(inhalt);
@@ -92,9 +84,7 @@ final class Meldung extends BambusFenster {
 		dispose();
 	}
 
-	/** Baut das Fenster passend zur Textlänge auf und zeigt es. */
 	private void starte(String text, JComponent eingabe, String ja, String nein) {
-		// „Alles bereit!“ + Leerzeile + Erklärung: der erste Absatz wird zur Überschrift
 		int absatz = text.indexOf("\n\n"), y = 66;
 		if (absatz > 0 && absatz <= MAX_KOPF && text.indexOf('\n') == absatz) {
 			kopf = text.substring(0, absatz);
@@ -103,7 +93,7 @@ final class Meldung extends BambusFenster {
 		}
 		Textblock block = new Textblock(text.trim(), B - TEXT_X - RAND - 10);
 		int voll = block.getPreferredSize().height, th = Math.min(voll, MAX_TEXT);
-		if (kopf.isEmpty() && th < 44) {   // kurzer Text mittig neben dem Symbol
+		if (kopf.isEmpty() && th < 44) {
 			block.oben = (44 - th) / 2;
 			th = 44;
 		}
@@ -153,7 +143,7 @@ final class Meldung extends BambusFenster {
 			g.setFont(NeonUI.titel(24));
 			NeonUI.zentriert(g, "?", x, y, d, d);
 		} else {
-			int s = art == Art.WARNUNG ? 1 : -1;   // „i“ ist ein umgedrehtes „!“
+			int s = art == Art.WARNUNG ? 1 : -1;
 			g.drawLine(mx, my - 9 * s, mx, my + 2 * s);
 			g.fillOval(mx - 2, my + 9 * s - 2, 4, 4);
 		}
@@ -163,7 +153,6 @@ final class Meldung extends BambusFenster {
 		}
 	}
 
-	/** Mehrzeiliger Text, an Wortgrenzen umgebrochen. */
 	private static final class Textblock extends JComponent {
 		private final List<String> zeilen = new ArrayList<>();
 		private int oben;
@@ -184,7 +173,7 @@ final class Meldung extends BambusFenster {
 				}
 				if (z.length() > 0) z.append(' ');
 				z.append(wort);
-				while (fm.stringWidth(z.toString()) > breite) {   // ein Wort allein zu lang (Dateipfade)
+				while (fm.stringWidth(z.toString()) > breite) {
 					int n = z.length() - 1;
 					while (n > 1 && fm.stringWidth(z.substring(0, n)) > breite) n--;
 					zeilen.add(z.substring(0, n));

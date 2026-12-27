@@ -20,14 +20,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Startet Minecraft + Fabric + Bambus direkt – ohne den offiziellen Launcher, aber genauso wie er:
- * Spiel, Bibliotheken, Assets und das passende Java kommen frisch von den Mojang-Servern
- * (nichts davon steckt im Bambus-Download). Schon vorhandene Dateien im .minecraft-Ordner
- * werden mitbenutzt und per Prüfsumme kontrolliert.
- *
- * Nur aktiv, wenn der Spieler mit Microsoft angemeldet ist (siehe {@link MicrosoftKonto}).
- */
 final class DirektStart {
 
 	private static final String MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
@@ -43,8 +35,6 @@ final class DirektStart {
 		this.mc = installer.mcOrdner;
 	}
 
-	// ============================================================ Betriebssystem
-
 	static String os() {
 		String n = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
 		return n.contains("win") ? "windows" : n.contains("mac") ? "osx" : "linux";
@@ -55,7 +45,6 @@ final class DirektStart {
 		return a.contains("aarch64") || a.contains("arm");
 	}
 
-	/** Mojang-Plattformname für Java-Laufzeiten. */
 	static String javaPlattform() {
 		switch (os()) {
 			case "windows": return arm() ? "windows-arm64" : "windows-x64";
@@ -64,7 +53,6 @@ final class DirektStart {
 		}
 	}
 
-	/** Regeln aus den Versions-Dateien (Betriebssystem, Architektur, Features – Features sind bei uns aus). */
 	static boolean erlaubt(Object regelnObj) {
 		List<Object> regeln = Json.liste(regelnObj);
 		if (regeln == null || regeln.isEmpty()) return true;
@@ -83,13 +71,11 @@ final class DirektStart {
 				}
 			}
 			Map<String, Object> features = Json.objekt(r.get("features"));
-			if (features != null && !features.isEmpty()) passt = false; // Demo, Auflösung, Quick Play: nicht benutzt
+			if (features != null && !features.isEmpty()) passt = false;
 			if (passt) erlaubt = "allow".equals(r.get("action"));
 		}
 		return erlaubt;
 	}
-
-	// ============================================================ Start
 
 	Process starte(MicrosoftKonto.Sitzung s, int ramGb, Installer.Fortschritt f) throws IOException {
 		f.melde("Minecraft-Version wird geprüft …", 5);
@@ -118,7 +104,6 @@ final class DirektStart {
 		Files.createDirectories(natives);
 		Files.createDirectories(installer.startOrdner);
 
-		// Platzhalter wie im offiziellen Launcher
 		Map<String, String> w = new LinkedHashMap<>();
 		w.put("auth_player_name", s.name);
 		w.put("version_name", installer.versionId());
@@ -174,8 +159,6 @@ final class DirektStart {
 		return pb.start();
 	}
 
-	// ============================================================ Teile
-
 	private Map<String, Object> vanillaVersion() throws IOException {
 		Path json = mc.resolve("versions").resolve(installer.version()).resolve(installer.version() + ".json");
 		Map<String, Object> m = Json.objekt(Json.parse(new String(Installer.lade(MANIFEST), StandardCharsets.UTF_8)));
@@ -193,7 +176,7 @@ final class DirektStart {
 		List<Path> pfade = new ArrayList<>();
 		Set<String> schon = new LinkedHashSet<>();
 		List<Object> alle = new ArrayList<>();
-		if (Json.liste(fabric.get("libraries")) != null) alle.addAll(Json.liste(fabric.get("libraries")));   // Fabric zuerst
+		if (Json.liste(fabric.get("libraries")) != null) alle.addAll(Json.liste(fabric.get("libraries")));
 		alle.addAll(Json.liste(vanilla.get("libraries")));
 		int i = 0;
 		for (Object o : alle) {
@@ -204,7 +187,7 @@ final class DirektStart {
 			String[] teile = name.split(":");
 			if (teile.length < 3) continue;
 			String schluessel = teile[0] + ":" + teile[1] + (teile.length > 3 ? ":" + teile[3] : "");
-			if (!schon.add(schluessel)) continue;            // gleiche Bibliothek: die von Fabric gewinnt
+			if (!schon.add(schluessel)) continue;
 
 			Map<String, Object> dl = Json.objekt(lib.get("downloads"));
 			Map<String, Object> artefakt = dl == null ? null : Json.objekt(dl.get("artifact"));
@@ -213,7 +196,7 @@ final class DirektStart {
 				pfad = str(artefakt.get("path"));
 				url = str(artefakt.get("url"));
 				sha1 = str(artefakt.get("sha1"));
-			} else {                                          // Fabric-Stil: Maven-Koordinaten + Repository
+			} else {
 				pfad = mavenPfad(teile);
 				String repo = lib.get("url") instanceof String ? (String) lib.get("url") : "https://libraries.minecraft.net/";
 				url = (repo.endsWith("/") ? repo : repo + "/") + pfad;
@@ -258,11 +241,9 @@ final class DirektStart {
 		Map<String, Object> jv = Json.objekt(vanilla.get("javaVersion"));
 		String komponente = jv == null ? "java-runtime-delta" : str(jv.get("component"));
 		String plattform = javaPlattform();
-		// 1) Java, das der offizielle Launcher schon geladen hat
 		Path offiziell = mc.resolve("runtime").resolve(komponente).resolve(plattform).resolve(komponente);
 		Path gefunden = findeJava(offiziell);
 		if (gefunden != null) return gefunden;
-		// 2) selbst von Mojang laden
 		Path ziel = installer.spielOrdner.resolve("runtime").resolve(komponente);
 		gefunden = findeJava(ziel);
 		if (gefunden != null && Files.isRegularFile(ziel.resolve(".bambus-fertig"))) return gefunden;
@@ -287,7 +268,7 @@ final class DirektStart {
 		}
 		parallel(jobs, j -> sichere(j[0], java.nio.file.Paths.get(j[1]), j[2]),
 				(n, gesamt) -> f.melde("Java für Minecraft: " + n + " / " + gesamt, 80 + 17 * n / Math.max(1, gesamt)));
-		for (Map.Entry<String, Object> e : dateien.entrySet()) {          // symbolische Links (macOS-Bundle)
+		for (Map.Entry<String, Object> e : dateien.entrySet()) {
 			Map<String, Object> d = Json.objekt(e.getValue());
 			if ("link".equals(d.get("type"))) {
 				Path p = ziel.resolve(e.getKey());
@@ -295,7 +276,6 @@ final class DirektStart {
 					Files.deleteIfExists(p);
 					Files.createSymbolicLink(p, java.nio.file.Paths.get(str(d.get("target"))));
 				} catch (Exception ignoriert) {
-					// unter Windows nicht nötig
 				}
 			}
 		}
@@ -316,7 +296,6 @@ final class DirektStart {
 		return null;
 	}
 
-	/** Neue Argument-Liste (seit 1.13): Texte und Objekte mit Regeln. */
 	static void argumente(Map<String, Object> version, String art, Map<String, String> w, List<String> ziel) {
 		Map<String, Object> args = Json.objekt(version.get("arguments"));
 		if (args == null) return;
@@ -340,9 +319,6 @@ final class DirektStart {
 		return s;
 	}
 
-	// ============================================================ Downloads
-
-	/** Lädt eine Datei, wenn sie fehlt oder die Prüfsumme nicht stimmt. */
 	static void sichere(String url, Path ziel, String sha1) throws IOException {
 		if (Files.isRegularFile(ziel) && (sha1 == null || sha1.isEmpty() || sha1.equalsIgnoreCase(sha1(ziel)))) return;
 		Files.createDirectories(ziel.getParent());

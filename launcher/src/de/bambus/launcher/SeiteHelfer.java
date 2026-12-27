@@ -30,7 +30,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** HELFER: Hilfe-Chat zum Client und zu Minecraft. Antwortet offline; nur Unbekanntes schlägt er im Minecraft Wiki nach. */
 final class SeiteHelfer extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
@@ -85,12 +84,11 @@ final class SeiteHelfer extends JPanel {
 		SwingUtilities.invokeLater(feld::requestFocusInWindow);
 	}
 
-	/** Vorschläge passend zur Sprache (wird beim Zeichnen geprüft, falls die Sprache wechselt). */
 	private void baueChips() {
 		for (Chip c : chips) remove(c);
 		chips.clear();
 		chipSprache = Sprache.code();
-		if (blasen.size() == 1 && blasen.get(0).eintrag == null) {   // Begrüßung in der neuen Sprache
+		if (blasen.size() == 1 && blasen.get(0).eintrag == null) {
 			blasen.clear();
 			helfer(HelferWissen.begruessung(Sprache.englisch()), null, Sprache.englisch());
 		}
@@ -134,7 +132,7 @@ final class SeiteHelfer extends JPanel {
 
 	private void antworte(String frage, Blase punkte) {
 		String rechnung = netherRechner(frage);
-		boolean en = HelferWissen.englischGefragt(frage, Sprache.englisch());   // Antwort in der Sprache der Frage
+		boolean en = HelferWissen.englischGefragt(frage, Sprache.englisch());
 		HelferWissen.Eintrag e = rechnung != null ? null : HelferWissen.finde(frage);
 		if (rechnung != null || e != null) {
 			fertig(punkte, rechnung != null ? rechnung : e.text(en), e, en);
@@ -163,7 +161,6 @@ final class SeiteHelfer extends JPanel {
 		neuAnordnen();
 	}
 
-	/** Knopf unter einer Antwort: Anschlussfrage, Seite im Internet oder Seite des Launchers. */
 	private void aktion(String text, String ziel) {
 		if (HelferWissen.FRAGE.equals(ziel)) {
 			senden(text);
@@ -178,7 +175,6 @@ final class SeiteHelfer extends JPanel {
 		}
 	}
 
-	/** Alle Blasen untereinander setzen und zur letzten Frage rollen – so beginnt eine lange Antwort oben im Bild. */
 	private void neuAnordnen() {
 		int frage = anordnen();
 		SwingUtilities.invokeLater(() -> {
@@ -187,7 +183,6 @@ final class SeiteHelfer extends JPanel {
 		});
 	}
 
-	/** Setzt die Blasen und liefert die Höhe der letzten Frage (−1 = noch keine). */
 	private int anordnen() {
 		verlauf.removeAll();
 		int y = 6, frage = -1;
@@ -205,13 +200,9 @@ final class SeiteHelfer extends JPanel {
 		return frage;
 	}
 
-	// ============================================================ Nether-Rechner
-
 	static String netherRechner(String frage) {
 		return HelferWissen.netherRechner(frage, Sprache.englisch());
 	}
-
-	// ============================================================ Zeichnen
 
 	@Override
 	protected void paintComponent(Graphics graphics) {
@@ -230,7 +221,6 @@ final class SeiteHelfer extends JPanel {
 		g.setColor(NeonUI.GRAU);
 		g.drawString("Frag mich alles zu Minecraft und zum Client: Drop-Raten, Truhen, Mobs, Handel, Rezepte …", X, 86);
 
-		// Chat-Fläche
 		RoundRectangle2D flaeche = new RoundRectangle2D.Float(X - 6, CHAT_Y - 6, B + 12, CHAT_H + 12, 16, 16);
 		g.setColor(NeonUI.alpha(NeonUI.KARTE, 200));
 		g.fill(flaeche);
@@ -244,13 +234,11 @@ final class SeiteHelfer extends JPanel {
 		g.dispose();
 	}
 
-	/** Zeichnen ohne Übersetzung (die Texte sind schon in der richtigen Sprache). */
 	private static Graphics2D roh(Graphics graphics) {
 		Graphics2D g = NeonUI.glatt(graphics);
 		return g instanceof ÜbersetzteGrafik ? new ÜbersetzteGrafik((Graphics2D) ((ÜbersetzteGrafik) g).innen(), false) : g;
 	}
 
-	/** Misst genau so, wie {@link #roh} zeichnet – die Maße der Komponente runden jeden Buchstaben und passen nicht dazu. */
 	private static FontMetrics messen(Font f) {
 		Graphics2D g = roh(new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB).createGraphics());
 		FontMetrics fm = g.getFontMetrics(f);
@@ -282,8 +270,6 @@ final class SeiteHelfer extends JPanel {
 		return s.trim() + "…";
 	}
 
-	// ============================================================ Sprechblase
-
 	private final class Blase extends JComponent {
 		String text;
 		final boolean helfer;
@@ -293,7 +279,7 @@ final class SeiteHelfer extends JPanel {
 		private final List<Rectangle> knopfFlaechen = new ArrayList<>();
 		private int ueberKnopf = -1;
 
-		private boolean alles;             // lange Tabelle aufgeklappt
+		private boolean alles;
 
 		private static final int PAD = 14, AVATAR = 38, ZEILE = 19, FELD = 44;
 		private static final int REIHE = 21, KURZ = 12, KNOPF_H = 26;
@@ -319,7 +305,7 @@ final class SeiteHelfer extends JPanel {
 						String[] a = knoepfe().get(k);
 						if (a[1] != null) {
 							aktion(a[0], a[1]);
-						} else {                    // Tabelle auf- oder zuklappen, ohne dass der Verlauf springt
+						} else {
 							alles = !alles;
 							ueberKnopf = -1;
 							anordnen();
@@ -338,12 +324,10 @@ final class SeiteHelfer extends JPanel {
 
 		private HelferWissen.Tabelle tabelle() { return eintrag == null ? null : eintrag.tabelle(englisch); }
 
-		/** Zeilen, die gerade zu sehen sind: Lange Tabellen sind erst zugeklappt. */
 		private List<HelferWissen.Zeile> reihen(HelferWissen.Tabelle t) {
 			return alles || t.zeilen.size() <= KURZ + 3 ? t.zeilen : t.anfang(KURZ);
 		}
 
-		/** Knöpfe unter der Antwort: {Text, Ziel}, Ziel null = Tabelle auf- oder zuklappen. */
 		private List<String[]> knoepfe() {
 			List<String[]> k = new ArrayList<>();
 			HelferWissen.Tabelle t = tabelle();
@@ -356,7 +340,6 @@ final class SeiteHelfer extends JPanel {
 
 		private String beschriftung(String[] knopf) { return knopf[0] + (knopf[1] == null ? alles ? "  ▲" : "  ▼" : "  →"); }
 
-		/** Ordnet die Knöpfe ab (0, 0) an, mit Umbruch. */
 		private List<Rectangle> flaechen(int max) {
 			FontMetrics fm = messen(NeonUI.mono(11));
 			List<Rectangle> aus = new ArrayList<>();
@@ -370,12 +353,11 @@ final class SeiteHelfer extends JPanel {
 			return aus;
 		}
 
-		/** Breite jeder Spalte: Die Werte bekommen, was sie brauchen, der Name höchstens den Rest. */
 		private int[] spalten(HelferWissen.Tabelle t, int max) {
 			FontMetrics kopf = messen(NeonUI.titel(11)), fm = messen(NeonUI.normal(12));
 			int[] b = new int[t.kopf.length];
 			for (int i = 0; i < b.length; i++) b[i] = kopf.stringWidth(t.kopf[i]) + (i == 0 ? 0 : 18);
-			for (HelferWissen.Zeile z : t.zeilen) {   // immer alle, damit beim Aufklappen nichts springt
+			for (HelferWissen.Zeile z : t.zeilen) {
 				b[0] = Math.max(b[0], fm.stringWidth(z.name) + (z.werte == null ? 0 : 20));
 				if (z.werte != null) for (int i = 1; i < b.length && i <= z.werte.length; i++) b[i] = Math.max(b[i], fm.stringWidth(z.werte[i - 1]) + 18);
 			}
@@ -425,7 +407,7 @@ final class SeiteHelfer extends JPanel {
 			int lx = links();
 			Color farbe = helfer ? NeonUI.NEON : NeonUI.CYAN;
 
-			if (helfer) {   // Bambus-Avatar
+			if (helfer) {
 				g.setColor(NeonUI.alpha(NeonUI.NEON, 30));
 				g.fillRoundRect(0, 0, AVATAR, AVATAR, 12, 12);
 				g.setColor(NeonUI.alpha(NeonUI.NEON, 120));
@@ -542,7 +524,6 @@ final class SeiteHelfer extends JPanel {
 			return y;
 		}
 
-		/** Werte rechtsbündig unter ihre Überschrift; {@code ab} = Stelle des ersten Werts. */
 		private void werte(Graphics2D g, String[] werte, int ab, int[] spalten, int rechts, int y) {
 			FontMetrics fm = g.getFontMetrics();
 			for (int i = spalten.length - 1; i >= 1; i--) {
@@ -575,7 +556,6 @@ final class SeiteHelfer extends JPanel {
 				g.setColor(new Color(0xC8D2DE));
 				g.drawString(name, fx + (FELD - fm.stringWidth(name)) / 2, fy + FELD - 7);
 			}
-			// Pfeil und Ergebnis
 			int gx = x + 3 * FELD + 8;
 			int mitte = y + (3 * FELD + 8) / 2;
 			g.setColor(NeonUI.NEON);
@@ -589,7 +569,6 @@ final class SeiteHelfer extends JPanel {
 			g.setColor(NeonUI.alpha(NeonUI.NEON, 160));
 			g.setStroke(new BasicStroke(1.4f));
 			g.drawRoundRect(ex, mitte - FELD, eb - 1, 2 * FELD - 1, 12, 12);
-			// Ergebnis: Würfel in der Farbe der häufigsten Zutat
 			Map<String, Integer> anzahl = new HashMap<>();
 			String haupt = "";
 			for (String z : eintrag.rezept) {
@@ -619,8 +598,6 @@ final class SeiteHelfer extends JPanel {
 			return y + 3 * FELD + 8 + 28;
 		}
 	}
-
-	// ============================================================ Vorschlag
 
 	private final class Chip extends JComponent {
 		final String text;

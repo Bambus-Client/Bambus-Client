@@ -21,7 +21,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Screenshot-Manager: deine Screenshots als Galerie – ansehen, öffnen, löschen. */
 public class ScreenshotScreen extends Screen {
 
 	private static final int PRO_SEITE = 6;
@@ -30,11 +29,8 @@ public class ScreenshotScreen extends Screen {
 
 	private final Screen eltern;
 	private final List<Path> dateien = new ArrayList<>();
-	/** Bilder der aktuellen Seite – null, solange eines noch im Hintergrund geladen wird. */
 	private final List<Bild> geladen = new ArrayList<>();
-	/** Jede neue Seite bekommt eine Nummer; Ergebnisse, die erst nach dem Blättern fertig werden, werden verworfen. */
 	private int ladeNummer;
-	/** Screenshots im Hintergrund lesen – große PNGs zu entpacken würde das Spiel sonst kurz anhalten. */
 	private static final java.util.concurrent.ExecutorService LADER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "Bambus-Screenshots");
 		t.setDaemon(true);
@@ -64,12 +60,12 @@ public class ScreenshotScreen extends Screen {
 		} catch (Exception e) {
 			BambusClient.LOGGER.warn("Screenshots nicht lesbar: {}", e.toString());
 		}
-		dateien.sort((a, b) -> b.getFileName().toString().compareTo(a.getFileName().toString())); // neueste zuerst
+		dateien.sort((a, b) -> b.getFileName().toString().compareTo(a.getFileName().toString()));
 		ladeSeite();
 	}
 
 	private void freigeben() {
-		ladeNummer++;   // noch laufende Ladevorgänge gehören zu nichts mehr
+		ladeNummer++;
 		for (Bild b : geladen) {
 			if (b != null) minecraft.getTextureManager().release(b.id());
 		}
@@ -93,9 +89,9 @@ public class ScreenshotScreen extends Screen {
 					BambusClient.LOGGER.warn("Screenshot {} nicht lesbar: {}", p.getFileName(), e.toString());
 					return;
 				}
-				minecraft.execute(() -> {   // Textur nur im Spiel-Thread anlegen
+				minecraft.execute(() -> {
 					if (nummer != ladeNummer || platz >= geladen.size()) {
-						img.close();   // inzwischen weitergeblättert oder geschlossen
+						img.close();
 						return;
 					}
 					Identifier id = Identifier.fromNamespaceAndPath(BambusClient.MOD_ID, "screenshot/" + platz);
@@ -147,7 +143,7 @@ public class ScreenshotScreen extends Screen {
 		for (int i = 0; i < geladen.size(); i++) {
 			Bild b = geladen.get(i);
 			int x = x0 + (i % spalten) * (tb + abst), y = 46 + (i / spalten) * (th + abst);
-			if (b == null) {   // wird noch geladen
+			if (b == null) {
 				g.fill(x, y, x + tb, y + th, 0xFF0B1322);
 				g.renderOutline(x, y, tb, th, Farben.LINIE);
 				Neon.text(g, font, "lädt …", x + tb / 2 - 14, y + th / 2 - 3, 0.75f, Farben.GRAU, false);
@@ -195,7 +191,6 @@ public class ScreenshotScreen extends Screen {
 				try {
 					Files.deleteIfExists(gross.datei());
 				} catch (Exception ignoriert) {
-					// Datei gerade in Benutzung
 				}
 				init();
 			} else if (nr == 3) {

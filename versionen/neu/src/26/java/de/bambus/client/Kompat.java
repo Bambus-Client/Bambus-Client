@@ -16,7 +16,6 @@ import net.minecraft.world.level.Level;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Fassung für Minecraft 26.x (siehe src/main/java/de/bambus/client/Kompat.java). */
 public final class Kompat {
 
 	private Kompat() {}
@@ -29,14 +28,10 @@ public final class Kompat {
 		}
 	}
 
-	/** Seit 26.1 läuft die Zeit über Weltuhren – die Tageszeit ist die der Oberwelt. */
 	public static long tageszeit(Level welt) {
 		return welt.getOverworldClockTime();
 	}
 
-	// ------------------------------------------------------------- Gegenstände
-
-	/** Seit 26.x bekommen Gegenstände ihre Eigenschaften erst mit einer Welt – vorher gibt es keinen ItemStack. */
 	public static boolean itemsBereit() {
 		return Items.STONE.builtInRegistryHolder().areComponentsBound();
 	}
@@ -63,10 +58,8 @@ public final class Kompat {
 		}
 	}
 
-	/** Gefundene Texturen je Gegenstand (null = keine passende). */
 	private static final Map<Item, Identifier> BILDER = new HashMap<>();
 
-	/** Flaches Bild aus der Textur des Gegenstands (im Hauptmenü, bevor es eine Welt gibt). */
 	private static void bild(GuiGraphicsExtractor g, Item item, int x, int y) {
 		Identifier bild = BILDER.computeIfAbsent(item, Kompat::sucheBild);
 		if (bild != null) {

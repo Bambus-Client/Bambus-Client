@@ -18,25 +18,14 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Sprache des Clients: Deutsch oder Englisch.
- * Der Client ist auf Deutsch geschrieben; bei Englisch wird jeder Text beim Zeichnen über das Wörterbuch
- * {@code assets/bambus/sprache/en.txt} übersetzt (wie im Launcher). Neue Texte: dort eine Zeile „Deutsch => English“ (Kommentare mit //)
- * ergänzen; Zahlen als „#“, Textteile mit „~“ davor.
- *
- * Einstellung „sprache“: „auto“ (wie Minecraft), „de“ oder „en“.
- */
 public final class Sprache {
 
 	private Sprache() {}
 
 	public static final String[] WAHL = {"auto", "de", "en"};
 
-	/** Ganze Texte. Zahlen stehen als „#“ im Schlüssel. */
 	private static final Map<String, String> GANZ = new HashMap<>();
-	/** Teile von zusammengesetzten Texten (z. B. „ ist dein Freund“), längste zuerst. */
 	private static final List<String[]> TEILE = new ArrayList<>();
-	/** Alles, was schon Englisch ist – wird nicht noch einmal übersetzt. */
 	private static final Set<String> FERTIG = new HashSet<>();
 	private static final Map<String, String> CACHE = new LinkedHashMap<>(1024, 0.75f, true) {
 		@Override
@@ -49,7 +38,6 @@ public final class Sprache {
 	private static final Pattern STUECKE = Pattern.compile("\\s+·\\s+");
 	private static volatile boolean geladen;
 
-	/** Ist gerade Englisch eingestellt? */
 	public static boolean englisch() {
 		String s = BambusClient.config == null ? "auto" : BambusClient.config.sprache;
 		if ("en".equals(s)) return true;
@@ -58,7 +46,6 @@ public final class Sprache {
 		return mc != null && mc.options != null && !mc.options.languageCode.startsWith("de");
 	}
 
-	/** Name einer Wahl für das Menü. */
 	public static String name(String wahl) {
 		return switch (wahl == null ? "auto" : wahl) {
 			case "de" -> "Deutsch";
@@ -73,14 +60,12 @@ public final class Sprache {
 		return WAHL[Math.floorMod(i + richtung, WAHL.length)];
 	}
 
-	/** Nach einem Sprachwechsel: alles neu übersetzen. */
 	public static void geaendert() {
 		synchronized (CACHE) {
 			CACHE.clear();
 		}
 	}
 
-	/** Übersetzt einen deutschen Text in die eingestellte Sprache. */
 	public static String t(String s) {
 		if (s == null || s.isEmpty() || !englisch()) return s;
 		laden();
@@ -95,7 +80,6 @@ public final class Sprache {
 		return r;
 	}
 
-	/** Komponenten werden schon beim Erzeugen übersetzt (Component.literal) – hier nur durchreichen. */
 	public static Component t(Component c) {
 		return c;
 	}
@@ -104,19 +88,15 @@ public final class Sprache {
 		return c;
 	}
 
-	// ------------------------------------------------------------------ Übersetzen
-
 	private static String uebersetze(String s) {
 		String r = ganz(s);
 		if (r != null) return r;
-		// Farbcodes (§x) und Zeichen wie „● “, „✓ “, „ …“ vorn und hinten abtrennen
 		Matcher m = RAND.matcher(s);
 		if (m.matches() && !m.group(2).isEmpty() && (m.group(1).length() + m.group(3).length() > 0)) {
 			String kern = ganz(m.group(2));
 			if (kern != null) return m.group(1) + kern + m.group(3);
 		}
-		if (FERTIG.contains(s)) return s;   // schon Englisch
-		// mit „ · “ zusammengesetzt: jedes Stück für sich übersetzen
+		if (FERTIG.contains(s)) return s;
 		if (s.contains(" · ") || s.contains("  ·  ")) {
 			Matcher st = STUECKE.matcher(s);
 			StringBuilder aus = new StringBuilder();
@@ -128,7 +108,6 @@ public final class Sprache {
 			aus.append(uebersetze(s.substring(von)));
 			return aus.toString();
 		}
-		// zusammengesetzt: bekannte Teile ersetzen
 		String t = s;
 		for (String[] p : TEILE) {
 			if (t.contains(p[0])) t = t.replace(p[0], p[1]);
@@ -136,7 +115,6 @@ public final class Sprache {
 		return t;
 	}
 
-	/** Ganzer Text – direkt, in Großbuchstaben oder mit Zahlen als „#“. */
 	private static String ganz(String s) {
 		String r = GANZ.get(s);
 		if (r != null) return r;
@@ -165,8 +143,6 @@ public final class Sprache {
 		}
 		return aus.toString();
 	}
-
-	// ------------------------------------------------------------------ Wörterbuch
 
 	private static void laden() {
 		if (geladen) return;

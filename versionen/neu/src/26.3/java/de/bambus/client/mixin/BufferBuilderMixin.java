@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-/** Turbo für Mobs: fertige Eckpunkte am Stück lesen und schreiben. */
 @Mixin(BufferBuilder.class)
 public abstract class BufferBuilderMixin implements ModellSpeicher.Puffer {
 	@Shadow @Final private ByteBufferBuilder buffer;

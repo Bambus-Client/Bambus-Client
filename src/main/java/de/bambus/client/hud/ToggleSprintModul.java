@@ -10,14 +10,6 @@ import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Toggle Sprint als eigenes Modul: Der Schalter der Karte macht die Funktion an oder aus.
- * Hinter ⋮ lässt sich einstellen, ob Sprinten und/oder Schleichen umgeschaltet werden
- * und ob der Status im HUD erscheint.
- *
- * Die Launcher-Einstellungen toggleSprint/toggleSneak in bambus.json bleiben gültig:
- * Beim Start werden sie ins Modul übernommen, danach schreibt das Modul sie zurück.
- */
 public class ToggleSprintModul extends TextModul {
 
 	public static final String ID = "togglesprint";
@@ -30,7 +22,6 @@ public class ToggleSprintModul extends TextModul {
 		super(ID, "Toggle Sprint", 4, 192, false, "Dauersprint, auch Schleichen", "PVP");
 	}
 
-	/** Sprinten soll umgeschaltet werden (Modul an und Schalter „Toggle Sprint“). */
 	public boolean sprintAn() {
 		return pos().an && sprint.an();
 	}
@@ -39,7 +30,6 @@ public class ToggleSprintModul extends TextModul {
 		return pos().an && schleichen.an();
 	}
 
-	/** Beim Start: Werte aus bambus.json (auch vom Launcher gesetzt) ins Modul übernehmen. */
 	public void ausConfigUebernehmen(BambusConfig c) {
 		BambusConfig.ModulPos p = pos();
 		if (c.toggleSprint || c.toggleSneak) {
@@ -51,7 +41,6 @@ public class ToggleSprintModul extends TextModul {
 		}
 	}
 
-	/** Jeden Tick: Stand des Moduls an Minecraft weitergeben, wenn er sich geändert hat. */
 	public void anwenden(Minecraft mc) {
 		BambusConfig c = BambusClient.config;
 		boolean s = sprintAn(), k = schleichenAn();

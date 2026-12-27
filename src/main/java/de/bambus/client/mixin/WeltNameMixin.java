@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.nio.file.Path;
 
-/** Welten aus dem Minecraft-Ordner bekommen einen eigenen Namen, damit sie nie mit eigenen verwechselt werden. */
 @Mixin(LevelStorageSource.LevelDirectory.class)
 public abstract class WeltNameMixin {
 

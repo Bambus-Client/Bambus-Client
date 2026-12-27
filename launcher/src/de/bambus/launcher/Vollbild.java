@@ -26,17 +26,10 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 
-/**
- * Vollbild: Der Launcher ist auf eine feste Größe gebaut ({@link BambusLauncher#BREITE} × {@link BambusLauncher#HOEHE}). Im Vollbild und im
- * größer oder kleiner gezogenen Fenster zeichnet die {@link Lupe} die ganze Oberfläche vergrößert – Schrift und Formen werden in der neuen Größe gezeichnet und bleiben
- * scharf. Mausereignisse rechnet sie auf die Oberfläche zurück, Neuzeichnen und Tooltips auf den Bildschirm.
- * Weil Java dafür nicht neu starten muss, wirkt das Umschalten sofort.
- */
 final class Vollbild {
 
 	private Vollbild() {}
 
-	/** Läuft der Launcher gerade im Vollbild? */
 	private static boolean an;
 
 	static boolean an() {
@@ -47,7 +40,6 @@ final class Vollbild {
 		an = wert;
 	}
 
-	/** Nutzbare Fläche des Bildschirms, auf dem das Fenster liegt (ohne Taskleiste). */
 	static Rectangle flaeche(Window w) {
 		GraphicsConfiguration gc = w.getGraphicsConfiguration();
 		Rectangle b = gc.getBounds();
@@ -55,7 +47,6 @@ final class Vollbild {
 		return new Rectangle(b.x + in.left, b.y + in.top, b.width - in.left - in.right, b.height - in.top - in.bottom);
 	}
 
-	/** Die Lupe, in der ein Bauteil liegt – oder null, wenn es nicht vergrößert gezeigt wird. */
 	private static Lupe lupeVon(Component c) {
 		for (Component p = c; p != null; p = p.getParent()) {
 			if (p.getParent() instanceof Lupe && ((Lupe) p.getParent()).wurzel == p) return (Lupe) p.getParent();
@@ -63,14 +54,9 @@ final class Vollbild {
 		return null;
 	}
 
-	/**
-	 * Zeigt die Oberfläche (wurzel) vergrößert. Hat die Fläche ein anderes Seitenverhältnis, bekommt die Oberfläche
-	 * den übrigen Platz dazu, statt schwarze Ränder zu lassen. Die Bauteile behalten ihre gewohnten Koordinaten – nur Zeichnen und Maus werden umgerechnet.
-	 */
 	static final class Lupe extends JComponent {
 		final JComponent wurzel;
 		private final Fang fang;
-		/** Größe der Oberfläche; fest = feste Vergrößerung (Tooltips, Menüs), 0 = passend zur Fläche. */
 		private int breite, hoehe;
 		private final double fest;
 		private double f = 1;
@@ -88,7 +74,7 @@ final class Vollbild {
 			fang = new Fang(this);
 			setLayout(null);
 			setOpaque(fest == 0);
-			add(fang);   // ganz oben: bekommt alle Mausereignisse und reicht sie umgerechnet weiter
+			add(fang);
 			add(wurzel);
 			Umleitung.installieren();
 		}
@@ -109,7 +95,6 @@ final class Vollbild {
 			repaint();
 		}
 
-		/** Der Fang liegt über allem – so verschiebt Java beim Scrollen auch keine Bildbereiche am Vergrößern vorbei. */
 		@Override
 		public boolean isOptimizedDrawingEnabled() {
 			return false;
@@ -122,7 +107,7 @@ final class Vollbild {
 
 		@Override
 		protected void paintComponent(Graphics g) {
-			if (fest > 0) return;   // Tooltip bzw. Menü zeichnen ihren Hintergrund selbst
+			if (fest > 0) return;
 			g.setColor(NeonUI.HG);
 			g.fillRect(0, 0, getWidth(), getHeight());
 		}
@@ -141,26 +126,22 @@ final class Vollbild {
 			}
 		}
 
-		/** Punkt auf der Lupe → Punkt auf der Oberfläche. */
 		Point oberflaeche(Point p) {
 			return new Point((int) Math.floor((p.x - dx) / f), (int) Math.floor((p.y - dy) / f));
 		}
 
-		/** Bereich der Oberfläche → Bereich auf der Lupe (großzügig gerundet, damit keine Kante stehen bleibt). */
 		Rectangle aussen(Rectangle r) {
 			int x0 = (int) Math.floor(dx + r.x * f) - 1, y0 = (int) Math.floor(dy + r.y * f) - 1;
 			int x1 = (int) Math.ceil(dx + (r.x + r.width) * f) + 1, y1 = (int) Math.ceil(dy + (r.y + r.height) * f) + 1;
 			return new Rectangle(x0, y0, x1 - x0, y1 - y0);
 		}
 
-		/** Tooltip bzw. Aufklappmenü in derselben Vergrößerung wie die Oberfläche. */
 		Component vergroessert(Component inhalt) {
 			if (inhalt instanceof JToolTip) {
 				Dimension d = inhalt.getPreferredSize();
 				return new Lupe((JComponent) inhalt, d.width, d.height, f);
 			}
 			if (inhalt instanceof JPopupMenu && ((JPopupMenu) inhalt).getClientProperty(Lupe.class) == null) {
-				// Inhalt in eine Lupe im Menü umziehen – so bleibt alles „im Menü“, und Klicks schließen es nicht
 				JPopupMenu menue = (JPopupMenu) inhalt;
 				JPanel innen = new JPanel();
 				innen.setOpaque(false);
@@ -173,21 +154,15 @@ final class Vollbild {
 			return inhalt;
 		}
 
-		/** Bildschirmpunkt, wie ihn die Bauteile ohne Vergrößerung ausrechnen → wo er wirklich zu sehen ist. */
 		Point aufSchirm(int x, int y) {
 			Point s = getLocationOnScreen();
 			return new Point(s.x + dx + (int) Math.round((x - s.x) * f), s.y + dy + (int) Math.round((y - s.y) * f));
 		}
 	}
 
-	/**
-	 * Durchsichtige Schicht über der Lupe: nimmt jedes Mausereignis an, rechnet es auf die Oberfläche um und
-	 * schickt es an das Bauteil darunter – mit Betreten/Verlassen, Ziehen und Klicks wie sonst auch.
-	 */
 	static final class Fang extends JComponent {
 		private static final int KNOEPFE = InputEvent.BUTTON1_DOWN_MASK | InputEvent.BUTTON2_DOWN_MASK | InputEvent.BUTTON3_DOWN_MASK;
 		private final Lupe lupe;
-		/** Bauteil unter der Maus, Bauteil, auf dem gedrückt wurde, und das, auf dem zuletzt losgelassen wurde. */
 		private Component unter, gedrueckt, losgelassen;
 
 		Fang(Lupe lupe) {
@@ -213,7 +188,6 @@ final class Vollbild {
 			Point p = lupe.oberflaeche(e.getPoint());
 			switch (e.getID()) {
 				case MouseEvent.MOUSE_WHEEL: {
-					// Das Rad geht ans tiefste Bauteil; Java reicht es von dort selbst an den nächsten Scrollbereich weiter
 					Component c = SwingUtilities.getDeepestComponentAt(lupe.wurzel, p.x, p.y);
 					if (c != null) senden(e, c, p, MouseEvent.MOUSE_WHEEL);
 					break;
@@ -247,7 +221,6 @@ final class Vollbild {
 					break;
 				}
 				case MouseEvent.MOUSE_CLICKED:
-					// wie sonst auch: Klick nur, wenn über demselben Bauteil gedrückt und losgelassen wurde
 					if (losgelassen != null && losgelassen == ziel(p)) senden(e, losgelassen, p, MouseEvent.MOUSE_CLICKED);
 					break;
 				default:
@@ -256,7 +229,6 @@ final class Vollbild {
 			setCursor(unter == null ? Cursor.getDefaultCursor() : unter.getCursor());
 		}
 
-		/** Das Bauteil, das an dieser Stelle auf die Maus hört (so sucht es Java auch ohne Lupe aus). */
 		private Component ziel(Point p) {
 			Component c = SwingUtilities.getDeepestComponentAt(lupe.wurzel, p.x, p.y);
 			while (c != null && c != lupe.wurzel && c.getMouseListeners().length == 0 && c.getMouseMotionListeners().length == 0) {
@@ -291,7 +263,6 @@ final class Vollbild {
 		}
 	}
 
-	/** Leitet das Neuzeichnen von Bauteilen in der Lupe auf den vergrößerten Bereich um. */
 	private static final class Umleitung extends RepaintManager {
 		private static boolean installiert;
 
@@ -299,7 +270,6 @@ final class Vollbild {
 			if (installiert) return;
 			installiert = true;
 			RepaintManager.setCurrentManager(new Umleitung());
-			// Tooltips und Aufklappmenüs dort zeigen, wo das Bauteil wirklich zu sehen ist
 			PopupFactory.setSharedInstance(new PopupFactory() {
 				@Override
 				public Popup getPopup(Component besitzer, Component inhalt, int x, int y) {
@@ -309,7 +279,6 @@ final class Vollbild {
 						x = p.x;
 						y = p.y;
 						inhalt = lupe.vergroessert(inhalt);
-						// Java hat mit der kleinen Größe geprüft, ob alles auf den Bildschirm passt – mit der großen nachziehen
 						Rectangle schirm = lupe.getGraphicsConfiguration().getBounds();
 						Dimension d = inhalt.getPreferredSize();
 						x = Math.max(schirm.x, Math.min(x, schirm.x + schirm.width - d.width));
@@ -327,7 +296,6 @@ final class Vollbild {
 				super.addDirtyRegion(c, x, y, w, h);
 				return;
 			}
-			// „alles neu“ kommt als riesiges Rechteck – vor dem Umrechnen auf die Oberfläche begrenzen
 			Rectangle r = SwingUtilities.convertRectangle(c, new Rectangle(x, y, Math.min(w, 1 << 16), Math.min(h, 1 << 16)), lupe.wurzel);
 			r = r.intersection(new Rectangle(0, 0, lupe.breite, lupe.hoehe));
 			if (r.isEmpty()) return;

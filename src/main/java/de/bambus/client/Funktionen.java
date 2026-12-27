@@ -9,7 +9,6 @@ import net.minecraft.world.entity.Entity;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/** Zoom, Scroll-Zoom, Freelook, Fullbright, Toggle Sprint/Sneak und CPS. */
 public final class Funktionen {
 
 	private Funktionen() {}
@@ -23,14 +22,11 @@ public final class Funktionen {
 		((OptionInstanceAccessor) option).bambus$setValue(wert);
 	}
 
-	// ------------------------------------------------------------------ CPS
-
 	private static final Deque<Long> LINKS = new ArrayDeque<>();
 	private static final Deque<Long> RECHTS = new ArrayDeque<>();
 	private static boolean linksWar;
 	private static boolean rechtsWar;
 
-	/** Wird jedes Bild aufgerufen, damit auch schnelle Klicks gezählt werden. */
 	public static void zaehleKlicks(Minecraft mc) {
 		long jetzt = System.currentTimeMillis();
 		boolean links = mc.options.keyAttack.isDown();
@@ -59,8 +55,6 @@ public final class Funktionen {
 		return RECHTS.size();
 	}
 
-	// ----------------------------------------------------------------- Zoom
-
 	private static final int ZOOM_START = 30;
 	private static Integer alteFov = null;
 	private static boolean alteSmoothCamera;
@@ -81,7 +75,6 @@ public final class Funktionen {
 		}
 	}
 
-	/** Mausrad beim Zoomen. Gibt true zurück, wenn das Scrollen verbraucht wurde. */
 	public static boolean scroll(double menge) {
 		Minecraft mc = Minecraft.getInstance();
 		if (alteFov == null || !cfg().scrollZoom || mc.screen != null || menge == 0) {
@@ -91,8 +84,6 @@ public final class Funktionen {
 		setzeOhnePruefung(mc.options.fov(), zoomFov);
 		return true;
 	}
-
-	// ------------------------------------------------------------- Freelook
 
 	public static boolean freelookAktiv = false;
 	public static float kameraYaw;
@@ -115,7 +106,6 @@ public final class Funktionen {
 		}
 	}
 
-	/** Mausbewegung während Freelook: nur die Kamera dreht sich, nicht der Spieler. */
 	public static boolean drehen(Entity entity, double dYaw, double dPitch) {
 		if (!freelookAktiv || entity != Minecraft.getInstance().player) {
 			return false;
@@ -125,14 +115,8 @@ public final class Funktionen {
 		return true;
 	}
 
-	// ----------------------------------------------------------- Fullbright
-
 	private static Double alteGamma = null;
 
-	/**
-	 * Jeden Tick: Ist Fullbright an, bleibt die Helligkeit auf 15 – auch wenn Minecraft sie beim Serverwechsel,
-	 * Ressourcenpaket-Laden oder Neuladen der Optionen zurückgesetzt hat. Der eigene Wert wird nur einmal gemerkt.
-	 */
 	public static void fullbrightTick(Minecraft mc) {
 		if (cfg().fullbright) {
 			double jetzt = mc.options.gamma().get();
@@ -144,11 +128,8 @@ public final class Funktionen {
 		}
 	}
 
-	// ------------------------------------------- Speichern der Einstellungen
-
 	private static Runnable danach;
 
-	/** Während Minecraft options.txt schreibt (an = true), stehen dort die eigenen Werte statt der von Zoom und Fullbright. */
 	public static void eigeneWerte(boolean an) {
 		if (!an) {
 			if (danach != null) danach.run();
@@ -166,8 +147,6 @@ public final class Funktionen {
 		if (alteFov != null) setzeOhnePruefung(o.fov(), alteFov);
 		if (alteGamma != null) setzeOhnePruefung(o.gamma(), alteGamma);
 	}
-
-	// ------------------------------------------------- Toggle Sprint / Sneak
 
 	public static void sprintUndSchleichenAnwenden(Minecraft mc) {
 		mc.options.toggleSprint().set(cfg().toggleSprint);

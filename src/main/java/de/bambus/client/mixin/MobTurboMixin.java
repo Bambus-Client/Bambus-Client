@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Turbo für Mobs: Sichtfeld merken und wissen, wann Items für die Welt eingereicht werden. */
 @Mixin(LevelRenderer.class)
 public abstract class MobTurboMixin {
 

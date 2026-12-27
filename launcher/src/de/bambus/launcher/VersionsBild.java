@@ -24,11 +24,6 @@ import java.util.concurrent.Executors;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
 
-/**
- * Bild jeder Minecraft-Version: das Bild, mit dem Mojang sie veröffentlicht hat (aus den Patch Notes des Minecraft
- * Launchers). Wird nicht mitgeliefert, sondern beim ersten Mal von Mojangs Servern geholt und im Spielordner
- * zwischengespeichert. Klappt das nicht, kommt das Titelbild-Panorama der Version aus den Spieldateien.
- */
 final class VersionsBild {
 
 	private static final String MOJANG = "https://launchercontent.mojang.com";
@@ -36,7 +31,6 @@ final class VersionsBild {
 	private static final String MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 	private static final String OBJEKTE = "https://resources.download.minecraft.net/";
 	private static final String PANORAMA = "minecraft/textures/gui/title/background/panorama_0.png";
-	/** Breite des gespeicherten Bilds (so groß sind Mojangs Bilder) – reicht für Karten und Listen. */
 	private static final int GROESSE = 540;
 
 	private static final Map<String, BufferedImage> BILDER = new ConcurrentHashMap<>();
@@ -57,7 +51,6 @@ final class VersionsBild {
 		speicher = spielOrdner.resolve("cache").resolve("versionsbilder");
 	}
 
-	/** Bild der Version oder null, solange es noch lädt (danach wird {@code neuZeichnen} neu gezeichnet). */
 	static BufferedImage bild(String version, Component neuZeichnen) {
 		BufferedImage b = BILDER.get(version);
 		if (b != null) return b;
@@ -77,10 +70,6 @@ final class VersionsBild {
 		return null;
 	}
 
-	/**
-	 * Zeichnet das Bild der Version in ein (rundes) Feld – füllt es ganz aus, Überstand wird abgeschnitten.
-	 * Solange es lädt: ruhiger Verlauf in der Farbe der Version.
-	 */
 	static void zeichne(Graphics2D g, String version, int x, int y, int b, int h, int rund, Component neuZeichnen) {
 		Shape alt = g.getClip();
 		Shape form = new RoundRectangle2D.Float(x, y, b, h, rund, rund);
@@ -91,7 +80,6 @@ final class VersionsBild {
 			int zb = (int) Math.ceil(i.getWidth() * s), zh = (int) Math.ceil(i.getHeight() * s);
 			Object vorher = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
 			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-			// etwas unter der Mitte: dort stehen in Mojangs Bildern meist die Figuren
 			g.drawImage(i, x + (b - zb) / 2, y + (int) ((h - zh) * 0.62), zb, zh, null);
 			if (vorher != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, vorher);
 		} else {
@@ -102,25 +90,21 @@ final class VersionsBild {
 		g.setClip(alt);
 	}
 
-	// ------------------------------------------------------------------ Laden
-
 	private static BufferedImage laden(String version) {
 		String name = version.replaceAll("[^0-9A-Za-z._-]", "_");
 		try {
 			BufferedImage b = gespeichert(speicher.resolve(name + "-release.png"), () -> releaseBild(version));
 			if (b != null) return b;
 		} catch (Exception e) {
-			// nicht erreichbar – dann das Panorama, und beim nächsten Start des Launchers noch einmal
 		}
 		try {
 			return gespeichert(speicher.resolve(name + ".png"), () -> panorama(version));
 		} catch (Exception e) {
-			GESTARTET.remove(version);   // beim nächsten Anzeigen noch einmal versuchen (z. B. ohne Internet)
+			GESTARTET.remove(version);
 			return null;
 		}
 	}
 
-	/** Bild aus dem Zwischenspeicher, sonst holen und dort ablegen. null, wenn es keins gibt. */
 	private static BufferedImage gespeichert(Path datei, Callable<byte[]> holen) throws Exception {
 		if (Files.isRegularFile(datei)) {
 			BufferedImage b = ImageIO.read(datei.toFile());
@@ -135,7 +119,6 @@ final class VersionsBild {
 		return klein;
 	}
 
-	/** Das Bild aus Mojangs Patch Notes zu dieser Version oder null, wenn dort keins steht. */
 	private static byte[] releaseBild(String version) throws Exception {
 		if (patchNotes == null) {
 			patchNotes = Json.objekt(Json.parse(new String(Installer.lade(PATCH_NOTES), StandardCharsets.UTF_8)));
@@ -150,7 +133,6 @@ final class VersionsBild {
 		return null;
 	}
 
-	/** Das Panorama der Version: Versions-JSON → Asset-Index → Objekt (lokal, sonst von Mojang). */
 	@SuppressWarnings("unchecked")
 	private static byte[] panorama(String version) throws Exception {
 		Map<String, Object> vj = versionsJson(version);

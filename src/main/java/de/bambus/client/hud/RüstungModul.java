@@ -11,7 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Rüstung mit Haltbarkeit (das Item in der Hand ist ein eigenes Modul, siehe {@link HandModul}). */
 public class RüstungModul extends HudModul {
 
 	private static final int ZEILE = 17;
@@ -22,7 +21,6 @@ public class RüstungModul extends HudModul {
 	private final Option haltbarkeit = option("haltbarkeit", "Haltbarkeit als Zahl", true);
 
 	public RüstungModul() {
-		// x = 10000 bedeutet: ganz rechts am Bildschirmrand
 		super("ruestung", "Rüstungsanzeige", 10000, 4);
 	}
 

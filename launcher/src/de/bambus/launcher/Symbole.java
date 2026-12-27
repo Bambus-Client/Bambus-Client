@@ -5,7 +5,6 @@ import java.awt.Graphics2D;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Derselbe 8 × 8-Symbol-Satz wie im Spiel (erzeugt aus werkzeuge/symbole.txt). */
 final class Symbole {
 
 	private static final Map<String, Long> BILDER = new HashMap<>();

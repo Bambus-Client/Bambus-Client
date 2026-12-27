@@ -19,14 +19,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Findet, wer mit ausgetauscht werden muss, wenn eine Mod Methoden überschreibbar macht (Access Widener „extendable“).
- *
- * <p>Java merkt sich an jeder schon benutzten Aufrufstelle, ob die Methode final war, und springt dann fest dorthin.
- * Beim Austausch frischt die JetBrains Runtime diese Notiz nicht auf: Ist die Methode danach nicht mehr final, landet
- * der nächste Aufruf im Leeren (Absturz im nächsten Bild). Tauscht man die Aufrufer im selben Zug unverändert mit aus,
- * fangen ihre Aufrufstellen von vorn an.</p>
- */
 final class Aufrufer {
 
 	private final ClassLoader knot;
@@ -37,7 +29,6 @@ final class Aufrufer {
 		this.geladen = geladen;
 	}
 
-	/** Namen der geladenen Klassen, die eine der gelockerten Methoden aufrufen – ohne die, die ohnehin getauscht werden. */
 	Set<String> von(List<ClassDefinition> tausch) throws Exception {
 		Set<String> methoden = new HashSet<>();
 		Set<String> dabei = new HashSet<>();
@@ -48,7 +39,6 @@ final class Aufrufer {
 		Set<String> aufrufer = new LinkedHashSet<>();
 		if (methoden.isEmpty()) return aufrufer;
 
-		// Auch Mixins anderer Mods rufen auf – ihr Code steckt in den Zielklassen
 		Set<String> ausMixins = new HashSet<>();
 		for (Config c : Mixins.getConfigs()) {
 			for (IMixinInfo mixin : MixinLive.<List<IMixinInfo>>feld(c.getConfig(), "mixins")) {
@@ -62,7 +52,6 @@ final class Aufrufer {
 			if (c.getClassLoader() != knot || c.isHidden() || c.isArray()) continue;
 			String name = c.getName();
 			boolean ruft = ruftAuf(name.replace('.', '/'), methoden);
-			// „Widget::render“ ruft aus einer versteckten Klasse auf, und die lässt sich nicht austauschen
 			if (ruft && mitLambdas.contains(name) && alsVerweis(name.replace('.', '/'), methoden)) {
 				throw new MixinLive.Bedenken("macht Methoden überschreibbar, die schon fest verbunden sind");
 			}
@@ -71,7 +60,6 @@ final class Aufrufer {
 		return aufrufer;
 	}
 
-	/** Methoden (Name + Beschreibung), die jetzt noch fest verbunden sind und es nach dem Austausch nicht mehr wären. */
 	private static Set<String> gelockert(ClassDefinition d) {
 		Class<?> c = d.getDefinitionClass();
 		Set<String> fest = new HashSet<>();
@@ -109,11 +97,10 @@ final class Aufrufer {
 		return sucht(klasse, methoden, true);
 	}
 
-	/** Steht eine der Methoden im Konstantenpool der Klasse – als Aufruf oder (verweis) als Methodenverweis? */
 	private boolean sucht(String klasse, Set<String> methoden, boolean verweis) throws IOException {
 		byte[] bytes;
 		try (InputStream in = knot.getResourceAsStream(klasse + ".class")) {
-			if (in == null) return false;   // zur Laufzeit erzeugt
+			if (in == null) return false;
 			bytes = in.readAllBytes();
 		}
 		ClassReader r = new ClassReader(bytes);
@@ -123,11 +110,11 @@ final class Aufrufer {
 			if (ort == 0) continue;
 			int art = r.readByte(ort - 1);
 			if (verweis) {
-				if (art != 15) continue;   // CONSTANT_MethodHandle
+				if (art != 15) continue;
 				ort = r.getItem(r.readUnsignedShort(ort + 1));
 				art = r.readByte(ort - 1);
 			}
-			if (art != 10) continue;       // CONSTANT_Methodref
+			if (art != 10) continue;
 			int name = r.getItem(r.readUnsignedShort(ort + 2));
 			if (methoden.contains(r.readUTF8(name, puffer) + r.readUTF8(name + 2, puffer))) return true;
 		}

@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Fertig geladen und unsichtbar: kaum zeichnen, damit das sichtbare Spiel die Leistung bekommt. */
 @Mixin(FramerateLimitTracker.class)
 public abstract class FramerateLimitTrackerMixin {
 

@@ -17,46 +17,28 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * Bausteine für die Bambus-Oberfläche (Pause-Menü, Hauptmenü, HUD-Leiste).
- *
- * <p>Alle Formen werden in echten Bildschirmpixeln gezeichnet und an den Rundungen kantengeglättet –
- * dadurch sehen Ecken bei jeder GUI-Größe sauber aus. Jeder Baustein richtet sich nach dem
- * {@link MenüStil}: Bambus (Neon, Pixelschrift), Clean (Glas, weich gerundet, Poppins),
- * Kompakt (schwarz, kantig, Montserrat).</p>
- *
- * <p>{@link #deck} blendet alles, was gerade gezeichnet wird, gemeinsam ein oder aus (für Animationen).</p>
- */
 public final class Ui {
 
 	private Ui() {}
 
-	/** Deckkraft für alles, was gerade gezeichnet wird (0 … 1). */
 	public static float deck = 1f;
 
-	// ================================================================== Stil
-
-	/** Eckenradius großer Flächen in GUI-Pixeln. */
 	public static float radius() {
 		return MenüStil.clean() ? 7f : MenüStil.kompakt() ? 0f : 3f;
 	}
 
-	/** Eckenradius kleiner Elemente (Knöpfe in Leisten, Felder). */
 	public static float radiusKlein() {
 		return MenüStil.clean() ? 5f : MenüStil.kompakt() ? 0f : 2f;
 	}
 
-	/** Schrift des Stils (Index in {@link Schriften#NAMEN}). */
 	public static int schrift() {
 		return MenüStil.clean() ? 1 : MenüStil.kompakt() ? 2 : 0;
 	}
 
-	/** Akzentfarbe für Hervorhebungen und den Hauptknopf. */
 	public static int akzent() {
 		return MenüStil.clean() ? Farben.NEON_CYAN : Farben.NEON;
 	}
 
-	/** Textfarbe auf dem Akzent (der Hauptknopf). */
 	public static int aufAkzent() {
 		return helligkeit(akzent()) > 0.6f ? 0xFF0B0F14 : 0xFFFFFFFF;
 	}
@@ -73,14 +55,12 @@ public final class Ui {
 		return MenüStil.bambus() ? 0xFF4F6075 : 0xFF666B73;
 	}
 
-	/** Fläche einer Karte (hover 0 … 1). */
 	public static int karte(float hover) {
 		if (MenüStil.clean()) return Anim.mische(0x8C1A1D22, 0xA82A2E35, hover);
 		if (MenüStil.kompakt()) return Anim.mische(0xCC0E0F12, 0xDB181A1E, hover);
 		return Anim.mische(0xB30A111A, 0xC9101B29, hover);
 	}
 
-	/** Rand einer Karte (hover 0 … 1). */
 	public static int rand(float hover) {
 		if (MenüStil.clean()) return Anim.mische(0x24FFFFFF, 0x40FFFFFF, hover);
 		if (MenüStil.kompakt()) return Anim.mische(0xFF24262B, 0xFF34373D, hover);
@@ -89,39 +69,28 @@ public final class Ui {
 
 	public static final int ROT = 0xFFFF5A6E;
 
-	// ================================================================== Grundformen
-
 	private static int skala() {
 		return Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
 	}
 
-	/** Gefülltes Rechteck mit runden, kantengeglätteten Ecken. */
 	public static void rund(GuiGraphics g, float x, float y, float b, float h, float r, int farbe) {
 		form(g, x, y, b, h, r, FUELLEN, 0, farbe);
 	}
 
-	/** Rand (dicke in GUI-Pixeln, auch Bruchteile) mit runden Ecken. */
 	public static void rundRand(GuiGraphics g, float x, float y, float b, float h, float r, float dicke, int farbe) {
 		form(g, x, y, b, h, r, RAND, dicke, farbe);
 	}
 
-	/** Weicher Schatten um ein Rechteck (weite in GUI-Pixeln). */
 	public static void schatten(GuiGraphics g, float x, float y, float b, float h, float r, float weite, int farbe) {
 		form(g, x - weite, y - weite, b + 2 * weite, h + 2 * weite, Math.max(r + weite, 2 * weite), SCHATTEN, weite, farbe);
 	}
 
-	/** Gefüllter Kreis. */
 	public static void kreis(GuiGraphics g, float mx, float my, float radius, int farbe) {
 		rund(g, mx - radius, my - radius, 2 * radius, 2 * radius, radius, farbe);
 	}
 
 	private static final int FUELLEN = 0, RAND = 1, SCHATTEN = 2;
 
-	/**
-	 * Fertig berechnete Rundung als kleine Textur (2R+1)²: vier Viertelkreise, dazwischen je eine Pixelreihe
-	 * für die geraden Kanten. Weiß, die Deckung steckt im Alpha – eingefärbt wird beim Zeichnen.
-	 * So kostet jede Form nur neun Zeichenaufrufe statt Tausender Einzelpixel-Rechtecke.
-	 */
 	private record Muster(Identifier id, int groesse, int innen) {}
 
 	private static final Map<Long, Muster> MUSTER = new HashMap<>();
@@ -158,12 +127,10 @@ public final class Ui {
 		int n = m.groesse();
 		int mb = B - 2 * R, mh = H - 2 * R;
 		var p = RenderPipelines.GUI_TEXTURED;
-		// Ecken
 		g.blit(p, id, X, Y, 0f, 0f, R, R, R, R, n, n, c);
 		g.blit(p, id, X + B - R, Y, R + 1, 0f, R, R, R, R, n, n, c);
 		g.blit(p, id, X, Y + H - R, 0f, R + 1, R, R, R, R, n, n, c);
 		g.blit(p, id, X + B - R, Y + H - R, R + 1, R + 1, R, R, R, R, n, n, c);
-		// gerade Kanten: die mittlere Pixelreihe gestreckt
 		if (mb > 0) {
 			g.blit(p, id, X + R, Y, R, 0f, mb, R, 1, R, n, n, c);
 			g.blit(p, id, X + R, Y + H - R, R, R + 1, mb, R, 1, R, n, n, c);
@@ -178,7 +145,6 @@ public final class Ui {
 		g.pose().popMatrix();
 	}
 
-	/** Deckung eines Pixels, dessen Mitte u Pixel innerhalb der Außenkante liegt. */
 	private static float deckung(float u, int art, int w) {
 		return switch (art) {
 			case RAND -> klemme(u + 0.5f) - klemme(u - w + 0.5f);
@@ -199,14 +165,14 @@ public final class Ui {
 		Muster m = MUSTER.get(schluessel);
 		if (m != null) return m;
 		var texturen = Minecraft.getInstance().getTextureManager();
-		if (MUSTER.size() > 256) {   // sehr viele Größen (z. B. GUI-Größe oft gewechselt): aufräumen
+		if (MUSTER.size() > 256) {
 			for (Muster alt : MUSTER.values()) texturen.release(alt.id());
 			MUSTER.clear();
 		}
 		int n = 2 * R + 1;
 		com.mojang.blaze3d.platform.NativeImage bild = new com.mojang.blaze3d.platform.NativeImage(n, n, true);
 		for (int j = 0; j < n; j++) {
-			int qj = j <= R ? j : n - 1 - j;   // in den oberen linken Viertelkreis spiegeln
+			int qj = j <= R ? j : n - 1 - j;
 			for (int i = 0; i < n; i++) {
 				int qi = i <= R ? i : n - 1 - i;
 				float d;
@@ -230,11 +196,8 @@ public final class Ui {
 		return m;
 	}
 
-	// ================================================================== Symbole
-
 	private static final Map<String, Identifier> SYMBOLE = new HashMap<>();
 
-	/** Glattes Symbol aus assets/bambus/textures/gui/icon (64 × 64, weiß, wird eingefärbt). */
 	public static void icon(GuiGraphics g, String name, float x, float y, float groesse, int farbe) {
 		int a = Math.round((farbe >>> 24) * Math.max(0, Math.min(1, deck)));
 		if (a <= 2) return;
@@ -248,9 +211,6 @@ public final class Ui {
 		g.pose().popMatrix();
 	}
 
-	// ================================================================== Text
-
-	/** Text in der Schrift des Stils. */
 	public static Component komponente(String text) {
 		return Schriften.text(text, schrift(), false);
 	}
@@ -273,7 +233,6 @@ public final class Ui {
 		text(g, font, text, mx - breite(font, text, groesse) / 2f, y, groesse, farbe);
 	}
 
-	/** Kürzt Text mit „…“, bis er in die Breite passt. */
 	public static String kuerzen(Font font, String text, float groesse, int max) {
 		if (breite(font, text, groesse) <= max) return text;
 		String t = text;
@@ -281,15 +240,11 @@ public final class Ui {
 		return t + "…";
 	}
 
-	/** Beschriftung im Stil: Kompakt schreibt groß. */
 	public static String label(String text) {
 		String t = Sprache.t(text);
 		return MenüStil.kompakt() ? t.toUpperCase(java.util.Locale.ROOT) : t;
 	}
 
-	// ================================================================== Bausteine
-
-	/** Karte: Fläche, Rand und je nach Stil Schatten oder Neon-Leuchten. */
 	public static void karte(GuiGraphics g, float x, float y, float b, float h, float hover) {
 		float r = radius();
 		if (MenüStil.clean()) {
@@ -309,19 +264,13 @@ public final class Ui {
 		rundRand(g, x, y, b, h, r, 1, rand(hover));
 	}
 
-	// ================================================================== HUD (neues Design)
-
-	/**
-	 * Kasten für HUD-Anzeigen im neuen Design: dieselbe Fläche und derselbe feine Rand wie eine Karte im Menü
-	 * (folgt dem Menü-Stil), links ein kleiner Akzentstrich. Der Text sitzt ab x + 6.
-	 */
 	public static void hudKarte(GuiGraphics g, float x, float y, float b, float h) {
 		float r = Math.min(radius(), h / 2f);
 		rund(g, x, y, b, h, r, karte(0));
 		rundRand(g, x, y, b, h, r, 1f / skala(), rand(0));
 		if (h < 9) return;
 		float sh = h - 6;
-		if (BambusClient.config.verlauf) {   // oben Neon, unten Cyan
+		if (BambusClient.config.verlauf) {
 			rund(g, x + 2f, y + 3, 1.5f, sh, 0.75f, Farben.NEON);
 			rund(g, x + 2f, y + 3 + sh / 2f, 1.5f, sh / 2f, 0.75f, Farben.NEON_CYAN);
 		} else {
@@ -329,7 +278,6 @@ public final class Ui {
 		}
 	}
 
-	/** Eine Taste im HUD (Tastenanzeige): gedrückt grün gefüllt, sonst Karte oder gar nichts (ohne Hintergrund). */
 	public static void hudTaste(GuiGraphics g, float x, float y, float b, float h, boolean gedrueckt, boolean hintergrund) {
 		float r = Math.min(Math.max(radiusKlein(), 0f), h / 2f);
 		if (gedrueckt) {
@@ -340,17 +288,11 @@ public final class Ui {
 		}
 	}
 
-	/** Arten von Knöpfen. */
 	public enum Art { HAUPT, NORMAL, GEFAHR, LEISE }
 
-	/**
-	 * Knopf mit Symbol (darf null sein) und Text. hover/druck 0 … 1 (weich animiert vom Aufrufer).
-	 * Der Text sitzt links neben dem Symbol, bei HAUPT mittig.
-	 */
 	public static void knopf(GuiGraphics g, Font font, float x, float y, float b, float h, String text, String symbol,
 							 Art art, float hover, float druck) {
 		float r = radiusKlein();
-		// beim Drücken leicht einsinken
 		float ein = druck * 1.2f;
 		x += ein / 2;
 		y += ein / 2;
@@ -358,7 +300,7 @@ public final class Ui {
 		h -= ein;
 		int fl, rd, tx;
 		switch (art) {
-			case HAUPT -> {   // Glas mit Schimmer in der Akzentfarbe, weiße Schrift
+			case HAUPT -> {
 				int ak = akzent();
 				fl = Farben.alpha(ak, Math.round(66 + 50 * hover));
 				rd = mische(ak, 0xFFFFFFFF, 0.12f + 0.3f * hover);
@@ -383,7 +325,7 @@ public final class Ui {
 			}
 		}
 		rund(g, x, y, b, h, r, fl);
-		if (art == Art.HAUPT) {   // heller Schimmer oben, nach unten auslaufend
+		if (art == Art.HAUPT) {
 			int a = Math.round((0x28 + 0x0C * hover) * Math.max(0, Math.min(1, deck)));
 			g.fillGradient(Math.round(x + r), Math.round(y + 1), Math.round(x + b - r), Math.round(y + h * 0.7f), a << 24 | 0xFFFFFF, 0x00FFFFFF);
 		}
@@ -404,7 +346,7 @@ public final class Ui {
 			if (mitSymbol) icon(g, symbol, sx, y + (h - is) / 2, is, tx);
 			text(g, font, t, sx + (mitSymbol ? is + 6 : 0), y + (h - th) / 2f + 0.5f, gr, tx);
 		} else {
-			float sx = x + 10 + hover * 2;   // gleitet beim Drüberfahren ein Stück nach rechts
+			float sx = x + 10 + hover * 2;
 			if (mitSymbol) {
 				icon(g, symbol, sx, y + (h - is) / 2, is, Anim.mische(leise(), art == Art.GEFAHR ? tx : akzentText(), hover));
 				sx += is + 8;
@@ -413,14 +355,12 @@ public final class Ui {
 		}
 	}
 
-	/** Großes Fenster in der Mitte des Bildschirms. */
 	public static void fenster(GuiGraphics g, float x, float y, float b, float h) {
 		schatten(g, x, y + 4, b, h, radius(), 16, 0x99000000);
 		rund(g, x, y, b, h, radius(), MenüStil.clean() ? 0xEB1C1F24 : MenüStil.kompakt() ? 0xF50E0F12 : 0xEB0B1520);
 		rundRand(g, x, y, b, h, radius(), 1, rand(0.3f));
 	}
 
-	/** Kleiner Knopf mit mittigem Text (symbol darf null sein), der auch „an“ sein kann. */
 	public static void chip(GuiGraphics g, Font font, Ziele ziele, int mx, int my, float x, float y, float b, float h,
 							String text, String symbol, boolean an, String schluessel, Runnable aktion) {
 		float hv = weich(schluessel, mx >= x && my >= y && mx < x + b && my < y + h);
@@ -437,12 +377,10 @@ public final class Ui {
 		ziele.add(schluessel, x, y, b, h, aktion);
 	}
 
-	/** Breite eines Chips mit diesem Text. */
 	public static int chipBreite(Font font, String text, boolean mitSymbol) {
 		return breite(font, label(text), 0.75f) + (mitSymbol ? 13 : 0) + 14;
 	}
 
-	/** Rahmen um ein (randloses) Eingabefeld, das passend hineingesetzt wird. */
 	public static void feld(GuiGraphics g, net.minecraft.client.gui.components.EditBox feld, float x, float y, float b, float h, String symbol) {
 		boolean fokus = feld.isFocused();
 		rund(g, x, y, b, h, radiusKlein(), karte(fokus ? 1 : 0));
@@ -454,23 +392,18 @@ public final class Ui {
 		feld.setWidth(Math.round(b - links - 6));
 	}
 
-	/** Akzent als Textfarbe (Clean: weiß, damit es ruhig bleibt). */
 	public static int akzentText() {
 		return MenüStil.clean() ? 0xFFFFFFFF : akzent();
 	}
 
-	/** Dünner Fortschrittsbalken. */
 	public static void balken(GuiGraphics g, float x, float y, float b, float h, float anteil, int farbe) {
 		rund(g, x, y, b, h, h / 2, 0x33FFFFFF);
 		anteil = Math.max(0, Math.min(1, anteil));
 		if (anteil > 0) rund(g, x, y, Math.max(h, b * anteil), h, h / 2, farbe);
 	}
 
-	// ================================================================== Spielerkopf
-
 	private static Supplier<PlayerSkin> eigenerSkin;
 
-	/** Kopf des eigenen Spielers (im Spiel der echte Skin, im Menü über den Skin-Dienst). */
 	public static void kopf(GuiGraphics g, int x, int y, int groesse) {
 		Minecraft mc = Minecraft.getInstance();
 		PlayerSkin skin;
@@ -481,13 +414,10 @@ public final class Ui {
 			skin = eigenerSkin.get();
 		}
 		if (MenüStil.clean()) {
-			// runder Rahmen um den Kopf: der Kopf selbst bleibt eckig (Pixel-Art), die Fassung ist weich
 			rund(g, x - 2, y - 2, groesse + 4, groesse + 4, 4, 0x33FFFFFF);
 		}
 		PlayerFaceRenderer.draw(g, skin, x, y, groesse);
 	}
-
-	// ================================================================== Hilfen
 
 	private static float helligkeit(int c) {
 		return (0.299f * ((c >> 16) & 255) + 0.587f * ((c >> 8) & 255) + 0.114f * (c & 255)) / 255f;
@@ -497,22 +427,17 @@ public final class Ui {
 		return Anim.mische(a, b, t);
 	}
 
-	/** Weich animierter Wert (0 … 1) für Hover und Ähnliches. */
 	public static float weich(String schluessel, boolean an) {
 		if (!BambusClient.config.menueAnimation) return an ? 1f : 0f;
 		return Anim.zu(schluessel, an ? 1f : 0f, Anim.HOVER * 0.7f);
 	}
 
-	/** Einblenden mit Verzögerung: 0 … 1 (weich abgebremst). t und verzoegerung in Sekunden. */
 	public static float rein(float t, float verzoegerung, float dauer) {
 		if (!BambusClient.config.menueAnimation) return 1f;
 		return Anim.aus((t - verzoegerung) / dauer);
 	}
 
 
-	// ================================================================== Tab-Leiste
-
-	/** Breite der Tab-Leiste (für das Layout). */
 	public static int tabBreite(Font font, String[][] tabs, boolean nurSymbole) {
 		int gesamt = 6;
 		for (int i = 0; i < tabs.length; i++) gesamt += tabB(font, tabs[i][0], nurSymbole) + (i > 0 ? 2 : 0);
@@ -523,10 +448,6 @@ public final class Ui {
 		return nurSymbole ? 30 : 10 + 10 + 5 + breite(font, label(text), 0.85f) + 10;
 	}
 
-	/**
-	 * Leiste mit Bereichen ({Text, Symbol}): der aktive ist unterstrichen, eine weiche Markierung gleitet
-	 * zum Bereich unter der Maus. Klick auf einen anderen Bereich führt dessen Aktion aus.
-	 */
 	public static void tabLeiste(GuiGraphics g, Font font, Ziele ziele, int mx, int my, float x0, float y0,
 								 String[][] tabs, int aktiv, Runnable[] aktionen, String anim, boolean nurSymbole) {
 		int h = 22, innen = 3, abst = 2, pad = 10, is = 10;
@@ -559,7 +480,6 @@ public final class Ui {
 		}
 	}
 
-	/** Quadratischer Symbol-Knopf (z. B. Einstellungen, Beenden). */
 	public static void symbolKnopf(GuiGraphics g, Ziele ziele, int mx, int my, float x, float y, float groesse, String symbol,
 								   int farbeHover, String schluessel, Runnable aktion) {
 		boolean ueber = mx >= x && my >= y && mx < x + groesse && my < y + groesse;
@@ -570,9 +490,6 @@ public final class Ui {
 		ziele.add(schluessel, x, y, groesse, groesse, aktion);
 	}
 
-	// ================================================================== Klickflächen
-
-	/** Klickbare Flächen eines Bildes: werden beim Zeichnen gesammelt, der Klick sucht die oberste. */
 	public static final class Ziele {
 		private record Ziel(String schluessel, float x, float y, float b, float h, Runnable aktion) {}
 
@@ -587,7 +504,6 @@ public final class Ui {
 			liste.add(new Ziel(schluessel, x, y, b, h, aktion));
 		}
 
-		/** Führt die oberste getroffene Aktion aus (mit Klick-Ton). */
 		public boolean klick(double mx, double my) {
 			for (int i = liste.size() - 1; i >= 0; i--) {
 				Ziel z = liste.get(i);
@@ -602,7 +518,6 @@ public final class Ui {
 			return false;
 		}
 
-		/** 1 direkt nach dem Klick, fällt in 160 ms auf 0. */
 		public float druck(String schluessel) {
 			Long t = gedrueckt.get(schluessel);
 			if (t == null) return 0;

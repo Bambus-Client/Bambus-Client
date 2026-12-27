@@ -9,14 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Wegpunkte: Orte, die man sich merkt – mit Namen, Farbe und Entfernung im Kompass-Balken.
- * Jeder Wegpunkt gehört zu einem Server (oder einer Einzelspieler-Welt) und einer Dimension,
- * damit Hypixel-Wegpunkte nicht in der eigenen Welt auftauchen.
- */
 public final class Wegpunkte {
 
-	/** Farben zum Durchklicken. */
 	public static final int[] FARBEN = {0x3DFF8A, 0x00E5FF, 0xFF2BD6, 0xFFC846, 0xFF4D4D, 0xFFFFFF};
 
 	public static final class Punkt {
@@ -41,7 +35,7 @@ public final class Wegpunkte {
 				p.y = Integer.parseInt(t[2]);
 				p.z = Integer.parseInt(t[3]);
 				p.farbe = Integer.parseInt(t[4], 16);
-				int ende = Math.max(7, t.length - 1);   // ein Weltname darf selbst „|“ enthalten
+				int ende = Math.max(7, t.length - 1);
 				p.ort = String.join("|", java.util.Arrays.copyOfRange(t, 5, ende - 1));
 				p.dimension = t[ende - 1];
 				p.sichtbar = t.length < 8 || !"0".equals(t[ende]);
@@ -54,7 +48,6 @@ public final class Wegpunkte {
 
 	private Wegpunkte() {}
 
-	/** Wo man gerade spielt: Server-Adresse oder „sp:Weltname“. null = in keiner Welt. */
 	public static String ort(Minecraft mc) {
 		if (mc.level == null) return null;
 		if (mc.hasSingleplayerServer() && mc.getSingleplayerServer() != null) {
@@ -71,7 +64,6 @@ public final class Wegpunkte {
 		return "oberwelt";
 	}
 
-	/** Alle Wegpunkte (in gespeicherter Reihenfolge). */
 	public static List<Punkt> alle() {
 		List<Punkt> aus = new ArrayList<>();
 		for (String t : BambusClient.config.wegpunkte) {
@@ -81,7 +73,6 @@ public final class Wegpunkte {
 		return aus;
 	}
 
-	/** Nur die, die zu diesem Server und dieser Dimension gehören. */
 	public static List<Punkt> hier(Minecraft mc) {
 		List<Punkt> aus = new ArrayList<>();
 		String ort = ort(mc), dim = dimension(mc);
@@ -97,7 +88,6 @@ public final class Wegpunkte {
 		BambusClient.config.speichern();
 	}
 
-	/** Setzt einen Wegpunkt an der eigenen Position. */
 	public static Punkt hierSetzen(Minecraft mc, String name) {
 		if (mc.player == null) return null;
 		List<Punkt> liste = alle();
@@ -116,7 +106,6 @@ public final class Wegpunkte {
 		return p;
 	}
 
-	/** Ändert einen Wegpunkt (gefunden über seinen alten Text). */
 	private static void aendere(Punkt alt, java.util.function.Consumer<Punkt> aenderung) {
 		List<Punkt> liste = alle();
 		String schluessel = alt.alsText();
@@ -154,14 +143,12 @@ public final class Wegpunkte {
 		aendere(p, q -> q.name = n);
 	}
 
-	/** Entfernung in Blöcken (waagerecht, wie man sie läuft). */
 	public static int abstand(Minecraft mc, Punkt p) {
 		if (mc.player == null) return 0;
 		double dx = p.x + 0.5 - mc.player.getX(), dz = p.z + 0.5 - mc.player.getZ();
 		return (int) Math.round(Math.sqrt(dx * dx + dz * dz));
 	}
 
-	/** Richtung zum Wegpunkt als Kompasswinkel: 0 = Norden, 90 = Osten (wie der Kompass-Balken). */
 	public static float peilung(Minecraft mc, Punkt p) {
 		if (mc.player == null) return 0f;
 		double dx = p.x + 0.5 - mc.player.getX(), dz = p.z + 0.5 - mc.player.getZ();
@@ -169,7 +156,6 @@ public final class Wegpunkte {
 		return (grad % 360f + 360f) % 360f;
 	}
 
-	/** „1,2 km“ oder „85 m“. */
 	public static String abstandText(int bloecke) {
 		return bloecke >= 1000 ? String.format(Locale.GERMANY, "%.1f km", bloecke / 1000f) : bloecke + " m";
 	}

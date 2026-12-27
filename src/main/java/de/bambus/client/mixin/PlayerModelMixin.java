@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Emotes: nach Minecrafts eigener Animation die Gelenke des eigenen Spielers in die Emote-Haltung bringen. */
 @Mixin(PlayerModel.class)
 public class PlayerModelMixin {
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("TAIL"))
@@ -19,7 +18,6 @@ public class PlayerModelMixin {
 		Emotes.anwenden((PlayerModel) (Object) this, zustand);
 	}
 
-	/** Der Gegenstand in der Hand bleibt auch bei gebeugtem Ellenbogen in der Hand. */
 	@Inject(method = "translateToHand(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At("TAIL"))
 	private void bambus$hand(AvatarRenderState zustand, HumanoidArm seite, PoseStack pose, CallbackInfo ci) {
 		PlayerModel m = (PlayerModel) (Object) this;

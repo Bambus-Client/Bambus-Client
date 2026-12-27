@@ -14,56 +14,41 @@ import org.joml.Vector3f;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Die Bühne des Emote-Creators zum Anfassen, bedient wie in Blender: Körperteile lassen sich direkt an der Figur
- * ziehen, um das gewählte Gelenk liegen farbige Dreh-Ringe (rot, grün, blau – je Regler einer – und außen ein weißer
- * für die Blickrichtung), Hände und Füße ziehen den ganzen Arm oder das ganze Bein mit. Leere Fläche dreht die Ansicht.
- */
 final class FigurGriffe {
 
-	/** Was die Griffe vom Creator brauchen. */
 	interface Entwurf {
-		/** Die Haltung, die gerade zu sehen ist. */
 		float[] werte();
 
-		/** Übernimmt Werte, die sich geändert haben. */
 		void setze(Teil teil, float[] werte);
 
 		Teil teil();
 
 		void waehle(Teil teil);
 
-		/** Vor der ersten Änderung eines Zugs (für „Rückgängig“). */
 		void beginne();
 
-		/** Nimmt den ganzen Zug zurück. */
 		void verwirf();
 	}
 
 	private static final Teil[] GLIEDER = {Teil.R_ARM, Teil.L_ARM, Teil.R_BEIN, Teil.L_BEIN};
 	private static final int ECKEN = 64;
-	/** Ab so viel Neigung zum Betrachter folgt ein Ring der Maus im Kreis, sonst entlang seiner Tangente. */
 	private static final float FLACH = 0.35f;
-	/** Mitte der Figur über dem Boden (Blöcke) – darum dreht sich die Ansicht. */
 	private static final float MITTE = 0.9625f;
 	private static final int WEISS = 0xFFFFFFFF, GELB = 0xFFFFE14D;
 
 	private enum Art { ANSICHT, SCHIEBEN, RING, BLICKRING, PFEIL, ZIEHEN, GREIFEN }
 
-	/** Etwas unter der Maus, das man greifen kann. */
 	private record Griff(Art art, Teil teil, Skelett.Ring ring, float stelle) {}
 
 	private final Entwurf entwurf;
 
-	// Ansicht: Drehung und Höhe in Grad (90 = von oben, −90 = von unten)
 	private float blick = 20, hoch = 8, zoom = 1, schiebX, schiebY;
 	private float zielBlick = 20, zielHoch = 8;
 	private int x, y, b, h;
 	private long letztesBild;
 
-	// laufender Zug
 	private Griff aktiv;
-	private boolean perTaste;               // mit G oder R begonnen: läuft ohne gedrückte Maustaste
+	private boolean perTaste;
 	private boolean bewegt;
 	private float[] start;
 	private Matrix4f startSicht;
@@ -74,8 +59,6 @@ final class FigurGriffe {
 	FigurGriffe(Entwurf entwurf) {
 		this.entwurf = entwurf;
 	}
-
-	// ================================================================ Ansicht
 
 	private float groesse() {
 		return h * 0.36f * zoom;
@@ -89,14 +72,12 @@ final class FigurGriffe {
 		return drehung().transform(new Vector3f(0, -MITTE, 0)).add(schiebX / groesse(), schiebY / groesse(), 0);
 	}
 
-	/** Raum des Spielers → GUI-Pixel; dieselbe Rechnung wie beim Zeichnen der Figur. */
 	private Matrix4f sicht() {
 		float s = groesse();
 		return new Matrix4f().translate(x + b / 2f, y + h / 2f, 0).scale(s, s, -s).translate(versatz())
 				.rotate(drehung()).rotateY((float) Math.toRadians(-blick));
 	}
 
-	/** Dreht die Ansicht weich dorthin und stellt Vergrößerung und Ausschnitt zurück. */
 	void ansicht(float neuerBlick, float neueHoehe) {
 		zielBlick = blick + weg(blick, neuerBlick);
 		zielHoch = neueHoehe;
@@ -108,12 +89,10 @@ final class FigurGriffe {
 		return Math.abs(weg(zielBlick, b)) < 0.5f && Math.abs(zielHoch - h) < 0.5f;
 	}
 
-	/** Kürzester Weg zwischen zwei Winkeln in Grad. */
 	private static float weg(float von, float nach) {
 		return ((nach - von) % 360 + 540) % 360 - 180;
 	}
 
-	/** Vergrößert um die Stelle unter der Maus. */
 	void zoome(double mx, double my, int um) {
 		float alt = zoom;
 		zoom = Math.max(0.6f, Math.min(5, zoom * (um > 0 ? 1.15f : 1 / 1.15f)));
@@ -123,9 +102,6 @@ final class FigurGriffe {
 		if (zoom <= 1) schiebX = schiebY = 0;
 	}
 
-	// ================================================================ Zeichnen
-
-	/** @param griffe  Ringe und Handgriffe zeigen (nicht beim Abspielen) */
 	void zeichne(GuiGraphics g, Font font, int mx, int my, int x, int y, int b, int h, Emote emote, float zeit, boolean griffe) {
 		this.x = x;
 		this.y = y;
@@ -185,7 +161,6 @@ final class FigurGriffe {
 		Ui.kreis(g, m.x, m.y, 1.8f, WEISS);
 	}
 
-	/** Während des Ziehens: nur der benutzte Ring, der überstrichene Winkel und die Werte. */
 	private void zug(GuiGraphics g, Font font, Skelett s) {
 		Teil teil = aktiv.teil();
 		StringBuilder text = new StringBuilder();
@@ -197,7 +172,7 @@ final class FigurGriffe {
 				kreis(g, startMitte, achse, r, farbe, 1.1f, false);
 				Vector3f von = new Vector3f(startGriff).normalize(r), bis = new Vector3f(von).rotateAxis(summe, achse.x, achse.y, achse.z);
 				int stufen = Math.max(1, Math.min(60, (int) (Math.abs(summe) / 0.06f)));
-				for (int i = 1; i <= stufen; i++) {   // überstrichene Fläche als Fächer
+				for (int i = 1; i <= stufen; i++) {
 					Vector3f p = new Vector3f(von).rotateAxis(summe * i / stufen, achse.x, achse.y, achse.z);
 					strich(g, startMitte.x, startMitte.y, startMitte.x + p.x, startMitte.y + p.y, 0.4f, Farben.alpha(farbe, 60));
 				}
@@ -244,12 +219,11 @@ final class FigurGriffe {
 	}
 
 	private Vector3f pfeilspitze(Skelett s, Vector3f mitte) {
-		Vector3f hoch = s.hoch();   // von oben gesehen zeigt der Pfeil auf den Betrachter – dann bleibt er greifbar kurz
+		Vector3f hoch = s.hoch();
 		float l = (float) Math.hypot(hoch.x, hoch.y), r = radius() * 1.55f;
 		return l < 1 ? new Vector3f(mitte).add(0, -12, 0) : new Vector3f(mitte).add(hoch.mul(Math.min(r / l, r / hoch.length() * 1.4f)));
 	}
 
-	/** Umriss des Körperteils. */
 	private static void kasten(GuiGraphics g, Skelett s, Teil teil, int farbe) {
 		Vector3f[] e = s.ecken(teil);
 		for (int i = 0; i < 8; i++) {
@@ -257,10 +231,9 @@ final class FigurGriffe {
 		}
 	}
 
-	/** Kreis im Raum um die Achse; {@code hinten}: die abgewandte Hälfte nur angedeutet. */
 	private static void kreis(GuiGraphics g, Vector3f m, Vector3f achse, float r, int farbe, float dicke, boolean hinten) {
 		Vector3f u = quer(achse), v = new Vector3f(achse).cross(u);
-		for (int lage = 0; lage < 2; lage++) {   // erst hinten, dann vorn
+		for (int lage = 0; lage < 2; lage++) {
 			for (int i = 0; i < ECKEN; i++) {
 				Vector3f p = aufKreis(u, v, r, i), q = aufKreis(u, v, r, i + 1);
 				boolean vorn = !hinten || p.z + q.z >= -0.02f * r;
@@ -275,16 +248,14 @@ final class FigurGriffe {
 		return new Vector3f(u).mul((float) Math.cos(w) * r).add(new Vector3f(v).mul((float) Math.sin(w) * r));
 	}
 
-	/** Irgendeine Richtung senkrecht zur Achse. */
 	private static Vector3f quer(Vector3f achse) {
 		return (Math.abs(achse.x) < 0.8f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0)).cross(achse).normalize();
 	}
 
-	/** Linie mit halber Dicke {@code d}, an den Rändern weich auslaufend. */
 	private static void strich(GuiGraphics g, float x1, float y1, float x2, float y2, float d, int farbe) {
 		float l = (float) Math.hypot(x2 - x1, y2 - y1);
 		if (l < 0.01f) return;
-		int f = 16;   // feiner zeichnen, als die GUI-Pixel erlauben
+		int f = 16;
 		g.pose().pushMatrix();
 		g.pose().translate(x1, y1);
 		g.pose().rotate((float) Math.atan2(y2 - y1, x2 - x1));
@@ -295,9 +266,6 @@ final class FigurGriffe {
 		g.pose().popMatrix();
 	}
 
-	// ================================================================ Greifen
-
-	/** Was liegt unter der Maus? Handgriffe zuerst, dann die Ringe, dann die Figur selbst. */
 	private Griff unter(Skelett s, float mx, float my) {
 		if (mx < x || my < y || mx >= x + b || my >= y + h) return null;
 		for (Teil glied : GLIEDER) {
@@ -336,7 +304,6 @@ final class FigurGriffe {
 		return (float) Math.hypot(px - x1 - dx * k, py - y1 - dy * k);
 	}
 
-	/** Maustaste auf der Bühne: greift, was darunter liegt – sonst dreht (mit Shift: verschiebt) sich die Ansicht. */
 	void druecke(double mx, double my, boolean nurAnsicht, boolean shift) {
 		Skelett s = new Skelett(entwurf.werte(), sicht());
 		Griff ziel = nurAnsicht ? null : unter(s, (float) mx, (float) my);
@@ -374,12 +341,11 @@ final class FigurGriffe {
 		}
 	}
 
-	/** Stelle auf dem Ring (von seiner Mitte aus), auf die die Maus zeigt. */
 	private Vector3f aufRing(Vector3f achse, float mx, float my) {
 		Vector3f p = new Vector3f(mx - startMitte.x, my - startMitte.y, 0);
 		if (Math.abs(achse.z) > FLACH) {
 			p.z = -(achse.x * p.x + achse.y * p.y) / achse.z;
-		} else {   // fast von der Kante gesehen: der vordere Bogen
+		} else {
 			p.fma(-p.dot(achse), achse);
 			float r = radius(), l = p.length();
 			if (l >= r) p.mul(r / l);
@@ -388,12 +354,10 @@ final class FigurGriffe {
 		return p.length() < 0.5f ? quer(achse) : p;
 	}
 
-	/** Richtung in der Ebene des Rings, die am weitesten zum Betrachter zeigt. */
 	private static Vector3f zumBetrachter(Vector3f achse) {
 		return new Vector3f(0, 0, 1).fma(-achse.z, achse).normalize();
 	}
 
-	/** Bewegt das Gegriffene. @param raster in 5-Grad-Schritten (Strg) */
 	void ziehe(double mausX, double mausY, boolean raster) {
 		if (aktiv == null) return;
 		float mx = (float) mausX, my = (float) mausY;
@@ -410,7 +374,7 @@ final class FigurGriffe {
 			return;
 		}
 		if (!bewegt) {
-			if (Math.hypot(mx - startX, my - startY) < (perTaste ? 0.5 : 2)) return;   // nur angeklickt
+			if (Math.hypot(mx - startX, my - startY) < (perTaste ? 0.5 : 2)) return;
 			bewegt = true;
 			entwurf.beginne();
 		}
@@ -437,7 +401,7 @@ final class FigurGriffe {
 			}
 			case ZIEHEN -> {
 				float zx = startGriff.x + mx - startX, zy = startGriff.y + my - startY;
-				if (Math.hypot(zx - startMitte.x, zy - startMitte.y) > startGriff.distance(startMitte) * 0.98f) vorne = 1;   // am Rand: danach kommt das Glied nach vorn
+				if (Math.hypot(zx - startMitte.x, zy - startMitte.y) > startGriff.distance(startMitte) * 0.98f) vorne = 1;
 				Skelett.ziehe(w, startSicht, aktiv.teil(), aktiv.stelle(), zx, zy, vorne);
 			}
 			case GREIFEN -> Skelett.greife(w, startSicht, aktiv.teil(), new Vector3f(startGriff).add(mx - startX, my - startY, 0));
@@ -446,7 +410,6 @@ final class FigurGriffe {
 		entwurf.setze(aktiv.teil(), w);
 	}
 
-	/** Wie weit die Maus den Ring seit dem letzten Mal gedreht hat (Bogenmaß um seine Achse). */
 	private float drehwinkel(float mx, float my) {
 		Vector3f achse = aktiv.ring().achse();
 		if (Math.abs(achse.z) > FLACH) {
@@ -455,7 +418,6 @@ final class FigurGriffe {
 			letzterWinkel = jetzt;
 			return um > Math.PI ? um - 2 * (float) Math.PI : um < -Math.PI ? um + 2 * (float) Math.PI : um;
 		}
-		// von der Kante gesehen: entlang der Linie, gemessen an der Stelle, die dem Betrachter am nächsten ist
 		Vector3f tangente = new Vector3f(achse).cross(zumBetrachter(achse).mul(radius()));
 		float l = tangente.x * tangente.x + tangente.y * tangente.y;
 		float jetzt = ((mx - startX) * tangente.x + (my - startY) * tangente.y) / l, um = jetzt - letzterWinkel;
@@ -467,9 +429,6 @@ final class FigurGriffe {
 		return Math.round(wert / stufe) * stufe;
 	}
 
-	// ================================================================ Tasten und Ende
-
-	/** Läuft ein Zug, der mit einer Taste begonnen wurde? */
 	boolean perTaste() {
 		return aktiv != null && perTaste;
 	}
@@ -478,19 +437,16 @@ final class FigurGriffe {
 		return aktiv != null;
 	}
 
-	/** Zug beenden und behalten. */
 	void fertig() {
 		aktiv = null;
 	}
 
-	/** Zug beenden und alles so lassen wie vorher. */
 	void abbrechen() {
 		boolean zurueck = aktiv != null && aktiv.teil() != null && bewegt;
 		aktiv = null;
 		if (zurueck) entwurf.verwirf();
 	}
 
-	/** Tasten wie in Blender: G greift, R dreht, X/Y/Z wählen die Achse, 1/3/7 (Ziffernblock) die Ansicht. */
 	boolean taste(String taste) {
 		if (b <= 0 || aktiv != null && !perTaste) return false;
 		Teil teil = entwurf.teil();
@@ -519,7 +475,6 @@ final class FigurGriffe {
 		return true;
 	}
 
-	/** G: bei Armen und Beinen die Hand oder den Fuß greifen, sonst das Teil am Ende. */
 	private static Griff griffG(Teil teil) {
 		for (Teil glied : GLIEDER) if (teil == glied) return new Griff(Art.GREIFEN, teil, null, 0);
 		return new Griff(Art.ZIEHEN, teil, null, Skelett.ende(teil));

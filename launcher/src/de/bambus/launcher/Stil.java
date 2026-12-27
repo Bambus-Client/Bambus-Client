@@ -4,10 +4,8 @@ import java.awt.Color;
 import java.util.List;
 import java.util.Properties;
 
-/** Ein Style des Launchers: Hintergrund, Farbe, SPIELEN-Knopf und Ecken unter einem Namen. */
 final class Stil {
 
-	/** Fertige Styles, die immer da sind. */
 	static final Stil[] FERTIG = {
 			new Stil("Bambus", "bambuswald", 0, "", "glas", false),
 			new Stil("Ozean", "partikel", 1, "", "glas", false),
@@ -24,7 +22,6 @@ final class Stil {
 	final int thema;
 	final boolean kantig;
 
-	/** @param eigeneFarben die drei selbst gemischten Farben („RRGGBB,RRGGBB,RRGGBB“) – nur beim Thema EIGEN wichtig */
 	Stil(String name, String hintergrund, int thema, String eigeneFarben, String spielKnopf, boolean kantig) {
 		this.name = name;
 		this.hintergrund = hintergrund;
@@ -34,7 +31,6 @@ final class Stil {
 		this.kantig = kantig;
 	}
 
-	/** Haupt-, Akzent- und zweite Akzentfarbe. */
 	Color[] farben() {
 		if (thema != NeonUI.EIGEN) return NeonUI.themaFarben(thema);
 		String[] f = eigeneFarben.split(",");
@@ -43,7 +39,7 @@ final class Stil {
 
 	boolean gleicht(Stil s) {
 		return hintergrund.equals(s.hintergrund) && thema == s.thema && (thema != NeonUI.EIGEN || eigeneFarben.equals(s.eigeneFarben))
-				&& (!NeonUI.neu || spielKnopf.equals(s.spielKnopf) && kantig == s.kantig);   // Klassisch kennt nur einen Knopf und eine Eckenform
+				&& (!NeonUI.neu || spielKnopf.equals(s.spielKnopf) && kantig == s.kantig);
 	}
 
 	static void speichere(Properties p, List<Stil> stile) {

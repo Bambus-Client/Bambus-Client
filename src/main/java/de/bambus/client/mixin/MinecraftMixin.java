@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-/** Hauptmenü, Serverliste und Pause-Menü durch die Bambus-Versionen ersetzen (abschaltbar im Mod-Menü). */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
 
@@ -29,7 +28,6 @@ public abstract class MinecraftMixin {
 				return new BambusServerScreen(((JoinMultiplayerScreenAccessor) screen).bambus$lastScreen());
 			}
 		}
-		// Hauptmenü sofort ersetzen – sonst blitzt erst das Minecraft-Menü auf
 		if (screen != null && screen.getClass() == TitleScreen.class && BambusClient.config != null
 				&& BambusClient.config.bambusHauptmenue && !BambusTitelScreen.vanillaGewuenscht) {
 			return BambusClient.config.neuesDesign ? new BambusTitelScreen() : new KlassischerTitelScreen();

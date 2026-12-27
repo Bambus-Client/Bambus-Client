@@ -3,10 +3,6 @@ package de.bambus.client.screen;
 import de.bambus.client.BambusClient;
 import de.bambus.client.Farben;
 
-/**
- * Aussehen der Bambus-Menüs (Mod-Menü, Garderobe, Serverauswahl …) – einstellbar unter Mehr → DESIGN.
- * Das HUD im Spiel bleibt davon unberührt: Es setzt mit {@link Farben#themaAnwenden} immer die Bambus-Farben.
- */
 public enum MenüStil {
 	BAMBUS("bambus", "Bambus", "Neon mit Leuchten und Sci-Fi-Ecken"),
 	CLEAN("clean", "Clean", "Schlicht, weich gerundet, ohne Leuchten"),
@@ -20,7 +16,6 @@ public enum MenüStil {
 		this.beschreibung = beschreibung;
 	}
 
-	/** Stil, mit dem gerade gezeichnet wird (wird pro Bild von {@link #anwenden()} gesetzt). */
 	private static MenüStil aktiv = BAMBUS;
 
 	public static boolean bambus() {
@@ -45,23 +40,20 @@ public enum MenüStil {
 		return alle[Math.floorMod(ordinal() + richtung, alle.length)];
 	}
 
-	/** Am Anfang jedes Menü-Bildes: Farbthema und danach die Flächen und Akzente des Stils setzen. */
 	public static void anwenden() {
 		anwenden(von(BambusClient.config.menueStil));
 	}
 
-	/** Wie {@link #anwenden()}, aber mit festem Stil – für Fenster mit eigenem Aussehen (danach wieder {@link #anwenden()}). */
 	public static void anwenden(MenüStil stil) {
-		Farben.themaAnwenden(BambusClient.config.thema);   // setzt auch die Bambus-Flächen zurück
+		Farben.themaAnwenden(BambusClient.config.thema);
 		aktiv = stil;
 		switch (aktiv) {
 			case CLEAN -> {
 				int thema = Farben.NEON;
-				Farben.NEON = 0xFFF1F4F8;                          // ruhiges Weiß als Hauptfarbe
-				Farben.NEON_CYAN = Farben.mische(thema, 0xFFFFFFFF, 0.35f);   // Thema nur als sanfter Akzent
+				Farben.NEON = 0xFFF1F4F8;
+				Farben.NEON_CYAN = Farben.mische(thema, 0xFFFFFFFF, 0.35f);
 				Farben.NEON_PINK = Farben.mische(Farben.NEON_PINK, 0xFFFFFFFF, 0.35f);
 				Farben.GRUEN = Farben.NEON;
-				// durchsichtig wie Glas: das Spiel scheint durch
 				Farben.HINTERGRUND = 0x4D000000;
 				Farben.PANEL = 0xB3141619;
 				Farben.KARTE = 0x99262A30;

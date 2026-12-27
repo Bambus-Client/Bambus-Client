@@ -21,11 +21,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Garderobe: links die Bühne mit deiner Figur ({@link KosmetikBuehne}), rechts Reiter und Karten ({@link KosmetikKarte}).
- * Zeigen auf eine Karte probiert das Stück an, ein Klick zieht es an. Gesperrte Stücke bleiben zur Anprobe an der Figur,
- * bis du sie freischaltest oder etwas anderes wählst.
- */
 final class SeiteKosmetik extends JPanel {
 
 	static final int CAPES = 0, FLUEGEL = 1, PARTIKEL = 2, HUETE = 3, KILL = 4, SPUR = 5;
@@ -36,7 +31,6 @@ final class SeiteKosmetik extends JPanel {
 	private static final int R_X = X + BUEHNE_B + 18, R_B = BambusLauncher.SEITE_B - BUEHNE_B - 18;
 	private static final int REITER_H = 58, KARTEN_Y = OBEN + REITER_H + 44, SPALTEN = 4, ABSTAND = 10, LEISTE = 10;
 
-	/** Namen der Arten für das Quest-System (Preise und Start-Set). */
 	private static final String[] ART_NAMEN = {"cape", "fluegel", "partikel", "hut", "killeffekt", "spur"};
 	private static final String[] REITER = {"Umhänge", "Flügel", "Partikel", "Hüte", "Kills", "Pfeile"};
 	private static final String[] LEER = {"Kein Umhang", "Keine Flügel", "Keine Partikel", "Kein Hut", "Kein Effekt", "Keine Spur"};
@@ -59,7 +53,6 @@ final class SeiteKosmetik extends JPanel {
 	private boolean skinSchmal;
 	private int art = CAPES;
 	private int freigeschaltet;
-	/** Gerade angezeigtes bzw. zur Anprobe angeklicktes Stück der offenen Art (null = nichts). */
 	private String zeigerId, anprobeId;
 
 	SeiteKosmetik(BambusLauncher l) {
@@ -107,7 +100,7 @@ final class SeiteKosmetik extends JPanel {
 		}
 		for (String[] f : ClientEinstellungen.FLUEGEL) {
 			merke(fluegelBilder, f[0], "/fluegel/" + f[0] + ".png");
-			merke(fluegelBlockBilder, f[0], "/fluegel/" + f[0] + "_block.png");   // grobe Pixel für den Blockbench-Stil
+			merke(fluegelBlockBilder, f[0], "/fluegel/" + f[0] + "_block.png");
 		}
 	}
 
@@ -115,8 +108,6 @@ final class SeiteKosmetik extends JPanel {
 		Image b = BambusLauncher.bild(pfad);
 		if (b instanceof BufferedImage) ziel.put(id, (BufferedImage) b);
 	}
-
-	// ================================================================== Skin
 
 	private void startSkin() {
 		SkinLader.Skin cache = skinLader.ausCache();
@@ -141,7 +132,6 @@ final class SeiteKosmetik extends JPanel {
 		t.start();
 	}
 
-	/** Auch von der Willkommens-Seite genutzt. */
 	void ladeSkin(String name) {
 		buehne.setzeName(name);
 		if (name.isEmpty()) {
@@ -171,7 +161,6 @@ final class SeiteKosmetik extends JPanel {
 		repaint();
 	}
 
-	/** Eigene Capes/Flügel neu einlesen (Bilder für Kacheln und 3D-Vorschau). */
 	private void ladeEigene() {
 		bilder.vergissEigene();
 		capeBilder.keySet().removeIf(EigeneKosmetik::istEigen);
@@ -205,7 +194,7 @@ final class SeiteKosmetik extends JPanel {
 				l.client.setzeFluegel(ergebnis[1]);
 			}
 			baueKarten();
-			SwingUtilities.invokeLater(() -> SanftScroll.zu(rollen, karten.getHeight()));   // unten liegt die neue Kosmetik
+			SwingUtilities.invokeLater(() -> SanftScroll.zu(rollen, karten.getHeight()));
 			aktualisiereModell();
 			buehne.drehZu(Math.PI * 0.85);
 		}).setVisible(true);
@@ -238,13 +227,10 @@ final class SeiteKosmetik extends JPanel {
 		}
 	}
 
-	// ================================================================ Auswahl
-
 	int art() {
 		return art;
 	}
 
-	/** Das Bild eines Umhangs oder Flügels – bei Flügeln im gewählten Stil. */
 	BufferedImage textur(int art, String id) {
 		if (art == CAPES) return capeBilder.get(id);
 		return blockStil() && fluegelBlockBilder.containsKey(id) ? fluegelBlockBilder.get(id) : fluegelBilder.get(id);
@@ -266,7 +252,6 @@ final class SeiteKosmetik extends JPanel {
 		return l.fortschritt.preisKosmetik(ART_NAMEN[art], id);
 	}
 
-	/** Was die Figur bei dieser Art gerade zeigt: das Stück unter der Maus, die Anprobe oder das angezogene. */
 	String sichtbar(int art) {
 		if (art == this.art && zeigerId != null) return zeigerId;
 		if (art == this.art && anprobeId != null) return anprobeId;
@@ -313,7 +298,6 @@ final class SeiteKosmetik extends JPanel {
 		stilBlock.an = blockStil();
 	}
 
-	/** Die Maus steht auf dieser Karte (null = auf keiner). */
 	void zeigeAuf(String id) {
 		zeigerId = id;
 		aktualisiereModell();
@@ -339,7 +323,6 @@ final class SeiteKosmetik extends JPanel {
 		dreheZurArt(id);
 	}
 
-	/** Umhang und Flügel sieht man von hinten, Hüte von vorn. */
 	private void dreheZurArt(String id) {
 		if (ClientEinstellungen.AUS.equals(id)) return;
 		if (art == CAPES || art == FLUEGEL) buehne.drehZu(Math.PI * 0.85);
@@ -366,7 +349,6 @@ final class SeiteKosmetik extends JPanel {
 		bieteAn();
 	}
 
-	/** Schaltet das anprobierte Stück mit Blättern frei und zieht es an. */
 	void schalteFrei() {
 		String id = anprobeId;
 		int preis = preis(id);
@@ -400,9 +382,6 @@ final class SeiteKosmetik extends JPanel {
 		return NeonUI.NEON;
 	}
 
-	// ================================================================ Karten
-
-	/** Karten neu aufbauen – z. B. nachdem im Shop etwas freigeschaltet wurde. */
 	void ladeKacheln() {
 		vergissAnprobe();
 		aktualisiereModell();
@@ -454,8 +433,6 @@ final class SeiteKosmetik extends JPanel {
 		repaint();
 	}
 
-	// ================================================================ Zeichnen
-
 	@Override
 	protected void paintComponent(Graphics graphics) {
 		Graphics2D g = NeonUI.glatt(graphics);
@@ -470,9 +447,6 @@ final class SeiteKosmetik extends JPanel {
 		g.dispose();
 	}
 
-	// ================================================================ Bauteile
-
-	/** Reiter mit Symbol und Name; ein Punkt zeigt, dass du etwas aus dieser Art trägst. */
 	private final class Reiter extends JComponent {
 		private final int nummer;
 		private boolean ueber;
@@ -514,7 +488,6 @@ final class SeiteKosmetik extends JPanel {
 		}
 	}
 
-	/** Kleiner Textknopf über den Karten. */
 	private static final class TextKnopf extends JComponent {
 		private final String text;
 		private boolean ueber, an;

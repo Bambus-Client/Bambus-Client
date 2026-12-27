@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Zeigt nach jedem Treffer, ob vorher ein Sprint-Reset (W-Tap, S-Tap) gemacht wurde. */
 public class TapModul extends TextModul {
 
 	private final Option ohneReset = option("ohnereset", "Auch „Kein Reset“ zeigen", true);

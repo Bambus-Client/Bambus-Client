@@ -10,10 +10,9 @@ import java.awt.RenderingHints;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 
-/** Animierte Hintergründe für den Launcher (in den Einstellungen wählbar). */
 final class Hintergründe {
 
-	static final String[][] ARTEN = {   // {id, Name}
+	static final String[][] ARTEN = {
 			{"bambuswald", "BAMBUSWALD"},
 			{"gitter", "GITTER"},
 			{"partikel", "PARTIKEL"},
@@ -23,21 +22,17 @@ final class Hintergründe {
 			{"bild", "EIGENES BILD"},
 	};
 
-	/** Name der Bilddatei im config-Ordner – Launcher und Mod nutzen dieselbe. */
 	static final String BILD_DATEI = "bambus-hintergrund.png";
 
 	private static BufferedImage eigenes;
-	/** Das Fenster wird gerade größer oder kleiner gezogen: nicht für jede Zwischengröße ein fertiges Bild rechnen. */
 	static boolean schnell;
 
 	static boolean hatBild() { return eigenes != null; }
 
-	/** Eigenes Hintergrundbild setzen (null = keins). */
 	static void setzeBild(BufferedImage bild) {
 		eigenes = bild;
 	}
 
-	/** Lädt das eigene Hintergrundbild aus dem config-Ordner, falls vorhanden. */
 	static void ladeBild(java.nio.file.Path spielOrdner) {
 		try {
 			java.nio.file.Path p = spielOrdner.resolve("config").resolve(BILD_DATEI);
@@ -48,7 +43,7 @@ final class Hintergründe {
 	}
 
 	private static final int ANZAHL = 46;
-	private static final float[][] PUNKTE = new float[ANZAHL][4];   // x, y (0..1), Tempo, Größe
+	private static final float[][] PUNKTE = new float[ANZAHL][4];
 
 	static {
 		java.util.Random r = new java.util.Random(7);
@@ -62,9 +57,8 @@ final class Hintergründe {
 
 	private Hintergründe() {}
 
-	/** Wie {@link #zeichne}, aber als einzelnes Bild in anderen Farben (für Vorschauen). */
 	static void standbild(Graphics2D g, String art, Color[] farben, int b, int h) {
-		auroraStand = 0;   // das gemerkte Polarlicht hat die Farben des Fensters
+		auroraStand = 0;
 		NeonUI.mitFarben(farben, () -> zeichne(g, art, 0, 0, b, h));
 		auroraStand = 0;
 	}
@@ -82,19 +76,10 @@ final class Hintergründe {
 		}
 	}
 
-	/**
-	 * Eigenes Bild: füllt die Fläche ganz aus (Seitenverhältnis bleibt, Überstand wird abgeschnitten)
-	 * und wird abgedunkelt, damit die Schrift darüber gut lesbar bleibt.
-	 */
 	private static BufferedImage waldQuelle;
 	private static boolean waldGeladen;
-	/** Fertig skalierte Fassungen je Größe (Fenster und kleine Vorschauen). */
 	private static final java.util.Map<Long, BufferedImage> WALD = new java.util.HashMap<>();
 
-	/**
-	 * Bambuswald: dieselbe Aufnahme wie im Hauptmenü im Spiel (zwei Seiten des Panoramas nebeneinander).
-	 * Wird einmal pro Fenstergröße fertig skaliert und abgedunkelt, danach nur noch kopiert.
-	 */
 	private static boolean wald(Graphics2D g, int x, int y, int b, int h) {
 		if (!waldGeladen) {
 			waldGeladen = true;
@@ -110,7 +95,7 @@ final class Hintergründe {
 			waldBild(g, i, x, y, b, h);
 			return true;
 		}
-		double fein = Math.max(1, g.getTransform().getScaleX());   // Vollbild und hochauflösende Bildschirme: auch dort scharf
+		double fein = Math.max(1, g.getTransform().getScaleX());
 		int pb = (int) Math.ceil(b * fein), ph = (int) Math.ceil(h * fein);
 		long groesse = ((long) pb << 32) | ph;
 		BufferedImage fertig = WALD.get(groesse);
@@ -133,7 +118,7 @@ final class Hintergründe {
 		double s = Math.max(b / (double) i.getWidth(), h / (double) i.getHeight());
 		int zb = (int) Math.ceil(i.getWidth() * s), zh = (int) Math.ceil(i.getHeight() * s);
 		g.drawImage(i, x + (b - zb) / 2, y + (h - zh) / 2, zb, zh, null);
-		g.setPaint(new GradientPaint(x, y, new Color(4, 10, 8, 80), x, y + h, new Color(4, 10, 8, 110)));   // Schrift bleibt lesbar
+		g.setPaint(new GradientPaint(x, y, new Color(4, 10, 8, 80), x, y + h, new Color(4, 10, 8, 110)));
 		g.fillRect(x, y, b, h);
 	}
 
@@ -148,7 +133,7 @@ final class Hintergründe {
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 		g.drawImage(i, x + (b - zb) / 2, y + (h - zh) / 2, zb, zh, null);
 		if (vorher != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, vorher);
-		g.setColor(new Color(5, 7, 13, 105));        // abdunkeln, damit die Schrift lesbar bleibt
+		g.setColor(new Color(5, 7, 13, 105));
 		g.fillRect(x, y, b, h);
 		g.setPaint(new GradientPaint(x, y, new Color(5, 7, 13, 40), x, y + h, new Color(5, 7, 13, 135)));
 		g.fillRect(x, y, b, h);
@@ -156,7 +141,6 @@ final class Hintergründe {
 		return true;
 	}
 
-	/** Leuchtende Punkte steigen langsam auf; nahe Punkte verbinden sich mit Linien. */
 	private static void partikel(Graphics2D g, int x, int y, int b, int h, double t) {
 		NeonUI.gitter(g, x, y, b, h, 28, new Color(255, 255, 255, 4));
 		float[][] pos = new float[ANZAHL][2];
@@ -189,11 +173,9 @@ final class Hintergründe {
 		}
 	}
 
-	/** Perspektiv-Gitter, das auf dich zufährt, mit leuchtendem Horizont. */
 	private static void synthwave(Graphics2D g, int x, int y, int b, int h, double t) {
 		int horizont = y + (int) (h * 0.58);
 		int mitte = x + b / 2;
-		// Sonne
 		int r = (int) (h * 0.2);
 		g.setPaint(new GradientPaint(0, horizont - 2 * r, NeonUI.alpha(new Color(0xFFC846), 60), 0, horizont, NeonUI.alpha(NeonUI.PINK, 50)));
 		g.fillOval(mitte - r, horizont - 2 * r + r / 3, 2 * r, 2 * r);
@@ -203,17 +185,14 @@ final class Hintergründe {
 			g.fillRect(mitte - r, sy, 2 * r, 2 + i / 2);
 		}
 		g.fillRect(x, horizont, b, h);
-		// Horizont-Leuchten
 		g.setPaint(new GradientPaint(0, horizont - 40, NeonUI.alpha(NeonUI.PINK, 0), 0, horizont, NeonUI.alpha(NeonUI.PINK, 70)));
 		g.fillRect(x, horizont - 40, b, 40);
-		// Längslinien
 		g.setStroke(new BasicStroke(1.2f));
 		for (int i = -14; i <= 14; i++) {
 			int unten = mitte + i * b / 9;
 			g.setColor(NeonUI.alpha(NeonUI.PINK, 70 - Math.abs(i) * 3));
 			g.drawLine(mitte + i * 12, horizont, unten, y + h);
 		}
-		// Querlinien, die näherkommen
 		double phase = (t * 0.6) % 1.0;
 		for (int i = 0; i < 14; i++) {
 			double k = (i + phase) / 14.0;
@@ -223,18 +202,13 @@ final class Hintergründe {
 		}
 	}
 
-	// Zwischenbilder: das Eckenlicht ändert sich nie (nur bei neuer Größe/Farbe), die Aurora nur langsam
 	private static BufferedImage lichtBild;
 	private static long lichtSchluessel;
 	private static BufferedImage auroraKlein;
 	private static BufferedImage auroraVoll;
 	private static long auroraStand;
-	private static final long AURORA_MS = 66;   // Bänder 15-mal pro Sekunde erneuern – sie wogen ohnehin langsam
+	private static final long AURORA_MS = 66;
 
-	/**
-	 * Weiche Nordlicht-Bänder, die langsam wogen. Die Bänder sind ohnehin weich – darum in halber Auflösung
-	 * malen, weich hochskalieren und nur 15-mal pro Sekunde erneuern; jedes Bild kopiert nur das fertige Bild.
-	 */
 	private static void aurora(Graphics2D g, int x, int y, int b, int h, double t) {
 		NeonUI.gitter(g, x, y, b, h, 28, new Color(255, 255, 255, 3));
 		if (b <= 0 || h <= 0) return;
@@ -244,7 +218,6 @@ final class Hintergründe {
 			auroraStand = jetzt;
 		}
 		g.drawImage(auroraVoll, x, y, null);
-		// funkelnde Sterne (scharf, in voller Auflösung)
 		for (int i = 0; i < 40; i++) {
 			float sx = PUNKTE[i][0] * b, sy = PUNKTE[i][1] * h * 0.5f;
 			int al = (int) (60 + 60 * Math.sin(t * 2 + i));
@@ -270,7 +243,7 @@ final class Hintergründe {
 		auroraBaender(k, b, h, t);
 		k.dispose();
 		Graphics2D v = auroraVoll.createGraphics();
-		v.setComposite(AlphaComposite.Src);   // ersetzt das alte Bild komplett
+		v.setComposite(AlphaComposite.Src);
 		v.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 		v.drawImage(auroraKlein, 0, 0, b, h, null);
 		v.dispose();
@@ -283,7 +256,7 @@ final class Hintergründe {
 			Path2D.Float p = new Path2D.Float();
 			float basis = y + h * (0.28f + band * 0.14f);
 			p.moveTo(x, y + h);
-			for (int px = 0; px < b + 16; px += 16) {   // bis über den Rand hinaus
+			for (int px = 0; px < b + 16; px += 16) {
 				double w = Math.sin(px / 170.0 + t * (0.35 + band * 0.12) + band * 2) * 34
 						+ Math.sin(px / 61.0 - t * 0.7 + band) * 12;
 				p.lineTo(x + px, basis + (float) w);
@@ -297,7 +270,6 @@ final class Hintergründe {
 		}
 	}
 
-	/** Neonfarbene Zeichen-Spuren regnen herunter. */
 	private static void datenregen(Graphics2D g, int x, int y, int b, int h, double t) {
 		int spalte = 22;
 		g.setFont(NeonUI.mono(12));
@@ -317,7 +289,6 @@ final class Hintergründe {
 		}
 	}
 
-	/** Für das Licht in den Ecken bei allen Arten – einmal gemalt und danach nur noch als Bild kopiert. */
 	static void eckenLicht(Graphics2D g, int x, int b, int h) {
 		if (b <= 0 || h <= 0) return;
 		long schluessel = ((long) b << 48) ^ ((long) h << 32) ^ (NeonUI.CYAN.getRGB() * 31L + NeonUI.NEON.getRGB());

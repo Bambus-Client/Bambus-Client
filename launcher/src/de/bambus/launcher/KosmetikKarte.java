@@ -15,7 +15,6 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
-/** Ein Kosmetik-Stück als Karte: großes Bild auf farbigem Grund, Name und Zustand. Zeigen probiert es an der Figur an. */
 final class KosmetikKarte extends JComponent {
 
 	static final int HOEHE = 158;
@@ -72,7 +71,7 @@ final class KosmetikKarte extends JComponent {
 
 		g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
 		g.fill(form);
-		if (!aus && !istNeu()) {   // Farbe des Stücks als Licht hinter dem Bild
+		if (!aus && !istNeu()) {
 			g.setPaint(new RadialGradientPaint(mx, BILD_H * 0.55f, b * 0.72f, new float[]{0, 1},
 					new Color[]{NeonUI.alpha(farbe, ueber ? 105 : 70), NeonUI.alpha(farbe, 0)}));
 			g.fill(form);
@@ -136,7 +135,6 @@ final class KosmetikKarte extends JComponent {
 		g.drawString(NeonUI.passend(g, Sprache.t(text), getWidth() - 24), 12, h - 11);
 	}
 
-	/** Preis mit Blatt unten rechts – das Bild bleibt ganz frei. */
 	private void preis(Graphics2D g, int b, int h) {
 		String preis = String.valueOf(seite.preis(id));
 		g.setFont(NeonUI.titel(11));

@@ -1,4 +1,3 @@
-# Eigener Soundtrack für den Bambus-Client-Trailer 3.3 (d-Moll, 150 BPM, 84 s) – dunkel, mit Beat und Drops
 import numpy as np, sys
 from scipy.signal import butter, sosfilt, fftconvolve, lfilter
 from scipy.io import wavfile
@@ -21,7 +20,6 @@ def saw(f,d,det=0.0,ph=0.0): t=t_(d); return 2*((t*f*(1+det)+ph)%1)-1
 def ens(f,d,n=6,spread=0.008): return sum(saw(f,d,spread*(k-(n-1)/2)/((n-1)/2),rng.random()) for k in range(n))/n
 def huelle(d,a,r):
     t=t_(d); return np.minimum(1,t/max(a,1e-4))*np.minimum(1,np.maximum(0,d-t)/max(r,1e-4))
-# ------------------------------------------------------------ Instrumente
 def streicher(noten,d,hell=2200,a=0.6):
     t=t_(d); x=sum(ens(hz(n),d)*(1+0.004*np.sin(2*np.pi*5.5*t)) for n in noten)/len(noten)
     return lp(x,hell)*huelle(d,a,0.5)
@@ -95,16 +93,14 @@ def akkord_kl(noten,start,d=2.0,vel=0.8,gain=0.3,spur=None,arp=0.0):
         orch.add(x,start+i*arp,gain,pan); hall.add(x,start+i*arp,gain*0.55)
 def blech(noten,d=0.6):
     x=sum(horn(n,d,0.02) for n in noten)/len(noten); return np.tanh(x*2.2)
-def lauf(start,von,anzahl,schritt=0.0625,gain=0.12):   # Streicher-Lauf nach oben (D-Dur-Tonleiter)
+def lauf(start,von,anzahl,schritt=0.0625,gain=0.12):
     skala=[0,2,4,5,7,9,11]
     for i in range(anzahl):
         n=von+12*(i//7)+skala[i%7]; s=ens(hz(n),0.12,3,0.006)*np.exp(-t_(0.12)*8)
         orch.add(lp(s,4000),start+i*schritt,gain*(0.5+0.5*i/anzahl)); hall.add(lp(s,4000),start+i*schritt,gain*0.4)
-# ------------------------------------------------------------ Harmonie (D – A – Hm – G)
 D_,A_,Hm,G_=[62,66,69],[61,64,69],[59,62,66],[59,62,67]
 EB_=[38,33,35,31]
 ACC=[D_,A_,Hm,G_]; BASS=[50,45,47,43]
-# Eigene Melodie: (Achtel im 4-Takt-Block, Note, Länge in Achteln)
 MEL=[(0,66,2),(2,69,2),(4,74,3),(7,73,1),(8,76,4),(12,73,2),(14,69,2),
      (16,74,2),(18,71,1),(19,73,1),(20,74,2),(22,78,2),(24,79,3),(27,78,1),(28,76,4)]
 duck=np.ones(N)
@@ -142,10 +138,10 @@ def block(von,bis,REF=16.0,gitarre=False,melodie='floete',drums_art='mittel',piz
         orch.add(streicher([bs],BAR+0.05,500,0.05),t,0.35)
         if chorus: hall.add(chor(ac,BAR),t,0.45); orch.add(chor(ac,BAR),t,0.12)
         if klav:
-            if klav=='arp':   # schnelle Sechzehntel-Arpeggios
+            if klav=='arp':
                 muster=[ac[0],ac[1],ac[2],ac[1]+12,ac[2]+12,ac[1]+12,ac[2],ac[1]]
                 for e in range(16): akkord_kl([muster[e%8]],t+e*B/4,0.6,0.5+0.15*(e%4==0),0.17)
-            else:            # wuchtige Oktav-Akkorde im Drop
+            else:
                 for e in range(8):
                     v=0.95 if e%2==0 else 0.75
                     akkord_kl([bs-12,bs]+ ([n+12 for n in ac] if e%2==0 else ac),t+e*B/2,0.6,v,0.15)
@@ -204,9 +200,7 @@ def sweep(noten,d,von=250,bis=9000):
         p=k/len(x); out[k:k+seg]=lp(x[k:k+seg],von*(bis/von)**p)
     return out*np.minimum(1,t_(d)/0.3)
 
-# ============================================================ NEUE INSTRUMENTE
 def gitarre(noten,d,mute=True):
-    """Verzerrte Powerchord-Gitarre (palm-muted = kurz und dumpf)."""
     t=t_(d); x=sum(saw(hz(n),d,0.003*k,rng.random()) for k,n in enumerate(noten))/len(noten)
     x=x+0.6*sum(np.sign(np.sin(2*np.pi*hz(n)*1.002*t)) for n in noten)/len(noten)
     x=np.tanh(lp(x,3200 if not mute else 1800)*6)
@@ -214,7 +208,6 @@ def gitarre(noten,d,mute=True):
     env=np.exp(-t*(14 if mute else 1.6))*np.minimum(1,t/0.003)
     return x*env*np.minimum(1,np.maximum(0,d-t)/0.02)
 def gitarren_chugs(t0,bs,gain=0.2):
-    """Achtel-Chugs mit Akzenten – bringt den Schwung."""
     muster=[1,0,1,1,0,1,1,1, 1,0,1,1,0,1,1,1]
     for e in range(16):
         if not muster[e]: continue
@@ -222,14 +215,12 @@ def gitarren_chugs(t0,bs,gain=0.2):
         x=gitarre([n,n+7],0.1); akz=1.0 if e%4==0 else 0.7
         orch.add(x,t0+e*B/4,gain*akz,-0.55); orch.add(x,t0+e*B/4+0.012,gain*akz*0.9,0.55)
 def braam(noten,d=1.5,st=1.0):
-    """Tiefer, verzerrter Blechbläser-Stoß (Trailer-BRAAM)."""
     t=t_(d); x=sum(ens(hz(n),d,6,0.012) for n in noten)/len(noten)
     f=np.zeros(len(t)); seg=512
     for k in range(0,len(t),seg):
         tt=k/SR; cut=300+2600*np.exp(-tt*2.5)*min(1,tt/0.06+0.2); f[k:k+seg]=lp(x[k:k+seg],cut)
     return np.tanh(f*3.5*st)*huelle(d,0.03,0.6)
 def stoss(noten,d=0.35):
-    """Kurzer Orchester-Hit: Blech + Streicher."""
     x=blech(noten,d)+0.6*lp(sum(ens(hz(n+12),d,5,0.008) for n in noten)/len(noten),5000)*np.exp(-t_(d)*6)
     return x*huelle(d,0.005,0.08)
 def holzblock(): t=t_(0.06); return np.sin(2*np.pi*1800*t)*np.exp(-t*90)+0.3*bp(rng.standard_normal(len(t)),2500,6000)*np.exp(-t*120)
@@ -247,40 +238,36 @@ def lead_takt(t,ref,gain=0.22,okt=12):
             orch.add(x,st2,gain,-0.1); orch.add(x,st2+0.3,gain*0.3,0.4); hall.add(x,st2,gain*1.1)
 
 
-# ============================================================ DUNKEL & BEDROHLICH (d-Moll, tiefe Blechbläser, große Drops)
-# Alle Fis werden zu F und alle H zu B → alles, was vorher in D-Dur stand, klingt jetzt in d-Moll.
-# Das Cis (A-Dur-Akkord) bleibt für die spannungsgeladene Dominante.
 def hz(n):
     k=int(round(n)) % 12
     if k in (6,11): n-=1
     return 440*2**((n-69)/12)
 Bb_,Gm_=[58,62,65],[55,58,62]
 ACC=[D_,Bb_,Gm_,A_]; BASS=[50,46,43,45]; EB_=[38,34,31,33]
-# Eigenes dunkles Thema: Grundton – kleine Terz – Quinte, dann über B und g-Moll zur Dominante A
 MEL=[(0,62,2),(2,62,1),(3,65,1),(4,69,4),
      (8,70,3),(11,69,1),(12,65,4),
      (16,67,2),(18,70,2),(20,74,4),
      (24,73,4),(28,69,4)]
 _braam_hell=braam
-def braam(noten,d=1.5,st=1.0):       # schwerer: tiefe Oktave + Sub darunter
+def braam(noten,d=1.5,st=1.0):
     tief=[n-12 for n in noten if n-12>=24]
     x=_braam_hell(list(noten)+tief,d,st*1.15)
     t=t_(d); s=np.sin(2*np.pi*hz(min(noten)-12 if min(noten)>=36 else min(noten))*t)*huelle(d,0.02,0.8)
     return x*0.85+0.5*s
-def lead_takt(t,ref,gain=0.22,okt=12):            # Thema tief in Posaunen/Hörnern, Streicher eine Oktave darüber
+def lead_takt(t,ref,gain=0.22,okt=12):
     blk=int(round((t-ref)/BAR))%4
     for (ach,n,l) in MEL:
         if blk*8<=ach<(blk+1)*8:
             st2=t+(ach-blk*8)*B/2; d=l*B/2+0.12
             x=lead_ss(n-12+okt-12,d); orch.add(x,st2,gain*1.3,-0.15); hall.add(x,st2,gain*0.8)
             y=blech([n-24+okt-12+12],d); orch.add(y,st2,gain*0.7,0.15)
-def spannung(d=2.0):                  # steigender, sirrender Ton vor einem Drop
+def spannung(d=2.0):
     t=t_(d); f=hz(38)*2**(3*(t/d)**1.6); ph=2*np.pi*np.cumsum(f)/SR
     x=(np.sign(np.sin(ph))*0.3+np.sin(ph*1.003))*(t/d)**2.2
     n=len(x); h=n//2
-    y=np.concatenate([lp(x[:h],900),lp(x[h:],4500)])   # wird heller
+    y=np.concatenate([lp(x[:h],900),lp(x[h:],4500)])
     return y*0.5+riser(d,12000)[:n]*0.5
-def unterdrop(d=2.4):                 # Sub, der nach unten fällt
+def unterdrop(d=2.4):
     t=t_(d); f=70*np.exp(-t*1.2)+28; ph=2*np.pi*np.cumsum(f)/SR
     return np.tanh(np.sin(ph)*2.2)*np.exp(-t*1.1)
 def dunkler_drop(tt,st=1.0,mit_spannung=True):
@@ -290,7 +277,6 @@ def dunkler_drop(tt,st=1.0,mit_spannung=True):
     drums.add(crash(),tt,0.35*st); hall.add(chor([62,65,69],2.4),tt,0.25*st)
 
 
-# Mehr Beat: härterer Kick mit Distortion-Klick und Reese-Bass unter den Sechzehnteln
 _kick_alt=kick
 def kick(st=1.0):
     k=_kick_alt(st); t=t_(len(k)/SR)
@@ -299,25 +285,20 @@ _bass16_alt=t_bass16
 def t_bass16(n,d=0.125):
     t=t_(d); x=saw(hz(n),d,0.0)+saw(hz(n),d,0.012)+saw(hz(n),d,-0.01)
     return np.tanh(lp(x,700)*np.exp(-t*7)*1.6)*0.7+_bass16_alt(n,d)*0.5
-# ============================================================ INTRO 0–16 (epischer)
-# Dunkler Grund: Drone + Sub, Uhr-Ticken treibt von Anfang an
 orch.add(lp(ens(hz(26),16,7,0.01),220)*huelle(16,1.5,1.0),0,0.35)
-for k in range(40):                                   # Holzblock-Ticken in Achteln, ab 3.6 in Sechzehnteln
+for k in range(40):
     tt=0.4+k*0.2
     if tt<3.6: drums.add(holzblock(),tt,0.10+0.04*(k%2==0),(0.4 if k%2 else -0.4))
 for k in range(84):
     tt=3.6+k*0.1
     if tt<12: drums.add(holzblock(),tt,(0.08 if k%2 else 0.13)+0.04*(tt-3.6)/8.4,(0.4 if k%2 else -0.4))
-# Drei BRAAMS (mit Rückwärts-Becken davor)
 for i,(tt,ns) in enumerate(((0.4,[26,38,45]),(2.0,[26,38,46]),(3.6,[26,38,45,50]))):
     if tt>0.6: fx.add(rueckwaerts(0.9),tt-0.9,0.45)
     x=braam([n for n in ns],1.5,1.0+0.25*i); orch.add(x,tt,0.55,-0.15); orch.add(x,tt+0.015,0.5,0.15); hall.add(x,tt,0.35)
     drums.add(sub(36.7,1.6),tt,0.7); drums.add(pauke(55.0,1.2),tt,0.7); drums.add(einschlag(),tt,0.35+0.15*i)
-# Klavier-Motiv: schnelle Sechzehntel ab 0.4, leise -> lauter
 for e in range(32):
     ac=[D_,D_,A_,A_][e//8]; n=[ac[0],ac[1],ac[2],ac[1]+12][e%4]+12
     akkord_kl([n],0.4+e*0.1,0.5,0.45+0.3*e/32,0.12+0.08*e/32)
-# 3.6: Synthwave geht auf – Taikos, Spiccato, halber Beat
 for tb in np.arange(3.6,12.0-1e-6,BAR):
     k=int(round((tb-3.6)/BAR))%4; ac=ACC[k]
     taiko_takt(tb,0.7+0.4*(tb-3.6)/8.4)
@@ -327,40 +308,37 @@ for tb in np.arange(3.6,12.0-1e-6,BAR):
     orch.add(streicher(ac,BAR+0.05,1200+200*k,0.2),tb,0.22); hall.add(streicher(ac,BAR+0.05,1800),tb,0.2)
     for sch in (0,2): kick_bei(tb+sch*B,0.8)
     gitarren_chugs(tb,BASS[k]-12,0.08+0.08*(tb-3.6)/8.4)
-# Text-Slams 4.8 / 5.6 / 6.4: Orchester-Hits
 for tt,ac in ((4.8,Hm),(5.6,G_),(6.4,A_)):
     x=stoss([n-12 for n in ac]+[ac[0]],0.5); orch.add(x,tt,0.45); hall.add(x,tt,0.3)
     drums.add(taiko(55),tt,0.8); drums.add(crash(),tt,0.3); drums.add(sub(hz(ac[0]-36),0.7),tt,0.6)
 fx.add(riser(0.8,9000),7.2,0.35)
-# 8.0–12: Ringe bauen sich auf (8.0/8.8/9.6/10.4) – Blech-Stöße + Chor steigt
 for tt,ac in ((8.0,D_),(8.8,G_),(9.6,Hm),(10.4,A_)):
     x=stoss([n-12 for n in ac]+[ac[0],ac[0]+12],0.6); orch.add(x,tt,0.42); hall.add(x,tt,0.32)
     drums.add(taiko(60),tt,0.7); drums.add(einschlag(),tt,0.2)
 hall.add(chor(D_,3.2),8.0,0.4); hall.add(chor([n+12 for n in A_],3.2),9.6,0.5); hall.add(chor([n+12 for n in A_]+[81],1.6),10.4,0.5)
-for k in range(16):                                   # Four-on-the-floor ab 8.0
+for k in range(16):
     tt=8.0+k*B; kick_bei(tt,0.9+0.4*k/16)
     drums.add(t_ohat(),tt+B/2,0.08+0.1*k/16)
-for k in range(6):                                    # Blitze ab 9.6: Zap + Tom auf jedem Schlag
+for k in range(6):
     tt=9.6+k*B; fx.add(zap(0.18),tt,0.3,(rng.random()-.5)); drums.add(tom(90+k*12),tt,0.4)
 rz=10.4
 for d in [0.2]*4+[0.1]*8:
     if rz<11.95: drums.add(snare(),rz,0.18+0.45*(rz-10.4)/1.6); hall.add(snare(),rz,0.08)
     rz+=d
 lauf(11.2,62,16,0.05,0.15); fx.add(riser(3.6,14000),8.4,0.5); fx.add(rueckwaerts(1.0),11.0,0.6)
-# 12.0: EINSCHLAG + Fanfare
 drums.add(einschlag(),12.0,1.0); hall.add(einschlag(),12.0,0.5); drums.add(sub(36.7,2.0),12.0,0.9)
 x=braam([26,38,45,50,57],2.0,1.4); orch.add(x,12.0,0.5); hall.add(x,12.0,0.35)
 for tt,ac,d in ((12.0,D_,1.65),(13.6,G_,0.85),(14.4,A_,0.65),(15.0,A_,0.6)):
     orch.add(streicher(ac+[ac[0]+12],d,3200,0.03),tt,0.35); hall.add(chor(ac+[ac[0]+12],d),tt,0.6)
-for i in range(6):                                    # Buchstaben B-A-M-B-U-S: Toms + Pauke
+for i in range(6):
     tt=12.4+i*0.2; drums.add(tom(140-i*12),tt,0.55); drums.add(pauke(55.0,0.6),tt,0.35)
-drums.add(einschlag(),13.6,0.6); drums.add(crash(),13.6,0.4)      # CLIENT
-for (tt,n,d) in ((12.0,74,0.75),(12.8,76,0.35),(13.2,78,0.35),(13.6,79,0.75),(14.4,81,0.55),(15.0,78,0.55)):   # Fanfare
+drums.add(einschlag(),13.6,0.6); drums.add(crash(),13.6,0.4)
+for (tt,n,d) in ((12.0,74,0.75),(12.8,76,0.35),(13.2,78,0.35),(13.6,79,0.75),(14.4,81,0.55),(15.0,78,0.55)):
     orch.add(horn(n-12,d,0.03),tt,0.36); hall.add(horn(n-12,d,0.03),tt,0.28)
     orch.add(lead_ss(n,d),tt,0.12)
 for (tt,ns) in ((12.0,[38,50,62,66,69,74]),(13.6,[31,43,62,67,71,79]),(14.4,[33,45,61,64,69,81])):
     akkord_kl(ns,tt,1.2,1.0,0.22)
-for k in range(9):                                    # treibende Achtel bis zum Drop
+for k in range(9):
     tt=12.0+k*B
     if tt<15.0: kick_bei(tt,1.1); drums.add(t_ohat(),tt+B/2,0.15)
 for e in range(30):
@@ -371,13 +349,11 @@ fx.add(riser(1.0,15000),14.6,0.5); fx.add(rueckwaerts(0.9),14.7,0.65)
 rz=15.0
 for d in [0.1]*6: drums.add(snare(),rz,0.4); rz+=d
 
-# ============================================================ DROP 16–22 (Kinetik, ein Wort pro Schlag)
 drums.add(einschlag(),16.0,1.0); hall.add(einschlag(),16.0,0.5); drums.add(sub(36.7,1.6),16.0,0.8)
 block(16,22,REF=16.0,gitarre=0.22,melodie='klavier',drums_art='treibend',pizzicato=False,ostinato=True,horn_mel=True,chorus=True,klav='hammer',blechstoss=True)
 for tb in np.arange(16,22-1e-6,BAR): lead_takt(tb,16.0,0.16)
-for k in range(6): drums.add(tom(120),16.0+k*B,0.35)   # Wort-Schläge
+for k in range(6): drums.add(tom(120),16.0+k*B,0.35)
 
-# ============================================================ LAUNCHER 22–66
 MARKEN={}
 for z in open(sys.argv[2]):
     tt,nn=z.split(); MARKEN[nn]=float(tt)+24.4
@@ -389,18 +365,17 @@ for tb in np.arange(22,66-1e-6,BAR):
     if tb>=38: taiko_takt(tb,0.45 if tb<54 else 0.7)
     if tb>=38: [drums.add(ride(),tb+k_*B,0.06) for k_ in range(4)]
     if tb>=54: lead_takt(tb,22.0,0.18); treibender_bass(tb,EB_[int(round((tb-22)/BAR))%4],0.2)
-for tb in np.arange(16,66-1e-6,BAR):                   # pumpender Sub-Bass auf den Offbeats – Druck von unten
+for tb in np.arange(16,66-1e-6,BAR):
     bs=BASS[int(round((tb-(16.0 if tb<22 else 22.0))/BAR))%4]
     for sch in range(4):
         tt_=t_(0.19); sb=(np.sin(2*np.pi*hz(bs-12)*tt_)+0.6*np.sin(2*np.pi*hz(bs-24)*tt_))*np.minimum(1,tt_/0.006)*np.minimum(1,(0.19-tt_)/0.03)
         drums.add(np.tanh(sb*1.4),tb+sch*B+B/2,0.6)
-for n_ in ('polarlicht','glut','phoenix','engel','krone','heiligenschein','eigene-fluegel','fps-aus','fps-an'):   # Akzente bei jeder Auswahl
+for n_ in ('polarlicht','glut','phoenix','engel','krone','heiligenschein','eigene-fluegel','fps-aus','fps-an'):
     tt=MARKEN[n_]; orch.add(glocke(86),tt,0.14); hall.add(glocke(86),tt,0.18); drums.add(tom(150),tt,0.25)
 for z in WECHSEL:
     fx.add(whoosh(0.9),z-0.7,0.28); drums.add(crash(),z,0.2); orch.add(stoss([n-12 for n in D_],0.3),z,0.18)
 drums.add(einschlag(),38.0,0.4); drums.add(einschlag(),54.0,0.5); drums.add(einschlag(),MARKEN['fps-an'],0.6); fx.add(riser(1.2,12000),MARKEN['fps-an']-1.2,0.35); fx.add(riser(2.4,12000),51.6,0.35)
 
-# ============================================================ INSTALLATION 66–72
 drums.add(einschlag(),66.0,0.9); drums.add(sub(36.7,1.6),66.0,0.7)
 for k,ac in enumerate([D_,Hm,G_,A_]):
     tt=66+k*BAR
@@ -419,7 +394,6 @@ for d in [0.2]*2+[0.1]*4+[0.05]*8:
 lauf(70.8,62,16,0.05,0.15); fx.add(riser(1.7,15000),70.0,0.55)
 orch.add(sweep([62,66,69,74],1.7,200,9000),70.0,0.35)
 
-# ============================================================ ELEKTRO-OUTRO 72–84
 ELEK=[D_,A_,Hm,G_]; EBASS=[38,33,35,31]
 drums.add(einschlag(),72.0,1.0); hall.add(einschlag(),72.0,0.5)
 def elektro_drop(von,bis,ref,lead=True):
@@ -439,7 +413,7 @@ def elektro_drop(von,bis,ref,lead=True):
         if lead: lead_takt(t,ref,0.26)
         t+=BAR
 elektro_drop(72,76.8,72.0)
-for k,ac in enumerate([D_,A_]):                       # 76.8–79.5: Arp-Aufbau
+for k,ac in enumerate([D_,A_]):
     tt=76.8+k*BAR
     if tt>=79.5: break
     kick_bei(tt,1.0); kick_bei(tt+2*B,1.0)
@@ -453,7 +427,6 @@ for d in [0.2]*2+[0.1]*4+[0.05]*6:
     if rz<79.45: drums.add(snare(),rz,0.2+0.4*(rz-78.3)/1.1); drums.add(kick(0.7),rz,0.2+0.3*(rz-78.3)/1.1)
     rz+=d
 fx.add(riser(2.4,15000),77.1,0.6); fx.add(rueckwaerts(1.0),78.5,0.6)
-# 79.5–82.6: FINAL-DROP
 drums.add(einschlag(),79.5,1.0); hall.add(einschlag(),79.5,0.5); drums.add(crash(),79.5,0.7)
 for sch in range(8):
     tt=79.5+sch*B
@@ -472,18 +445,15 @@ for (tt,n,d) in ((79.5,74,0.4),(79.9,78,0.4),(80.3,81,0.8),(81.1,86,1.2)):
 akkord_kl([26,38,50,57,62,66,69,74],79.5,3.0,1.0,0.14,arp=0.02)
 for x in (82.6,82.85,83.0,83.1,83.35): fx.add(zap(),x,0.3,(rng.random()-.5))
 drums.add(einschlag(),83.55,0.6); drums.add(kick(1.4),83.55,0.8); x=braam([26,38,45],1.2,1.3); orch.add(x,83.55,0.4)
-# ============================================================ DROPS (dunkel, mit Anlauf)
-# Bedrohliches Brummen unter dem Intro: tiefes D + A, langsam pulsierend
 t=t_(15.6); drohne=(np.sin(2*np.pi*hz(26)*t)+0.6*ens(hz(38),15.6,4,0.004)+0.35*ens(hz(45),15.6,4,0.004))
 drohne=lp(drohne,420)*(0.55+0.45*np.sin(2*np.pi*t/1.6)**2)*np.minimum(1,t/2.5)*np.minimum(1,(15.6-t)/0.4)
 orch.add(np.tanh(drohne*1.4),0.0,0.42); hall.add(drohne,0.0,0.12)
-for k in range(int(15.6/0.8)): drums.add(kick(0.9),0.0+k*0.8,0.12+0.22*k/19)   # Herzschlag wird lauter
+for k in range(int(15.6/0.8)): drums.add(kick(0.9),0.0+k*0.8,0.12+0.22*k/19)
 for tt,st,sp in ((16.0,1.0,True),(22.0,1.1,True),(38.0,0.8,False),(54.0,0.85,False),(72.0,1.25,True),(79.5,1.3,True)):
     dunkler_drop(tt,st,sp)
 
-# ============================================================ Mischen
 t=t_(2.2); ir=rng.standard_normal((len(t),2))*np.exp(-t*3.2)[:,None]; ir[:,0]=lp(ir[:,0],6500); ir[:,1]=lp(ir[:,1],6500)
-ir/=np.sqrt((ir**2).sum(0))[None,:]   # Hall normiert: klar statt verwaschen
+ir/=np.sqrt((ir**2).sum(0))[None,:]
 hL=fftconvolve(hall.L,ir[:,0])[:N]; hR=fftconvolve(hall.R,ir[:,1])[:N]
 pause=np.ones(N)
 for a_,e_,gf in ((0.0,3.6,0.7),(3.6,12.0,0.85),(12.0,15.6,0.95),(16.0,22.0,1.1),(22.0,38.0,1.3),(38.0,54.0,1.25),(54.0,66.0,1.3),(66.0,71.72,1.1)): pause[int(a_*SR):int(e_*SR)]=gf

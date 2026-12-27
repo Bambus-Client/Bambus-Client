@@ -6,14 +6,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Quests, Ränge und Shop – die gemeinsame Grundlage für Launcher und Mod.
- * Hier stehen nur Daten und Rechnerei, kein Speichern: der Launcher nutzt Fortschritt,
- * die Mod nutzt Blätter. Punkte heißen „Blätter“ und kosten nie Geld.
- */
 public final class Quests {
 
-	/** {Name, Blätter ab, Farbe}. Der Rang kommt vom insgesamt Gesammelten. */
 	public static final String[][] RAENGE = {
 			{"Bronze", "0", "CD7F32"},
 			{"Silber", "150", "C0C8D4"},
@@ -24,7 +18,6 @@ public final class Quests {
 			{"Legende", "5000", "FF2BD6"},
 	};
 
-	/** Tages-Quests im Launcher: {id, Name, Hinweis, Blätter}. Drei davon gibt es jeden Tag. */
 	public static final String[][] TAGES = {
 			{"garderobe", "Garderobe besuchen", "Öffne die Seite GARDEROBE", "15"},
 			{"cape", "Neuer Umhang", "Zieh einen anderen Umhang an", "20"},
@@ -38,10 +31,6 @@ public final class Quests {
 			{"neu", "Was ist neu?", "Lies die NEUIGKEITEN", "10"},
 	};
 
-	/**
-	 * Herausforderungen im Spiel: {id, Name, Hinweis, Blätter, Ziel}.
-	 * Drei davon sind jeden Tag dran; die Mod erkennt sie selbst und zählt mit.
-	 */
 	public static final String[][] HART = {
 			{"sieg", "Sieger", "Gewinne eine Runde, z. B. Bedwars", "100", "1"},
 			{"mlg_leiter", "Leiter-MLG", "Fang einen Sturz ab 8 Blöcken mit einer Leiter ab", "70", "1"},
@@ -55,7 +44,6 @@ public final class Quests {
 			{"elytra500", "Himmelsstürmer", "Flieg 500 Blöcke mit der Elytra", "60", "500"},
 	};
 
-	/** Erfolge: {id, Name, Hinweis, Blätter}. Gibt es nur einmal. */
 	public static final String[][] ERFOLGE = {
 			{"erstesMal", "Willkommen", "Bambus zum ersten Mal gestartet", "25"},
 			{"woche", "Stammgast", "7 Tage am Stück eingeloggt", "100"},
@@ -69,7 +57,6 @@ public final class Quests {
 			{"drache", "Drachentöter", "Den Enderdrachen besiegt", "150"},
 	};
 
-	/** Shop: {id, Art (cape/partikel), Name, Blätter}. Nur mit Blättern, nie mit Geld. */
 	public static final String[][] SHOP = {
 			{"gold", "cape", "Goldhalm", "250"},
 			{"eis", "cape", "Eiskristall", "400"},
@@ -78,7 +65,6 @@ public final class Quests {
 			{"zauber", "partikel", "Drachenatem", "350"},
 	};
 
-	/** Das Start-Set gehört dir von Anfang an und kostet nie etwas: {Art, id}. */
 	public static final String[][] STARTSET = {
 			{"cape", "bambus"},
 			{"fluegel", "engel_classic"},
@@ -90,13 +76,11 @@ public final class Quests {
 			{"emote", "klatschen"},
 	};
 
-	/** Grundpreis je Art in Blättern; einzelne Stücke im SHOP haben eigene Preise. */
 	private static final String[][] PREISE = {
 			{"cape", "150"}, {"fluegel", "220"}, {"hut", "90"},
 			{"partikel", "110"}, {"spur", "110"}, {"killeffekt", "110"}, {"emote", "120"},
 	};
 
-	/** Emotes mit eigenem Preis – Tänze kosten mehr als Gesten: {id, Blätter}. */
 	public static final String[][] EMOTE_PREISE = {
 			{"salut", "80"}, {"muskeln", "100"}, {"lachen", "100"}, {"facepalm", "100"}, {"sieger", "140"},
 			{"chillen", "150"}, {"hampelmann", "160"}, {"kreisel", "180"}, {"wackler", "220"}, {"welle", "220"},
@@ -107,10 +91,6 @@ public final class Quests {
 			{"rundum", "300"}, {"breakdance", "300"},
 	};
 
-	/**
-	 * Saison-Sets: {id, Name, Monate, Preis, Cape, Flügel, Hut, Partikel}.
-	 * Während der Saison gibt es das ganze Set günstiger; einzeln kann man die Stücke immer kaufen.
-	 */
 	public static final String[][] SAISONS = {
 			{"fruehling", "Frühling", "3,4,5", "400", "polarlicht", "sakura", "katzenohren", "kirsche"},
 			{"sommer", "Sommer", "6,7,8", "400", "sunset", "schmetterling", "partyhut", "herzen"},
@@ -125,7 +105,6 @@ public final class Quests {
 
 	private Quests() {}
 
-	/** Die Auswahl des Tages – überall gleich, weil nur das Datum entscheidet. */
 	public static List<String[]> auswahl(String[][] pool, long tag, int anzahl) {
 		List<String[]> alle = new ArrayList<>(Arrays.asList(pool));
 		Collections.shuffle(alle, new Random(tag * 2654435761L + pool.length));
@@ -145,18 +124,13 @@ public final class Quests {
 
 	public static String rangName(int gesammelt) { return RAENGE[rangNummer(gesammelt)][0]; }
 
-	/**
-	 * Farbe der Blätter je nach Jahreszeit (RGB ohne Alpha): Frühling hellgrün, Sommer sattgrün,
-	 * Herbst golden-orange, Winter eisig hell. Launcher und Spiel zeigen dieselbe.
-	 */
 	public static int blattFarbe(int monat) {
-		if (monat >= 3 && monat <= 5) return 0xC2FF4D;    // Frühling (gelbgrün)
-		if (monat >= 6 && monat <= 8) return 0x3DFF8A;    // Sommer
-		if (monat >= 9 && monat <= 11) return 0xFFAA3D;   // Herbst
-		return 0xCDEBFF;                                  // Winter
+		if (monat >= 3 && monat <= 5) return 0xC2FF4D;
+		if (monat >= 6 && monat <= 8) return 0x3DFF8A;
+		if (monat >= 9 && monat <= 11) return 0xFFAA3D;
+		return 0xCDEBFF;
 	}
 
-	/** true im Winter – dann bekommen die Blätter eine Schneekappe. */
 	public static boolean blattVerschneit(int monat) {
 		return monat == 12 || monat <= 2;
 	}
@@ -165,7 +139,6 @@ public final class Quests {
 		return 0xFF000000 | Integer.parseInt(RAENGE[rangNummer(gesammelt)][2], 16);
 	}
 
-	/** 0..1 bis zum nächsten Rang; 1, wenn der höchste erreicht ist. */
 	public static float rangFortschritt(int gesammelt) {
 		int r = rangNummer(gesammelt);
 		if (r >= RAENGE.length - 1) return 1f;
@@ -173,17 +146,13 @@ public final class Quests {
 		return Math.max(0f, Math.min(1f, (gesammelt - von) / (float) (bis - von)));
 	}
 
-	/** Noch fehlende Blätter bis zum nächsten Rang, oder 0. */
 	public static int bisNaechsterRang(int gesammelt) {
 		int r = rangNummer(gesammelt);
 		return r >= RAENGE.length - 1 ? 0 : Integer.parseInt(RAENGE[r + 1][1]) - gesammelt;
 	}
 
-	/** Gehört das Stück zum Start-Set? Dann ist es immer frei. */
-	/** Minecraft-Namen der Entwickler: Sie haben alle Kosmetik frei (ohne Blätter). */
 	public static final String[] ENTWICKLER = {"bamboocrafter7"};
 
-	/** Ist das ein Entwickler-Konto? Groß-/Kleinschreibung egal. */
 	public static boolean istEntwickler(String minecraftName) {
 		if (minecraftName == null) return false;
 		for (String e : ENTWICKLER) if (e.equalsIgnoreCase(minecraftName.trim())) return true;
@@ -195,7 +164,6 @@ public final class Quests {
 		return false;
 	}
 
-	/** Preis eines Kosmetik-Stücks: eigener Preis aus dem SHOP, sonst der Grundpreis seiner Art. */
 	public static int preis(String art, String id) {
 		String[] s = finde(SHOP, id);
         if (s != null) return Integer.parseInt(s[3]);
@@ -207,9 +175,6 @@ public final class Quests {
 		return 150;
 	}
 
-	// ================================================================ Saisons
-
-	/** Die Saison zum Monat (1–12). */
 	public static String[] saison(int monat) {
 		for (String[] s : SAISONS) {
 			for (String m : s[2].split(",")) if (Integer.parseInt(m.trim()) == monat) return s;
@@ -217,26 +182,20 @@ public final class Quests {
 		return SAISONS[0];
 	}
 
-	/** Die vier Stücke eines Saison-Sets, je {Art, id}. */
 	public static String[][] saisonStuecke(String[] s) {
 		return new String[][]{{"cape", s[4]}, {"fluegel", s[5]}, {"hut", s[6]}, {"partikel", s[7]}};
 	}
 
-	/** Was die Stücke einzeln kosten würden. */
 	public static int saisonEinzeln(String[] s) {
 		int summe = 0;
 		for (String[] st : saisonStuecke(s)) summe += preis(st[0], st[1]);
 		return summe;
 	}
 
-	// ================================================================ Stufen
-
-	/** Ziel einer Herausforderung auf der gewünschten Stufe (Stufe 1 = Grundziel). */
 	public static int ziel(String[] q, int stufe) {
 		return Integer.parseInt(q[4]) * Math.max(1, stufe);
 	}
 
-	/** Blätter für eine Herausforderung auf der gewünschten Stufe. */
 	public static int lohn(String[] q, int stufe) {
 		int grund = Integer.parseInt(q[3]);
 		return grund + (Math.max(1, stufe) - 1) * Math.round(grund * 0.6f);

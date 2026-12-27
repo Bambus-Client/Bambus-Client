@@ -5,22 +5,14 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Die fertig berechneten Modelle eines entfernten Mobs (Körper, Rüstung, Fell …). Solange sein Zustand gilt, ändert sich
- * nur seine Position – dann werden die Eckpunkte verschoben statt neu berechnet.
- */
 public final class ModellSpeicher {
-	/** Schreibt Eckpunkte direkt in den Speicher des Spiels – unabhängig davon, welche Mod ihn gerade nutzt. */
 	public interface Puffer {
-		/** Aufbau eines Eckpunkts – Modelle passen nur in einen Puffer mit demselben. */
 		Object bambus$format();
-		/** Anzahl fertiger Eckpunkte, -1 = gerade nicht möglich. */
 		int bambus$anzahl();
 		byte[] bambus$lies(int anzahl, byte[] ziel);
 		void bambus$schreibe(byte[] daten, int anzahl, float dx, float dy, float dz);
 	}
 
-	/** Ein gezeichnetes Modell: womit, wo und das Ergebnis. */
 	private static final class Stueck {
 		Object modell, art, bild, format;
 		int licht, ueberzug, farbe, anzahl;
@@ -31,10 +23,8 @@ public final class ModellSpeicher {
 
 	private static final float GENAU = 1e-3f;
 
-	/** Bleibt samt Speicherplatz erhalten, wenn der Mob neu ausgelesen wird – sonst entstünde viel Müll. */
 	private final List<Stueck> stuecke = new ArrayList<>();
 	private int belegt;
-	/** Ort des Mobs von der Kamera aus. */
 	private double x, y, z;
 
 	void leeren() {
@@ -47,7 +37,6 @@ public final class ModellSpeicher {
 		this.z = z;
 	}
 
-	/** Zeichnet das Modell aus dem Speicher. false = noch nicht gemerkt. */
 	boolean zeichne(Puffer p, Object modell, Object art, Object bild, int licht, int ueberzug, int farbe, Matrix4f lage) {
 		for (int i = 0; i < belegt; i++) {
 			Stueck s = stuecke.get(i);

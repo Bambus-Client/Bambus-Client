@@ -1,20 +1,12 @@
-// Baut die Bambus-Mod für die neuen Minecraft-Versionen ab 26.1 – aus demselben Quellcode wie 1.21.11.
-//   ./gradlew build -Pmc=26.3        (Java 25 nötig)
-// Ergebnis: build/<mc>/libs/bambus-client-<version>+<mc>.jar
-//
-// Umbenennungen erledigen die Regeln in umbau/<version>.regeln. Wo das nicht reicht, liegt eine angepasste
-// Datei unter src/<version>/java (gilt ab dieser Version) – sie ersetzt die gleichnamige aus src/main/java.
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
-/** Minecraft-Version → Fabric API zum Bauen und erlaubte Minecraft-Versionen. */
 def ziele = [
 		'26.1': [api: '0.145.1+26.1', minecraft: '>=26.1 <26.2'],
 		'26.2': [api: '0.161.0+26.2', minecraft: '>=26.2 <26.3'],
 		'26.3': [api: '0.166.2+26.3', minecraft: '>=26.3 <26.4'],
 ]
-/** Versionen wie 26.1 und 26.1.2 vergleichen (negativ = a älter). */
 def vergleiche = { String a, String b ->
 	def x = a.tokenize('.')*.toInteger(), y = b.tokenize('.')*.toInteger()
 	for (int i = 0; i < Math.max(x.size(), y.size()); i++) {
@@ -36,8 +28,6 @@ group = wurzelEigenschaften.getProperty('maven_group')
 base { archivesName = 'bambus-client' }
 layout.buildDirectory = file("build/$mc")
 
-// Umbau: Der gemeinsame Quellcode wird mit den Regeln aus umbau/<version>.regeln an die neue
-// Minecraft-Version angepasst (Umbenennungen). Die Regeln gelten aufsteigend: 26.3 nutzt die von 26.1, 26.2 und 26.3.
 def umbauOrdner = layout.buildDirectory.dir('umbau')
 def regelDateien = fileTree('umbau') { include '*.regeln' }.files
 		.findAll { vergleiche(it.name - '.regeln', mc) <= 0 }
@@ -63,8 +53,6 @@ def umbau = tasks.register('umbau', Sync) {
 	filteringCharset = 'UTF-8'
 }
 
-// Quellordner nach Vorrang: angepasste Dateien (src/<version>/java gilt ab dieser Version, die neueste
-// passende zuerst; src/26 = alle 26er), danach der umgebaute gemeinsame Code
 def anpassungsVersionen = (file('src').listFiles() ?: []).findAll { it.isDirectory() && it.name ==~ /\d+(\.\d+)*/ }
 		.findAll { vergleiche(it.name, mc) <= 0 }
 		.sort { a, b -> vergleiche(b.name, a.name) }
@@ -97,13 +85,12 @@ dependencies {
 }
 
 processResources {
-	duplicatesStrategy = DuplicatesStrategy.EXCLUDE   // angepasste Dateien zuerst
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 	def werte = [version: project.version, minecraft: ziel.minecraft, java: '25']
 	inputs.properties werte
 	filesMatching('fabric.mod.json') {
 		expand werte
 	}
-	// Mixins, die es nur für neuere Versionen gibt
 	if (vergleiche(mc, '26.2') >= 0) filesMatching('bambus.mixins.json') {
 		filter { String z -> z.replace('"ScreenEffectRendererMixin",', '"ScreenEffectRendererMixin", "SkyRendererMixin",') }
 	}

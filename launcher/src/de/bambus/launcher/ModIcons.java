@@ -21,15 +21,8 @@ import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/**
- * Mod-Icons von Modrinth und CurseForge: im Hintergrund geladen, auf Icon-Größe verkleinert und auf der
- * Festplatte zwischengespeichert (Spielordner/cache/mod-icons), damit sie beim nächsten Start sofort da sind.
- * Bei selbst hinzugefügten Mods (auch aus dem Mod-Browser im Spiel) kommt das Icon aus der .jar.
- * Bilder, die Java nicht lesen kann (z. B. WebP), bekommen stattdessen den Anfangsbuchstaben.
- */
 final class ModIcons {
 
-	/** Gespeicherte Größe – gezeichnet wird 28 × 28, doppelt so groß für scharfe Ränder bei Windows-Skalierung. */
 	private static final int GROESSE = 56;
 
 	private final Path ordner;
@@ -48,12 +41,10 @@ final class ModIcons {
 		this.neuZeichnen = neuZeichnen;
 	}
 
-	/** Das Icon – oder null, solange es lädt oder es keins gibt. Startet das Laden beim ersten Aufruf. */
 	BufferedImage icon(String adresse) {
 		return adresse == null || adresse.isEmpty() ? null : hole(adresse, () -> lade(adresse));
 	}
 
-	/** Das Icon, das in einer Mod-Datei steckt (fabric.mod.json → „icon“) – oder null, siehe {@link #icon}. */
 	BufferedImage ausDatei(Path jar) {
 		return hole("datei:" + jar.getFileName().toString().replaceAll("\\.disabled$", ""), () -> ausJar(jar));
 	}
@@ -91,7 +82,7 @@ final class ModIcons {
 		if (!adresse.startsWith("https://")) return null;
 		byte[] daten = Installer.lade(adresse);
 		BufferedImage roh = ImageIO.read(new ByteArrayInputStream(daten));
-		if (roh == null) {   // Format, das Java nicht kennt
+		if (roh == null) {
 			protokoll(adresse, "Format nicht lesbar (" + daten.length + " Bytes, Anfang: " + anfang(daten)
 					+ ", WebP-Leser: " + (webpMoeglich() ? "ja" : "NEIN") + ")");
 			return null;
@@ -101,7 +92,6 @@ final class ModIcons {
 			Files.createDirectories(ordner);
 			ImageIO.write(klein, "png", datei.toFile());
 		} catch (Exception ignoriert) {
-			// dann eben ohne Zwischenspeicher
 		}
 		return klein;
 	}
@@ -111,7 +101,7 @@ final class ModIcons {
 			ZipEntry json = zip.getEntry("fabric.mod.json");
 			if (json == null) return null;
 			Object icon = Json.objekt(Json.parse(new String(lies(zip, json), StandardCharsets.UTF_8))).get("icon");
-			Map<String, Object> groessen = Json.objekt(icon);   // {"32": "…", "128": "…"} → das größte
+			Map<String, Object> groessen = Json.objekt(icon);
 			if (groessen != null) {
 				int beste = -1;
 				for (Map.Entry<String, Object> e : groessen.entrySet()) {
@@ -134,7 +124,6 @@ final class ModIcons {
 		}
 	}
 
-	/** Zeichnet ein Icon mit runden Ecken – ohne Bild (lädt noch oder gibt es nicht) den Anfangsbuchstaben. */
 	static void zeichne(Graphics2D g, BufferedImage bild, String name, int x, int y, int groesse, java.awt.Color farbe) {
 		int ecke = Math.max(8, groesse / 4);
 		if (bild == null) {
@@ -154,17 +143,14 @@ final class ModIcons {
 		if (alt != null) g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, alt);
 	}
 
-	/** Fehlgeschlagene Icons beim nächsten Anzeigen noch einmal versuchen (z. B. nach einer neuen Suche). */
 	void nochmalVersuchen() {
 		fehlgeschlagen.clear();
 	}
 
-	/** Kann dieses Java WebP lesen (Bibliothek im Launcher eingebaut)? */
 	static boolean webpMoeglich() {
 		return ImageIO.getImageReadersBySuffix("webp").hasNext();
 	}
 
-	/** Warum ein Icon nicht geladen werden konnte – in .bambus-launcher/mod-icons.log (höchstens ~200 KB). */
 	private static synchronized void protokoll(String adresse, String grund) {
 		try {
 			java.nio.file.Path datei = java.nio.file.Paths.get(System.getProperty("user.home"), ".bambus-launcher", "mod-icons.log");
@@ -175,7 +161,6 @@ final class ModIcons {
 			Files.write(datei, zeile.getBytes(StandardCharsets.UTF_8),
 					java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
 		} catch (Exception ignoriert) {
-			// ohne Protokoll weiter
 		}
 	}
 
@@ -188,12 +173,10 @@ final class ModIcons {
 		return s.toString();
 	}
 
-	/** In mehreren Halbierungs-Schritten verkleinern – sieht bei großen Icons viel sauberer aus als ein Schritt. */
 	private static BufferedImage verkleinere(BufferedImage roh) {
 		Image bild = roh;
 		int b = roh.getWidth(), h = roh.getHeight();
 		int seite = Math.max(1, Math.min(b, h));
-		// quadratisch zuschneiden (Mitte), wie bei Modrinth
 		BufferedImage quadrat = new BufferedImage(seite, seite, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D q = quadrat.createGraphics();
 		q.drawImage(bild, -(b - seite) / 2, -(h - seite) / 2, null);
@@ -208,7 +191,6 @@ final class ModIcons {
 	private static BufferedImage skaliere(BufferedImage b, int seite) {
 		BufferedImage neu = new BufferedImage(seite, seite, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = neu.createGraphics();
-		// Kleine Pixel-Icons (z. B. 16×16) blockig vergrößern, große weich verkleinern
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, b.getWidth() < seite
 				? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);

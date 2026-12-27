@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 
 import java.util.List;
 
-/** Bilder pro Sekunde – auf Wunsch farbig (grün flüssig, gelb, rot ruckelig). */
 public class FpsModul extends TextModul {
 
 	private final Option titel = option("titel", "Text „FPS:“ davor", true);

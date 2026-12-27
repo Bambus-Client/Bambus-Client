@@ -11,14 +11,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Liest und schreibt die Tastenbelegung aus Minecrafts <code>options.txt</code>.
- * Minecraft speichert dort Zeilen wie <code>key_key.bambus.menu:key.keyboard.right.shift</code>.
- * Wir ändern nur diese Zeilen und lassen alles andere in der Datei unberührt.
- */
 final class Tastenbelegung {
 
-	/** {Schlüssel in options.txt, Name, Standardtaste} – erst Bambus, dann die wichtigsten aus Minecraft. */
 	static final String[][] AKTIONEN = {
 			{"key.bambus.menu", "Bambus-Menü", "key.keyboard.right.shift"},
 			{"key.bambus.zoom", "Zoom", "key.keyboard.c"},
@@ -44,7 +38,6 @@ final class Tastenbelegung {
 			{"key.screenshot", "Screenshot", "key.keyboard.f2"},
 	};
 
-	/** Ab hier sind es normale Minecraft-Tasten, davor die von Bambus. */
 	static final int MINECRAFT_AB = 10;
 
 	static final String FREI = "key.keyboard.unknown";
@@ -55,7 +48,6 @@ final class Tastenbelegung {
 		return spielOrdner.resolve("options.txt");
 	}
 
-	/** Alle belegten Tasten aus der Datei; fehlt eine Zeile, gilt die Standardtaste. */
 	static Map<String, String> lies(Path spielOrdner) {
 		Map<String, String> aus = new LinkedHashMap<>();
 		for (String[] a : AKTIONEN) aus.put(a[0], a[2]);
@@ -69,15 +61,10 @@ final class Tastenbelegung {
 				if (aus.containsKey(schluessel)) aus.put(schluessel, zeile.substring(doppel + 1).trim());
 			}
 		} catch (IOException ignoriert) {
-			// dann eben die Standardtasten
 		}
 		return aus;
 	}
 
-	/**
-	 * Schreibt eine Taste in die Datei. Gibt es die Zeile noch nicht, wird sie angehängt.
-	 * Existiert die Datei noch gar nicht, wird sie angelegt – Minecraft ergänzt den Rest beim Start.
-	 */
 	static void schreibe(Path spielOrdner, String schluessel, String taste) throws IOException {
 		Path d = datei(spielOrdner);
 		Files.createDirectories(d.getParent());
@@ -94,13 +81,9 @@ final class Tastenbelegung {
 			}
 		}
 		if (!ersetzt) zeilen.add(neu);
-		// sicher schreiben: erst Zwischendatei, dann austauschen – options.txt darf nie halb geschrieben sein
 		Installer.schreibeSicher(d, (String.join(System.lineSeparator(), zeilen) + System.lineSeparator()).getBytes(StandardCharsets.UTF_8));
 	}
 
-	// ------------------------------------------------------- Namen und Umrechnen
-
-	/** Aus „key.keyboard.right.shift“ wird „Shift rechts“. */
 	static String anzeige(String taste) {
 		if (taste == null || taste.isEmpty() || FREI.equals(taste)) return "—";
 		if (taste.startsWith("key.mouse.")) {
@@ -140,7 +123,6 @@ final class Tastenbelegung {
 		}
 	}
 
-	/** Eine gedrückte Taste in Minecrafts Schreibweise. Gibt null, wenn wir sie nicht kennen. */
 	static String ausTastendruck(KeyEvent e) {
 		int c = e.getKeyCode();
 		boolean rechts = e.getKeyLocation() == KeyEvent.KEY_LOCATION_RIGHT;

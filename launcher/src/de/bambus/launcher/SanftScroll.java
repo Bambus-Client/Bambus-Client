@@ -7,11 +7,10 @@ import java.awt.Point;
 import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 
-/** Weiches Scrollen: Mausrad/Trackpad setzt ein Ziel, die Ansicht gleitet mit ~60 Bildern pro Sekunde dorthin. */
 final class SanftScroll {
 
-	private static final double SCHRITT = 70;   // Pixel pro Rad-Raste
-	private static final double DAEMPFUNG = 0.22; // Anteil des Restwegs pro Bild
+	private static final double SCHRITT = 70;
+	private static final double DAEMPFUNG = 0.22;
 
 	private static final String ZU = "bambus.scrollen", RAST = "bambus.rast";
 
@@ -47,12 +46,10 @@ final class SanftScroll {
 		});
 	}
 
-	/** Zwischen ganz oben und dieser Höhe bleibt die Ansicht nie stehen: ein Dreh am Mausrad wechselt ganz hin oder zurück. */
 	static void rasten(JScrollPane sp, int y) {
 		sp.putClientProperty(RAST, y);
 	}
 
-	/** Gleitet zu dieser Höhe (nur für Bereiche, die mit {@link #an} eingerichtet sind). */
 	static void zu(JScrollPane sp, int y) {
 		((java.util.function.IntConsumer) sp.getClientProperty(ZU)).accept(y);
 	}

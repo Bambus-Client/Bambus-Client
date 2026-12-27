@@ -3,11 +3,6 @@ package de.bambus.launcher;
 import javax.swing.SwingUtilities;
 import java.nio.file.Path;
 
-/**
- * Autofix auch für Starts aus dem Minecraft Launcher: Solange der Bambus Launcher offen ist, schaut er nach, ob Minecraft
- * wegen einer Mod nicht gestartet ist, und bietet an, es zu beheben. Was passiert ist, während er zu war, holt er beim
- * Öffnen nach. (Mods, die erst beim Hochfahren abstürzen, schaltet meist schon der Startschutz im Spiel aus.)
- */
 final class Startwaechter {
 
 	private static final int TAKT_MS = 500;
@@ -39,7 +34,7 @@ final class Startwaechter {
 	private void schaue() throws Exception {
 		if (l.start.istBeschaeftigt()) return;
 		String version = l.mods.versionDesProfils(l.mods.aktivesProfil());
-		if (!version.equals(l.installer.version())) return;   // gerade ist ein Profil einer anderen Version geöffnet
+		if (!version.equals(l.installer.version())) return;
 		Path ordner = l.installer.startOrdner(version);
 		Absturzhilfe.Befund b = Absturzhilfe.startfehler(ordner, l.letzterFehler);
 		if (b == null) return;

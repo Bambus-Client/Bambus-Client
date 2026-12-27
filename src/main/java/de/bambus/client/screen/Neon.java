@@ -6,18 +6,16 @@ import de.bambus.client.Farben;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** Zeichenhilfen für den Neon-Look – jede Hilfe richtet sich nach dem Menü-Stil ({@link MenüStil}). */
 public final class Neon {
 
 	private Neon() {}
 
-	/** Rahmen mit weichem Leuchten nach außen. */
 	public static void leuchtRahmen(GuiGraphics g, int x, int y, int b, int h, int farbe, float staerke) {
-		if (MenüStil.clean()) {          // kein Leuchten, nur ein weicher Rand
+		if (MenüStil.clean()) {
 			rahmen(g, x, y, b, h, Farben.alpha(farbe, 150));
 			return;
 		}
-		if (MenüStil.kompakt()) {        // harte Kante, Akzent oben
+		if (MenüStil.kompakt()) {
 			g.renderOutline(x, y, b, h, farbe);
 			g.fill(x, y, x + b, y + 2, farbe);
 			return;
@@ -31,9 +29,8 @@ public final class Neon {
 		g.renderOutline(x, y, b, h, farbe);
 	}
 
-	/** Futuristische Ecken statt eines vollen Rahmens. */
 	public static void ecken(GuiGraphics g, int x, int y, int b, int h, int laenge, int farbe) {
-		if (!MenüStil.bambus()) return;   // Sci-Fi-Ecken nur im Bambus-Stil
+		if (!MenüStil.bambus()) return;
 		g.fill(x, y, x + laenge, y + 1, farbe);
 		g.fill(x, y, x + 1, y + laenge, farbe);
 		g.fill(x + b - laenge, y, x + b, y + 1, farbe);
@@ -44,7 +41,6 @@ public final class Neon {
 		g.fill(x + b - 1, y + h - laenge, x + b, y + h, farbe);
 	}
 
-	/** Gitter-Hintergrund wie in einem Sci-Fi-Interface. */
 	public static void gitter(GuiGraphics g, int x, int y, int b, int h, int abstand, int farbe) {
 		if (!MenüStil.bambus()) return;
 		for (int gx = x; gx < x + b; gx += abstand) {
@@ -55,7 +51,6 @@ public final class Neon {
 		}
 	}
 
-	/** Ein-/Aus-Schalter, dessen Knopf weich hinübergleitet (schluessel = welcher Schalter). */
 	public static void schalter(GuiGraphics g, int x, int y, boolean an, String schluessel) {
 		if (!MenüStil.bambus()) {
 			stilSchalter(g, x, y, Anim.zu("schalter:" + schluessel, an ? 1f : 0f, Anim.HOVER));
@@ -78,7 +73,6 @@ public final class Neon {
 		}
 	}
 
-	/** Schalter für Clean (runde Pille, weißer Knopf) und Kompakt (eckig, Akzentfarbe); k = 0 aus … 1 an. */
 	private static void stilSchalter(GuiGraphics g, int x, int y, float k) {
 		if (!de.bambus.client.BambusClient.config.menueAnimation) k = k > 0.5f ? 1f : 0f;
 		int b = 18, h = 9;
@@ -95,7 +89,6 @@ public final class Neon {
 		}
 	}
 
-	/** Fläche – im Clean-Stil mit leicht abgerundeten Ecken. */
 	public static void flaeche(GuiGraphics g, int x, int y, int b, int h, int farbe) {
 		if (!MenüStil.clean() || b < 6 || h < 6) {
 			g.fill(x, y, x + b, y + h, farbe);
@@ -108,7 +101,6 @@ public final class Neon {
 		g.fill(x + 2, y + h - 1, x + b - 2, y + h, farbe);
 	}
 
-	/** Rahmen – im Clean-Stil mit abgerundeten Ecken. */
 	public static void rahmen(GuiGraphics g, int x, int y, int b, int h, int farbe) {
 		if (!MenüStil.clean() || b < 6 || h < 6) {
 			g.renderOutline(x, y, b, h, farbe);
@@ -124,7 +116,6 @@ public final class Neon {
 		g.fill(x + b - 2, y + h - 2, x + b - 1, y + h - 1, farbe);
 	}
 
-	/** Ein-/Aus-Schalter in Pillenform. */
 	public static void schalter(GuiGraphics g, int x, int y, boolean an) {
 		if (!MenüStil.bambus()) {
 			stilSchalter(g, x, y, an ? 1f : 0f);
@@ -141,7 +132,6 @@ public final class Neon {
 		}
 	}
 
-	/** Text in anderer Größe. */
 	public static void text(GuiGraphics g, Font font, String text, int x, int y, float groesse, int farbe, boolean schatten) {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
@@ -150,7 +140,6 @@ public final class Neon {
 		g.pose().popMatrix();
 	}
 
-	/** Text mit Neon-Schimmer (leicht versetzte, durchsichtige Kopie). */
 	public static void leuchtText(GuiGraphics g, Font font, String text, int x, int y, float groesse, int farbe) {
 		if (!MenüStil.bambus()) {
 			text(g, font, text, x, y, groesse, farbe, false);
@@ -160,10 +149,6 @@ public final class Neon {
 		text(g, font, text, x, y, groesse, farbe, false);
 	}
 
-	/**
-	 * Das Bambus-Zeichen als Pixel-Art (wie im Launcher): Halm mit Knoten, ein kräftiges Blatt seitlich
-	 * und ein kleines unten. Raster 12 × 18, hoehe = Höhe in GUI-Pixeln (wird auf ganze Stufen gerundet).
-	 */
 	public static void logo(GuiGraphics g, int x, int y, int hoehe) {
 		int p = Math.max(1, Math.round(hoehe / 18f));
 		int hell = mische(Farben.NEON, 0xFFFFFFFF, 0.6f), dunkel = mische(Farben.NEON, 0xFF000000, 0.55f),
@@ -182,19 +167,16 @@ public final class Neon {
 					case 'l' -> farbe = schatten;
 					default -> { continue; }
 				}
-				// leichtes Leuchten rundherum, dann der Pixel
 				g.fill(x + c * p - 1, y + r * p - 1, x + c * p + p + 1, y + r * p + p + 1, Farben.alpha(farbe, 18));
 				g.fill(x + c * p, y + r * p, x + c * p + p, y + r * p + p, farbe);
 			}
 		}
 	}
 
-	/** Breite des Logos bei dieser Höhe. */
 	public static int logoBreite(int hoehe) {
 		return LOGO[0].length() * Math.max(1, Math.round(hoehe / 18f));
 	}
 
-	/** H hell, N Neon, D dunkle Seite, K Knoten · L Blatt, M Blattrippe, l Blattschatten (gleich wie im Launcher) */
 	private static final String[] LOGO = {
 			".HNND.....LL", ".HNND...LLLL", ".HNND..LLLMl", ".HNND.LLMMl.", ".HNNDLLMll..", "KKKKKKMll...",
 			".HNND.l.....", ".HNND.......", ".HNND.......", ".HNND.......", ".HNND...LLl.", "KKKKKKLLMl..",

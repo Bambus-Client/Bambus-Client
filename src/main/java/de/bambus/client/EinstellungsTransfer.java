@@ -18,20 +18,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Einstellungen per Code teilen: alle Bambus-Module mit Anordnung, Größe und Einstellungen, die Bambus-Funktionen
- * und alle Minecraft-Einstellungen (inklusive Tastenbelegung).
- *
- * Bewusst NICHT im Code: Blätter, Quests, freigeschaltete Kosmetik, Freunde, Discord-ID – und Minecraft-Werte,
- * die nur auf einem PC passen (Vollbild-Auflösung, Soundgerät, Ressourcenpakete).
- */
 public final class EinstellungsTransfer {
 
 	private EinstellungsTransfer() {}
 
 	private static final Gson GSON = new Gson();
 
-	/** Bambus-Einstellungen, die geteilt werden dürfen (alles andere bleibt auf dem eigenen PC). */
 	private static final Set<String> BAMBUS = Set.of(
 			"hudAn", "module", "favoriten",
 			"toggleSprint", "toggleSneak", "scrollZoom", "freelook", "fullbright", "capeAn", "bambusHauptmenue",
@@ -45,13 +37,11 @@ public final class EinstellungsTransfer {
 			"fadenkreuzDicke", "fadenkreuzLuecke", "fadenkreuzRand", "fadenkreuzDeckkraft", "fadenkreuzPunkt",
 			"fadenkreuzBewegt", "fadenkreuzTreffer", "fadenkreuzZiel", "fadenkreuzLadung");
 
-	/** Minecraft-Optionen, die nicht übertragen werden: hängen am PC oder sind nur interne Merker. */
 	private static final Set<String> MC_NICHT = Set.of(
 			"version", "lastServer", "resourcePacks", "incompatibleResourcePacks", "fullscreen", "fullscreenResolution",
 			"soundDevice", "joinedFirstServer", "tutorialStep", "onboardAccessibility", "skipMultiplayerWarning",
 			"syncChunkWrites", "overrideWidth", "overrideHeight", "glDebugVerbosity", "hideBundleTutorial");
 
-	/** Was ein Code enthält – für die Vorschau vor dem Übernehmen. */
 	public record Inhalt(JsonObject bambus, Map<String, String> minecraft) {
 		public int module() {
 			JsonElement m = bambus == null ? null : bambus.get("module");
@@ -69,8 +59,6 @@ public final class EinstellungsTransfer {
 		}
 	}
 
-	// ================================================================ Code erzeugen
-
 	public static String code(Minecraft mc) {
 		JsonObject wurzel = new JsonObject();
 		wurzel.addProperty("v", 1);
@@ -84,7 +72,7 @@ public final class EinstellungsTransfer {
 		wurzel.add("bambus", bambus);
 
 		JsonObject minecraft = new JsonObject();
-		mc.options.save();   // aktuellen Stand in die options.txt schreiben
+		mc.options.save();
 		for (Map.Entry<String, String> e : leseOptionen(mc.options.getFile().toPath()).entrySet()) {
 			if (!MC_NICHT.contains(e.getKey())) minecraft.addProperty(e.getKey(), e.getValue());
 		}
@@ -92,16 +80,13 @@ public final class EinstellungsTransfer {
 		return EinstellungsCode.verpacken(GSON.toJson(wurzel));
 	}
 
-	// ================================================================ Code lesen
-
-	/** Liest einen Code (oder einen alten JSON-Export). Ungültig: null. */
 	public static Inhalt lies(String eingabe) {
 		String json = EinstellungsCode.entpacken(eingabe);
 		if (json == null) return null;
 		try {
 			JsonObject o = JsonParser.parseString(json).getAsJsonObject();
 			JsonObject quelle = o.has("bambus") && o.get("bambus").isJsonObject() ? o.getAsJsonObject("bambus")
-					: o.has("module") ? o : null;   // alter Export: die ganze bambus.json
+					: o.has("module") ? o : null;
 			JsonObject bambus = null;
 			if (quelle != null) {
 				bambus = new JsonObject();
@@ -126,9 +111,6 @@ public final class EinstellungsTransfer {
 		}
 	}
 
-	// ================================================================ Übernehmen
-
-	/** Übernimmt die gewählten Teile. Gibt eine kurze Meldung zurück. */
 	public static String anwenden(Minecraft mc, Inhalt inhalt, boolean bambusAuch, boolean minecraftAuch) {
 		List<String> teile = new ArrayList<>();
 		if (bambusAuch && inhalt.bambus() != null && inhalt.bambus().size() > 0) {
@@ -173,11 +155,6 @@ public final class EinstellungsTransfer {
 		return teile.isEmpty() ? "Nichts übernommen" : String.join(" und ", teile) + " übernommen";
 	}
 
-	/**
-	 * Übernimmt aus einer vollständigen bambus.json nur die Einstellungen (Module, HUD, Funktionen,
-	 * Farben …) – Blätter, Quests, Kosmetik und Freunde bleiben, wie sie sind.
-	 * Für Profile und Server-Profile: ein alter Schnappschuss darf keine Blätter zurückdrehen.
-	 */
 	public static boolean nurEinstellungen(Minecraft mc, String json) {
 		try {
 			JsonObject quelle = JsonParser.parseString(json).getAsJsonObject();
@@ -198,7 +175,6 @@ public final class EinstellungsTransfer {
 		}
 	}
 
-	/** options.txt als geordnete Liste „Name → Wert“ (Wert = alles nach dem ersten Doppelpunkt). */
 	private static Map<String, String> leseOptionen(Path datei) {
 		Map<String, String> m = new LinkedHashMap<>();
 		try {

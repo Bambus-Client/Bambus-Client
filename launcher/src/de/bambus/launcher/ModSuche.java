@@ -26,18 +26,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * „Mods hinzufügen“: Suche bei Modrinth und CurseForge mit Kategorien und Sortierung. Weitere Treffer kommen beim
- * Herunterscrollen von selbst; ein Klick auf eine Mod zeigt Bilder und Beschreibung ({@link ModFenster}).
- */
 final class ModSuche extends JPanel {
 
 	private static final int B = BambusLauncher.SEITE_B, KARTE_B = (B - 10) / 2, KARTE_H = 84, ZEILE = KARTE_H + 8;
 	private static final int KATEGORIE_Y = 88, LISTE_Y = 154;
-	private static final int TIPP_PAUSE = 350;   // so lange nach dem letzten Buchstaben geht die Suche los (ms)
+	private static final int TIPP_PAUSE = 350;
 	private static final Color CF_FARBE = new Color(0xFF8A3D);
 
-	/** Kategorien von Modrinth: {Kennung, Name}. */
 	private static final String[][] KATEGORIEN = {
 			{null, "ALLE"}, {"optimization", "LEISTUNG"}, {"utility", "NÜTZLICH"}, {"decoration", "OPTIK"}, {"game-mechanics", "SPIELMECHANIK"},
 			{"adventure", "ABENTEUER"}, {"worldgen", "WELTEN"}, {"mobs", "MOBS"}, {"equipment", "AUSRÜSTUNG"}, {"storage", "LAGER"}, {"social", "CHAT"},
@@ -59,7 +54,6 @@ final class ModSuche extends JPanel {
 
 	private String quelle = ModVerwaltung.MODRINTH, sortierung = ModVerwaltung.BELIEBT, kategorie;
 	private String gesucht = "", status = "";
-	/** Nur die Antwort auf die letzte Suche zählt. */
 	private int lauf;
 	private boolean laedt, geladen;
 	private final List<ModVerwaltung.Projekt> treffer = new ArrayList<>();
@@ -114,7 +108,6 @@ final class ModSuche extends JPanel {
 		return k;
 	}
 
-	/** Die Seite wird gezeigt: beim ersten Mal die beliebtesten Mods, sonst die alten Treffer mit frischen Häkchen. */
 	void oeffne() {
 		if (!geladen) suche();
 		zeigeAuswahl();
@@ -122,12 +115,10 @@ final class ModSuche extends JPanel {
 		SwingUtilities.invokeLater(feld::requestFocusInWindow);
 	}
 
-	/** Andere Minecraft-Version oder anderes Profil: die Treffer passen vielleicht nicht mehr. */
 	void verwerfen() {
 		geladen = false;
 	}
 
-	/** Hebt die gewählten Knöpfe hervor und verteilt die Kategorien (ihre Breite hängt von Sprache und Schrift ab). */
 	private void zeigeAuswahl() {
 		boolean cf = ModVerwaltung.CURSEFORGE.equals(quelle);
 		modrinth.setzeFarbe(cf ? NeonUI.GRAU : NeonUI.NEON);
@@ -160,15 +151,12 @@ final class ModSuche extends JPanel {
 		return fm.stringWidth(Sprache.ruhig(Sprache.t(k.getText())));
 	}
 
-	// ============================================================ Quelle
-
 	private void waehleQuelle(String neu) {
 		if (ModVerwaltung.CURSEFORGE.equals(neu) && !mods.hatCurseforge() && !frageSchluessel()) return;
 		quelle = neu;
 		suche();
 	}
 
-	/** CurseForge gibt Mods nur mit einem eigenen (kostenlosen) API-Schlüssel heraus. */
 	private boolean frageSchluessel() {
 		String eingabe = Meldung.eingabe(l, Sprache.t("CurseForge verlangt einen eigenen API-Schlüssel (kostenlos):\n"
 						+ "1. Auf console.curseforge.com anmelden\n2. Unter „API keys“ den Schlüssel kopieren\n3. Hier einfügen\n\n"
@@ -179,9 +167,6 @@ final class ModSuche extends JPanel {
 		return mods.hatCurseforge();
 	}
 
-	// ============================================================ Suchen
-
-	/** Neue Suche mit dem, was gerade eingestellt ist. */
 	private void suche() {
 		tippPause.stop();
 		geladen = true;
@@ -196,7 +181,6 @@ final class ModSuche extends JPanel {
 		lade(0);
 	}
 
-	/** Holt die nächsten Treffer ab dieser Stelle. */
 	private void lade(int ab) {
 		final int nr = ++lauf;
 		final String text = gesucht, wo = quelle, ordnung = sortierung, art = kategorie, version = mods.versionOffen();
@@ -232,7 +216,6 @@ final class ModSuche extends JPanel {
 		t.start();
 	}
 
-	/** Karten für alle Treffer anlegen (vorhandene bleiben stehen). */
 	private void baue() {
 		if (gitter.getComponentCount() > treffer.size()) gitter.removeAll();
 		for (int i = gitter.getComponentCount(); i < treffer.size(); i++) {
@@ -257,7 +240,6 @@ final class ModSuche extends JPanel {
 		g.dispose();
 	}
 
-	/** Zeichnet leere Karten, wo gleich Treffer kommen. */
 	private final class Gitter extends JPanel {
 		Gitter() {
 			super(null);
@@ -275,7 +257,6 @@ final class ModSuche extends JPanel {
 		}
 	}
 
-	/** Ein Treffer: Icon, Name, Autor, Beschreibung; der Knopf nimmt die Mod ins Profil oder wieder heraus. */
 	private final class Karte extends JComponent {
 		private final ModVerwaltung.Projekt p;
 		private boolean ueber, ueberKnopf;
@@ -363,7 +344,6 @@ final class ModSuche extends JPanel {
 		}
 	}
 
-	/** Text auf höchstens zwei Zeilen umbrechen (zweite Zeile mit „…“ gekürzt). */
 	private static String[] zweiZeilen(Graphics2D g, String text, int max) {
 		FontMetrics fm = g.getFontMetrics();
 		if (fm.stringWidth(text) <= max) return new String[]{text, ""};
@@ -374,7 +354,6 @@ final class ModSuche extends JPanel {
 		return new String[]{text.substring(0, bruch), NeonUI.passend(g, text.substring(bruch).trim(), max)};
 	}
 
-	/** „269,8 Mio.“, „12 Tsd.“ */
 	static String downloads(long n) {
 		boolean en = Sprache.englisch();
 		if (n >= 1_000_000) {

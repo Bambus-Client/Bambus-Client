@@ -11,24 +11,16 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.util.regex.Pattern;
 
-/**
- * Schlägt im Minecraft Wiki nach, was der Helfer nicht selbst weiß, und zeigt die ersten Sätze mit Quelle.
- * Gesendet werden nur die Suchwörter der Frage. Es wird nichts gespeichert: Die Texte gehören dem Wiki (CC BY-NC-SA 3.0).
- * {@link #antwort} wartet auf das Internet und darf nie im Zeichen-Thread laufen.
- */
 public final class WikiSuche {
 
 	private static final int WARTEN_MS = 6000, HOECHSTENS = 460;
 
-	/** Seiten über einzelne Versionen – die enthalten fast jedes Wort, helfen aber selten. */
 	private static final Pattern VERSION = Pattern.compile("^(\\d|Alpha|Beta|Classic|Indev|Infdev|Versionen|Vollversion|(Java|Bedrock|Pocket|Legacy|New).* Edition)|Pre-Release|Snapshot");
 
-	/** Wörter, die sagen, was man wissen will, aber nicht worüber. */
 	private static final Pattern TAETIGKEIT = Pattern.compile("(?i)funktionier\\w*|installier\\w*|bedeute\\w*|passier\\w*|benutz\\w*|verwend\\w*|aktivier\\w*|befehl|command|install|works?|working|meaning|means?|happens?|activate");
 
 	private WikiSuche() {}
 
-	/** Liefert immer eine Antwort: den Fund, sonst einen Hinweis, dass nichts da ist oder das Internet fehlt. */
 	public static HelferWissen.Eintrag antwort(String frage, boolean en) {
 		String suche = suchwoerter(frage);
 		if (suche.isEmpty()) return unbekannt();
@@ -38,7 +30,7 @@ public final class WikiSuche {
 			if (e == null && !kern.equals(suche)) e = suche(kern, en);
 			if (e == null) e = suche(suche, !en);
 			return e != null ? e : unbekannt();
-		} catch (Exception e) {   // offline, Zeitüberschreitung oder unerwartete Antwort
+		} catch (Exception e) {
 			return new HelferWissen.Eintrag("",
 					"Das weiß ich nicht auswendig, und das Minecraft Wiki erreiche ich gerade nicht. Prüf deine Internetverbindung und frag dann noch einmal.",
 					"I don't know that by heart, and I can't reach the Minecraft Wiki right now. Check your internet connection and ask again.");
@@ -49,7 +41,6 @@ public final class WikiSuche {
 		return new HelferWissen.Eintrag("", HelferWissen.unbekannt(false), HelferWissen.unbekannt(true));
 	}
 
-	/** Die Frage ohne Füllwörter: „Wer ist eigentlich Herobrine?“ → „Herobrine“. */
 	static String suchwoerter(String frage) {
 		StringBuilder b = new StringBuilder();
 		for (String w : frage.replaceAll("[^\\p{L}\\p{N}.\\- ]", " ").trim().split("\\s+")) {
@@ -61,7 +52,6 @@ public final class WikiSuche {
 		return b.length() > 100 ? b.substring(0, 100) : b.toString();
 	}
 
-	/** Das längste Wort ist meistens das Thema: „installiere Datapacks“ → „Datapacks“. */
 	private static String laengstes(String suche) {
 		String l = "";
 		for (String w : suche.split(" ")) if (w.length() >= l.length() && !TAETIGKEIT.matcher(w).matches()) l = w;
@@ -87,7 +77,6 @@ public final class WikiSuche {
 		return adresse.startsWith(wiki + "/") ? e.aktion("Im Wiki weiterlesen", "Read on in the wiki", adresse) : e;
 	}
 
-	/** Wie gut eine Seite passt: Wörter im Titel zählen am meisten, dann im Text, dann der Platz in der Trefferliste. */
 	private static int punkte(Element seite, String suche) {
 		if (VERSION.matcher(seite.getAttribute("title")).find() && !suche.matches(".*\\d.*")) return 0;
 		String titel = " " + HelferWissen.norm(seite.getAttribute("title")) + " ", text = " " + HelferWissen.norm(auszug(seite)) + " ";
@@ -100,7 +89,7 @@ public final class WikiSuche {
 			if (imTitel || imText) treffer++;
 		}
 		int platz = Integer.parseInt("0" + seite.getAttribute("index"));
-		if (platz == 1 && woerter.length == 1) treffer++;                // gefunden über eine Weiterleitung: „Weltgrenze“ → „Weltbarriere“
+		if (platz == 1 && woerter.length == 1) treffer++;
 		if (treffer * 2 < woerter.length || p < 20 && (platz > 1 || text.length() < 60)) return 0;
 		if (titel.trim().equals(HelferWissen.norm(suche))) p += 40;
 		p -= Math.max(0, titel.split(" ").length - woerter.length) * 3;
@@ -112,7 +101,6 @@ public final class WikiSuche {
 		return l.getLength() == 0 ? "" : l.item(0).getTextContent().replaceAll("\\s+", " ").trim();
 	}
 
-	/** Kürzt auf ganze Sätze. */
 	static String kuerze(String s) {
 		if (s.length() <= HOECHSTENS) return s;
 		int ende = -1;
@@ -130,7 +118,7 @@ public final class WikiSuche {
 		try {
 			if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
 			DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-			f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);   // keine fremden Dateien nachladen
+			f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
 			try (InputStream in = c.getInputStream()) {
 				return f.newDocumentBuilder().parse(in).getElementsByTagName("page");
 			}

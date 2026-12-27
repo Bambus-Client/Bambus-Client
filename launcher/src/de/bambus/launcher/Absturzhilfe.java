@@ -17,14 +17,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * Sucht, woran der letzte Start oder Absturz lag, und übersetzt es in einen klaren Satz.
- *
- * <p>Gelesen werden der neueste Bericht in <code>crash-reports</code>, ein Java-Absturzbericht
- * (<code>hs_err_pid*.log</code>) und <code>logs/latest.log</code> – Letzteres, weil Fabric Fehler beim Hochfahren
- * (z. B. eine Mod, die einen neueren Fabric Loader verlangt) nur dort meldet und keinen Absturzbericht schreibt.
- * Wo es geht, wird die verursachende Mod genannt, damit der Launcher sie auf Knopfdruck abschalten kann.</p>
- */
 final class Absturzhilfe {
 
 	static final class Befund {
@@ -34,15 +26,11 @@ final class Absturzhilfe {
 		String erklaerung = "";
 		String rat = "";
 		boolean gefunden;
-		/** Die Zeilen, an denen man es erkennt (nur bei der Log-Datei; sonst steht der Anfang des Berichts da). */
 		String auszug = "";
-		/** Id und Name der Mod, die den Fehler verursacht hat (null = unbekannt). */
 		String modId, modName;
-		/** Klasse aus einer Bibliothek, die {@link #modId} beim Absturz fehlte (null = daran lag es nicht). */
 		String klasse;
 	}
 
-	/** {Suchtext im Bericht, Überschrift, Erklärung, Was tun} – von oben nach unten geprüft. */
 	private static final String[][] MUSTER = {
 			{"outofmemoryerror", "Der Arbeitsspeicher war voll",
 					"Minecraft hat mehr Speicher gebraucht, als ihm zugeteilt war.",
@@ -93,7 +81,6 @@ final class Absturzhilfe {
 
 	private Absturzhilfe() {}
 
-	/** Ein Bericht, der in Frage kommt – der neueste zuerst. */
 	private static final class Quelle {
 		final Path datei;
 		final long wann;
@@ -106,7 +93,6 @@ final class Absturzhilfe {
 		}
 	}
 
-	/** Woran lag der letzte Fehler? Der Befund hat gefunden = false, wenn nichts auffällt. */
 	static Befund letzter(Path startOrdner) {
 		List<Quelle> quellen = new ArrayList<>();
 		Path crash = neuester(startOrdner.resolve("crash-reports"), "", ".txt");
@@ -123,17 +109,11 @@ final class Absturzhilfe {
 		return new Befund();
 	}
 
-	/** Daran erkennt man, dass Minecraft wegen der Mods gar nicht erst hochgefahren ist. */
 	private static final String[] STARTFEHLER = {"incompatible mod set", "incompatible mods found", "modresolutionexception",
 			"could not execute entrypoint", "mixin apply for mod"};
 
-	/**
-	 * So lange muss die Datei unverändert sein – dann ist sie fertig geschrieben. Nach einem Absturzbericht braucht der
-	 * Startschutz im Spiel einen Moment, um sich zu melden; bricht Fabric ab, läuft er noch gar nicht.
-	 */
 	private static final int RUHE_LOG_MS = 500, RUHE_BERICHT_MS = 1200;
 
-	/** Was der Startwächter zuletzt gelesen hat (Datei → Stand), damit er nichts zweimal untersucht. */
 	private static final Map<Path, Stand> GESEHEN = new HashMap<>();
 
 	private static final class Stand {
@@ -142,7 +122,6 @@ final class Absturzhilfe {
 		int inhalt;
 	}
 
-	/** Ist Minecraft nach diesem Zeitpunkt wegen einer Mod nicht gestartet? Sonst null. Jeder Bericht zählt nur einmal. */
 	static synchronized Befund startfehler(Path startOrdner, long seit) {
 		Befund neuester = null;
 		Path crash = neuester(startOrdner.resolve("crash-reports"), "", ".txt");
@@ -157,9 +136,8 @@ final class Absturzhilfe {
 		String text = lies(q.datei), klein = text.toLowerCase(Locale.ROOT);
 		Stand s = GESEHEN.get(q.datei);
 		s.untersucht = true;
-		if (s.inhalt == text.hashCode()) return null;   // nur neu gestempelt, z. B. beim Schließen von Fabrics Fehlerfenster
+		if (s.inhalt == text.hashCode()) return null;
 		s.inhalt = text.hashCode();
-		// Im Protokoll zählt nur Fabrics Abbruch; Mixin-Warnungen stehen dort auch, wenn das Spiel läuft
 		for (int i = 0; i < (q.log ? 3 : STARTFEHLER.length); i++) {
 			if (!klein.contains(STARTFEHLER[i])) continue;
 			Befund b = untersuche(q);
@@ -168,10 +146,6 @@ final class Absturzhilfe {
 		return null;
 	}
 
-	/**
-	 * Wird die Datei nicht mehr größer, und ist dieser Stand noch nicht untersucht? Gefragt wird die geöffnete Datei:
-	 * Solange Minecraft sie offen hält, zeigt Windows im Ordner noch die alte Größe und Zeit.
-	 */
 	private static boolean fertig(Quelle q) {
 		long groesse;
 		try (SeekableByteChannel k = Files.newByteChannel(q.datei)) {
@@ -190,7 +164,6 @@ final class Absturzhilfe {
 		return !s.untersucht && jetzt - s.seit >= (q.log ? RUHE_LOG_MS : RUHE_BERICHT_MS);
 	}
 
-	/** Räumt gerade (oder schon fertig) der Startschutz im Spiel hinter diesem Absturz auf? Dann hält sich der Launcher heraus. */
 	private static boolean startschutzArbeitet(Path startOrdner, Path bericht) {
 		Path zeichen = startOrdner.resolve("config").resolve("bambus").resolve("neustart").resolve("rettung.txt");
 		return zeichen.toFile().lastModified() >= bericht.toFile().lastModified();
@@ -226,13 +199,12 @@ final class Absturzhilfe {
 		b.datei = q.datei;
 		b.wann = q.wann;
 		boolean bekannt = deute(b, klein, q.log);
-		// In der Log-Datei zählt nur ein bekannter Fehler – sonst stünde nach jedem normalen Start ein „Absturz“ da.
 		if (q.log && !bekannt) return new Befund();
 		b.gefunden = true;
 		fabricDetails(b, text, klein);
 		if (b.modId == null) verdaechtige(b, text);
 		if (b.modId != null && keineEchteMod(b.modId)) {
-			b.modId = null;   // Minecraft, Fabric und der Bambus Client schaltet man nicht ab
+			b.modId = null;
 			b.modName = null;
 		}
 		b.klasse = q.log || b.modId == null ? null : FehlendeKlasse.aus(text);
@@ -249,10 +221,9 @@ final class Absturzhilfe {
 		return b;
 	}
 
-	/** Setzt Überschrift, Erklärung und Rat. Gibt zurück, ob ein bekannter Fehler erkannt wurde. */
 	private static boolean deute(Befund b, String text, boolean log) {
 		for (String[] m : MUSTER) {
-			if (log && m[0].equals("java.lang.nullpointerexception")) continue;   // zu allgemein für eine Log-Datei
+			if (log && m[0].equals("java.lang.nullpointerexception")) continue;
 			if (text.contains(m[0])) {
 				b.ueberschrift = m[1];
 				b.erklaerung = m[2];
@@ -266,16 +237,10 @@ final class Absturzhilfe {
 		return false;
 	}
 
-	// ---------------------------------------------------------------- Fabric-Meldung
-
 	private static final Pattern FABRIC_ZEILE = Pattern.compile(
 			"[Mm]od '(.+?)' \\((.+?)\\) (\\S+) requires (.+?) of (.+?), (?:which is missing|but only the wrong version is present: (.+?))[!.]?\\s*$");
 	private static final Pattern FABRIC_MOD = Pattern.compile("[Mm]od '(.+?)' \\(([^)]+)\\)");
 
-	/**
-	 * Fabric nennt beim Hochfahren selbst, welche Mod woran scheitert („Mod 'X' (x) requires …“). Die Zeilen
-	 * werden übersetzt; die erste genannte Mod gilt als Verursacher.
-	 */
 	private static void fabricDetails(Befund b, String text, String klein) {
 		int i = klein.indexOf("incompatible mod set");
 		if (i < 0) i = klein.indexOf("modresolutionexception");
@@ -301,7 +266,7 @@ final class Absturzhilfe {
 			String satz = "„" + m.group(1).trim() + "“ braucht " + ziel + v + ende;
 			if (!saetze.contains(satz) && saetze.size() < 4) saetze.add(satz);
 		}
-		if (saetze.isEmpty()) {   // Fabric nennt nur eine Mod, ohne die genaue Zeile
+		if (saetze.isEmpty()) {
 			Matcher m = FABRIC_MOD.matcher(bereich);
 			if (m.find()) {
 				ersteId = m.group(2).trim();
@@ -328,7 +293,6 @@ final class Absturzhilfe {
 				|| id.equals("fabric") || id.equals("fabric-api") || id.equals("bambus") || id.equals("bambus-client") || id.equals("mixinextras");
 	}
 
-	/** Verdächtige Mod aus einem Absturzbericht oder einer Log-Datei: „Suspected Mods“, Mixin-Fehler, Einstiegspunkt. */
 	private static void verdaechtige(Befund b, String text) {
 		Matcher m = VERDAECHTIG.matcher(text);
 		if (m.find()) {
@@ -350,7 +314,6 @@ final class Absturzhilfe {
 		if (m.find()) b.modId = m.group(1).trim();
 	}
 
-	/** Die Zeilen um den ersten erkannten Fehler in einer Log-Datei. */
 	private static String ausschnitt(String text, String klein) {
 		int treffer = -1;
 		for (String[] m : MUSTER) {
@@ -372,7 +335,6 @@ final class Absturzhilfe {
 		return sb.toString();
 	}
 
-	/** Die ersten Zeilen des Berichts, für die Anzeige im Launcher. */
 	static String anfang(Path datei, int zeilen) {
 		try {
 			StringBuilder sb = new StringBuilder();

@@ -15,7 +15,6 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** QUESTS: Blätter sammeln, Rang aufsteigen und im Shop Kosmetik freischalten – alles kostenlos. */
 final class SeiteQuests extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
@@ -31,7 +30,6 @@ final class SeiteQuests extends JPanel {
 		add(SeiteMods.scroll(inhalt, X, 154, B + 10, 448));
 	}
 
-	/** Beim Öffnen: Erfolge nachrechnen und alles neu zeichnen. */
 	void aktualisiere() {
 		l.fortschritt.pruefeErfolge(l);
 		inhalt.neuMessen();
@@ -52,7 +50,6 @@ final class SeiteQuests extends JPanel {
 		String serie = Sprache.t("Serie") + ": " + f.serie() + " " + Sprache.t("Tage");
 		g.drawString(serie, X + B - g.getFontMetrics().stringWidth(serie), 86);
 
-		// Rang-Leiste
 		int ry = 104;
 		g.setColor(NeonUI.KARTE);
 		g.fillRoundRect(X, ry, B, 36, 14, 14);
@@ -74,7 +71,6 @@ final class SeiteQuests extends JPanel {
 		g.dispose();
 	}
 
-	/** Kleines Bambusblatt als Punkte-Symbol. */
 	static void blatt(Graphics2D g, int x, int y, int gr, Color farbe) {
 		g.setColor(farbe);
 		for (int i = 0; i < gr; i++) {
@@ -85,7 +81,6 @@ final class SeiteQuests extends JPanel {
 		g.drawLine(x - gr / 2, y + gr / 2, x + gr / 2, y);
 	}
 
-	/** Blatt in der Farbe der Jahreszeit – im Winter mit Schnee auf der Oberkante. */
 	static void blattSaison(Graphics2D g, int x, int y, int gr) {
 		int monat = java.time.LocalDate.now().getMonthValue();
 		Color f = new Color(de.bambus.quests.Quests.blattFarbe(monat));
@@ -98,8 +93,6 @@ final class SeiteQuests extends JPanel {
 			}
 		}
 	}
-
-	// ============================================================ Inhalt zum Scrollen
 
 	private final class Inhalt extends JPanel {
 
@@ -243,7 +236,6 @@ final class SeiteQuests extends JPanel {
 			g.dispose();
 		}
 
-		/** Saison-Set: vier Stücke zusammen, während der Saison günstiger. */
 		private void saison(Graphics2D g, Fortschritt f) {
 			String[] s = f.saison();
 			boolean offen = f.saisonOffen();
@@ -298,7 +290,6 @@ final class SeiteQuests extends JPanel {
 			}
 		}
 
-		/** Tages-Bonus mit Serie als sieben Punkten. */
 		private void tagesBonus(Graphics2D g, Fortschritt f) {
 			int h = 86;
 			g.setColor(NeonUI.KARTE);
@@ -338,7 +329,6 @@ final class SeiteQuests extends JPanel {
 			g.setStroke(new BasicStroke(1.2f));
 			g.setColor(fertig && !NeonUI.neu ? NeonUI.alpha(NeonUI.NEON, 170) : NeonUI.LINIE);
 			g.drawRoundRect(x, y, B - 1, ZEILE, 14, 14);
-			// Haken
 			g.setColor(fertig ? NeonUI.NEON : new Color(0x2A3647));
 			g.fillRoundRect(x + 14, y + 17, 20, 20, 7, 7);
 			if (fertig) {
@@ -361,7 +351,6 @@ final class SeiteQuests extends JPanel {
 			lohn(g, x + B - 90, y + ZEILE / 2, Integer.parseInt(q[3]), fertig ? NeonUI.NEON : NeonUI.GRAU, true);
 		}
 
-		/** Karte für Erfolg oder Shop. shopId != null macht sie anklickbar. */
 		private void kachel(Graphics2D g, int x, int y, int b, int h, String titel, String text, int wert,
 							boolean fertig, String shopId) {
 			boolean kaufbar = shopId != null && !fertig;
@@ -406,7 +395,6 @@ final class SeiteQuests extends JPanel {
 			return out;
 		}
 
-		/** Blatt-Symbol mit Zahl. plus = Belohnung („+15“), sonst Preis („400“). */
 		private void lohn(Graphics2D g, int x, int y, int wert, Color farbe, boolean plus) {
 			blatt(g, x, y - 4, 13, farbe);
 			g.setFont(NeonUI.mono(11));

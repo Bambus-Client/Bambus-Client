@@ -18,17 +18,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Genaue Spielwerte für den Bambus-Helfer: Drop-Raten, Truhen, Handel, Verzauberungen, Tränke, Blöcke, Biome …
- * Die Daten stehen in {@code assets/bambus/helfer/spielwissen.txt}, erzeugt mit {@code werkzeuge/helfer/spielwissen.py}
- * aus den Spieldaten; dort sind auch die Zeilenarten beschrieben. Java-8-kompatibel und ohne Abhängigkeiten.
- */
 final class Spielwissen {
 
 	static final String VERSION = "1.21.11";
 	private static final String DATEI = "/assets/bambus/helfer/spielwissen.txt";
 
-	/** Etwas, nach dem man fragen kann. Art: i Gegenstand/Block, m Mob, z Verzauberung, b Biom, e Effekt, f Beruf, p Trank, s Struktur, t Truhe. */
 	static final class Ding {
 		final char art;
 		final String id, de, en;
@@ -43,15 +37,11 @@ final class Spielwissen {
 		String name(boolean en) { return en ? this.en : de; }
 	}
 
-	/**
-	 * Antwort mit ihrer Sicherheit: 0 = vielleicht ein Tippfehler oder kaum etwas bekannt, 1 = nur das Ding erkannt,
-	 * 2 = auch verstanden, was man darüber wissen will, 3 = genau diese Auskunft gewollt (Drop-Rate, Handel, Trank …).
-	 */
 	static final class Treffer {
 		final HelferWissen.Eintrag eintrag;
 		final int sicherheit;
 		final Ding ding;
-		int laenge;                        // so viele Buchstaben der Frage nennen das Ding
+		int laenge;
 
 		Treffer(HelferWissen.Eintrag eintrag, int sicherheit, Ding ding) {
 			this.eintrag = eintrag;
@@ -60,16 +50,12 @@ final class Spielwissen {
 		}
 	}
 
-	/** Zeilen je Art und erstem Feld („d/zombie“) sowie rückwärts nach Gegenstand („<d/bone“). */
 	private static final Map<String, List<String[]>> ZEILEN = new HashMap<>();
 	private static final Map<String, Ding> DINGE = new HashMap<>();
-	/** Name ohne Leerzeichen → Dinge; einmal wörtlich, einmal als Wortstamm. */
 	private static final Map<String, List<Ding>> NAMEN = new HashMap<>(), STAEMME = new HashMap<>();
 	private static final List<HelferWissen.Eintrag> MECHANIK = new ArrayList<>();
 
 	private Spielwissen() {}
-
-	// ================================================================ Laden
 
 	static {
 		try (InputStream in = Spielwissen.class.getResourceAsStream(DATEI)) {
@@ -115,13 +101,12 @@ final class Spielwissen {
 		namen(d, d.de);
 		namen(d, d.en);
 		if (d.art != 't') namen(d, d.id.replace('_', ' '));
-		if (d.art == 'p') {   // „Trank der Stärke“ → „Stärketrank“, „Strength Potion“
+		if (d.art == 'p') {
 			String kurz = HelferWissen.norm(d.de).replaceFirst("^trank (der|des) ", "");
 			namen(d, kurz + " trank," + kurz + "s trank,trank " + kurz + "," + d.en.replace("Potion of ", "") + " potion");
 		}
 	}
 
-	/** „Dorf (Waffenschmied)“ heißt auch „Waffenschmied Dorf“ und „Waffenschmied-Truhe“. */
 	private static void truhe(Ding d) {
 		benenne(d);
 		for (String n : new String[]{d.de, d.en}) {
@@ -166,9 +151,6 @@ final class Spielwissen {
 		return l.isEmpty() ? null : l.get(0);
 	}
 
-	// ================================================================ Frage verstehen
-
-	/** Worum es bei der Frage geht. */
 	private enum Absicht {
 		DROP("drop|dropt|droppt|drops|dropp|droprat|loot|beute|laesst fallen|lassen fallen|fallen lassen|wahrscheinlich|chance|prozent|probability|percent"),
 		NUTZEN("wofuer|wozu|used for|use for|what can i do with|was kann man mit|was kann ich mit|was macht man mit|nutzen|verwend"),
@@ -193,21 +175,19 @@ final class Spielwissen {
 		Absicht(String worte) { muster = Pattern.compile("(?:^| )(?:" + worte + ")"); }
 	}
 
-	/** Wörter, die allein kein Ding bezeichnen, obwohl es im Spiel etwas mit dem Namen gibt. */
 	private static final Set<String> KEIN_DING = new HashSet<>(Arrays.asList(
 			"licht", "light", "ei", "egg", "level", "luft", "air", "leere", "map", "karte", "boot", "boat", "farm", "drops", "drop", "spawn", "schlag", "beste", "bester",
 			"bestes", "besten", "best", "wieviel", "chance", "schaden", "leben", "spiel", "server", "client", "launcher", "handel", "tausch", "farbe", "ende", "end",
 			"wetter", "abbau", "gibt", "block", "bloecke", "blocks", "mob", "mobs", "tier", "tiere", "monster", "boden", "wasser", "water", "lava", "feuer", "fire", "kompost",
 			"glueck", "luck", "schutz", "sog", "weg", "bann", "trank", "potion", "wurftrank", "zeit", "punch", "power", "speed", "haste", "nether", "hand"));
 
-	/** Angehängte Wörter wie in „Creeperdrops“ oder „Diamantfarm“. */
 	private static final String[] ANHANG = {"droprates", "droprate", "dropraten", "drops", "drop", "loot", "beute", "farmen", "farm", "spawnrate", "spawn", "chance",
 			"schaden", "leben", "truhen", "truhe", "verzauberungen", "verzauberung", "handel", "fundort", "hoehe"};
 
 	private static final class Fund {
 		final int von, bis;
 		final double guete;
-		final boolean geraten;             // nur ähnlich geschrieben
+		final boolean geraten;
 		final List<Ding> dinge;
 
 		Fund(int von, int bis, double guete, boolean geraten, List<Ding> dinge) {
@@ -219,7 +199,6 @@ final class Spielwissen {
 		}
 	}
 
-	/** Alle Namen in der Frage, der längste zuerst und ohne Überschneidung. */
 	private static List<Fund> funde(String[] w) {
 		List<Fund> alle = new ArrayList<>();
 		for (int i = 0; i < w.length; i++) {
@@ -240,7 +219,6 @@ final class Spielwissen {
 		return aus;
 	}
 
-	/** „Bambus“ meint meistens den Client – die Pflanze nur, wenn es ums Finden oder Benutzen geht. */
 	private static boolean pflanzeBambus(String[] w) {
 		for (String x : w) if (Absicht.WO.muster.matcher(x).find() || Absicht.SPAWN.muster.matcher(x).find() || Absicht.NUTZEN.muster.matcher(x).find() || x.startsWith("wachs") || x.startsWith("waechs") || x.startsWith("grow")) return true;
 		return false;
@@ -260,7 +238,7 @@ final class Spielwissen {
 			if (KEIN_DING.contains(kern)) continue;
 			d = NAMEN.get(kern);
 			if (d == null) d = STAEMME.get(HelferWissen.stamm(kern));
-			if (d != null) return new Fund(i, j, kern.length() - 0.6, a.startsWith("farm"), d);   // „Eisenfarm“ hat oft eine eigene Antwort
+			if (d != null) return new Fund(i, j, kern.length() - 0.6, a.startsWith("farm"), d);
 		}
 		if (wort.length() < 6 || j - i > 2) return null;
 		int erlaubt = wort.length() >= 10 ? 2 : 1, best = erlaubt + 1;
@@ -273,7 +251,6 @@ final class Spielwissen {
 		return d == null ? null : new Fund(i, j, wort.length() - 1.5 - best * 1.5, true, d);
 	}
 
-	/** Beste Antwort aus den Spieldaten oder null. */
 	static Treffer finde(String frage) {
 		String n = HelferWissen.norm(frage);
 		if (n.isEmpty() || !geladen()) return null;
@@ -294,7 +271,6 @@ final class Spielwissen {
 		}
 		Ding erstes = waehle(funde.get(0).dinge, will);
 
-		// Zwei Dinge zusammen: „Chance auf Schädel beim Witherskelett“, „goldener Apfel im Verlies“, „Schärfe auf Axt“
 		if (mob != null && item != null && !drops(mob, item.id).isEmpty() && !will.contains(Absicht.ZUCHT)) return treffer(3, mob, mobDrop(mob, item.id));
 		if (ort != null && item != null && !fundstellen(ort, item.id).isEmpty()) return treffer(3, ort, ortGegenstand(ort, item));
 		if (zauber != null && item != null && item != erstes || zauber != null && item != null && will.contains(Absicht.VERZAUBERN)) {
@@ -310,7 +286,6 @@ final class Spielwissen {
 
 	private static boolean istBuch(Ding d) { return "enchanted_book".equals(d.id) || "book".equals(d.id); }
 
-	/** Mehrere Dinge heißen gleich (Kugelfisch als Tier und als Gegenstand) – die Frage entscheidet. */
 	private static Ding waehle(List<Ding> l, Set<Absicht> will) {
 		if (l.size() == 1) return l.get(0);
 		String folge = will.contains(Absicht.DROP) || will.contains(Absicht.LEBEN) || will.contains(Absicht.SCHADEN) || will.contains(Absicht.ZUCHT) || will.contains(Absicht.SPAWN) ? "mstbfizpe"
@@ -353,9 +328,6 @@ final class Spielwissen {
 		}
 	}
 
-	// ================================================================ Antworten zusammensetzen
-
-	/** Schreibt Text und Tabelle einer Antwort; wird für jede Sprache einmal aufgerufen. */
 	private interface Bau { void bau(Blatt b, boolean en); }
 
 	private static final class Blatt {
@@ -365,7 +337,6 @@ final class Spielwissen {
 
 		Blatt(boolean en) { this.en = en; }
 
-		/** Hängt einen Absatz an. */
 		Blatt satz(String de, String englisch) {
 			String s = en ? englisch : de;
 			if (s.isEmpty()) return this;
@@ -391,7 +362,6 @@ final class Spielwissen {
 		return new Treffer(e, sicherheit, d);
 	}
 
-	/** Zeigt zu einem Gegenstand auch sein Rezept, wenn es eins gibt. */
 	private static Treffer mitRezept(Treffer t) {
 		Rezepte.Rezept r = rezept(t.ding.id);
 		if (r != null) t.eintrag.rezept(r);
@@ -400,11 +370,8 @@ final class Spielwissen {
 
 	private static HelferWissen.Tabelle leer(HelferWissen.Tabelle t) { return t == null || t.zeilen.isEmpty() ? null : t; }
 
-	// ---------------------------------------------------------------- Zahlen und Namen
-
 	private static String komma(String s, boolean en) { return en ? s.replace(',', '.') : s.replace('.', ','); }
 
-	/** „2.5“ → „2,5 %“; auch Spannen wie „50–66.67“. */
 	private static String prozent(String p, boolean en) {
 		StringBuilder b = new StringBuilder();
 		for (String teil : p.split("–")) {
@@ -422,14 +389,12 @@ final class Spielwissen {
 
 	private static String menge(String von, String bis) { return von.equals(bis) ? von : von + "–" + bis; }
 
-	/** Id ohne Zusätze für „verzaubert“ und Trankart. */
 	private static String grund(String id) {
 		int g = id.indexOf('=');
 		if (g > 0) id = id.substring(0, g);
 		return id.endsWith("*") ? id.substring(0, id.length() - 1) : id;
 	}
 
-	/** Anzeigename eines Schlüssels aus den Daten, siehe {@code gegenstand()} in spielwissen.py. */
 	private static String name(String id, boolean en) {
 		if (id.startsWith("=")) {
 			Ding k = ding('k', id.substring(1));
@@ -446,7 +411,6 @@ final class Spielwissen {
 		return id.endsWith("*") ? n + (en ? " (enchanted)" : " (verzaubert)") : n;
 	}
 
-	/** Bild zu einem Schlüssel: Gegenstand, den beide Oberflächen zeichnen können. */
 	private static String bild(String id) {
 		if (id.startsWith("=")) return "filled_map";
 		if ("#creeper_drop_music_discs".equals(id)) return "music_disc_cat";
@@ -493,8 +457,6 @@ final class Spielwissen {
 
 	private static String dauer(int sekunden) { return sekunden / 60 + ":" + (sekunden % 60 < 10 ? "0" : "") + sekunden % 60; }
 
-	// ---------------------------------------------------------------- Mobs
-
 	private static List<String[]> drops(Ding mob, String item) {
 		List<String[]> l = new ArrayList<>();
 		for (String[] d : zeilen("d/" + mob.id)) if (item == null || grund(d[2]).equals(item)) l.add(d);
@@ -535,7 +497,6 @@ final class Spielwissen {
 		t.fuss = String.join(" ", fuss);
 	}
 
-	/** Alles über ein Mob; {@code werteZuerst}, wenn nach Leben oder Schaden gefragt wurde. */
 	private static Bau mob(final Ding d, final boolean werteZuerst) {
 		return (b, en) -> {
 			String[] m = zeile("m/" + d.id), t = zeile("M/" + d.id), h = zeile("H/" + d.id);
@@ -562,7 +523,6 @@ final class Spielwissen {
 		};
 	}
 
-	/** Ein bestimmter Drop, mit Rechnung, wie viele Mobs man dafür braucht. */
 	private static Bau mobDrop(final Ding mob, final String item) {
 		return (b, en) -> {
 			List<String[]> l = drops(mob, item);
@@ -625,8 +585,6 @@ final class Spielwissen {
 		};
 	}
 
-	// ---------------------------------------------------------------- Gegenstände
-
 	private static Rezepte.Rezept rezept(String id) {
 		for (Rezepte.Rezept r : Rezepte.ALLE) if (r.id.equals(id)) return r;
 		return null;
@@ -639,7 +597,6 @@ final class Spielwissen {
 		return w;
 	}
 
-	/** Zahlenwerte eines Gegenstands als Aufzählung. */
 	private static void eigenschaften(Blatt b, String id) {
 		Map<String, String> w = werte(id);
 		List<String> de = new ArrayList<>(), en = new ArrayList<>();
@@ -686,7 +643,6 @@ final class Spielwissen {
 		};
 	}
 
-	/** Woher ein Gegenstand kommt: Schmelzen, Schmiedetisch, Mobs, Beute, Blöcke, Handel. */
 	private static boolean quellen(Blatt b, Ding d) {
 		boolean en = b.en;
 		Set<String> aus = new LinkedHashSet<>();
@@ -739,7 +695,6 @@ final class Spielwissen {
 		for (int i = 0; i < Math.min(anzahl, hoechstens); i++) n.zeile(i);
 	}
 
-	/** Rezepte, Tränke, Tiere und Händler, die den Gegenstand brauchen. */
 	private static Bau nutzen(final Ding d) {
 		return (b, en) -> {
 			b.satz(d.de + " – dafür kannst du es brauchen:", d.en + " – what it is used for:");
@@ -768,8 +723,6 @@ final class Spielwissen {
 		List<String> l = new ArrayList<>(s);
 		return l.size() <= hoechstens ? String.join(", ", l) : String.join(", ", l.subList(0, hoechstens)) + (en ? " and " : " und ") + (l.size() - hoechstens) + (en ? " more" : " weitere");
 	}
-
-	// ---------------------------------------------------------------- Blöcke
 
 	private static Bau erz(final Ding d) {
 		return (b, en) -> {
@@ -805,7 +758,6 @@ final class Spielwissen {
 
 	private static final String[][] WERKZEUGE = {{"wooden", "2", "0"}, {"stone", "4", "1"}, {"copper", "5", "1"}, {"iron", "6", "2"}, {"golden", "12", "0"}, {"diamond", "8", "3"}, {"netherite", "9", "3"}};
 
-	/** Härte, passendes Werkzeug und Abbauzeiten – gerechnet wie im Spiel (ganze Ticks). */
 	private static Bau abbau(final Ding d) {
 		return (b, en) -> {
 			String[] x = zeile("x/" + d.id);
@@ -851,8 +803,6 @@ final class Spielwissen {
 			default: return null;
 		}
 	}
-
-	// ---------------------------------------------------------------- Verzauberungen
 
 	private static String gruppenName(String g, String[] dinge, boolean en) {
 		switch (g) {
@@ -928,8 +878,6 @@ final class Spielwissen {
 		};
 	}
 
-	// ---------------------------------------------------------------- Effekte und Tränke
-
 	private static Bau effekt(final Ding d) {
 		return (b, en) -> {
 			String[] t = zeile("E/" + d.id);
@@ -982,8 +930,6 @@ final class Spielwissen {
 		};
 	}
 
-	// ---------------------------------------------------------------- Handel
-
 	private static final String[] STUFEN_DE = {"", "Neuling", "Lehrling", "Geselle", "Experte", "Meister"}, STUFEN_EN = {"", "Novice", "Apprentice", "Journeyman", "Expert", "Master"};
 
 	private static String haendler(String[] h, boolean en) {
@@ -1028,8 +974,6 @@ final class Spielwissen {
 		};
 	}
 
-	// ---------------------------------------------------------------- Biome, Strukturen und Truhen
-
 	private static Bau biom(final Ding d) {
 		return (b, en) -> {
 			b.satz(d.de + " – das spawnt hier:", d.en + " – what spawns here:");
@@ -1047,7 +991,6 @@ final class Spielwissen {
 		};
 	}
 
-	/** Besonders begehrte Beute – steht bei Strukturen mit mehreren Truhen in der Übersicht. */
 	private static final Set<String> BEGEHRT = new HashSet<>(Arrays.asList("diamond", "emerald", "netherite_ingot", "netherite_scrap", "ancient_debris", "enchanted_golden_apple", "golden_apple",
 			"enchanted_book", "saddle", "name_tag", "heavy_core", "trident", "ender_pearl", "obsidian", "iron_ingot", "gold_ingot", "heart_of_the_sea", "echo_shard", "netherite_upgrade_smithing_template",
 			"experience_bottle", "music_disc_pigstep", "music_disc_otherside", "totem_of_undying", "sniffer_egg", "map", "diamond_sword", "diamond_chestplate", "diamond_pickaxe", "wind_charge", "trial_key", "ominous_trial_key"));

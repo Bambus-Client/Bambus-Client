@@ -21,13 +21,6 @@ import java.awt.image.ConvolveOp;
 import java.awt.image.Kernel;
 import java.util.Random;
 
-/**
- * Zeichnet Capes und Flügel aus Vorlage + Farben (oder aus einem eigenen Bild)
- * im Format, das der Bambus Client erwartet.
- *
- * Cape: 256×128 (Minecraft-Cape-Netz in 4-facher Auflösung, Außenseite bei (4,4) 40×64).
- * Flügel: 256×256, Gelenk links oben, der Flügel breitet sich nach rechts aus.
- */
 final class KosmetikGenerator {
 
 	private KosmetikGenerator() {}
@@ -35,7 +28,6 @@ final class KosmetikGenerator {
 	static final String[] CAPE_VORLAGEN = {"Verlauf", "Streifen", "Bambus", "Sterne", "Platine", "Welle"};
 	static final String[] FLUEGEL_VORLAGEN = {"Federn", "Drache", "Schmetterling", "Cyber"};
 
-	/** Einstellungen aus dem Studio. */
 	static final class Rezept {
 		boolean cape = true;
 		String vorlage = "Verlauf";
@@ -51,10 +43,8 @@ final class KosmetikGenerator {
 		return r.cape ? cape(r) : fluegel(r);
 	}
 
-	// ================================================================== Capes
-
-	private static final int FB = 40, FH = 64;   // Außenseite in der 256×128-Textur
-	private static final int SS = 4;             // Überabtastung
+	private static final int FB = 40, FH = 64;
+	private static final int SS = 4;
 
 	static BufferedImage cape(Rezept r) {
 		if (r.eigenesBild != null && istCapeNetz(r.eigenesBild)) {
@@ -64,7 +54,6 @@ final class KosmetikGenerator {
 		BufferedImage front = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = glatt(front);
 		if (r.eigenesBild != null) {
-			// beliebiges Bild: füllend auf die Außenseite setzen
 			g.setColor(dunkel(r.farbe1, 0.25f));
 			g.fillRect(0, 0, w, h);
 			zeichneFuellend(g, r.eigenesBild, 0, 0, w, h);
@@ -74,7 +63,6 @@ final class KosmetikGenerator {
 		if (r.initialen != null && !r.initialen.trim().isEmpty()) {
 			monogramm(g, r.initialen.trim(), w, h, r.leuchten);
 		}
-		// Leuchtrand
 		g.setComposite(AlphaComposite.SrcOver);
 		for (int i = 4; i >= 1; i--) {
 			g.setColor(alpha(r.leuchten, 30 + (4 - i) * 30));
@@ -90,7 +78,6 @@ final class KosmetikGenerator {
 		BufferedImage tex = new BufferedImage(256, 128, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D t = tex.createGraphics();
 		t.drawImage(klein, 4, 4, null);
-		// Innenseite: abgedunkelte, weiche Version
 		BufferedImage innen = weich(klein);
 		t.drawImage(innen, 48, 4, null);
 		t.setColor(new Color(0, 0, 0, 140));
@@ -105,7 +92,6 @@ final class KosmetikGenerator {
 		return tex;
 	}
 
-	/** Sieht das Bild schon wie ein fertiges Cape-Netz aus (2:1, z. B. 64×32)? */
 	static boolean istCapeNetz(BufferedImage b) {
 		return b.getWidth() == b.getHeight() * 2 && b.getWidth() >= 64;
 	}
@@ -215,7 +201,7 @@ final class KosmetikGenerator {
 				}
 				break;
 			}
-			default: { // Verlauf
+			default: {
 				g.setPaint(new GradientPaint(0, 0, r.farbe1, w * 0.4f, h, r.farbe2));
 				g.fillRect(0, 0, w, h);
 				g.setPaint(new RadialGradientPaint(w / 2f, h * 0.35f, w * 0.8f, new float[]{0, 1},
@@ -273,8 +259,6 @@ final class KosmetikGenerator {
 		g.drawLine((int) x, (int) (y - s), (int) x, (int) (y + s));
 	}
 
-	// ================================================================= Flügel
-
 	private static final int FW = 256;
 	private static final int GS = FW * 2;
 
@@ -288,7 +272,6 @@ final class KosmetikGenerator {
 					? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 			double s = Math.min(FW / (double) b.getWidth(), FW / (double) b.getHeight());
 			int bw = (int) (b.getWidth() * s), bh = (int) (b.getHeight() * s);
-			// links oben ausrichten: dort sitzt im Spiel das Gelenk am Rücken
 			g.drawImage(b, 0, 0, bw, bh, null);
 			g.dispose();
 			return out;
@@ -310,7 +293,6 @@ final class KosmetikGenerator {
 		return new Point2D.Double(GS * 0.035 + Math.cos(w) * laenge, GS * 0.27 + Math.sin(w) * laenge);
 	}
 
-	/** {Anzahl, Startwinkel, Schritt, Länge, Breite, Abnahme} – wie die eingebauten HD-Flügel. */
 	private static final double[][] REIHEN = {
 			{10, -14, 5.6, 0.97, 0.052, 0.34},
 			{12, 30, 5.0, 0.64, 0.054, 0.12},
@@ -329,7 +311,6 @@ final class KosmetikGenerator {
 				double winkel = rr[1] + i * rr[2] + z.nextGaussian() * 0.6;
 				double laenge = GS * rr[3] * (1 - frac * rr[5]);
 				double breite = GS * rr[4] * 1.7;
-				// Wurzel: Hauptfarbe, Spitze: zweite Farbe – Deckfedern heller
 				float hell = reihe >= 2 ? 0.25f + reihe * 0.08f : 0f;
 				Color wurzel = mische(r.farbe1, Color.WHITE, hell * 0.5f);
 				Color spitze = mische(r.farbe2, Color.WHITE, hell * 0.3f);
@@ -347,7 +328,6 @@ final class KosmetikGenerator {
 		double lang = laenge * 0.92;
 		GeneralPath p = new GeneralPath();
 		p.moveTo(a.x, a.y);
-		// eine Seite breiter (Innenfahne), Spitze leicht rund
 		p.curveTo(a.x + nx * breite * 1.1 + Math.cos(w) * lang * 0.3, a.y + ny * breite * 1.1 + Math.sin(w) * lang * 0.3,
 				e.x + nx * breite * 0.9 - Math.cos(w) * lang * 0.15, e.y + ny * breite * 0.9 - Math.sin(w) * lang * 0.15,
 				e.x, e.y);
@@ -356,26 +336,21 @@ final class KosmetikGenerator {
 				a.x, a.y);
 		p.closePath();
 
-		// Schatten auf die Federn darunter
 		AffineTransform alt = g.getTransform();
 		g.translate(nx * 5, ny * 5);
 		g.setColor(new Color(0, 0, 0, 70));
 		g.fill(p);
 		g.setTransform(alt);
-		// Leuchten
 		g.setColor(alpha(leuchten, 22));
 		g.setStroke(new BasicStroke(7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.draw(p);
-		// Fahne mit Verlauf Wurzel → Spitze
 		g.setPaint(new GradientPaint((float) a.x, (float) a.y, wurzel, (float) e.x, (float) e.y, spitze));
 		g.fill(p);
-		// Glanz auf der Innenfahne
 		Shape altClip = g.getClip();
 		g.clip(p);
 		g.setPaint(new GradientPaint((float) (a.x + nx * breite), (float) (a.y + ny * breite), new Color(255, 255, 255, 70),
 				(float) a.x, (float) a.y, new Color(255, 255, 255, 0)));
 		g.fill(p);
-		// feine Federäste
 		g.setStroke(new BasicStroke(1.2f));
 		g.setColor(new Color(0, 0, 0, 28));
 		for (double t = 0.12; t < 0.95; t += 0.035) {
@@ -387,16 +362,13 @@ final class KosmetikGenerator {
 			}
 		}
 		g.setClip(altClip);
-		// Schaft
 		g.setColor(new Color(255, 255, 255, 170));
 		g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		Point2D.Double s0 = polar(winkel, laenge * 0.12), s1 = polar(winkel, laenge * 0.9);
 		g.drawLine((int) s0.x, (int) s0.y, (int) s1.x, (int) s1.y);
-		// Kante
 		g.setColor(alpha(leuchten, 210));
 		g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.draw(p);
-		// leuchtende Spitze
 		g.setPaint(new RadialGradientPaint((float) e.x, (float) e.y, (float) (breite * 1.4),
 				new float[]{0, 1}, new Color[]{alpha(leuchten, 90), alpha(leuchten, 0)}));
 		g.fill(new Ellipse2D.Double(e.x - breite * 1.4, e.y - breite * 1.4, breite * 2.8, breite * 2.8));
@@ -447,7 +419,6 @@ final class KosmetikGenerator {
 				}
 			}
 		} else {
-			// Adern in der Haut
 			g.setStroke(new BasicStroke(3f));
 			g.setColor(alpha(dunkel(r.farbe1, 0.5f), 150));
 			for (double[] k : knochen) {
@@ -458,7 +429,6 @@ final class KosmetikGenerator {
 			}
 		}
 		g.setClip(altClip);
-		// Knochen
 		for (int i = 0; i < knochen.length; i++) {
 			Point2D.Double s = spitzen[i];
 			g.setColor(alpha(r.leuchten, 90));
@@ -530,8 +500,6 @@ final class KosmetikGenerator {
 		g.fill(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
 	}
 
-	// ================================================================= Helfer
-
 	static Graphics2D glatt(BufferedImage b) {
 		Graphics2D g = b.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -542,7 +510,6 @@ final class KosmetikGenerator {
 		return g;
 	}
 
-	/** Schrittweise verkleinern – deutlich schöner als ein einzelner Sprung. */
 	static BufferedImage skaliere(BufferedImage quelle, int w, int h, boolean pixelig) {
 		BufferedImage akt = Spielermodell.argb(quelle);
 		if (pixelig) {

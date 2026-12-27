@@ -41,14 +41,8 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Bambus-Serverauswahl: Server als Karten mit Icon, Beschreibung, Ping und Spielerzahl,
- * Favoriten (★, stehen immer oben, eigener Tab) und Suche. Ersetzt die Minecraft-Liste
- * (abschaltbar im Mod-Menü); über „Minecraft-Liste“ kommt man für LAN-Welten zur normalen.
- */
 public class BambusServerScreen extends Screen {
 
-	/** Die nächste Minecraft-Serverliste nicht ersetzen (Knopf „Minecraft-Liste“). */
 	public static boolean vanillaEinmal = false;
 
 	private static final ExecutorService PING = Executors.newFixedThreadPool(5, r -> {
@@ -65,7 +59,6 @@ public class BambusServerScreen extends Screen {
 
 	private final Screen eltern;
 	private final ServerStatusPinger pinger = new ServerStatusPinger();
-	/** removed() hat laufende Pings abgebrochen – beim nächsten init() neu anstoßen. */
 	private boolean pingsAbgebrochen;
 	private final Map<ServerData, FaviconTexture> icons = new HashMap<>();
 	private final Map<ServerData, byte[]> hochgeladen = new HashMap<>();
@@ -81,7 +74,6 @@ public class BambusServerScreen extends Screen {
 	private long letzterKlick;
 	private ServerData letzterKlickAuf;
 
-	// Listenbereich (wird in render berechnet)
 	private int lx, ly, lb, lh;
 	private static final int KARTE = 40;
 
@@ -94,8 +86,6 @@ public class BambusServerScreen extends Screen {
 		return BambusClient.config;
 	}
 
-	// ================================================================ Aufbau
-
 	@Override
 	protected void init() {
 		if (liste == null) {
@@ -103,7 +93,6 @@ public class BambusServerScreen extends Screen {
 			liste.load();
 			pingeAlle();
 		} else if (pingsAbgebrochen) {
-			// zurück aus einem Unter-Fenster (Bearbeiten, Löschen …): removed() hat laufende Pings abgebrochen
 			pingsAbgebrochen = false;
 			for (int i = 0; i < liste.size(); i++) {
 				if (liste.get(i).state() == ServerData.State.PINGING) pinge(liste.get(i));
@@ -123,7 +112,6 @@ public class BambusServerScreen extends Screen {
 		filtern();
 	}
 
-	/** Sichtbare Server: Suche und Favoriten-Tab beachten; Favoriten stehen immer oben. */
 	private void filtern() {
 		String s = suche == null ? "" : suche.getValue().trim().toLowerCase(Locale.ROOT);
 		List<ServerData> fav = new ArrayList<>(), rest = new ArrayList<>();
@@ -148,8 +136,6 @@ public class BambusServerScreen extends Screen {
 		cfg().speichern();
 		filtern();
 	}
-
-	// ================================================================ Ping
 
 	private void pingeAlle() {
 		for (int i = 0; i < liste.size(); i++) pinge(liste.get(i));
@@ -194,8 +180,6 @@ public class BambusServerScreen extends Screen {
 	public void onClose() {
 		minecraft.setScreen(eltern);
 	}
-
-	// ================================================================ Aktionen
 
 	private void beitreten(ServerData d) {
 		if (d == null) return;
@@ -246,7 +230,6 @@ public class BambusServerScreen extends Screen {
 			if (ok) {
 				d.copyFrom(bearbeitet);
 				liste.save();
-				// Favorit mitnehmen, wenn sich die Adresse geändert hat
 				if (cfg().serverSterne.remove(alteIp)) {
 					cfg().serverSterne.add(d.ip.toLowerCase(Locale.ROOT));
 					cfg().speichern();
@@ -289,8 +272,6 @@ public class BambusServerScreen extends Screen {
 		minecraft.setScreen(new JoinMultiplayerScreen(eltern));
 	}
 
-	// ================================================================ Zeichnen
-
 	@Override
 	public void render(GuiGraphics g, int mx, int my, float delta) {
 		bereiche.clear();
@@ -298,7 +279,6 @@ public class BambusServerScreen extends Screen {
 		int b = width, h = height;
 		boolean eng = h < 280;
 
-		// Kopf
 		int rand = Math.max(10, b / 20);
 		int kopf = eng ? 34 : 44;
 		g.fill(0, 0, b, h, 0xB0020407);
@@ -308,7 +288,6 @@ public class BambusServerScreen extends Screen {
 		for (int i = 0; i < liste.size(); i++) if (istFavorit(liste.get(i))) fav++;
 		Neon.text(g, font, liste.size() + " Server  ·  " + fav + " Favoriten", rand + 18, 22, 0.6f, Farben.GRAU, false);
 
-		// Tabs ALLE / ★ FAVORITEN und Suche
 		int tx = rand + 120;
 		tab(g, mx, my, "ALLE", !nurFavoriten, tx, 10, 40, () -> { nurFavoriten = false; scroll = 0; filtern(); });
 		tab(g, mx, my, "★ FAVORITEN", nurFavoriten, tx + 44, 10, 66, () -> { nurFavoriten = true; scroll = 0; filtern(); });
@@ -325,7 +304,6 @@ public class BambusServerScreen extends Screen {
 		}
 		g.fill(0, kopf - 1, b, kopf, Farben.LINIE);
 
-		// Fuß mit Knöpfen
 		int fussH = eng ? 26 : 32;
 		int fy = h - fussH;
 		g.fill(0, fy, b, fy + 1, Farben.LINIE);
@@ -348,14 +326,12 @@ public class BambusServerScreen extends Screen {
 			knopf(g, mx, my, knoepfe[i][0], kx, fy + (fussH - kh) / 2, kb, kh, farben[i], aktiv[i], aktionen[i]);
 			kx += kb + (int) (4 * skala);
 		}
-		// Minecraft-Liste (LAN) unten rechts klein
 		String mc = "Minecraft-Liste (LAN)";
 		int mw = (int) (font.width(Sprache.t(mc)) * 0.6f);
 		boolean mh = Neon.ueber(mx, my, b - mw - 8, kopf + 3, mw + 4, 9);
 		Neon.text(g, font, mc, b - mw - 6, kopf + 4, 0.6f, mh ? Farben.WEISS : Farben.GRAU, false);
 		bereiche.add(new Bereich(b - mw - 8, kopf + 3, mw + 4, 9, this::minecraftListe));
 
-		// Liste
 		lx = Math.max(rand, b / 2 - 210);
 		lb = Math.min(420, b - 2 * rand);
 		ly = kopf + 14;
@@ -375,21 +351,20 @@ public class BambusServerScreen extends Screen {
 			int lw = (int) (font.width(Sprache.t(leer)) * 0.85f);
 			Neon.text(g, font, leer, b / 2 - lw / 2, ly + 20, 0.85f, Farben.GRAU, false);
 		}
-		// Scrollbalken
 		if (inhaltHoehe > lh) {
 			int bh = Math.max(16, lh * lh / inhaltHoehe);
 			int by = ly + (int) ((lh - bh) * (scroll / (inhaltHoehe - lh)));
 			g.fill(lx + lb + 3, ly, lx + lb + 5, ly + lh, Farben.LINIE);
 			g.fill(lx + lb + 3, by, lx + lb + 5, by + bh, Farben.NEON);
 		}
-		super.render(g, mx, my, delta);   // Suchfeld zuletzt, damit es über dem Hintergrund liegt
+		super.render(g, mx, my, delta);
 	}
 
 	private void karte(GuiGraphics g, ServerData d, int x, int y, int b, int mx, int my) {
 		boolean ueber = Neon.ueber(mx, my, x, y, b, KARTE) && my >= ly && my < ly + lh;
 		boolean gewaehlt = d == ausgewaehlt;
 		boolean favorit = istFavorit(d);
-		bereiche.add(new Bereich(x, y, b, KARTE, () -> waehle(d), true));   // zuerst: Stern und Pfeil liegen darüber
+		bereiche.add(new Bereich(x, y, b, KARTE, () -> waehle(d), true));
 		int akzent = favorit ? Farben.GELB : Farben.NEON;
 		g.fillGradient(x, y, x + b, y + KARTE, ueber || gewaehlt ? 0xF0122236 : 0xE00B1626, 0xE0050A10);
 		if (gewaehlt) {
@@ -399,7 +374,6 @@ public class BambusServerScreen extends Screen {
 		}
 		if (favorit) g.fill(x, y + 4, x + 2, y + KARTE - 4, Farben.GELB);
 
-		// Server-Icon (oder Bambus-Platzhalter)
 		int ix = x + 4, iy = y + 4, is = 32;
 		FaviconTexture icon = icon(d);
 		if (icon != null) {
@@ -408,13 +382,12 @@ public class BambusServerScreen extends Screen {
 			g.fill(ix, iy, ix + is, iy + is, 0xFF101824);
 			Neon.logo(g, ix + 10, iy + 7, 18);
 		}
-		if (ueber) {   // Beitreten-Pfeil über dem Icon
+		if (ueber) {
 			g.fill(ix, iy, ix + is, iy + is, 0xA0000000);
 			Neon.text(g, font, "▶", ix + 12, iy + 10, 1.25f, Farben.NEON, false);
 			bereiche.add(new Bereich(ix, iy, is, is, () -> beitreten(d), true));
 		}
 
-		// Name, Adresse, Beschreibung
 		int tx = ix + is + 6;
 		int rechts = 74;
 		String name = font.plainSubstrByWidth(Sprache.t(d.name), b - (tx - x) - rechts - 14);
@@ -430,7 +403,6 @@ public class BambusServerScreen extends Screen {
 			g.pose().popMatrix();
 		}
 
-		// rechts: Favorit-Stern, Ping, Spieler
 		int sx = x + b - 14, sy = y + 3;
 		boolean sternUeber = Neon.ueber(mx, my, sx - 2, sy - 1, 12, 11);
 		Neon.text(g, font, favorit ? "★" : "☆", sx, sy, 1f, favorit ? Farben.GELB : sternUeber ? Farben.WEISS : Farben.GRAU, false);
@@ -478,7 +450,6 @@ public class BambusServerScreen extends Screen {
 		return ping < 80 ? Farben.NEON : ping < 150 ? 0xFFB6E33D : ping < 300 ? Farben.GELB : Farben.ROT;
 	}
 
-	/** Server-Icon hochladen, sobald der Ping es geliefert hat. */
 	private FaviconTexture icon(ServerData d) {
 		byte[] bytes = d.getIconBytes();
 		if (bytes == null) return null;
@@ -522,7 +493,7 @@ public class BambusServerScreen extends Screen {
 	private void waehle(ServerData d) {
 		long jetzt = System.currentTimeMillis();
 		if (d == letzterKlickAuf && jetzt - letzterKlick < 350) {
-			beitreten(d);   // Doppelklick
+			beitreten(d);
 			return;
 		}
 		letzterKlick = jetzt;
@@ -530,16 +501,13 @@ public class BambusServerScreen extends Screen {
 		ausgewaehlt = d;
 	}
 
-	// ================================================================ Eingabe
-
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doppelt) {
 		if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
-			// von hinten nach vorne: Stern und Pfeil liegen über der Karte
 			boolean inListe = e.y() >= ly && e.y() < ly + lh;
 			for (int i = bereiche.size() - 1; i >= 0; i--) {
 				Bereich r = bereiche.get(i);
-				if (r.inListe() && !inListe) continue;   // abgeschnittene Karte unter Kopf oder Fuß
+				if (r.inListe() && !inListe) continue;
 				if (Neon.ueber(e.x(), e.y(), r.x(), r.y(), r.b(), r.h())) {
 					minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
 					r.aktion().run();

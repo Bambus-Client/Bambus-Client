@@ -1,11 +1,4 @@
-# Bambus Client – Musik-Anzeige: liest die Windows-Medienwiedergabe (Spotify, Browser, andere Player).
-# Minecraft entfernt vor dem Start alle Zeilen, die mit # beginnen (Windows begrenzt die Länge des Befehls).
-# Gibt jede halbe Sekunde eine JSON-Zeile aus; bei einem neuen Lied zusätzlich das Cover als 128x128-PNG (Base64).
-# Befehle über die Eingabe (eine Zeile): pause, weiter, zurueck, springe <sekunden>, modus spotify, modus alle.
-# Endet von selbst, sobald Minecraft die Eingabe schließt.
 $ErrorActionPreference = 'Stop'
-# Minecraft läuft ohne Konsolenfenster (javaw) – deshalb nicht über die Konsole, sondern direkt über
-# die Ein- und Ausgabe-Ströme lesen und schreiben (sonst: „Das Handle ist ungültig“ und das Skript endet sofort).
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $ausgabe = New-Object System.IO.StreamWriter ([Console]::OpenStandardOutput(), $utf8)
 $ausgabe.AutoFlush = $true
@@ -15,7 +8,6 @@ function Schreibe($objekt) {
 	$ausgabe.WriteLine(($objekt | ConvertTo-Json -Compress))
 }
 
-# Jeder Fehler beim Einrichten wird an Minecraft gemeldet, statt still abzubrechen.
 trap {
 	try { Schreibe @{ fehler = "Musik-Skript: " + [string]$_.Exception.Message } } catch { }
 	exit 1
@@ -32,18 +24,16 @@ $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
 })[0]
 function Warte($vorgang, [Type]$typ) {
 	$aufgabe = $asTask.MakeGenericMethod($typ).Invoke($null, @($vorgang))
-	if (-not $aufgabe.Wait(5000)) { throw 'Windows antwortet nicht' }   # ein hängender Player darf nicht alles anhalten
+	if (-not $aufgabe.Wait(5000)) { throw 'Windows antwortet nicht' }
 	$aufgabe.Result
 }
 
-# Das Cover ist für PowerShell ein namenloses COM-Objekt ohne Methoden – darum über die Schnittstellen aufrufen.
 $oeffne = [Windows.Storage.Streams.IRandomAccessStreamReference].GetMethod('OpenReadAsync')
 $alsStrom = [System.IO.WindowsRuntimeStreamExtensions].GetMethods() | Where-Object {
 	$_.Name -eq 'AsStreamForRead' -and $_.GetParameters().Count -eq 1
 } | Select-Object -First 1
 $coverFehler = ''
 
-# Cover als PNG (Base64), quadratisch zugeschnitten. Leer, wenn der Player (noch) keins liefert.
 function Cover($eigenschaften) {
 	try {
 		if ($null -eq $eigenschaften.Thumbnail) { return '' }
@@ -68,7 +58,7 @@ function Cover($eigenschaften) {
 		return [Convert]::ToBase64String($speicher.ToArray())
 	} catch {
 		$grund = [string]$_.Exception.GetBaseException().Message
-		if ($grund -ne $script:coverFehler) {   # jeden Fehler nur einmal melden
+		if ($grund -ne $script:coverFehler) {
 			$script:coverFehler = $grund
 			Schreibe @{ hinweis = "Cover nicht lesbar: $grund" }
 		}
@@ -82,7 +72,6 @@ $nurSpotify = $false
 $letzteApp = ''
 $letztesLied = $null
 $letztesCover = ''
-# Spotify meldet das neue Cover oft erst einige Sekunden nach dem neuen Titel – so lange nachsehen.
 $coverZeiten = 1, 2, 4, 8, 15
 $coverNr = 0
 $seitLied = [DateTime]::Now
@@ -91,8 +80,6 @@ Schreibe @{ bereit = $true }
 
 function Spielt($s) { $s.GetPlaybackInfo().PlaybackStatus -eq $spieltStatus }
 
-# Die Wiedergabe, die angezeigt UND gesteuert wird: was gerade spielt, sonst die zuletzt gezeigte –
-# so bleibt der pausierte Player da und lässt sich mit demselben Knopf fortsetzen.
 function Sitzung {
 	$alle = @($manager.GetSessions())
 	if ($nurSpotify) { return $alle | Where-Object { $_.SourceAppUserModelId -match 'Spotify' } | Select-Object -First 1 }
@@ -108,7 +95,7 @@ function Steuere($s, $befehl) {
 	switch -regex ($befehl) {
 		'^pause$' {
 			$ok = if (Spielt $s) { Warte ($s.TryPauseAsync()) ([bool]) } else { Warte ($s.TryPlayAsync()) ([bool]) }
-			if (-not $ok) { $null = Warte ($s.TryTogglePlayPauseAsync()) ([bool]) }   # manche Player kennen nur den Umschalter
+			if (-not $ok) { $null = Warte ($s.TryTogglePlayPauseAsync()) ([bool]) }
 		}
 		'^weiter$' { $null = Warte ($s.TrySkipNextAsync()) ([bool]) }
 		'^zurueck$' { $null = Warte ($s.TrySkipPreviousAsync()) ([bool]) }
@@ -117,10 +104,9 @@ function Steuere($s, $befehl) {
 }
 
 while ($true) {
-	# Befehle von Minecraft
 	while ($naechsteZeile.IsCompleted) {
 		$befehl = $naechsteZeile.Result
-		if ($null -eq $befehl) { exit }   # Minecraft wurde beendet
+		if ($null -eq $befehl) { exit }
 		$befehl = $befehl.Trim()
 		$naechsteZeile = $eingabe.ReadLineAsync()
 		if ($befehl -eq 'modus spotify') { $nurSpotify = $true; $letztesLied = $null; continue }
@@ -133,7 +119,6 @@ while ($true) {
 		}
 	}
 
-	# Was läuft gerade?
 	try {
 		$sitzung = Sitzung
 		if ($null -eq $sitzung) {
@@ -178,6 +163,5 @@ while ($true) {
 	} catch {
 		Schreibe @{ fehler = [string]$_.Exception.GetBaseException().Message }
 	}
-	# Halbe Sekunde Pause – ein Befehl von Minecraft beendet sie sofort
 	$null = $naechsteZeile.Wait(500)
 }

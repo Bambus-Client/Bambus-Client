@@ -17,10 +17,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Emotes: Ellenbogen und Knie. Ein geknicktes Teil zeichnet Bambus selbst, alles andere bleibt bei Minecraft.
- * Kleine Priorität, damit das vor den Zeichen-Abkürzungen anderer Mods (z. B. Sodium) an der Reihe ist.
- */
 @Mixin(value = ModelPart.class, priority = 500)
 public abstract class ModelPartMixin implements Gelenk {
 	@Shadow

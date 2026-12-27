@@ -13,21 +13,15 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Ein selbst gebautes Emote: ein paar Schlüsselbilder (Haltung zu einem Zeitpunkt), dazwischen wird weich
- * übergeblendet. Lässt sich als JSON speichern und als normales {@link Emote} abspielen.
- */
 public final class EmoteEntwurf {
 
 	public static final float MIN_DAUER = 0.3f, MAX_DAUER = 20f;
 	public static final int MAX_BILDER = 120;
 	public static final int MAX_PREIS = 9999;
-	/** Kleinster Abstand zweier Schlüsselbilder in Sekunden. */
 	public static final float ABSTAND = 0.02f;
 	private static final int MAX_MUSTER = 32;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-	/** Wie es von einem Schlüsselbild zum nächsten geht. */
 	public enum Uebergang {
 		WEICH("Weich"), GLEICH("Gleichmäßig"), SPRUNG("Sprung");
 
@@ -50,7 +44,6 @@ public final class EmoteEntwurf {
 		}
 	}
 
-	/** Ein Schlüsselbild: Haltung (Werte je {@link Kanal}) zu einem Zeitpunkt. */
 	public static final class Bild {
 		public float zeit;
 		public Uebergang uebergang = Uebergang.WEICH;
@@ -62,7 +55,6 @@ public final class EmoteEntwurf {
 		}
 	}
 
-	/** Partikel für eigene Emotes: {Id des eingebauten Emotes, dessen Effekt benutzt wird, Name}. */
 	public static final String[][] EFFEKTE = {
 			{"", "Keiner"}, {"umarmung", "Herzen"}, {"aura", "Leuchtspur"}, {"rundum", "Feuerwerk"},
 			{"feuersprung", "Flammen"}, {"gruselgroove", "Seelen"}, {"tauchgang", "Blasen"}, {"paddelkreisel", "Spritzer"}};
@@ -72,21 +64,15 @@ public final class EmoteEntwurf {
 	public int farbe = 0xFF3DFF8A;
 	public boolean schleife = true;
 	public float dauer = 2f;
-	/** Beat oder null. */
 	public Takt takt;
 	public String effekt = "";
-	/** So viele Blätter kostet es, das Emote freizuschalten (0 = für alle frei). */
 	public int preis = Quests.preis("emote", "");
-	/** Nach Zeit sortiert, nie leer. */
 	public final List<Bild> bilder = new ArrayList<>();
 
 	public EmoteEntwurf() {
 		bilder.add(new Bild(0, Kanal.grundhaltung()));
 	}
 
-	// ================================================================ Bewegung
-
-	/** Haltung zum Zeitpunkt t (bei Schleifen läuft es am Ende in das erste Bild zurück). */
 	public float[] werteBei(float t) {
 		t = schleife ? ((t % dauer) + dauer) % dauer : Math.max(0, Math.min(t, dauer));
 		int i = bilder.size() - 1;
@@ -101,7 +87,7 @@ public final class EmoteEntwurf {
 			bis = b.zeit;
 		} else if (!schleife || letztes == 0) {
 			return bilder.get(Math.max(i, 0)).werte.clone();
-		} else {   // über das Ende der Schleife hinweg
+		} else {
 			a = bilder.get(letztes);
 			b = bilder.get(0);
 			von = i < 0 ? a.zeit - dauer : a.zeit;
@@ -113,17 +99,14 @@ public final class EmoteEntwurf {
 		return w;
 	}
 
-	/** Das Schlüsselbild an dieser Stelle – oder null. */
 	public Bild bildBei(float t) {
 		for (Bild b : bilder) if (Math.abs(b.zeit - t) < ABSTAND) return b;
 		return null;
 	}
 
-	/** Legt an dieser Stelle ein Schlüsselbild mit der gerade sichtbaren Haltung an (oder nimmt das vorhandene). */
 	public Bild bildAnlegen(float t) {
 		Bild da = bildBei(t);
 		if (da != null || bilder.size() >= MAX_BILDER) return da;
-		// werteBei(dauer) wäre bei Schleifen schon wieder der Anfang – das passt genau für ein Bild am Ende
 		Bild neu = new Bild(t, werteBei(t));
 		for (Bild b : bilder) if (b.zeit < t) neu.uebergang = b.uebergang;
 		bilder.add(neu);
@@ -135,14 +118,11 @@ public final class EmoteEntwurf {
 		bilder.sort(Comparator.comparingDouble(b -> b.zeit));
 	}
 
-	/** Dieses Emote zum Abspielen. Spätere Änderungen am Entwurf wirken sofort mit. */
 	public Emote alsEmote(String id) {
 		Emote vorbild = effekt.isEmpty() ? null : Emotes.nachId(effekt);
 		return new Emote(id, name, beschreibung, farbe, schleife, dauer, preis, (p, t) -> Kanal.anwenden(werteBei(t), p),
 				takt, vorbild == null ? null : vorbild.effekt());
 	}
-
-	// ================================================================ JSON
 
 	public String alsJson() {
 		JsonObject o = new JsonObject();
@@ -171,7 +151,7 @@ public final class EmoteEntwurf {
 			j.addProperty("zeit", runde(b.zeit));
 			if (b.uebergang != Uebergang.WEICH) j.addProperty("uebergang", b.uebergang.name().toLowerCase(Locale.ROOT));
 			JsonObject pose = new JsonObject();
-			for (Kanal k : Kanal.ALLE) {   // nur, was von der Grundhaltung abweicht
+			for (Kanal k : Kanal.ALLE) {
 				float w = b.werte[k.ordinal()];
 				if (Math.abs(w - grund[k.ordinal()]) > 0.005f) pose.addProperty(k.id(), runde(w));
 			}
@@ -186,7 +166,6 @@ public final class EmoteEntwurf {
 		return Math.round(w * 100) / 100.0;
 	}
 
-	/** Liest ein Emote; unsinnige Werte werden begrenzt. IllegalArgumentException, wenn es gar kein Emote ist. */
 	public static EmoteEntwurf ausJson(String text) {
 		try {
 			JsonObject o = JsonParser.parseString(text).getAsJsonObject();
@@ -224,7 +203,7 @@ public final class EmoteEntwurf {
 			return e;
 		} catch (IllegalArgumentException ex) {
 			throw ex;
-		} catch (RuntimeException ex) {   // kaputtes JSON oder falsche Typen
+		} catch (RuntimeException ex) {
 			throw new IllegalArgumentException("kein gültiges Emote", ex);
 		}
 	}
@@ -247,17 +226,13 @@ public final class EmoteEntwurf {
 		return Math.max(von, Math.min(bis, w));
 	}
 
-	/** Muster einer Beat-Spur: nur Kleinbuchstaben und Pausen. */
 	private static String muster(JsonObject o, String feld) {
 		if (!o.has(feld) || o.get(feld).isJsonNull()) return null;
 		return kurz(o.get(feld).getAsString(), MAX_MUSTER).toLowerCase(Locale.ROOT).replaceAll("[^a-z]", ".");
 	}
 
-	// ================================================================ Eingebautes Emote als Vorlage
-
 	private static final float RASTER = 0.025f, GENAU = 5f;
 
-	/** Baut ein eingebautes Emote mit Schlüsselbildern nach – als Ausgangspunkt für ein eigenes. */
 	public static EmoteEntwurf ausEmote(Emote e) {
 		EmoteEntwurf n = new EmoteEntwurf();
 		n.name = kurz(e.name() + " 2", 24);
@@ -281,7 +256,6 @@ public final class EmoteEntwurf {
 		return Kanal.werte(e.pose(t, new Pose()));
 	}
 
-	/** Teilt ein Stück so lange, bis ein Übergang zwischen zwei Bildern die Bewegung gut genug trifft. */
 	private void naehere(float[][] proben, int von, int bis) {
 		Uebergang bester = Uebergang.WEICH;
 		float fehler = Float.MAX_VALUE;
@@ -318,7 +292,6 @@ public final class EmoteEntwurf {
 		bilder.add(b);
 	}
 
-	/** Nach wie vielen Sekunden sich eine Tanz-Schleife wiederholt (kürzeste gut passende Länge bis 8 s). */
 	private static float periode(Emote e) {
 		int punkte = 24;
 		float[][] anfang = new float[punkte][];
@@ -331,7 +304,7 @@ public final class EmoteEntwurf {
 				for (Kanal k : Kanal.ALLE) {
 					float f = Math.abs(w[k.ordinal()] - anfang[i][k.ordinal()]);
 					if (k.inBloecken()) f *= 100;
-					else f = Math.min(f % 360, 360 - f % 360);   // ganze Umdrehungen zählen nicht
+					else f = Math.min(f % 360, 360 - f % 360);
 					fehler = Math.max(fehler, f);
 				}
 			}
@@ -339,7 +312,7 @@ public final class EmoteEntwurf {
 				kleinster = fehler;
 				beste = laenge;
 			}
-			if (kleinster < 4) {   // passt schon – noch die nächsten Hundertstel auf ein besseres Ende prüfen
+			if (kleinster < 4) {
 				if (laenge - beste > 0.03f) break;
 			}
 		}

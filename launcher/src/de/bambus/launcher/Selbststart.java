@@ -10,28 +10,18 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Date;
 
-/**
- * Startet beim Öffnen die neueste geladene Launcher-Version (aus ~/.bambus-launcher/updates) –
- * im selben Programm, ohne Dateien im Installationsordner zu ersetzen. Dadurch klappt das Update
- * auch ohne Administrator-Rechte und mit Smart App Control (es startet kein neues Programm).
- *
- * Sicherheitsnetz: Startet eine geladene Version einmal nicht bis zum Fenster durch, wird sie verworfen
- * und der installierte Launcher läuft wie gewohnt.
- */
 final class Selbststart {
 
-	/** Systemeigenschaft: Pfad der ursprünglich gestarteten .jar (für Verknüpfungen und Neustart). */
 	static final String START = "bambus.launcher.start";
 	private static final String AKTIV = "bambus.selbststart.aktiv";
 
 	private Selbststart() {}
 
-	/** true = eine neuere Version läuft jetzt, der Aufrufer soll nichts mehr tun. */
 	static boolean uebergeben(String[] args) {
 		if (System.getProperty(AKTIV) != null || !Updater.aktiv()) return false;
 		Path neu = Updater.bereit();
 		if (neu == null) {
-			Updater.aufraeumen(Updater.build());   // ältere oder gleich alte Downloads braucht keiner mehr
+			Updater.aufraeumen(Updater.build());
 			return false;
 		}
 		int nummer = Updater.nummer(neu);
@@ -40,7 +30,7 @@ final class Selbststart {
 		if (Files.exists(versuch) && !Files.exists(ok)) {
 			protokoll("Build " + nummer + " ist beim letzten Mal nicht gestartet – wird verworfen.");
 			verwerfen(neu, versuch);
-			return !Files.exists(neu) && uebergeben(args);   // vielleicht ist noch eine ältere geladene Version gut
+			return !Files.exists(neu) && uebergeben(args);
 		}
 		ClassLoader vorher = Thread.currentThread().getContextClassLoader();
 		try {
@@ -48,7 +38,6 @@ final class Selbststart {
 			if (start != null && System.getProperty("jpackage.app-path") == null) System.setProperty(START, start.toString());
 			System.setProperty(AKTIV, neu.toString());
 			if (!Files.exists(ok)) Files.write(versuch, new byte[0]);
-			// eigener Klassenlader ohne den alten Launcher dahinter: alles kommt aus der neuen Datei
 			URLClassLoader lader = new URLClassLoader(new URL[] {neu.toUri().toURL()}, ClassLoader.getSystemClassLoader().getParent());
 			Thread.currentThread().setContextClassLoader(lader);
 			Class<?> haupt = Class.forName("de.bambus.launcher.BambusLauncher", true, lader);
@@ -67,7 +56,6 @@ final class Selbststart {
 		}
 	}
 
-	/** Von der neuen Version aufgerufen, sobald ihr Fenster offen ist. */
 	static void gestartet() {
 		String aktiv = System.getProperty(AKTIV);
 		if (aktiv == null) return;
@@ -76,7 +64,6 @@ final class Selbststart {
 			Files.write(Updater.ORDNER.resolve("ok-" + nummer), new byte[0]);
 			Files.deleteIfExists(Updater.ORDNER.resolve("versuch-" + nummer));
 		} catch (Exception ignoriert) {
-			// nicht schlimm
 		}
 	}
 
@@ -85,7 +72,6 @@ final class Selbststart {
 			Files.move(jar, jar.resolveSibling(jar.getFileName() + ".kaputt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 			Files.deleteIfExists(versuch);
 		} catch (Exception ignoriert) {
-			// dann beim nächsten Mal
 		}
 	}
 
@@ -95,7 +81,6 @@ final class Selbststart {
 			Files.write(Updater.ORDNER.resolve("update.log"), (new Date() + "  " + text + "\n").getBytes(StandardCharsets.UTF_8),
 					StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 		} catch (Exception ignoriert) {
-			// kein Protokoll
 		}
 	}
 }

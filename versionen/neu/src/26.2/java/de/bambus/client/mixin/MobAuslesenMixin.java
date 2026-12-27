@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Turbo für Mobs: entfernte Mobs seltener auslesen. */
 @Mixin(LevelExtractor.class)
 public abstract class MobAuslesenMixin {
 

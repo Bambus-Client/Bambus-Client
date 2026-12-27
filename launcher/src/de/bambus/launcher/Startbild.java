@@ -8,11 +8,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.geom.RoundRectangle2D;
 
-/**
- * Kleines Fenster beim Öffnen des Launchers: Logo, Name und ein Ladebalken.
- * Es erscheint sofort, damit man nicht vor einem leeren Bildschirm wartet, und geht
- * von selbst wieder zu, sobald der Launcher da ist.
- */
 final class Startbild extends JWindow {
 
 	private static final int B = 460, H = 240;
@@ -30,7 +25,6 @@ final class Startbild extends JWindow {
 		setBackground(new Color(0, 0, 0, 0));
 	}
 
-	/** Zeigt das Startbild. Klappt etwas nicht (z. B. keine Transparenz), passiert einfach nichts. */
 	static void zeige() {
 		try {
 			offen = new Startbild();
@@ -41,7 +35,6 @@ final class Startbild extends JWindow {
 		}
 	}
 
-	/** Zwischenstand melden – wird sofort gezeichnet, auch während der Launcher noch baut. */
 	static void melde(String was, int prozent) {
 		if (offen == null) return;
 		offen.text = was;
@@ -55,10 +48,6 @@ final class Startbild extends JWindow {
 		offen = null;
 	}
 
-	/**
-	 * Der Launcher baut sich im selben Zeichen-Faden auf. Darum malen wir hier von Hand,
-	 * sonst käme das Bild erst, wenn schon alles fertig ist.
-	 */
 	private void zeichneJetzt() {
 		inhalt.paintImmediately(0, 0, B, H);
 		java.awt.Toolkit.getDefaultToolkit().sync();
@@ -83,7 +72,6 @@ final class Startbild extends JWindow {
 			g.setColor(NeonUI.CYAN);
 			g.drawString("C L I E N T", 140, 120);
 
-			// Ladebalken
 			int bx = 38, by = 176, bb = B - 76, bh = 8;
 			g.setColor(new Color(0x18212F));
 			g.fillRoundRect(bx, by, bb, bh, 4, 4);

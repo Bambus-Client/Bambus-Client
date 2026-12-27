@@ -10,14 +10,8 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 
-/**
- * Ansicht aus deiner Sicht für das Textur-Modul: Himmel und Boden, deine Hände mit Schild und Schwert
- * (echte Item-Modelle) und die echten Spieltexturen für Feuer, Kürbis und Wasser.
- * Jede Einstellung wirkt sofort – mit denselben Werten wie im Spiel (siehe {@link Texturen}).
- */
 public final class TexturAnsicht {
 
-	/** Welche Situation die Ansicht zeigt (oben als Chips wählbar). */
 	public enum Lage {
 		FEUER("BRENNEN"), KUERBIS("KÜRBIS"), WASSER("WASSER");
 
@@ -28,14 +22,13 @@ public final class TexturAnsicht {
 		}
 	}
 
-	/** Klickbereich, den der Bildschirm anmelden soll. */
 	@FunctionalInterface
 	public interface Klick {
 		void melde(int x, int y, int b, int h, Runnable aktion);
 	}
 
 	private static final Identifier FEUER = Identifier.withDefaultNamespace("textures/block/fire_0.png");
-	private static final int FEUER_BILDER = 32;          // 16 × 512: 32 Bilder untereinander, je 1 Tick
+	private static final int FEUER_BILDER = 32;
 	private static final Identifier KUERBIS = Identifier.withDefaultNamespace("textures/misc/pumpkinblur.png");
 	private static final Identifier WASSER = Identifier.withDefaultNamespace("textures/misc/underwater.png");
 
@@ -47,7 +40,6 @@ public final class TexturAnsicht {
 	public static void zeichne(GuiGraphics g, Font font, int x, int y, int b, int h, int mx, int my, Klick klick) {
 		g.fill(x, y, x + b, y + h, 0xFF05080C);
 
-		// Situation wählen
 		int cx = x + 4;
 		for (Lage l : Lage.values()) {
 			int cb = (int) (font.width(Sprache.t(l.titel)) * 0.6f) + 10;
@@ -64,7 +56,7 @@ public final class TexturAnsicht {
 		g.enableScissor(sx, sy, sx + sb, sy + sh);
 		szene(g, sx, sy, sb, sh);
 		haende(g, sx, sy, sb, sh);
-		g.nextStratum();   // Overlays liegen wie im Spiel über den Händen
+		g.nextStratum();
 		switch (lage) {
 			case FEUER -> feuer(g, sx, sy, sb, sh);
 			case KUERBIS -> {
@@ -73,7 +65,7 @@ public final class TexturAnsicht {
 				}
 			}
 			case WASSER -> {
-				g.fill(sx, sy, sx + sb, sy + sh, 0x60204A9A);   // Wasserfarbe bleibt immer
+				g.fill(sx, sy, sx + sb, sy + sh, 0x60204A9A);
 				if (!Texturen.wasserAusblenden()) {
 					g.blit(RenderPipelines.GUI_TEXTURED, WASSER, sx, sy, 0f, 0f, sb, sh, 16, 16, 16, 16, 0x99FFFFFF);
 				}
@@ -83,11 +75,10 @@ public final class TexturAnsicht {
 		Neon.ecken(g, x, y + 16, b, h - 16, 8, Farben.NEON_CYAN);
 	}
 
-	/** Himmel, Hügel, Boden und Fadenkreuz. */
 	private static void szene(GuiGraphics g, int x, int y, int b, int h) {
 		int horizont = y + h * 11 / 20;
 		g.fillGradient(x, y, x + b, horizont, 0xFF6FA6F5, 0xFFBFD9FF);
-		for (int i = 0; i < 6; i++) {   // ferne Hügel
+		for (int i = 0; i < 6; i++) {
 			int hx = x + i * b / 5 - b / 12;
 			int hh = 6 + (i * 37 % 9);
 			g.fill(hx, horizont - hh, hx + b / 4, horizont, 0xFF4E7F3A);
@@ -98,22 +89,19 @@ public final class TexturAnsicht {
 		g.fill(mx, my - 4, mx + 1, my + 5, 0xCCFFFFFF);
 	}
 
-	/** Schild links, Schwert rechts – leicht wippend wie beim Gehen. */
 	private static void haende(GuiGraphics g, int x, int y, int b, int h) {
 		double t = System.currentTimeMillis() / 1000.0;
 		float wippen = (float) Math.sin(t * 3.2) * 1.5f;
-		float s = h / 42f;   // Größe eines Gegenstands in der Hand
+		float s = h / 42f;
 
-		float[] schild = Texturen.schildVersatz(true);   // linke Hand
+		float[] schild = Texturen.schildVersatz(true);
 		float schildX = x - b * 0.02f + schild[0] * b * 0.5f;
 		float schildY = y + h * 0.42f - schild[1] * h * 0.5f + wippen;
-		// Side Shield: von vorne gesehen wird der gedrehte Schild schmal (Breite ~ cos(Drehung))
 		float schmal = (float) Math.max(0.15, Math.cos(Math.toRadians(Texturen.schildDrehung())));
-		item(g, Items.SHIELD, schildX, schildY, s * 2.1f * schmal, s * 2.1f);   // das Schild-Modell füllt sein Feld nicht ganz aus
+		item(g, Items.SHIELD, schildX, schildY, s * 2.1f * schmal, s * 2.1f);
 
 		float f = Texturen.schwertGroesse();
 		float ss = s * 1.5f * f;
-		// Griff unten rechts bleibt an der Hand – kleiner wird das Schwert zur Spitze hin
 		float griffX = x + b * 0.6f, griffY = y + h + 4 + (1f - f) * h * 0.12f + wippen;
 		item(g, Items.DIAMOND_SWORD, griffX, griffY - 16 * ss, ss, ss);
 	}
@@ -126,7 +114,6 @@ public final class TexturAnsicht {
 		g.pose().popMatrix();
 	}
 
-	/** Zwei Flammen in den unteren Ecken – mit Low Fire tiefer, genau wie im Spiel. */
 	private static void feuer(GuiGraphics g, int x, int y, int b, int h) {
 		int bild = (int) ((System.currentTimeMillis() / 50) % FEUER_BILDER);
 		int fb = (int) (b * 0.46f), fh = (int) (h * 0.62f);

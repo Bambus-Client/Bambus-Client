@@ -12,18 +12,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Fassung für Minecraft 26.x: Dort zeichnet das Spiel nur noch sein eigenes Panorama. Darum laufen die vier
- * Seitenbilder (Bambuswald, Kirschhain, Wüste, Schneewald) hier als endloses, langsam gleitendes Rundbild durch.
- * Die Bilder werden im Hintergrund gelesen – das Menü bleibt bedienbar, die Landschaft blendet ein, sobald sie
- * fertig ist. Es bleibt nur das gewählte Panorama im Speicher.
- */
 final class WaldPanorama {
 
-	/** Ein Panorama: die vier Seiten, der Ladevorgang und die Bildgröße. */
 	private static final class Bild {
 		final String art;
-		final int oben, unten;   // Farbverlauf, solange es lädt
+		final int oben, unten;
 		final Identifier[] seiten = new Identifier[4];
 		CompletableFuture<TextureContents[]> laden;
 		boolean fertig;
@@ -39,7 +32,7 @@ final class WaldPanorama {
 	}
 
 	private static final Map<String, Bild> BILDER = new HashMap<>();
-	private static String geladen;   // das Panorama, das gerade im Speicher ist
+	private static String geladen;
 
 	static {
 		BILDER.put("bambuswald", new Bild("bambuswald", 0xFF1E3A24, 0xFF0B1A10));
@@ -50,7 +43,6 @@ final class WaldPanorama {
 
 	private WaldPanorama() {}
 
-	/** Ist das ein Panorama-Hintergrund? */
 	static boolean ist(String art) {
 		return art != null && BILDER.containsKey(art);
 	}
@@ -75,7 +67,6 @@ final class WaldPanorama {
 		geladen = art;
 	}
 
-	/** Gibt das zuvor gewählte Panorama frei, damit nicht alle vier im Speicher liegen. */
 	private static void freigeben(String neu) {
 		if (geladen == null || geladen.equals(neu)) return;
 		Bild alt = BILDER.get(geladen);

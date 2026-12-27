@@ -30,18 +30,12 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
 
-/**
- * Kosmetik-Studio: eigene Capes und Flügel erstellen.
- * Vorlage wählen, Farben anpassen (oder ein eigenes Bild laden), Namen geben, speichern –
- * die Kosmetik landet im Ordner, den der Client beim Start einliest, und wird direkt angezogen.
- */
 final class KosmetikStudio extends JDialog {
 
 	private static final int B = 900, H = 600;
-	private static final int PX = 24, PY = 70, PB = 320, PH = 440;   // Vorschau
-	private static final int RX = 372;                               // rechte Spalte
+	private static final int PX = 24, PY = 70, PB = 320, PH = 440;
+	private static final int RX = 372;
 
-	/** Neon-Farbpalette für die schnelle Auswahl. */
 	static final int[] PALETTE = {
 			0x3DFF8A, 0x00E5FF, 0xFF2BD6, 0xB06BFF, 0xFFD54A, 0xFF8A3D,
 			0xFF4D6D, 0x39FF14, 0x2B6BFF, 0xFFFFFF, 0x8A9BB0, 0x0A0F17,
@@ -50,7 +44,7 @@ final class KosmetikStudio extends JDialog {
 	private final KosmetikGenerator.Rezept rezept = new KosmetikGenerator.Rezept();
 	private final Spielermodell modell = new Spielermodell();
 	private final EigeneKosmetik eigene;
-	private final Consumer<String[]> fertig;     // {art, id}
+	private final Consumer<String[]> fertig;
 	private BufferedImage ergebnis;
 	private String bildName = null;
 
@@ -85,7 +79,6 @@ final class KosmetikStudio extends JDialog {
 		inhalt.setLayout(null);
 		setContentPane(inhalt);
 
-		// Fenster verschieben über die Titelzeile
 		MouseAdapter zieh = new MouseAdapter() {
 			@Override public void mousePressed(MouseEvent e) { ziehStart = e.getPoint(); }
 			@Override public void mouseDragged(MouseEvent e) {
@@ -110,7 +103,6 @@ final class KosmetikStudio extends JDialog {
 		hinten.addActionListener(e -> { yaw = Math.PI; letzteDrehung = System.currentTimeMillis(); });
 		inhalt.add(hinten);
 
-		// Art
 		artCape = new Chip("CAPE", NeonUI.NEON, () -> setzeArt(true));
 		artFluegel = new Chip("FLÜGEL", NeonUI.PINK, () -> setzeArt(false));
 		artCape.setBounds(RX, 92, 120, 32);
@@ -118,7 +110,6 @@ final class KosmetikStudio extends JDialog {
 		inhalt.add(artCape);
 		inhalt.add(artFluegel);
 
-		// Farben
 		String[] farbNamen = {"HAUPTFARBE", "AKZENT", "LEUCHTEN"};
 		for (int i = 0; i < 3; i++) {
 			final int nr = i;
@@ -133,7 +124,6 @@ final class KosmetikStudio extends JDialog {
 			inhalt.add(farbFelder[i]);
 		}
 
-		// Initialen (nur Cape)
 		initialenFeld.setBounds(RX + 120, 352, 90, 32);
 		initialenFeld.setToolTipText("1–3 Buchstaben groß auf dem Cape, z. B. deine Initialen");
 		initialenFeld.getDocument().addDocumentListener(beiAenderung(() -> {
@@ -142,7 +132,6 @@ final class KosmetikStudio extends JDialog {
 		}));
 		inhalt.add(initialenFeld);
 
-		// Eigenes Bild
 		NeonUI.UmrissKnopf bild = bildKnopf;
 		bild.setBounds(RX + 228, 352, 170, 32);
 		bild.addActionListener(e -> bildWaehlen());
@@ -157,17 +146,14 @@ final class KosmetikStudio extends JDialog {
 		});
 		inhalt.add(bildWeg);
 
-		// Zufall
 		NeonUI.UmrissKnopf zufall = new NeonUI.UmrissKnopf("🎲 ZUFALL", NeonUI.NEON);
 		zufall.setBounds(RX + 380, 92, 118, 32);
 		zufall.addActionListener(e -> zufall());
 		inhalt.add(zufall);
 
-		// Name
 		nameFeld.setBounds(RX, 438, 300, 36);
 		inhalt.add(nameFeld);
 
-		// Unten
 		NeonUI.UmrissKnopf abbrechen = new NeonUI.UmrissKnopf("ABBRECHEN", NeonUI.GRAU);
 		abbrechen.setBounds(RX, 512, 150, 48);
 		abbrechen.addActionListener(e -> dispose());
@@ -188,7 +174,6 @@ final class KosmetikStudio extends JDialog {
 		animation.start();
 	}
 
-	/** Läuft, solange das Fenster offen ist – beim Schließen anhalten, sonst bleibt das Fenster im Speicher. */
 	private Timer animation;
 
 	@Override
@@ -196,8 +181,6 @@ final class KosmetikStudio extends JDialog {
 		if (animation != null) animation.stop();
 		super.dispose();
 	}
-
-	// ============================================================== Logik
 
 	private void setzeArt(boolean cape) {
 		boolean alterName = nameFeld.getText().isEmpty() || nameFeld.getText().equals("Mein Cape") || nameFeld.getText().equals("Meine Flügel");
@@ -223,7 +206,6 @@ final class KosmetikStudio extends JDialog {
 			getContentPane().add(c);
 		}
 		initialenFeld.setVisible(cape);
-		// ohne Initialen-Feld rückt der Bild-Knopf nach links
 		bildKnopf.setLocation(RX + (cape ? 228 : 60), 352);
 		bildWegKnopf.setLocation(RX + (cape ? 404 : 236), 352);
 		if (!cape) {
@@ -303,8 +285,6 @@ final class KosmetikStudio extends JDialog {
 		}
 	}
 
-	// ============================================================== Zeichnen
-
 	private final class Inhalt extends JPanel {
 		@Override
 		protected void paintComponent(Graphics graphics) {
@@ -350,14 +330,12 @@ final class KosmetikStudio extends JDialog {
 				g.setColor(NeonUI.GRAU);
 				g.drawString("Wird in config/bambus-kosmetik gespeichert · nur für dich sichtbar", RX, 492);
 			}
-			// Textur-Ansicht klein neben dem Namen
 			if (ergebnis != null) {
 				int tx = B - 112, ty = 410;
 				g.setColor(NeonUI.KARTE);
 				g.fillRoundRect(tx - 6, ty - 6, 100, 92, 10, 10);
 				g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 				if (rezept.cape) {
-					// Außenseite des Capes zeigen (bei 64×32-Vorlagen 1..11, sonst skaliert)
 					int f = Math.max(1, ergebnis.getWidth() / 64);
 					g.drawImage(ergebnis, tx + 22, ty, tx + 22 + 40, ty + 64 + 0, f, f, 11 * f, 17 * f, null);
 				} else {
@@ -396,7 +374,6 @@ final class KosmetikStudio extends JDialog {
 			int b = getWidth(), h = getHeight();
 			double t = System.currentTimeMillis() / 1000.0;
 			if (System.currentTimeMillis() - letzteDrehung > 3000) {
-				// sanft um die Rückansicht pendeln
 				double ziel = Math.PI + Math.sin(t * 0.6) * 0.9;
 				yaw += (ziel - yaw) * 0.04;
 			}
@@ -426,8 +403,6 @@ final class KosmetikStudio extends JDialog {
 		}
 	}
 
-	// ============================================================== Bauteile
-
 	private static JTextField feld(String text) {
 		JTextField f = new JTextField(text);
 		f.setBackground(NeonUI.FELD);
@@ -448,7 +423,6 @@ final class KosmetikStudio extends JDialog {
 		};
 	}
 
-	/** Auswahl-Chip (Art oder Vorlage). */
 	private final class Chip extends JComponent {
 		private final String text;
 		private final Color farbe;
@@ -498,7 +472,6 @@ final class KosmetikStudio extends JDialog {
 
 	interface FarbQuelle { Color farbe(); }
 
-	/** Farbfeld mit Palette zum Aufklappen. */
 	private final class FarbFeld extends JComponent {
 		private final String titel;
 		private final FarbQuelle quelle;

@@ -18,42 +18,29 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/**
- * HUD-Editor: Anzeigen mit der Maus verschieben und in der Größe ändern.
- * Beim Ziehen rasten sie an Bildschirmrändern, der Mitte und an anderen Anzeigen ein
- * (Shift gedrückt halten = frei schieben). Größe: Ecke unten rechts ziehen oder Mausrad.
- * Ausblenden: ✕ neben dem Namen oder Entf – das Modul ist dann auch im Mod-Menü aus; Strg+Z holt es zurück.
- * Oben schwebt eine Leiste: „+ HUD hinzufügen“ (Liste aller Anzeigen mit Suche), Rückgängig, Zurücksetzen,
- * Mod-Menü und Fertig.
- */
 public class HudEditorScreen extends Screen {
 
-	private static final int RASTER = 4;      // Einrast-Abstand in Pixeln
-	private static final int GRIFF = 5;       // Größe des Eck-Griffs
+	private static final int RASTER = 4;
+	private static final int GRIFF = 5;
 
 	private final Screen eltern;
 	private HudModul gezogen = null;
 	private HudModul groesseAendern = null;
 	private int versatzX;
 	private int versatzY;
-	/** Hilfslinien des aktuellen Einrastens (-1 = keine). */
 	private int linieX = -1;
 	private int linieY = -1;
 	private long groesseZeigenBis;
 	private HudModul groesseZeigen;
-	/** Zuletzt markiertes Modul – bleibt markiert, solange die Maus auf seinem ✕ ist. */
 	private HudModul markiert;
-	/** Ausgeblendete Module, neueste zuerst (für Strg+Z). */
 	private final Deque<HudModul> ausgeblendet = new ArrayDeque<>();
 
 	private final Ui.Ziele ziele = new Ui.Ziele();
-	/** Liste „HUD hinzufügen“ offen? */
 	private boolean listeOffen;
 	private long listeSeit;
 	private float listeScroll;
 	private EditBox suche;
 
-	/** Über Rechts-Shift geöffnet: HUD sofort bearbeitbar, in der Mitte das Mod-Menü, unten Garderobe & Co. */
 	private final boolean schnell;
 
 	public HudEditorScreen(Screen eltern) {
@@ -77,7 +64,7 @@ public class HudEditorScreen extends Screen {
 		suche.setResponder(t -> listeScroll = 0);
 		suche.visible = listeOffen;
 		addRenderableWidget(suche);
-		if (!BambusClient.config.neuesDesign) {   // klassisches Design: zwei Knöpfe unten statt der Leiste
+		if (!BambusClient.config.neuesDesign) {
 			addRenderableWidget(Button.builder(Component.literal(Sprache.t("Zurücksetzen")), b -> allesZuruecksetzen())
 					.bounds(width / 2 - 104, height - 28, 100, 20).build());
 			addRenderableWidget(Button.builder(Component.literal(Sprache.t("Fertig")), b -> onClose())
@@ -123,7 +110,6 @@ public class HudEditorScreen extends Screen {
 		return mx >= ex - GRIFF - 1 && my >= ey - GRIFF - 1 && mx <= ex + 2 && my <= ey + 2;
 	}
 
-	/** Name und Größe über dem Modul (oder darunter, wenn oben kein Platz ist): {x, y, b}. */
 	private int[] namensFeld(HudModul m) {
 		String name = m.name + "  " + Math.round(m.skala() * 100) + " %";
 		int nb = (int) (font.width(Sprache.t(name)) * 0.75f) + 6;
@@ -131,7 +117,6 @@ public class HudEditorScreen extends Screen {
 		return new int[]{bx(m) - 1, ny, nb};
 	}
 
-	/** Das ✕ direkt neben dem Namen: {x, y, b, h}. */
 	private int[] loeschFeld(HudModul m) {
 		int[] n = namensFeld(m);
 		return new int[]{n[0] + n[2] + 2, n[1], 10, 9};
@@ -145,7 +130,6 @@ public class HudEditorScreen extends Screen {
 		return Neon.ueber(mx, my, f[0], f[1], f[2], f[3]);
 	}
 
-	/** Über der Namenszeile samt ✕ – etwas großzügiger, damit die Lücke zum Modul nicht stört. */
 	private boolean aufBeschriftung(HudModul m, double mx, double my) {
 		if (m == null || !sichtbar(m)) {
 			return false;
@@ -155,7 +139,6 @@ public class HudEditorScreen extends Screen {
 		return Neon.ueber(mx, my, n[0] - 2, n[1] - 3, f[0] + f[2] - n[0] + 4, f[3] + 6);
 	}
 
-	/** Modul ausblenden: aus im HUD und im Mod-Menü. */
 	private void ausblenden(HudModul m) {
 		m.pos().an = false;
 		ausgeblendet.push(m);
@@ -184,7 +167,6 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public void renderBackground(GuiGraphics g, int mausX, int mausY, float delta) {
-		// kein Weichzeichner – man soll das Spiel dahinter sehen
 		g.fill(0, 0, width, height, 0x50000000);
 		Neon.gitter(g, 0, 0, width, height, 20, Farben.alpha(Farben.NEON, 14));
 		g.fill(width / 2, 0, width / 2 + 1, height, Farben.alpha(Farben.NEON_CYAN, 30));
@@ -208,12 +190,10 @@ public class HudEditorScreen extends Screen {
 			g.renderOutline(x - 1, y - 1, b + 2, h + 2, Anim.mische(0x60FFFFFF, Farben.NEON, k));
 			if (k > 0.02f) {
 				Neon.leuchtRahmen(g, x - 1, y - 1, b + 2, h + 2, Farben.alpha(Farben.NEON, (int) (200 * k)), 0.6f * k);
-				// Eck-Griff zum Größe-Ändern
 				int gx = x + b - GRIFF, gy = y + h - GRIFF;
 				g.fill(gx, gy, x + b + 1, y + h + 1, Farben.alpha(Farben.NEON, (int) (255 * k)));
 				g.fill(gx + 1, gy + 1, x + b, y + h, Farben.alpha(0xFF05080C, (int) (255 * k)));
 				g.fill(gx + 2, gy + 2, x + b - 1, y + h - 1, Farben.alpha(Farben.NEON, (int) (255 * k)));
-				// Name darüber, daneben ✕ zum Ausblenden
 				String name = m.name + "  " + Math.round(m.skala() * 100) + " %";
 				int[] n = namensFeld(m);
 				g.fill(n[0], n[1], n[0] + n[2], n[1] + 9, Farben.alpha(0xFF05080C, (int) (220 * k)));
@@ -226,11 +206,9 @@ public class HudEditorScreen extends Screen {
 			}
 		}
 
-		// Hilfslinien beim Einrasten
 		if (linieX >= 0) g.fill(linieX, 0, linieX + 1, height, Farben.alpha(Farben.NEON_PINK, 200));
 		if (linieY >= 0) g.fill(0, linieY, width, linieY + 1, Farben.alpha(Farben.NEON_PINK, 200));
 
-		// große Prozentanzeige beim Ändern der Größe
 		HudModul gz = groesseAendern != null ? groesseAendern : (System.currentTimeMillis() < groesseZeigenBis ? groesseZeigen : null);
 		if (gz != null) {
 			String p = Math.round(gz.skala() * 100) + " %";
@@ -249,8 +227,8 @@ public class HudEditorScreen extends Screen {
 			return;
 		}
 		MenüStil.anwenden();
-		Ui.deck = gezogen != null || groesseAendern != null ? 0.35f : 1f;   // beim Ziehen tritt alles zurück
-		for (int i = 0; i < tipps.length; i++) {   // unten, von unten nach oben
+		Ui.deck = gezogen != null || groesseAendern != null ? 0.35f : 1f;
+		for (int i = 0; i < tipps.length; i++) {
 			float tb = Ui.breite(font, tipps[i], 0.7f);
 			float ty = height - (schnell ? 58 : 16) - (tipps.length - 1 - i) * 13;
 			Ui.rund(g, width / 2f - tb / 2 - 7, ty - 3, tb + 14, 12, Ui.radiusKlein(), MenüStil.kompakt() ? 0xE6000000 : 0xC00B0F14);
@@ -264,9 +242,8 @@ public class HudEditorScreen extends Screen {
 		super.render(g, mausX, mausY, delta);
 	}
 
-	/** Klassisches Design: Tipps als schlichte Zeilen über den Knöpfen. */
 	private void klassischeTipps(GuiGraphics g, String[] tipps) {
-		for (int i = 0; i < tipps.length; i++) {   // von unten nach oben über den Knöpfen
+		for (int i = 0; i < tipps.length; i++) {
 			int tb = (int) (font.width(Sprache.t(tipps[i])) * 0.75f);
 			int ty = height - 42 - (tipps.length - 1 - i) * 11;
 			g.fill(width / 2 - tb / 2 - 6, ty - 2, width / 2 + tb / 2 + 6, ty + 9, 0xB005080C);
@@ -274,12 +251,10 @@ public class HudEditorScreen extends Screen {
 		}
 	}
 
-	/** Rechts-Shift: großer Mod-Menü-Knopf in der Mitte, darunter am Rand eine Leiste mit den anderen Bereichen. */
 	private void schnellmenue(GuiGraphics g, int mx, int my) {
 		float k = Ui.rein((System.currentTimeMillis() - offenSeit) / 1000f, 0.05f, 0.35f);
 		float alt = Ui.deck;
 		Ui.deck *= k;
-		// Mitte: Mod-Menü
 		float mb = Math.max(150, Ui.breite(font, Ui.label("Mod-Menü"), 1.1f) + 64), mh = 38;
 		float mxp = (width - mb) / 2f, myp = (height - mh) / 2f + (1 - k) * 8;
 		boolean ueM = Neon.ueber(mx, my, Math.round(mxp), Math.round(myp), Math.round(mb), Math.round(mh));
@@ -290,7 +265,6 @@ public class HudEditorScreen extends Screen {
 		ziele.add("mod", mxp, myp, mb, mh, () -> minecraft.setScreen(new BambusMenuScreen(this)));
 		Ui.textMitte(g, font, "Module, Fadenkreuz, Texturen und Design", width / 2f, myp + mh + 7, 0.6f, Farben.alpha(Ui.leise(), 220));
 
-		// unten: die anderen Bereiche
 		java.util.List<String[]> knoepfe = new java.util.ArrayList<>();
 		java.util.List<Runnable> aktionen = new java.util.ArrayList<>();
 		knoepfe.add(new String[]{"Garderobe", "garderobe"});
@@ -312,8 +286,8 @@ public class HudEditorScreen extends Screen {
 			kb[i] = Ui.breite(font, Ui.label(knoepfe.get(i)[0]), 0.85f);
 			gesamt += kb[i] + abstand;
 		}
-		float rand = Math.min(42, (width - 8 - gesamt) / kb.length);   // Symbol und Luft
-		boolean nurSymbole = rand < 38;                                 // in sehr schmalen Fenstern ohne Text
+		float rand = Math.min(42, (width - 8 - gesamt) / kb.length);
+		boolean nurSymbole = rand < 38;
 		gesamt = 2 * pad - abstand;
 		for (int i = 0; i < kb.length; i++) {
 			kb[i] = nurSymbole ? 32 : kb[i] + rand;
@@ -335,7 +309,6 @@ public class HudEditorScreen extends Screen {
 		Ui.deck = alt;
 	}
 
-	/** Die schwebende Leiste oben in der Mitte. */
 	private void leiste(GuiGraphics g, int mx, int my) {
 		float k = Ui.rein((System.currentTimeMillis() - offenSeit) / 1000f, 0, 0.3f);
 		float alt = Ui.deck;
@@ -356,14 +329,12 @@ public class HudEditorScreen extends Screen {
 		cx = x + pad + marke;
 		Ui.rund(g, cx, y + 7, 1, h - 14, 0, Ui.rand(0));
 		cx += 8;
-		// + HUD hinzufügen
 		boolean ue = Neon.ueber(mx, my, Math.round(cx), Math.round(y + pad), Math.round(hinzuB), h - 2 * pad);
 		Ui.knopf(g, font, cx, y + pad, hinzuB, h - 2 * pad, hinzu, "plus", listeOffen ? Ui.Art.HAUPT : Ui.Art.NORMAL,
 				Ui.weich("hud:hinzu", ue), ziele.druck("hinzu"));
 		ziele.add("hinzu", cx, y + pad, hinzuB, h - 2 * pad, () -> liste(!listeOffen));
 		float listeX = cx;
 		cx += hinzuB + 6;
-		// Rückgängig, Zurücksetzen, Mod-Menü
 		String[][] symbole = {{"rueckgaengig", "Rückgängig (Strg+Z)"}, {"neu", "Alles zurücksetzen"}, {"werkzeug", "Mod-Menü"}};
 		Runnable[] aktionen = {this::zurueckholen, this::allesZuruecksetzen, () -> minecraft.setScreen(new BambusMenuScreen(this))};
 		String tipp = null;
@@ -384,7 +355,7 @@ public class HudEditorScreen extends Screen {
 		Ui.knopf(g, font, cx, y + pad, fertigB, h - 2 * pad, "Fertig", "haken", listeOffen ? Ui.Art.NORMAL : Ui.Art.HAUPT,
 				Ui.weich("hud:fertig", ueF), ziele.druck("fertig"));
 		ziele.add("fertig", cx, y + pad, fertigB, h - 2 * pad, this::onClose);
-		if (tipp != null && !listeOffen) {   // kleine Erklärung unter dem Symbol
+		if (tipp != null && !listeOffen) {
 			float tb = Ui.breite(font, tipp, 0.7f) + 12;
 			float tx = Math.max(4, Math.min(width - tb - 4, mx - tb / 2));
 			Ui.rund(g, tx, y + h + 5, tb, 14, Ui.radiusKlein(), MenüStil.clean() ? 0xF22A2E35 : 0xF20B0F14);
@@ -398,10 +369,8 @@ public class HudEditorScreen extends Screen {
 	private final long offenSeit = System.currentTimeMillis();
 	private float listeX, listeY;
 
-	/** Zeilen der offenen Liste (für Klick und Drag and Drop): x, y, Breite, Höhe + Modul. */
 	private record Zeile(int x, int y, int b, int h, HudModul modul) {}
 	private final java.util.List<Zeile> zeilen = new java.util.ArrayList<>();
-	/** Modul, auf dem in der Liste die Maus gedrückt wurde – wird zum Ziehen, sobald die Maus sich bewegt. */
 	private HudModul kandidat;
 	private double kandidatX, kandidatY;
 
@@ -418,7 +387,6 @@ public class HudEditorScreen extends Screen {
 		BambusClient.config.speichern();
 	}
 
-	/** Zieht ein Modul aus der Liste ins HUD: einschalten, Liste zu, Modul hängt an der Maus. */
 	private void ausListeZiehen(HudModul m, double mx, double my) {
 		m.pos().an = true;
 		ausgeblendet.remove(m);
@@ -430,7 +398,6 @@ public class HudEditorScreen extends Screen {
 		minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.2f));
 	}
 
-	/** Alle Anzeigen zum Ein- und Ausschalten, mit Suche. */
 	private void liste(GuiGraphics g, int mx, int my) {
 		String s = suche.getValue().trim().toLowerCase(java.util.Locale.ROOT);
 		java.util.List<HudModul> treffer = new java.util.ArrayList<>();
@@ -451,14 +418,13 @@ public class HudEditorScreen extends Screen {
 		Ui.schatten(g, x, y + 3, b, h, Ui.radius(), 12, 0x99000000);
 		Ui.rund(g, x, y, b, h, Ui.radius(), MenüStil.clean() ? 0xF51C1F24 : MenüStil.kompakt() ? 0xFF0E0F12 : 0xF50B1520);
 		Ui.rundRand(g, x, y, b, h, Ui.radius(), 1, Ui.rand(0.3f));
-		// Suchfeld
 		Ui.rund(g, x + pad, y + pad, b - 2 * pad, kopf - 4, Ui.radiusKlein(), 0x14FFFFFF);
 		Ui.icon(g, "suche", x + pad + 6, y + pad + 6, 10, Ui.leise());
 		suche.setX(Math.round(x + pad + 22));
 		suche.setY(Math.round(y + pad + 7));
 		suche.setWidth(b - 2 * pad - 28);
 		ziele.add("liste-zu", 0, 0, width, height, () -> liste(false));
-		ziele.add("liste", x, y, b, h, () -> {});   // Klicks in die Liste schließen sie nicht
+		ziele.add("liste", x, y, b, h, () -> {});
 
 		int scrollMax = Math.max(0, treffer.size() - sichtbar);
 		listeScroll = Math.max(0, Math.min(listeScroll, scrollMax));
@@ -480,7 +446,7 @@ public class HudEditorScreen extends Screen {
 			zeilen.add(new Zeile(Math.round(x + pad), Math.round(zy), b - 2 * pad, zh, m));
 		}
 		Ui.text(g, font, "Klick = ein/aus  ·  ziehen = ins HUD setzen", x + pad + 6, y + h - fuss + 1, 0.6f, Ui.sehrLeise());
-		if (scrollMax > 0) {   // Bildlaufleiste
+		if (scrollMax > 0) {
 			float bh = (h - kopf - 2 * pad - fuss) * sichtbar / (float) treffer.size();
 			float by = y + kopf + pad + (h - kopf - 2 * pad - fuss - bh) * (listeScroll / scrollMax);
 			Ui.rund(g, x + b - 3, by, 2, bh, 1, 0x40FFFFFF);
@@ -495,7 +461,7 @@ public class HudEditorScreen extends Screen {
 		}
 		if (listeOffen && e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
 			HudModul z = zeileBei(e.x(), e.y());
-			if (z != null) {   // erst beim Loslassen oder Ziehen entscheiden: Umschalten oder ins HUD setzen
+			if (z != null) {
 				kandidat = z;
 				kandidatX = e.x();
 				kandidatY = e.y();
@@ -520,7 +486,7 @@ public class HudEditorScreen extends Screen {
 		if (m == null) {
 			return false;
 		}
-		if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {            // Rechtsklick: Größe zurück auf 100 %
+		if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {
 			m.pos().groesse = 1f;
 			zeigeGroesse(m);
 			BambusClient.config.speichern();
@@ -539,7 +505,7 @@ public class HudEditorScreen extends Screen {
 	@Override
 	public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
 		if (kandidat != null) {
-			if (Math.hypot(e.x() - kandidatX, e.y() - kandidatY) < 4) return true;   // noch ein Klick
+			if (Math.hypot(e.x() - kandidatX, e.y() - kandidatY) < 4) return true;
 			HudModul m = kandidat;
 			kandidat = null;
 			ausListeZiehen(m, e.x(), e.y());
@@ -547,7 +513,7 @@ public class HudEditorScreen extends Screen {
 		if (groesseAendern != null) {
 			HudModul m = groesseAendern;
 			float roh = (float) ((e.x() - bx(m)) / Math.max(1, m.breite(minecraft, true)));
-			m.pos().groesse = Math.max(0.5f, Math.min(2.5f, Math.round(roh * 20) / 20f));   // in 5-%-Schritten
+			m.pos().groesse = Math.max(0.5f, Math.min(2.5f, Math.round(roh * 20) / 20f));
 			return true;
 		}
 		if (gezogen != null) {
@@ -572,14 +538,9 @@ public class HudEditorScreen extends Screen {
 		return super.mouseDragged(e, dx, dy);
 	}
 
-	/**
-	 * Sucht die nächste Kante (Bildschirmrand, Mitte, Kanten/Mitten anderer Anzeigen).
-	 * Gibt {neue Position, Hilfslinie oder -1} zurück.
-	 */
 	private int[] einrasten(int pos, int groesse, boolean waagerecht) {
 		int bildschirm = waagerecht ? width : height;
 		int beste = pos, linie = -1, abstand = RASTER + 1;
-		// Kandidaten als {Position der Anzeige, Lage der Hilfslinie}
 		java.util.List<int[]> ziele = new java.util.ArrayList<>();
 		ziele.add(new int[]{2, 2});
 		ziele.add(new int[]{bildschirm - groesse - 2, bildschirm - 2});
@@ -588,11 +549,11 @@ public class HudEditorScreen extends Screen {
 			if (o == gezogen || !sichtbar(o)) continue;
 			int a = waagerecht ? bx(o) : by(o);
 			int l = waagerecht ? bb(o) : bh(o);
-			ziele.add(new int[]{a, a});                          // gleiche linke/obere Kante
-			ziele.add(new int[]{a + l - groesse, a + l});        // gleiche rechte/untere Kante
-			ziele.add(new int[]{a + l + 2, a + l});              // direkt dahinter
-			ziele.add(new int[]{a - groesse - 2, a});            // direkt davor
-			ziele.add(new int[]{a + l / 2 - groesse / 2, a + l / 2});   // mittig zueinander
+			ziele.add(new int[]{a, a});
+			ziele.add(new int[]{a + l - groesse, a + l});
+			ziele.add(new int[]{a + l + 2, a + l});
+			ziele.add(new int[]{a - groesse - 2, a});
+			ziele.add(new int[]{a + l / 2 - groesse / 2, a + l / 2});
 		}
 		for (int[] z : ziele) {
 			int d = Math.abs(z[0] - pos);
@@ -628,7 +589,7 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent e) {
-		if (kandidat != null) {   // nur geklickt: ein/aus
+		if (kandidat != null) {
 			HudModul m = kandidat;
 			kandidat = null;
 			if (zeileBei(e.x(), e.y()) == m) umschalten(m);
@@ -653,13 +614,13 @@ public class HudEditorScreen extends Screen {
 				liste(false);
 				return true;
 			}
-			return super.keyPressed(e);   // Tippen geht ins Suchfeld
+			return super.keyPressed(e);
 		}
 		if (e.key() == InputConstants.KEY_DELETE && markiert != null && gezogen == null && groesseAendern == null) {
 			ausblenden(markiert);
 			return true;
 		}
-		if (e.key() == InputConstants.KEY_Z && (e.modifiers() & (2 | 8)) != 0) {   // Strg+Z (Mac: Cmd+Z)
+		if (e.key() == InputConstants.KEY_Z && (e.modifiers() & (2 | 8)) != 0) {
 			zurueckholen();
 			return true;
 		}

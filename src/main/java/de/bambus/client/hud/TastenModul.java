@@ -11,10 +11,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** Keystrokes: W A S D, Maustasten mit CPS, Leertaste – jede Reihe einzeln abschaltbar (⋮ im Mod-Menü). */
 public class TastenModul extends HudModul {
 
-	private static final int K = 22;      // Größe einer Taste
+	private static final int K = 22;
 	private static final int ABSTAND = 2;
 	private static final int BREITE = 3 * K + 2 * ABSTAND;
 	private static final int LEERTASTE_H = 12;
@@ -83,7 +82,6 @@ public class TastenModul extends HudModul {
 		}
 	}
 
-	/** Fläche einer Taste: gedrückt immer sichtbar, sonst nur mit Hintergrund. */
 	private void flaeche(GuiGraphics g, int x, int y, int b, int h, boolean gedrueckt) {
 		if (BambusClient.config.neuesDesign) {
 			Ui.hudTaste(g, x, y, b, h, gedrueckt, hintergrund.an());
@@ -109,7 +107,7 @@ public class TastenModul extends HudModul {
 
 	private void maus(GuiGraphics g, Font font, String name, int klicks, boolean gedrueckt, int x, int y, int b) {
 		flaeche(g, x, y, b, K, gedrueckt);
-		if (!cps.an()) {   // ohne CPS: Name mittig
+		if (!cps.an()) {
 			g.drawString(font, Sprache.t(name), x + (b - font.width(Sprache.t(name))) / 2, y + (K - 8) / 2,
 					gedrueckt ? Farben.SCHWARZ : Farben.WEISS, !gedrueckt);
 			return;

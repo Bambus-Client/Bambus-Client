@@ -21,15 +21,10 @@ import net.minecraft.util.Util;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Garderobe – aus dem Escape-Menü erreichbar.
- * Links eine schlanke Seitenleiste mit den Kosmetik-Arten, rechts Vorschau und Auswahl.
- * ESC führt zurück ins Escape-Menü.
- */
 public class GarderobeScreen extends Screen {
 
-	private static final int LEISTE = 132;      // Breite der Seitenleiste
-	private static final int KOPF = 46;         // Höhe des Kopfbereichs rechts
+	private static final int LEISTE = 132;
+	private static final int KOPF = 46;
 	private static final int RAND = 12;
 	private static final int KACHEL_B = 54;
 	private static final int KACHEL_H = 70;
@@ -48,10 +43,9 @@ public class GarderobeScreen extends Screen {
 	private Garderobe.Art art = letzteArt;
 	private long artSeit = 0;
 	private int scroll = 0;
-	private String kaufBereit = null;   // Kosmetik, für die schon einmal geklickt wurde
+	private String kaufBereit = null;
 	private int inhaltHoehe = 0;
 
-	// Raster-Bereich (wird in render berechnet)
 	private int rx, ry, rb, rh;
 
 	public GarderobeScreen(Screen eltern) {
@@ -60,7 +54,7 @@ public class GarderobeScreen extends Screen {
 	}
 
 	private void wechsle(Garderobe.Art neu) {
-		if (neu == Garderobe.Art.EMOTES) {   // Emotes haben ein eigenes Menü
+		if (neu == Garderobe.Art.EMOTES) {
 			minecraft.setScreen(new EmoteMenuScreen(this));
 			return;
 		}
@@ -77,8 +71,6 @@ public class GarderobeScreen extends Screen {
 		return BambusClient.config.menueAnimation;
 	}
 
-	// =================================================================== Zeichnen
-
 	@Override
 	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
 		g.fill(0, 0, width, height, 0x90020407);
@@ -90,7 +82,6 @@ public class GarderobeScreen extends Screen {
 		bereiche.clear();
 		MenüStil.anwenden();
 
-		// Seitenleiste gleitet von links herein
 		float k = weich() ? Anim.aus(Math.min(1f, (System.currentTimeMillis() - offenSeit) / Anim.OEFFNEN_MS)) : 1f;
 		int versatz = Math.round((1 - k) * -LEISTE);
 
@@ -99,21 +90,17 @@ public class GarderobeScreen extends Screen {
 		super.render(g, mx, my, delta);
 	}
 
-	// ------------------------------------------------------------ Seitenleiste
-
 	private void seitenleiste(GuiGraphics g, int mx, int my, int x) {
 		g.fill(x, 0, x + LEISTE, height, Farben.PANEL);
 		g.fill(x + LEISTE - 1, 0, x + LEISTE, height, Farben.alpha(Farben.NEON, 110));
 		g.fill(x + LEISTE, 0, x + LEISTE + 2, height, Farben.alpha(Farben.NEON, 24));
 
-		// Kopf
 		Neon.logo(g, x + 12, 12, 16);
 		Neon.leuchtText(g, font, "GARDEROBE", x + 28, 12, 1f, Farben.NEON);
 		Neon.text(g, font, "BAMBUS CLIENT", x + 28, 24, 0.6f, Farben.GRAU, false);
 		g.fill(x + 8, 36, x + LEISTE - 8, 37, Farben.LINIE);
 		Neon.text(g, font, "KOSMETIK", x + 12, 44, 0.6f, Farben.GRAU, false);
 
-		// Einträge – Höhe passt sich dem Fenster an
 		Garderobe.Art[] arten = Garderobe.Art.values();
 		int y0 = 54;
 		int platz = height - y0 - 56;
@@ -151,25 +138,20 @@ public class GarderobeScreen extends Screen {
 		knopf(g, mx, my, "ZURÜCK", x + 8, height - 26, LEISTE - 16, 18, this::onClose);
 	}
 
-	// ------------------------------------------------------------------ Inhalt
-
 	private void inhalt(GuiGraphics g, int mx, int my, int x) {
 		int b = width - x - RAND;
 		List<Garderobe.Eintrag> eintraege = art.eintraege();
 		Garderobe.Eintrag gewaehlt = art.gewaehlt();
 
-		// Kopf
 		Neon.leuchtText(g, font, art.titel.toUpperCase(java.util.Locale.ROOT), x, 13, 1.25f, Farben.NEON);
 		String unter = art.beschreibung + " · " + eintraege.size() + " Designs";
 		Neon.text(g, font, unter, x, 28, 0.75f, Farben.GRAU, false);
 		g.fill(x, KOPF - 8, x + b, KOPF - 7, Farben.LINIE);
 
-		// Eigene Capes/Flügel: Ordner öffnen + neu einlesen
 		if (art == Garderobe.Art.CAPES || art == Garderobe.Art.FLUEGEL) {
 			kleinKnopf(g, mx, my, "⟳ LADEN", x + b - 50, 14, 50, EigeneKosmetik::neuLaden);
 			kleinKnopf(g, mx, my, "ORDNER", x + b - 104, 14, 50, () -> Util.getPlatform().openPath(EigeneKosmetik.ordner()));
 		}
-		// Flügel-Stil: HD (weich) oder Blockbench (eckig wie ein Minecraft-Modell)
 		if (art == Garderobe.Art.FLUEGEL) {
 			kleinKnopf(g, mx, my, BambusClient.config.fluegelBlock ? "STIL: BLOCKBENCH" : "STIL: HD", x + b - 198, 14, 90, () -> {
 				BambusClient.config.fluegelBlock = !BambusClient.config.fluegelBlock;
@@ -177,14 +159,12 @@ public class GarderobeScreen extends Screen {
 			});
 		}
 
-		// Vorschau mit Spielerfigur – kompakte Box, nur wenn genug Platz ist
 		int vb = b >= 260 ? VORSCHAU_B : 0;
 		if (vb > 0) {
 			int vh = Math.min(height - KOPF - RAND, VORSCHAU_MAX_H);
 			vorschau(g, mx, my, x, KOPF, vb, vh, gewaehlt);
 		}
 
-		// Kacheln
 		rx = x + (vb > 0 ? vb + RAND : 0);
 		ry = KOPF;
 		rb = x + b - rx;
@@ -223,7 +203,6 @@ public class GarderobeScreen extends Screen {
 		g.drawString(font, Sprache.t(name), x + 8, y + h - 11, gewaehlt != null ? Farben.NEON : Farben.GRAU, false);
 	}
 
-	/** Zeichnet „Keins“ + alle Einträge als Kacheln und gibt die benötigte Höhe zurück. */
 	private int raster(GuiGraphics g, int mx, int my, List<Garderobe.Eintrag> eintraege, Garderobe.Eintrag gewaehlt,
 					   int x, int y, int b) {
 		int spalten = Math.max(1, (b - 4 + ABSTAND) / (KACHEL_B + ABSTAND));
@@ -239,7 +218,6 @@ public class GarderobeScreen extends Screen {
 		return zeilen * (KACHEL_H + ABSTAND);
 	}
 
-	/** Eine Kachel; e == null ist „Keins“. */
 	private void kachel(GuiGraphics g, int mx, int my, Garderobe.Eintrag e, boolean aktiv, int tx, int ty, int saat) {
 		boolean hover = imRaster(mx, my) && Neon.ueber(mx, my, tx, ty, KACHEL_B, KACHEL_H);
 		g.fill(tx, ty, tx + KACHEL_B, ty + KACHEL_H, hover ? Farben.KARTE_HOVER : Farben.KARTE);
@@ -270,7 +248,7 @@ public class GarderobeScreen extends Screen {
 		String id = e != null ? e.id() : Kosmetik.AUS;
 		boolean gesperrt = de.bambus.client.Blätter.gesperrt(art.schluessel(), id);
 		int preis = gesperrt ? de.bambus.client.Blätter.preis(art.schluessel(), id) : 0;
-		if (gesperrt) {   // noch nicht freigeschaltet: abgedunkelt mit Schloss
+		if (gesperrt) {
 			g.fill(tx + 1, ty + 1, tx + KACHEL_B - 1, ty + KACHEL_H - 1, 0xC00B1322);
 			int sx = tx + KACHEL_B / 2, sy = ty + 24;
 			g.fill(sx - 5, sy, sx + 5, sy + 8, Farben.NEON_CYAN);
@@ -293,7 +271,6 @@ public class GarderobeScreen extends Screen {
 		}, true);
 	}
 
-	/** Erster Klick fragt nach, zweiter Klick kauft – damit nichts aus Versehen weg ist. */
 	private void kaufe(String id, int preis) {
 		int da = de.bambus.client.Blätter.blaetter();
 		if (da < preis) {
@@ -333,8 +310,6 @@ public class GarderobeScreen extends Screen {
 		g.drawString(font, Sprache.t(text), x + (b - font.width(Sprache.t(text))) / 2, y + (h - 8) / 2, Farben.NEON, false);
 		klick(x, y, b, h, aktion, false);
 	}
-
-	// ============================================================ Eingabe
 
 	private void klick(int x, int y, int b, int h, Runnable aktion, boolean imRaster) {
 		bereiche.add(new Bereich(x, y, b, h, aktion, imRaster));
@@ -381,7 +356,7 @@ public class GarderobeScreen extends Screen {
 		int richtung = switch (e.key()) {
 			case InputConstants.KEY_UP -> -1;
 			case InputConstants.KEY_DOWN -> 1;
-			case InputConstants.KEY_TAB -> (e.modifiers() & 1) != 0 ? -1 : 1;   // Shift+Tab = zurück
+			case InputConstants.KEY_TAB -> (e.modifiers() & 1) != 0 ? -1 : 1;
 			default -> 0;
 		};
 		if (richtung != 0) {

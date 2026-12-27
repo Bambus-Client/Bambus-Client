@@ -10,14 +10,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Anfragen an Modrinth. Vieles läuft gleichzeitig: Was gleich gebraucht wird, lässt sich mit {@link #voraus} und
- * {@link #ladeVoraus} schon anstoßen; {@link #gemerkt} und {@link #lade} warten dann nur noch auf das Ergebnis.
- */
 final class ModrinthNetz {
 
 	static final String API = "https://api.modrinth.com/v2/";
-	/** So lange gilt eine Antwort; eine Störung nur kurz, damit der nächste Versuch wieder fragt. */
 	private static final long GUELTIG_MS = 10 * 60_000, STOERUNG_MS = 10_000;
 
 	private static final ExecutorService LADER = Executors.newFixedThreadPool(8, r -> {
@@ -26,7 +21,6 @@ final class ModrinthNetz {
 		return t;
 	});
 	private static final Map<String, Antwort> ANTWORTEN = new ConcurrentHashMap<>();
-	/** Dateien, die gerade laden oder bereitliegen (Adresse → Inhalt). */
 	private static final Map<String, CompletableFuture<byte[]>> DATEIEN = new ConcurrentHashMap<>();
 
 	private ModrinthNetz() {}
@@ -68,19 +62,14 @@ final class ModrinthNetz {
 		}
 	}
 
-	// ================================================================ Fragen
-
-	/** Jetzt fragen; bei einer Störung (nicht bei „gibt es nicht“) ein zweiter Versuch. */
 	static Object frage(String pfad) throws IOException {
 		return Json.parse(new String(ladeSicher(API + pfad), StandardCharsets.UTF_8));
 	}
 
-	/** Stellt die Frage im Hintergrund, falls die Antwort nicht schon da oder unterwegs ist. */
 	static CompletableFuture<Object> voraus(String pfad) {
 		return ANTWORTEN.compute(pfad, (p, da) -> da != null && da.gilt() ? da : new Antwort(p)).wert;
 	}
 
-	/** Wie {@link #frage}, nimmt aber eine Antwort aus den letzten Minuten. Das Ergebnis nicht verändern. */
 	static Object gemerkt(String pfad) throws IOException {
 		return warte(voraus(pfad));
 	}
@@ -89,20 +78,15 @@ final class ModrinthNetz {
 		return e.getMessage() != null && e.getMessage().contains("(404)");
 	}
 
-	// ================================================================ Dateien
-
-	/** Beginnt, eine Mod-Datei zu laden; {@link #lade} holt sie ab. */
 	static void ladeVoraus(Map<String, Object> datei) {
 		DATEIEN.computeIfAbsent(adresse(datei), a -> starte(() -> ladeGeprueft(datei)));
 	}
 
-	/** Mod-Datei laden und mit der Prüfsumme vergleichen. */
 	static byte[] lade(Map<String, Object> datei) throws IOException {
 		CompletableFuture<byte[]> f = DATEIEN.remove(adresse(datei));
 		return f != null ? warte(f) : ladeGeprueft(datei);
 	}
 
-	/** Vorausgeladene Dateien, die niemand abgeholt hat, wieder vergessen. */
 	static void raeumeAuf() {
 		DATEIEN.clear();
 	}
@@ -137,9 +121,6 @@ final class ModrinthNetz {
 		}
 	}
 
-	// ================================================================ Versionen
-
-	/** Neueste stabile Version aus einer Liste (neueste zuerst), sonst die neueste Beta; null, wenn sie leer ist. */
 	static Map<String, Object> beste(List<Object> versionen) {
 		if (versionen == null || versionen.isEmpty()) return null;
 		for (Object o : versionen) {

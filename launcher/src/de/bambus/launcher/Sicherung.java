@@ -22,21 +22,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
-/**
- * Eine Datei mit allem, was Bambus auf diesem PC ausmacht – zum Mitnehmen auf einen anderen PC.
- * Drin: Einstellungen und HUD, Blätter, Quests und Statistik, freigeschaltete und selbst gemachte Kosmetik,
- * Mod-Profile, Server, Einstellungs-Profile, Hintergrundbild und die Tastenbelegung.
- * Nicht drin: Welten, Screenshots, Mods (die lädt der Launcher wieder) und das Microsoft-Konto
- * und der CurseForge-Schlüssel (er ist geheim, die Datei soll man weitergeben können).
- */
 final class Sicherung {
 
 	static final String ENDUNG = ".bambus";
 	private static final String KENNUNG = "bambus-sicherung/1";
 	private static final String MODS = "config/bambus-mods.json", STATISTIK = "config/bambus-statistik.json";
-	private static final long HOECHSTENS = 60L * 1024 * 1024;   // mehr ist sicher keine Sicherung
+	private static final long HOECHSTENS = 60L * 1024 * 1024;
 
-	/** Was in einer Sicherung steckt – zum Anzeigen vor dem Einspielen. */
 	static final class Inhalt {
 		String datum = "";
 		final List<String> dateien = new ArrayList<>();
@@ -46,7 +38,6 @@ final class Sicherung {
 
 	private Sicherung() {}
 
-	/** Pfade relativ zum Bambus-Ordner, die in die Sicherung gehören. */
 	private static List<String> dateien(Path spielOrdner) throws IOException {
 		List<String> aus = new ArrayList<>();
 		String[] einzeln = {
@@ -66,7 +57,6 @@ final class Sicherung {
 		return aus;
 	}
 
-	/** Nur die Tastenbelegung aus options.txt – der Rest (Auflösung, Soundgerät …) passt nur auf diesen PC. */
 	private static String tasten(Path spielOrdner) {
 		Path o = spielOrdner.resolve("options.txt");
 		if (!Files.isRegularFile(o)) return null;
@@ -81,7 +71,6 @@ final class Sicherung {
 		}
 	}
 
-	/** Schreibt die Sicherung. Gibt die Anzahl der Dateien zurück. */
 	static int exportiere(Path spielOrdner, Path ziel) throws IOException {
 		List<String> liste = dateien(spielOrdner);
 		String tasten = tasten(spielOrdner);
@@ -99,7 +88,6 @@ final class Sicherung {
 		return liste.size() + (tasten != null ? 1 : 0);
 	}
 
-	/** Die Mod-Profile mit diesem CurseForge-Schlüssel (null = ohne). */
 	private static byte[] mitSchluessel(byte[] mods, Object schluessel) throws IOException {
 		Map<String, Object> o = modProfile(mods);
 		if (o == null) throw new IOException("bambus-mods.json ist beschädigt");
@@ -108,7 +96,6 @@ final class Sicherung {
 		return Json.write(o).getBytes(StandardCharsets.UTF_8);
 	}
 
-	/** null = kein gültiges JSON. */
 	private static Map<String, Object> modProfile(byte[] mods) {
 		try {
 			return Json.objekt(Json.parse(new String(mods, StandardCharsets.UTF_8)));
@@ -123,7 +110,6 @@ final class Sicherung {
 		zip.closeEntry();
 	}
 
-	/** Liest eine Sicherung ein, ohne etwas zu verändern. null = keine Bambus-Sicherung. */
 	static Map<String, byte[]> lies(Path datei) throws IOException {
 		if (Files.size(datei) > HOECHSTENS) return null;
 		Map<String, byte[]> aus = new LinkedHashMap<>();
@@ -145,7 +131,6 @@ final class Sicherung {
 		return aus;
 	}
 
-	/** Liest alles; null, sobald es mehr als hoechstens Bytes werden (winzige Datei, die sich riesig entpackt). */
 	private static byte[] alles(InputStream in, long hoechstens) throws IOException {
 		ByteArrayOutputStream b = new ByteArrayOutputStream();
 		byte[] puffer = new byte[16384];
@@ -157,7 +142,6 @@ final class Sicherung {
 		return b.toByteArray();
 	}
 
-	/** Kurzer Überblick für die Nachfrage vor dem Einspielen. */
 	static Inhalt ueberblick(Map<String, byte[]> daten) {
 		Inhalt i = new Inhalt();
 		for (String z : new String(daten.get("inhalt.txt"), StandardCharsets.UTF_8).split("\n")) {
@@ -174,18 +158,11 @@ final class Sicherung {
 					if (m != null) i.module = m.size();
 				}
 			} catch (Exception ignoriert) {
-				// Überblick ist nur zur Info
 			}
 		}
 		return i;
 	}
 
-	/**
-	 * Spielt eine Sicherung ein. Vorher wird der jetzige Stand als eigene Sicherung im
-	 * config-Ordner abgelegt – so kann man es rückgängig machen.
-	 *
-	 * @return Pfad der automatisch angelegten Vorher-Sicherung
-	 */
 	static Path spieleEin(Path spielOrdner, Map<String, byte[]> daten) throws IOException {
 		Path vorher = spielOrdner.resolve("config").resolve("bambus-vor-import-"
 				+ new SimpleDateFormat("yyyy-MM-dd_HH-mm").format(new Date()) + ENDUNG);
@@ -196,11 +173,11 @@ final class Sicherung {
 			if (!e.getKey().startsWith("dateien/")) continue;
 			String rel = e.getKey().substring(8);
 			Path ziel = spielOrdner.resolve(rel).normalize();
-			if (!ziel.startsWith(spielOrdner.normalize()) || !erlaubt(rel)) continue;   // nichts außerhalb, nichts Fremdes
+			if (!ziel.startsWith(spielOrdner.normalize()) || !erlaubt(rel)) continue;
 			Files.createDirectories(ziel.getParent());
 			Path tmp = ziel.resolveSibling(ziel.getFileName() + ".neu");
 			byte[] inhalt = e.getValue();
-			if (rel.equals(MODS) && Files.isRegularFile(ziel)) {   // der eigene Schlüssel bleibt
+			if (rel.equals(MODS) && Files.isRegularFile(ziel)) {
 				Map<String, Object> jetzt = modProfile(Files.readAllBytes(ziel));
 				if (jetzt != null && jetzt.get(ModVerwaltung.CF_SCHLUESSEL) != null) inhalt = mitSchluessel(inhalt, jetzt.get(ModVerwaltung.CF_SCHLUESSEL));
 			}
@@ -212,7 +189,6 @@ final class Sicherung {
 		return vorher;
 	}
 
-	/** Nur Dateien, die eine Sicherung auch schreiben würde. */
 	private static boolean erlaubt(String rel) {
 		return rel.equals("config/bambus.json") || rel.equals(MODS) || rel.equals(STATISTIK)
 				|| rel.matches("config/bambus-profil-[123]\\.json")
@@ -220,7 +196,6 @@ final class Sicherung {
 				|| (rel.startsWith("config/bambus-kosmetik/") && !rel.contains(".."));
 	}
 
-	/** Tastenzeilen in options.txt übernehmen, alles andere dort bleibt, wie es ist. */
 	private static void tastenEinspielen(Path spielOrdner, String tasten) throws IOException {
 		Path o = spielOrdner.resolve("options.txt");
 		Map<String, String> zeilen = new LinkedHashMap<>();

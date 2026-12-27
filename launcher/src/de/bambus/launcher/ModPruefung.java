@@ -27,37 +27,19 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
-/**
- * Prüft vor dem Start die Mods im Mods-Ordner – so wie es Fabric beim Start auch tut, nur mit klaren Sätzen
- * und einer Lösung zum Anklicken (Autofix):
- * <ul>
- *   <li>Datei beschädigt → neu laden (eigene .jar: abschalten)</li>
- *   <li>Mod für eine andere Minecraft-, Java- oder Fabric-Loader-Version → passende Version laden</li>
- *   <li>Mod braucht eine andere Mod, die fehlt → bei Modrinth suchen und dem Profil hinzufügen</li>
- *   <li>Mod braucht eine andere Version einer Mod → eine der beiden tauschen</li>
- *   <li>Zwei Mods vertragen sich nicht („breaks“) → andere Version, sonst die zuletzt hinzugefügte abschalten</li>
- *   <li>Dieselbe Mod doppelt → die ältere Datei weg</li>
- * </ul>
- * Findet sich keine Lösung, wird die Mod abgeschaltet ({@link Problem#notloesung}), damit Minecraft startet.
- * Gelesen wird die fabric.mod.json jeder .jar samt der darin eingebetteten Mods (META-INF/jars).
- */
 final class ModPruefung {
 
 	private ModPruefung() {}
 
-	/** Eine Lösung zum Anklicken; gibt zurück, was erledigt wurde. IOException = so ging es nicht (Grund als Text). */
 	interface Behebung {
 		String beheben() throws IOException;
 	}
 
 	static final class Problem {
-		/** Gleich, wenn dasselbe Problem nach einem Versuch noch einmal auftaucht. */
 		final String kennung;
 		final String titel, text, loesung;
-		final Behebung behebung;     // null = nur von Hand lösbar
-		/** Letzter Ausweg, wenn {@link #behebung} nicht geht oder nichts geändert hat: abschalten (null = keiner). */
+		final Behebung behebung;
 		final Behebung notloesung;
-		/** Ids der Mods, um die es geht: Hat der Autofix eine davon gerade geändert, wird erst neu geprüft. */
 		final Set<String> beteiligt = new HashSet<>();
 
 		Problem(String kennung, String titel, String text, String loesung, Behebung behebung, Behebung notloesung, String... beteiligt) {
@@ -71,23 +53,16 @@ final class ModPruefung {
 		}
 	}
 
-	/** Eine Mod-Datei im Mods-Ordner mit dem Inhalt ihrer fabric.mod.json. */
 	private static final class Mod {
 		Path datei;
 		String id, name, version;
 		Map<String, Object> braucht = new LinkedHashMap<>(), bricht = new LinkedHashMap<>();
-		/** Ids, die diese Datei mitbringt (eigene, „provides“ und eingebettete Mods) mit Version. */
 		final Map<String, String> bringt = new LinkedHashMap<>();
-		/** Davon die eigenen (Id und „provides“) – ohne eingebettete Mods. */
 		final Set<String> eigene = new HashSet<>();
-		/** Zu welcher gewählten Mod im Profil die Datei gehört (null = eigene .jar). */
 		String schluessel;
-		/** Datei, die der Installer selbst verwaltet (Bambus Client, Fabric API) – wird nie abgeschaltet. */
 		boolean geschuetzt;
-		/** Die .jar lässt sich nicht öffnen – Fabric bricht damit den Start ab. */
 		boolean kaputt;
 
-		/** Dieselbe Datei für eine neue Prüfung; der gelesene Inhalt wird geteilt, er ändert sich nicht mehr. */
 		Mod kopie() {
 			Mod m = new Mod();
 			m.datei = datei;
@@ -103,33 +78,25 @@ final class ModPruefung {
 		}
 	}
 
-	/** Ids, die Minecraft und Fabric selbst mitbringen – keine fehlende Mod. */
 	private static boolean eingebaut(String id) {
 		return id.equals("minecraft") || id.equals("java") || id.equals("fabricloader") || id.equals("mixinextras");
 	}
 
-	/** Fabric API oder ein Teil davon („fabric-rendering-v1“) – nicht jede Mod, die mit „fabric-“ anfängt. */
 	private static boolean ausFabricApi(String id) {
-		if (id.startsWith("fabric-permissions-api")) return false;   // eigene Bibliothek, heißt nur so
+		if (id.startsWith("fabric-permissions-api")) return false;
 		return id.equals("fabric") || id.equals("fabric-api") || id.matches("fabric-.+-(v\\d+|base|api)");
 	}
 
-	/** Ist diese Mod-Id Sache des Installers – Minecraft, Fabric oder ein Teil der Fabric API? */
 	static boolean vomInstaller(String id) {
 		return eingebaut(id) || ausFabricApi(id);
 	}
 
-	// ================================================================ Prüfen
-
-	/** Alle Mods mit dem, was sie zusammen mitbringen; dazu Minecraft, Java und Loader der gewählten Version. */
 	private static final class Bestand {
 		final Installer installer;
 		final ModVerwaltung mods;
 		final List<Mod> liste;
-		/** Id → Version bzw. Datei, die Fabric dafür nehmen würde. */
 		final Map<String, String> da = new LinkedHashMap<>();
 		final Map<String, Mod> wer = new LinkedHashMap<>();
-		/** Vom Autofix in diesem Durchgang abgeschaltete Mods – die holt er nicht wieder dazu. */
 		final Set<String> aufgegeben;
 
 		Bestand(Installer installer, ModVerwaltung mods, List<Mod> liste, Set<String> aufgegeben) {
@@ -139,7 +106,6 @@ final class ModPruefung {
 			this.aufgegeben = aufgegeben;
 		}
 
-		/** Eine eigene .jar geht vor einer eingebetteten, sonst gewinnt die neueste Version – wie bei Fabric. */
 		void sammle(List<Mod> ohne) {
 			for (boolean eigene : new boolean[]{true, false}) {
 				for (Mod m : liste) {
@@ -156,7 +122,6 @@ final class ModPruefung {
 			}
 		}
 
-		/** Version von Minecraft, Java oder Fabric Loader, mit der gespielt wird – null bei allen anderen Ids. */
 		String umgebung(String id) {
 			switch (id) {
 				case "minecraft": return installer.version();
@@ -166,7 +131,6 @@ final class ModPruefung {
 			}
 		}
 
-		/** Läuft diese Mod (fabric.mod.json) mit Minecraft, Java und Fabric Loader? */
 		boolean laeuft(Map<String, Object> json) {
 			Map<String, Object> d = Json.objekt(json.get("depends"));
 			if (d == null) return true;
@@ -177,7 +141,6 @@ final class ModPruefung {
 			return true;
 		}
 
-		/** Würde diese Version anstelle von „alt“ mit allen anderen Mods zusammenpassen? Fehlende Mods zählen nicht. */
 		boolean passtZuAllen(Map<String, Object> json, Mod alt) {
 			if (!laeuft(json)) return false;
 			Mod neu = new Mod();
@@ -200,17 +163,12 @@ final class ModPruefung {
 			return true;
 		}
 
-		/**
-		 * Andere Version von m einsetzen, die „muss“ erfüllt: am liebsten eine, die zu allen Mods passt – sonst
-		 * (nurIdeal = false) eine, die wenigstens läuft. Was dann noch klemmt, löst die nächste Runde.
-		 */
 		String tausche(Mod m, boolean nurIdeal, Predicate<Map<String, Object>> muss) throws IOException {
 			String v = mods.tauscheVersion(m.datei, m.schluessel, j -> passtZuAllen(j, m) && muss.test(j));
 			if (v == null && !nurIdeal) v = mods.tauscheVersion(m.datei, m.schluessel, j -> laeuft(j) && muss.test(j));
 			return v;
 		}
 
-		/** Letzter Ausweg für diese Mod; null, wenn sie nicht abgeschaltet werden darf. */
 		Behebung aus(Mod m) {
 			return m.geschuetzt ? null : () -> {
 				aufgegeben.add(m.id);
@@ -219,16 +177,11 @@ final class ModPruefung {
 		}
 	}
 
-	/** Java, mit der diese Minecraft-Version läuft. */
 	static int javaFuer(String mc) {
 		if (Versionen.vergleiche(mc, "26") >= 0) return 25;
 		return Versionen.vergleiche(mc, "1.20.5") >= 0 ? 21 : 17;
 	}
 
-	/**
-	 * Alle Probleme im Mods-Ordner der Version, die der Installer gerade benutzt. In „aufgegeben“ merkt sich der
-	 * Autofix über mehrere Runden, welche Mods er abgeschaltet hat.
-	 */
 	static List<Problem> pruefe(Installer installer, ModVerwaltung mods, Set<String> aufgegeben) {
 		List<Problem> probleme = new ArrayList<>();
 		List<Mod> liste = new ArrayList<>();
@@ -238,7 +191,6 @@ final class ModPruefung {
 			else liste.add(m);
 		}
 
-		// dieselbe Mod doppelt
 		Map<String, List<Mod>> nachId = new LinkedHashMap<>();
 		for (Mod m : liste) {
 			List<Mod> l = nachId.get(m.id);
@@ -248,7 +200,6 @@ final class ModPruefung {
 		List<Mod> doppelt = new ArrayList<>();
 		for (List<Mod> l : nachId.values()) {
 			if (l.size() < 2) continue;
-			// Bambus-Dateien gehen vor, dann was zum Profil gehört, dann die neueste
 			l.sort((x, y) -> x.geschuetzt != y.geschuetzt ? (x.geschuetzt ? -1 : 1)
 					: rang(x, mods) != rang(y, mods) ? rang(x, mods) - rang(y, mods) : -Versionen.vergleiche(x.version, y.version));
 			for (Mod weg : l.subList(1, l.size())) {
@@ -265,7 +216,7 @@ final class ModPruefung {
 			Problem umgebung = falscheUmgebung(m, b);
 			if (umgebung != null) {
 				probleme.add(umgebung);
-				continue;   // weitere Meldungen zu dieser Datei wären nur Folgefehler
+				continue;
 			}
 			for (Map.Entry<String, Object> e : m.braucht.entrySet()) {
 				String id = e.getKey();
@@ -276,7 +227,7 @@ final class ModPruefung {
 					probleme.add(fehlt(m, id, b));
 				} else if (b.wer.containsKey("fabric-api")) {
 					probleme.add(fehltInFabricApi(m, id, b));
-				} else if (!ohneFabricApi) {   // einmal genügt, auch wenn viele Mods sie brauchen
+				} else if (!ohneFabricApi) {
 					ohneFabricApi = true;
 					probleme.add(fabricApiFehlt(m, b));
 				}
@@ -290,12 +241,9 @@ final class ModPruefung {
 		return probleme;
 	}
 
-	/** Was behalten wird, wenn eine Mod doppelt da ist: 0 = im Profil gewählt, 1 = mitgeladen, 2 = eigene .jar. */
 	private static int rang(Mod m, ModVerwaltung mods) {
 		return m.schluessel == null ? 2 : mods.imAktivenProfil(m.schluessel) ? 0 : 1;
 	}
-
-	// ================================================================ Die Probleme und ihre Lösungen
 
 	private static Problem kaputt(Mod m, Bestand b) {
 		String datei = m.datei.getFileName().toString();
@@ -325,7 +273,6 @@ final class ModPruefung {
 				}, null, weg.id);
 	}
 
-	/** Gebaut für eine andere Minecraft-, Java- oder Fabric-Loader-Version? Sonst null. */
 	private static Problem falscheUmgebung(Mod m, Bestand b) {
 		for (String id : new String[]{"minecraft", "fabricloader", "java"}) {
 			Object bedingung = m.braucht.get(id);
@@ -346,20 +293,16 @@ final class ModPruefung {
 		return null;
 	}
 
-	/**
-	 * Mod m braucht id in einer bestimmten Version, da ist aber eine andere: erst eine Version der gebrauchten Mod
-	 * suchen, die zu allen passt, dann eine von m, die mit der vorhandenen läuft.
-	 */
 	private static Problem falscheModVersion(Mod m, String id, Object bedingung, Bestand b) {
 		Mod anbieter = b.wer.get(id);
 		String da = b.da.get(id);
-		boolean tauschbar = !anbieter.geschuetzt && anbieter != m && anbieter.eigene.contains(id);   // eingebettete Mods lassen sich nicht einzeln tauschen
+		boolean tauschbar = !anbieter.geschuetzt && anbieter != m && anbieter.eigene.contains(id);
 		Predicate<Map<String, Object>> erfuellt = j -> Versionen.passt(bedingung, str(j.get("version"), "0"));
 		return new Problem("version:" + m.id + ":" + id, "„" + m.name + "“ braucht eine andere Version von „" + anbieter.name + "“",
 				"Verlangt: " + (anbieter.eigene.contains(id) ? anbieter.name : id) + " " + text(bedingung) + " · installiert ist " + da + ".",
 				tauschbar ? "Passende Version von „" + anbieter.name + "“ laden (sonst eine passende von „" + m.name + "“)"
 						: "Passende Version von „" + m.name + "“ laden", () -> {
-					String v = tauschbar ? b.tausche(anbieter, true, erfuellt) : null;   // ersetzt auch eine fest gewählte Version
+					String v = tauschbar ? b.tausche(anbieter, true, erfuellt) : null;
 					if (v != null) return "„" + anbieter.name + "“ → Version " + v;
 					v = b.tausche(m, false, j -> {
 						Map<String, Object> braucht = Json.objekt(j.get("depends"));
@@ -392,7 +335,6 @@ final class ModPruefung {
 				}, null, "fabric-api");
 	}
 
-	/** Die Mod braucht einen Teil der Fabric API, den es für diese Minecraft-Version nicht (mehr) gibt. */
 	private static Problem fehltInFabricApi(Mod m, String id, Bestand b) {
 		return new Problem("fabricapi:" + m.id, "„" + m.name + "“ passt nicht zur Fabric API",
 				"Der Teil „" + id + "“ fehlt in der Fabric API für Minecraft " + b.installer.version() + ".",
@@ -406,7 +348,6 @@ final class ModPruefung {
 				}, b.aus(m), m.id);
 	}
 
-	/** m nennt „andere“ unter „breaks“: andere Version einer der beiden, sonst weicht die zuletzt hinzugefügte. */
 	private static Problem unvertraeglich(Mod m, Mod andere, String id, Object bedingung, Bestand b) {
 		String da = b.da.get(id);
 		boolean alle = "*".equals(bedingung);
@@ -424,7 +365,6 @@ final class ModPruefung {
 				}, b.aus(weg), m.id, andere.id);
 	}
 
-	/** fabric.mod.json einer .jar (als Bytes), oder null. */
 	static Map<String, Object> modJson(byte[] jar) {
 		try (ZipInputStream zin = new ZipInputStream(new ByteArrayInputStream(jar))) {
 			ZipEntry e;
@@ -434,33 +374,25 @@ final class ModPruefung {
 				}
 			}
 		} catch (Exception ignoriert) {
-			// keine Fabric-Mod
 		}
 		return null;
 	}
 
-	/** Alle Mod-Ids, die eine .jar (als Bytes) mitbringt – auch „provides“ und eingebettete Mods. */
 	static Set<String> mitgebracht(byte[] jar) {
 		Map<String, String> bringt = new LinkedHashMap<>();
 		try {
 			eingebettet(jar, bringt, 0);
 		} catch (Exception ignoriert) {
-			// keine lesbare Fabric-Mod
 		}
 		return bringt.keySet();
 	}
 
-	/** Welche von zwei Mods weicht? Die zuletzt hinzugefügte – nie Bambus Client oder Fabric API. */
 	private static Mod opfer(Mod a, Mod b) {
 		if (a.geschuetzt) return b;
 		if (b.geschuetzt) return a;
 		return a.datei.toFile().lastModified() >= b.datei.toFile().lastModified() ? a : b;
 	}
 
-	/**
-	 * Schaltet eine Mod ab. Hat Bambus sie nur mitgeladen, weil andere sie brauchen, gehen diese mit aus – sonst käme
-	 * sie beim nächsten Einrichten einfach wieder.
-	 */
 	private static String abschalten(Mod m, Bestand b) throws IOException {
 		if (m.schluessel == null) {
 			abschaltenDatei(m.datei);
@@ -477,7 +409,7 @@ final class ModPruefung {
 			if (a == m || a.geschuetzt) continue;
 			if (a.schluessel == null) abschaltenDatei(a.datei);
 			else if (b.mods.imAktivenProfil(a.schluessel)) b.mods.schalteAusImAktiven(a.schluessel);
-			else continue;   // selbst nur mitgeladen
+			else continue;
 			b.aufgegeben.add(a.id);
 			namen.add("„" + a.name + "“");
 		}
@@ -485,7 +417,6 @@ final class ModPruefung {
 		return (namen.isEmpty() ? "„" + m.name + "“" : String.join(", ", namen) + " mit „" + m.name + "“") + " abgeschaltet";
 	}
 
-	/** m und alle Mods, die m brauchen (laut fabric.mod.json oder Modrinth), auch über mehrere Ecken. */
 	private static void sammleAbhaengige(Mod m, Bestand b, Set<Mod> weg) {
 		if (!weg.add(m)) return;
 		Set<String> von = m.schluessel == null ? Collections.<String>emptySet() : b.mods.gebrauchtVon(m.schluessel);
@@ -496,16 +427,12 @@ final class ModPruefung {
 		}
 	}
 
-	/**
-	 * Schaltet die Mod mit dieser Id ab (Bambus Client und Fabric API bleiben unangetastet). Gibt zurück, was erledigt
-	 * wurde, oder null, wenn es keine solche Mod im Mods-Ordner gibt.
-	 */
 	static String abschalten(Installer installer, ModVerwaltung mods, String modId) throws IOException {
 		String id = modId.toLowerCase(Locale.ROOT);
 		List<Mod> liste = new ArrayList<>();
 		for (Mod m : lies(installer, mods)) if (!m.kaputt) liste.add(m);
 		Bestand b = new Bestand(installer, mods, liste, new HashSet<>());
-		for (boolean eigene : new boolean[]{true, false}) {   // erst die Mod selbst, dann eine, die sie eingebettet hat
+		for (boolean eigene : new boolean[]{true, false}) {
 			for (Mod m : liste) {
 				if (!m.geschuetzt && (eigene ? m.eigene.contains(id) : m.bringt.containsKey(id))) return abschalten(m, b);
 			}
@@ -513,10 +440,6 @@ final class ModPruefung {
 		return null;
 	}
 
-	/**
-	 * Diese Mod ist beim Start abgestürzt. Fehlte ihr dabei eine Klasse aus einer Bibliothek (klasse, sonst null), wird
-	 * die gesucht und hinzugefügt, sonst die Mod abgeschaltet. null, wenn sie nicht (mehr) an ist oder nicht abgeschaltet werden darf.
-	 */
 	static Problem absturz(Installer installer, ModVerwaltung mods, String modId, String klasse) {
 		String id = modId.toLowerCase(Locale.ROOT);
 		for (Mod m : lies(installer, mods)) {
@@ -539,19 +462,16 @@ final class ModPruefung {
 		return null;
 	}
 
-	/** Steckt diese Klasse in einer der Mods, die an sind? */
 	static boolean vorhanden(Installer installer, String klasse) {
 		for (Stand s : staende(installer.modsOrdner)) {
 			try {
 				if (s.mod != null && FehlendeKlasse.stecktIn(Files.readAllBytes(s.mod.datei), klasse)) return true;
 			} catch (IOException ignoriert) {
-				// Datei gerade nicht lesbar
 			}
 		}
 		return false;
 	}
 
-	/** .jar → .jar.disabled: bleibt im Ordner und lässt sich unter PROFILE wieder einschalten. */
 	private static void abschaltenDatei(Path jar) throws IOException {
 		if (Files.isRegularFile(jar)) {
 			Files.move(jar, jar.resolveSibling(jar.getFileName() + ".disabled"), StandardCopyOption.REPLACE_EXISTING);
@@ -567,9 +487,6 @@ final class ModPruefung {
 		return String.valueOf(bedingung);
 	}
 
-	// ================================================================ Lesen
-
-	/** Liest den Mods-Ordner schon einmal im Hintergrund, damit die Prüfung vor dem Start nicht wartet. */
 	static void liesVoraus(Path modsOrdner) {
 		CompletableFuture.runAsync(() -> staende(modsOrdner));
 	}
@@ -589,7 +506,7 @@ final class ModPruefung {
 	private static List<Mod> lies(Installer installer, ModVerwaltung mods) {
 		List<Mod> liste = new ArrayList<>();
 		for (Stand s : staende(installer.modsOrdner)) {
-			if (s.mod == null) continue;   // keine Fabric-Mod – die übergeht Fabric
+			if (s.mod == null) continue;
 			Mod m = s.mod.kopie();
 			String n = m.datei.getFileName().toString();
 			m.geschuetzt = n.equals(Installer.MOD_DATEI) || n.startsWith("fabric-api-");
@@ -600,7 +517,6 @@ final class ModPruefung {
 		return liste;
 	}
 
-	/** Eine schon gelesene .jar. Gilt, solange die Datei gleich groß und gleich alt ist. */
 	private static final class Stand {
 		final long groesse, geaendert;
 		final Mod mod;
@@ -618,11 +534,10 @@ final class ModPruefung {
 		Stand s = GELESEN.get(jar);
 		if (s != null && s.groesse == jar.toFile().length() && s.geaendert == jar.toFile().lastModified()) return s;
 		s = new Stand(jar);
-		if (s.mod != null) GELESEN.put(jar, s);   // null kann auch „gerade gesperrt“ heißen
+		if (s.mod != null) GELESEN.put(jar, s);
 		return s;
 	}
 
-	/** Mod einer .jar; null, wenn es keine Fabric-Mod für den Client ist. */
 	private static Mod liesJar(Path jar) {
 		Mod m = new Mod();
 		m.datei = jar;
@@ -634,10 +549,9 @@ final class ModPruefung {
 				json = Json.objekt(Json.parse(new String(Installer.liesAlles(in), StandardCharsets.UTF_8)));
 			}
 			if (json == null || !(json.get("id") instanceof String)) return null;
-			if ("server".equals(json.get("environment"))) return null;   // lädt Fabric im Spiel nicht
+			if ("server".equals(json.get("environment"))) return null;
 			fuelle(m, json);
 			m.bringt.putAll(eigene(json));
-			// eingebettete Mods (Jar-in-Jar) bringen ihre Ids mit
 			List<Object> jars = Json.liste(json.get("jars"));
 			if (jars != null) {
 				for (Object o : jars) {
@@ -658,7 +572,6 @@ final class ModPruefung {
 		}
 	}
 
-	/** Id, Name, Version und Bedingungen aus einer fabric.mod.json übernehmen. */
 	private static void fuelle(Mod m, Map<String, Object> json) {
 		m.id = str(json.get("id"), "").toLowerCase(Locale.ROOT);
 		m.version = str(json.get("version"), "0");
@@ -673,7 +586,6 @@ final class ModPruefung {
 		if (o != null) for (Map.Entry<String, Object> e : o.entrySet()) nach.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue());
 	}
 
-	/** Ids einer eingebetteten Jar (und ihrer eigenen eingebetteten Jars) sammeln. */
 	private static void eingebettet(byte[] jar, Map<String, String> bringt, int tiefe) throws IOException {
 		Map<String, byte[]> innen = new LinkedHashMap<>();
 		Map<String, Object> json = null;
@@ -695,7 +607,6 @@ final class ModPruefung {
 		for (byte[] b : innen.values()) eingebettet(b, bringt, tiefe + 1);
 	}
 
-	/** Die Id einer Mod und was sie laut „provides“ ersetzt, mit ihrer Version. */
 	private static Map<String, String> eigene(Map<String, Object> json) {
 		Map<String, String> ids = new LinkedHashMap<>();
 		if (!(json.get("id") instanceof String)) return ids;
@@ -710,9 +621,6 @@ final class ModPruefung {
 		return o instanceof String ? (String) o : standard;
 	}
 
-	// ================================================================ Versionsbedingungen (wie Fabric)
-
-	/** Fabric-Versionsbedingungen: „*“, „1.21.x“, „>=1.21 <1.22“, „~1.21.4“, „^1.0“, Listen = oder. */
 	static final class Versionen {
 		private Versionen() {}
 
@@ -740,17 +648,16 @@ final class ModPruefung {
 				}
 			}
 			if (p.isEmpty() || p.equals("*")) return true;
-			// Snapshots und Ähnliches („25w14a“) lassen sich nicht sicher vergleichen – dann nicht meckern
 			if (!Character.isDigit(p.charAt(0)) || v.isEmpty() || !Character.isDigit(v.charAt(0))) return true;
 			String[] pt = kern(p).split("\\.");
 			int stern = -1;
 			for (int i = 0; i < pt.length; i++) if (pt[i].equalsIgnoreCase("x") || pt[i].equals("*")) { stern = i; break; }
-			if (stern >= 0) {   // „1.21.x“: die Teile davor müssen gleich sein
+			if (stern >= 0) {
 				String[] vt = kern(v).split("\\.");
 				for (int i = 0; i < stern; i++) if (zahl(i < vt.length ? vt[i] : "0") != zahl(pt[i])) return false;
 				return true;
 			}
-			if (!kern(p).matches("[0-9.]+") || !kern(v).matches("[0-9.]+")) return true;   // z. B. Snapshot „25w14a“
+			if (!kern(p).matches("[0-9.]+") || !kern(v).matches("[0-9.]+")) return true;
 			int c = vergleiche(v, p);
 			switch (op) {
 				case ">=": return c >= 0;
@@ -763,14 +670,12 @@ final class ModPruefung {
 			}
 		}
 
-		/** „1.21.4“ mit Stelle 1 → „1.22“. */
 		private static String naechste(String[] teile, int stelle) {
 			StringBuilder sb = new StringBuilder();
 			for (int i = 0; i < stelle; i++) sb.append(zahl(teile[i])).append('.');
 			return sb.append(zahl(teile[stelle]) + 1).toString();
 		}
 
-		/** Versionen vergleichen (Build-Angaben nach „+“ zählen nicht, „-beta“ ist kleiner als die fertige). */
 		static int vergleiche(String a, String b) {
 			String ka = kern(a), kb = kern(b);
 			String[] ta = ka.split("\\."), tb = kb.split("\\.");
@@ -784,7 +689,6 @@ final class ModPruefung {
 			return vergleicheVorab(va, vb);
 		}
 
-		/** „beta.9“ vor „beta.10“, „alpha“ vor „rc“; Zahlen vor Wörtern, kürzer vor länger (wie SemVer). */
 		private static int vergleicheVorab(String a, String b) {
 			String[] ta = a.split("[.-]"), tb = b.split("[.-]");
 			for (int i = 0; i < Math.min(ta.length, tb.length); i++) {

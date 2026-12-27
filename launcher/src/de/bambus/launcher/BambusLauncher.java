@@ -40,24 +40,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
-/** Der Bambus Launcher: eine Leiste (oben oder links, siehe {@link Aufbau}) und daneben die Seiten. */
 public final class BambusLauncher extends JFrame {
 
 	static final String VERSION = "3.4.0";
 
-	/** Einstellungen des Launchers, im Spielordner. */
 	static final String EINSTELLUNGEN = "launcher.properties";
 
 	static final int BREITE = Aufbau.MIT_LEISTE_LINKS ? 1160 : 1120;
-	/** Höhe der Zeile oben; darunter liegen die Seiten – im einen wie im anderen Aufbau gleich hoch. */
 	static final int KOPF = Aufbau.MIT_LEISTE_LINKS ? 46 : 64;
 	static final int HOEHE = 616 + KOPF;
-	/** Hier beginnt die Fläche der Seiten, und so breit ist sie. */
 	static final int INHALT_X = Aufbau.MIT_LEISTE_LINKS ? LeisteLinks.BREITE : 0, INHALT_B = BREITE - INHALT_X;
-	/** Alle Seiten außer der Startseite stehen darin mittig: hier beginnt ihr Inhalt, und so breit ist er. */
 	static final int SEITE_B = 880, SEITE_X = (INHALT_B - SEITE_B) / 2;
 
-	/** Seiten in der Leiste oben: {Seite, Name}. Der Rest liegt rechts als Symbol ({@link SymbolKnopf}). */
 	private static final String[][] SEITEN = {
 			{"start", "START"}, {"mods", "PROFILE"}, {"kosmetik", "GARDEROBE"}, {"server", "SERVER"}, {"quests", "QUESTS"}, {"meinspiel", "MEIN SPIEL"},
 	};
@@ -69,25 +63,17 @@ public final class BambusLauncher extends JFrame {
 	private final Path launcherDatei = installer.spielOrdner.resolve(EINSTELLUNGEN);
 
 	int ramGb = 4;
-	/** Gewählter {@link Aufbau} – gilt ab dem nächsten Start. */
 	String aufbau = Aufbau.MIT_LEISTE_LINKS ? Aufbau.LINKS : Aufbau.OBEN;
 	boolean autoUpdate = true;
 	String hintergrund = "bambuswald";
-	/** Selbst gespeicherte Styles aus dem Style Manager. */
 	final List<Stil> stile = new ArrayList<>();
 	boolean eingerichtet = false;
-	/** Bis zu diesem Zeitpunkt hat der {@link Startwaechter} Fehler schon gesehen (anfangs: seit gestern). */
 	volatile long letzterFehler = System.currentTimeMillis() - 24 * 3600_000L;
-	/** Launcher im Vollbild (siehe {@link Vollbild}) – gilt sofort und beim nächsten Start. */
 	boolean vollbild = false;
-	/** Breite des Fensters außerhalb des Vollbilds – die Höhe ergibt sich daraus ({@link Fenstergroesse}). */
 	private int fensterBreite = BREITE;
 	private Fenstergroesse fenstergroesse;
-	/** Die ganze Oberfläche; in jeder anderen Größe als der gewohnten liegt sie in einer {@link Vollbild.Lupe}. */
 	private Hintergrund wurzel;
-	/** Was in der Zeile oben am rechten Rand hängt, mit dem Platz im Fenster gewohnter Größe. */
 	private final Map<JComponent, Integer> rechts = new LinkedHashMap<>();
-	/** Nur im vorherigen Aufbau, sonst null. */
 	private LeisteLinks leiste;
 	private FensterKnopf vollKnopf;
 	volatile Updater.Release update;
@@ -97,7 +83,6 @@ public final class BambusLauncher extends JFrame {
 	boolean taskleisteTippGesehen = false;
 	private String seite = "start";
 
-	/** Die Seiten stehen mittig, nur die Startseite reicht mit ihrem Scrollbalken bis an den Rand. */
 	private final CardLayout karten = new CardLayout() {
 		@Override
 		public void layoutContainer(Container c) {
@@ -111,7 +96,6 @@ public final class BambusLauncher extends JFrame {
 
 	final ModIcons icons = new ModIcons(installer.spielOrdner.resolve("cache").resolve("mod-icons"), this::repaint);
 	final Startseite start;
-	/** Die Startseite lässt sich nach unten zu den Profilen scrollen. */
 	private final JScrollPane startScroll;
 	final SeiteKosmetik kosmetik;
 	final SeiteEinstellungen einstellungen;
@@ -123,46 +107,40 @@ public final class BambusLauncher extends JFrame {
 	final Fortschritt fortschritt = new Fortschritt(client);
 
 	public static void main(String[] args) {
-		// Ältere Versionen stellten fürs Vollbild Javas Vergrößerung ein, bevor sie an eine geladene neuere
-		// übergaben – das macht jetzt die Lupe selbst, sonst wäre alles doppelt so groß
 		if (System.getProperty("bambus.vollbild") != null) {
 			System.clearProperty("bambus.vollbild");
 			System.clearProperty("sun.java2d.uiScale");
 			System.clearProperty("sun.java2d.uiScale.enabled");
 		}
-		// Selbst-Update: Ist schon eine neuere Version geladen, startet sie hier statt dieser
 		if (Selbststart.uebergeben(args)) {
 			return;
 		}
-		KlickHilfe.installieren();   // Klicks zählen auch, wenn die Maus beim Klicken minimal verrutscht
-		// Linux: Der XRender-Weg von Java zeichnet gedrehte, teils durchsichtige Bilder fehlerhaft
-		// (weiße Flächen in der 3D-Vorschau) – daher den Software-Weg benutzen.
+		KlickHilfe.installieren();
 		if ("linux".equals(Installer.betriebssystem()) && System.getProperty("sun.java2d.xrender") == null) {
 			System.setProperty("sun.java2d.xrender", "false");
 		}
 		System.setProperty("awt.useSystemAAFontSettings", "on");
 		System.setProperty("swing.aatext", "true");
-		// Mac: Name in der Menüleiste und im Dock
 		System.setProperty("apple.awt.application.name", "Bambus Launcher");
 		System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua");
 		UIManager.put("ToolTip.background", NeonUI.KARTE);
 		UIManager.put("ToolTip.foreground", NeonUI.TEXT);
 		SwingUtilities.invokeLater(() -> {
-			if (args.length == 0) Startbild.zeige();   // bei Screenshot-Aufrufen stört es nur
+			if (args.length == 0) Startbild.zeige();
 			BambusLauncher l = new BambusLauncher();
 			Startbild.melde("Fertig", 100);
 			l.setVisible(true);
 			Startbild.schliesse();
-			Selbststart.gestartet();   // die geladene Version läuft – Sicherheitsnetz zurücksetzen
+			Selbststart.gestartet();
 			if (args.length > 0) {
-				l.zeige(args[0]); // für Screenshots: start, kosmetik, mods, einstellungen
+				l.zeige(args[0]);
 			}
 			if (!l.eingerichtet && args.length == 0) {
-				new Willkommen(l).setVisible(true);   // erster Start: Sprache, Name, Look, Leistung
+				new Willkommen(l).setVisible(true);
 			}
 			Startwaechter.starte(l);
-			l.mods.bereiteVor(false);                 // damit SPIELEN gleich loslegen kann
-			l.fortschritt.tagesBonus();               // Blätter fürs Einloggen
+			l.mods.bereiteVor(false);
+			l.fortschritt.tagesBonus();
 			l.fortschritt.pruefeErfolge(l);
 			if (!l.fortschritt.verlorenerRang.isEmpty()) {
 				Meldung.zeige(l, Sprache.t("Du warst einen Tag nicht da – die Serie ist gerissen.") + "\n"
@@ -187,11 +165,11 @@ public final class BambusLauncher extends JFrame {
 		dockSymbol();
 		Startbild.melde("Einstellungen werden geladen …", 15);
 		ladeLauncherEinstellungen();
-		NeonUI.setzeDesign(client.wert("neuesDesign", true));   // gleiches Design wie im Spiel
+		NeonUI.setzeDesign(client.wert("neuesDesign", true));
 		Hintergründe.ladeBild(installer.spielOrdner);
-		VersionsBild.ordner(installer.mcOrdner, installer.spielOrdner);   // Bilder der Minecraft-Versionen   // eigenes Hintergrundbild, falls vorhanden
+		VersionsBild.ordner(installer.mcOrdner, installer.spielOrdner);
 		ladeEigeneFarben();
-		NeonUI.themaAnwenden(client.zahl("thema", 0));   // gleiche Farben wie im Spiel
+		NeonUI.themaAnwenden(client.zahl("thema", 0));
 
 		Startbild.melde("Oberfläche wird aufgebaut …", 35);
 		wurzel = new Hintergrund();
@@ -214,7 +192,6 @@ public final class BambusLauncher extends JFrame {
 			baueLeisteOben(zu, min);
 		}
 
-		// Seiten
 		Startbild.melde("Seiten werden vorbereitet …", 55);
 		inhalt.setOpaque(false);
 		inhalt.setBounds(INHALT_X, KOPF, INHALT_B, HOEHE - KOPF);
@@ -235,14 +212,13 @@ public final class BambusLauncher extends JFrame {
 		inhalt.add(helferSeite, "helfer");
 		startScroll = SeiteMods.scroll(new Mitte(start), 0, 0, INHALT_B, HOEHE - KOPF);
 		SanftScroll.rasten(startScroll, Startseite.PROFILE_Y);
-		startScroll.getViewport().addChangeListener(e -> wurzel.repaint());   // das Bild dahinter blendet beim Scrollen aus
+		startScroll.getViewport().addChangeListener(e -> wurzel.repaint());
 		inhalt.add(startScroll, "start");
 		inhalt.add(kosmetik, "kosmetik");
 		inhalt.add(SeiteMods.scroll(new Mitte(einstellungen), 0, 0, INHALT_B, HOEHE - KOPF), "einstellungen");
 		inhalt.add(new SeiteStil(this), "stil");
 		wurzel.add(inhalt);
 
-		// Fenster verschieben (an der Leiste oben oder einer freien Stelle ziehen)
 		MouseAdapter ziehen = new MouseAdapter() {
 			private Point start;
 
@@ -253,7 +229,7 @@ public final class BambusLauncher extends JFrame {
 
 			@Override
 			public void mouseDragged(MouseEvent e) {
-				if (vollbild || start == null) return;   // im Vollbild bleibt das Fenster, wo es ist
+				if (vollbild || start == null) return;
 				setLocation(e.getXOnScreen() - start.x, e.getYOnScreen() - start.y);
 			}
 		};
@@ -262,11 +238,10 @@ public final class BambusLauncher extends JFrame {
 
 		neuGestalten();
 		pack();
-		setBackground(NeonUI.HG);   // beim Vergrößern blitzt sonst Weiß oder Schwarz auf
+		setBackground(NeonUI.HG);
 		fenstergroesse = new Fenstergroesse(this);
 		vollbildAnwenden(vollbild);
 
-		// Animationen (Leuchten, Partikel) – Bildrate passt sich an, siehe animationsSchritt()
 		animation = new Timer(BILD_MS, e -> animationsSchritt());
 		animation.start();
 
@@ -276,14 +251,11 @@ public final class BambusLauncher extends JFrame {
 		zeige("start");
 		if (Updater.aktiv()) {
 			if (autoUpdate) pruefeUpdates(false);
-			// alle 30 Minuten noch mal nachsehen, solange der Launcher offen ist – auch wenn schon ein
-			// älteres Update geladen ist, sonst bliebe der Chip auf einer veralteten Nummer stehen
 			Timer updateTimer = new Timer(30 * 60 * 1000, e -> { if (autoUpdate) pruefeUpdates(false); });
 			updateTimer.start();
 		}
 	}
 
-	/** Links die Seiten (ihre Plätze vergibt {@link #neuGestalten}), rechts Blätter, Symbole, Konto und Fensterknöpfe. */
 	private void baueLeisteOben(FensterKnopf zu, FensterKnopf min) {
 		for (String[] s : SEITEN) {
 			NavPunkt p = new NavPunkt(s[0], s[1]);
@@ -296,7 +268,6 @@ public final class BambusLauncher extends JFrame {
 				new int[] {36, 36, 36, 36, 36, 36, 36, 36, 70, 88}, new int[] {12, 0, 0, 10, 6, 0, 0, 0, 2, 4});
 	}
 
-	/** Reiht Bauteile von rechts nach links in die Zeile oben; luecken = Abstand rechts von jedem. */
 	private void reihe(int hoehe, JComponent[] teile, int[] breiten, int[] luecken) {
 		int x = BREITE;
 		for (int i = 0; i < teile.length; i++) {
@@ -307,10 +278,6 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	/**
-	 * Entwickler-Konto? Dann ist alle Kosmetik frei. Zählt nur ein echtes Konto: die eigene Microsoft-Anmeldung
-	 * oder das angemeldete Konto im offiziellen Minecraft Launcher – nicht ein eingetippter Skin-Name.
-	 */
 	void pruefeEntwickler() {
 		String name = konto.angemeldet() ? konto.name() : null;
 		if (!de.bambus.quests.Quests.istEntwickler(name)) {
@@ -324,25 +291,17 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	// ---------------------------------------------------------------- Animation
-
-	private static final int BILD_MS = 33;           // 30 Bilder pro Sekunde, wenn genug Luft ist
-	private static final int BILD_MS_LANGSAM = 50;   // 20 Bilder pro Sekunde
-	private static final int BILD_MS_SPARSAM = 66;   // 15 Bilder pro Sekunde auf sehr langsamen PCs
-	private static final int BILD_MS_HINTERGRUND = 250;   // Fenster nicht im Vordergrund (z. B. während Minecraft läuft)
+	private static final int BILD_MS = 33;
+	private static final int BILD_MS_LANGSAM = 50;
+	private static final int BILD_MS_SPARSAM = 66;
+	private static final int BILD_MS_HINTERGRUND = 250;
 
 	private Timer animation;
-	/** Gleitender Mittelwert: wie lange ein Bild zum Zeichnen braucht (ms). */
 	private double zeichenMs;
 
-	/**
-	 * Ein Animationsschritt. Damit Klicks und Hover sofort ankommen, bekommt das Zeichnen nie mehr als etwa
-	 * ein Drittel der Zeit: braucht ein Bild länger, sinkt die Bildrate. Liegt das Fenster im Hintergrund,
-	 * läuft die Animation nur noch ganz langsam weiter und lässt Minecraft die Rechenzeit.
-	 */
 	private void animationsSchritt() {
 		if (!isVisible() || getState() == ICONIFIED) return;
-		if (NeonUI.rgb()) NeonUI.themaAnwenden(NeonUI.thema());   // RGB-Thema dreht sich weiter
+		if (NeonUI.rgb()) NeonUI.themaAnwenden(NeonUI.thema());
 		int ziel = !isActive() ? BILD_MS_HINTERGRUND
 				: zeichenMs > 22 ? BILD_MS_SPARSAM
 				: zeichenMs > 12 ? BILD_MS_LANGSAM
@@ -356,20 +315,16 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	/** Text des Vollbild-Knopfs – gezeichnet wird ein Symbol. */
 	private static final String VOLLBILD = "vollbild";
 
-	/** Vollbild an oder aus – wirkt sofort, ohne Neustart. */
 	private void vollbildUmschalten() {
 		vollbild = !vollbild;
 		speichereLauncherEinstellungen();
 		vollbildAnwenden(vollbild);
 	}
 
-	/** Vollbild: Oberfläche vergrößert über den ganzen Bildschirm. Sonst: das runde Fenster in der zuletzt gezogenen Größe. */
 	private void vollbildAnwenden(boolean an) {
 		Vollbild.setze(an);
-		// der Knopf liegt danach woanders – Hervorhebung lösen, sonst leuchtet er weiter
 		vollKnopf.dispatchEvent(new MouseEvent(vollKnopf, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, 0, 0, 0, false));
 		fenstergroesse.zeige(!an);
 		Rectangle schirm = Vollbild.flaeche(this);
@@ -392,18 +347,16 @@ public final class BambusLauncher extends JFrame {
 		if (an != getContentPane() instanceof Vollbild.Lupe) setContentPane(an ? new Vollbild.Lupe(wurzel) : wurzel);
 	}
 
-	/** Das Fenster wird gerade an einem Rand gezogen. */
 	void zieheAuf(Rectangle r) {
 		if (r.equals(getBounds())) return;
 		Hintergründe.schnell = true;
-		setShape(null);   // die runden Ecken kommen beim Loslassen zurück
+		setShape(null);
 		mitLupe(true);
 		setBounds(r);
 		validate();
 		repaint();
 	}
 
-	/** Losgelassen: Größe merken. */
 	void fertigGezogen() {
 		Hintergründe.schnell = false;
 		fensterBreite = getWidth();
@@ -420,14 +373,9 @@ public final class BambusLauncher extends JFrame {
 				setShape(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), ecke, ecke));
 			}
 		} catch (Exception ignoriert) {
-			// eckig ist auch in Ordnung
 		}
 	}
 
-	/**
-	 * Meldet eine Tat an das Quest-System und zeigt eine kurze Meldung, wenn es Blätter gab.
-	 * Darf von überall aufgerufen werden – wenn heute keine passende Quest dran ist, passiert nichts.
-	 */
 	void belohne(String was) {
 		if (fortschritt == null) return;
 		int p = fortschritt.tat(was);
@@ -435,13 +383,11 @@ public final class BambusLauncher extends JFrame {
 		if (questsSeite != null) questsSeite.repaint();
 	}
 
-	/** Begrüßung beim ersten Start am Tag: Serie und Blätter. */
 	void tagesBonusMeldung() {
 		blaetterMeldung(fortschritt.begruessungBlaetter);
 		if (questsSeite != null) questsSeite.repaint();
 	}
 
-	/** Kurzer Hinweis unten rechts: „+15 Blätter“ – bei negativer Zahl eine Ausgabe. */
 	void blaetterMeldung(int blaetter) {
 		if (blaetterChip != null) blaetterChip.repaint();
 		javax.swing.JWindow w = new javax.swing.JWindow(this);
@@ -470,20 +416,17 @@ public final class BambusLauncher extends JFrame {
 		t.start();
 	}
 
-	/** Seite PROFILE mit diesem Profil öffnen. */
 	void oeffneProfil(String id) {
 		zeige("mods");
 		modsSeite.oeffneProfil(id);
 	}
 
-	/** Kennung der Seite, die gerade offen ist. */
 	String seite() {
 		return seite;
 	}
 
-	/** Leiste oben neu verteilen und alles neu zeichnen – nach einem Wechsel von Sprache, Schriftgröße oder Farbe. */
 	void neuGestalten() {
-		if (leiste != null) {   // links haben die Einträge feste Plätze
+		if (leiste != null) {
 			repaint();
 			return;
 		}
@@ -502,13 +445,11 @@ public final class BambusLauncher extends JFrame {
 		repaint();
 	}
 
-	/** Gesicht des geladenen Skins für den Konto-Knopf oben. */
 	void setzeGesicht(BufferedImage gesicht) {
 		kontoKnopf.gesicht = gesicht;
 		kontoKnopf.repaint();
 	}
 
-	/** Startseite weich zu dieser Höhe scrollen (0 = ganz oben). */
 	void scrolleStart(int y) {
 		SanftScroll.zu(startScroll, y);
 	}
@@ -540,8 +481,6 @@ public final class BambusLauncher extends JFrame {
 		getContentPane().repaint();
 	}
 
-	// ================================================================== Spielen
-
 	void spielen() {
 		if (!Files.isDirectory(installer.mcOrdner)) {
 			Meldung.zeige(this, Sprache.t("Der Minecraft-Ordner wurde nicht gefunden:\n" + installer.mcOrdner
@@ -552,7 +491,6 @@ public final class BambusLauncher extends JFrame {
 
 		Path modDatei = null;
 		if (installer.brauchtModDatei()) {
-			// Vorschau-Version: der Spiel-Teil ist noch nicht eingebaut
 			if (!Meldung.frage(this, Sprache.t("Das ist eine Vorschau des Bambus Launchers.\n\n"
 							+ "Du kannst dir schon alles ansehen: Module, Kosmetik mit 3D-Figur, Mods, Server und Einstellungen.\n"
 							+ "Zum Spielen fehlt noch der Spiel-Teil (die Datei bambus-client-" + VERSION + ".jar).\n"
@@ -577,12 +515,11 @@ public final class BambusLauncher extends JFrame {
 			try {
 				Installer.Fortschritt f = (text, prozent) -> SwingUtilities.invokeLater(() -> start.fortschritt(text, prozent));
 				installer.installiere(ram, mod, f);
-				if (!ModAutofix.ablauf(this, installer, mods, f, true)) {   // Mods passen nicht zusammen: Autofix
+				if (!ModAutofix.ablauf(this, installer, mods, f, true)) {
 					SwingUtilities.invokeLater(this::abgebrochen);
 					return;
 				}
 				if (direkt) {
-					// Mit Microsoft angemeldet: Minecraft direkt aus Bambus starten
 					MicrosoftKonto.Sitzung s = konto.sitzung();
 					new DirektStart(installer).starte(s, ram, f);
 					SwingUtilities.invokeLater(() -> fertigAutomatisch("Minecraft startet – viel Spaß, " + konto.name() + "!"));
@@ -612,7 +549,6 @@ public final class BambusLauncher extends JFrame {
 		start.fortschritt("Start abgebrochen – Mods unter PROFILE anpassen.", 0);
 	}
 
-	/** Minecraft startet, ohne dass man noch etwas drücken muss. */
 	private void fertigAutomatisch(String text) {
 		start.beschaeftigt(false);
 		start.aktualisiere();
@@ -660,8 +596,6 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	// ======================================================= Launcher-Einstellungen
-
 	private void ladeLauncherEinstellungen() {
 		if (!Files.isRegularFile(launcherDatei)) {
 			return;
@@ -673,7 +607,6 @@ public final class BambusLauncher extends JFrame {
 			taskleisteTippGesehen = Boolean.parseBoolean(p.getProperty("taskleisteTipp", "false"));
 			autoUpdate = Boolean.parseBoolean(p.getProperty("autoUpdate", "true"));
 			hintergrund = p.getProperty("hintergrund", "bambuswald");
-			// mit dem neuen Design (3.4) einmalig auf den Bambuswald umstellen – danach gilt wieder die eigene Wahl
 			if (p.getProperty("hintergrundBambuswald") == null) hintergrund = "bambuswald";
 			NeonUI.spielKnopf = p.getProperty("spielKnopf", NeonUI.spielKnopf);
 			NeonUI.kantig = Boolean.parseBoolean(p.getProperty("kantig", "false"));
@@ -689,7 +622,6 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	/** Selbst gemischte Farben aus der bambus.json holen (Format „3DFF8A,00E5FF,FF2BD6“). */
 	private void ladeEigeneFarben() {
 		try {
 			String[] t = client.text("themaEigen", "").split(",");
@@ -698,14 +630,12 @@ public final class BambusLauncher extends JFrame {
 						Integer.parseInt(t[1].trim(), 16), Integer.parseInt(t[2].trim(), 16));
 			}
 		} catch (Exception ignoriert) {
-			// dann bleiben die Standardfarben
 		}
 	}
 
 	void speichereLauncherEinstellungen() {
 		try {
 			Files.createDirectories(launcherDatei.getParent());
-			// sicher speichern: erst in eine Zwischendatei, dann austauschen
 			java.io.StringWriter w = new java.io.StringWriter();
 			{
 				Properties p = new Properties();
@@ -728,11 +658,9 @@ public final class BambusLauncher extends JFrame {
 			}
 			Installer.schreibeSicher(launcherDatei, w.toString().getBytes(StandardCharsets.UTF_8));
 		} catch (Exception ignoriert) {
-			// nicht schlimm
 		}
 	}
 
-	/** Symbol in mehreren Größen – damit es in der Windows-Taskleiste scharf aussieht. */
 	private static List<Image> symbole() {
 		List<Image> liste = new ArrayList<>();
 		Image gross = bild("/bambus-icon-256.png");
@@ -754,7 +682,6 @@ public final class BambusLauncher extends JFrame {
 		return liste;
 	}
 
-	/** Mac: Symbol im Dock setzen (java.awt.Taskbar gibt es erst ab Java 9, daher per Reflexion). */
 	private void dockSymbol() {
 		List<Image> bilder = symbole();
 		if (bilder.isEmpty()) {
@@ -765,7 +692,6 @@ public final class BambusLauncher extends JFrame {
 			Object leiste = taskbar.getMethod("getTaskbar").invoke(null);
 			taskbar.getMethod("setIconImage", Image.class).invoke(leiste, bilder.get(bilder.size() - 1));
 		} catch (Throwable ignoriert) {
-			// Windows/Linux oder Java 8: nicht nötig
 		}
 	}
 
@@ -786,9 +712,6 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	// ================================================================== Updates
-
-	/** Sucht im Hintergrund im Branch auto-update nach einer neueren Version und lädt sie gleich. */
 	void pruefeUpdates(boolean manuell) {
 		updateStatus = "Suche nach Updates …";
 		if (einstellungen != null) einstellungen.repaint();
@@ -819,18 +742,14 @@ public final class BambusLauncher extends JFrame {
 		t.start();
 	}
 
-	/** Startet den Launcher mit der geladenen Version neu. false = bitte selbst neu öffnen. */
 	boolean jetztNeuStarten() {
-		if (start.istBeschaeftigt()) return false;   // nicht mitten in der Einrichtung
+		if (start.istBeschaeftigt()) return false;
 		speichereLauncherEinstellungen();
 		if (!Updater.neuStarten()) return false;
 		System.exit(0);
 		return true;
 	}
 
-	// ================================================================ Bauteile
-
-	/** Knopf oben, sobald ein Update geladen ist (die Nummer steht im Tooltip). */
 	private final class UpdateChip extends javax.swing.JComponent {
 		private boolean ueber;
 
@@ -859,10 +778,6 @@ public final class BambusLauncher extends JFrame {
 	}
 
 
-	/**
-	 * Hintergrund: Auf der Startseite füllt das gewählte Bild das ganze Fenster, auf allen anderen Seiten läuft es
-	 * oben in den ruhigen Grund aus. Darüber steht links das Logo.
-	 */
 	private final class Hintergrund extends JPanel {
 		private static final int AUSLAUF = 210;
 
@@ -870,7 +785,6 @@ public final class BambusLauncher extends JFrame {
 			super(null);
 		}
 
-		/** Ist mehr Platz als gewohnt, wandern die Knöpfe an den rechten Rand und die Seiten in die Mitte. */
 		@Override
 		public void doLayout() {
 			int b = getWidth(), h = getHeight();
@@ -879,7 +793,6 @@ public final class BambusLauncher extends JFrame {
 			inhalt.setBounds(INHALT_X, KOPF + (h - HOEHE) / 2, b - INHALT_X, HOEHE - KOPF);
 		}
 
-		/** Misst jedes Bild (inklusive aller Seiten darauf) für die anpassbare Bildrate. */
 		@Override
 		public void paint(Graphics graphics) {
 			long start = System.nanoTime();
@@ -913,14 +826,13 @@ public final class BambusLauncher extends JFrame {
 			g.dispose();
 		}
 
-		/** Bild über das ganze Fenster; beim Scrollen zu den Profilen tritt es zurück. */
 		private void startBild(Graphics2D g, int b, int h) {
 			Hintergründe.zeichne(g, hintergrund, 0, 0, b, h);
 			g.setPaint(new GradientPaint(0, 0, NeonUI.alpha(NeonUI.HG, 170), b * 0.62f, 0, NeonUI.alpha(NeonUI.HG, 0)));
 			g.fillRect(0, 0, b, h);
 			g.setPaint(new GradientPaint(0, h * 0.5f, NeonUI.alpha(NeonUI.HG, 0), 0, h, NeonUI.alpha(NeonUI.HG, 215)));
 			g.fillRect(0, h / 2, b, h - h / 2);
-			g.setPaint(new GradientPaint(0, 0, NeonUI.alpha(NeonUI.HG, 150), 0, 130, NeonUI.alpha(NeonUI.HG, 0)));   // Leiste oben gut lesbar
+			g.setPaint(new GradientPaint(0, 0, NeonUI.alpha(NeonUI.HG, 150), 0, 130, NeonUI.alpha(NeonUI.HG, 0)));
 			g.fillRect(0, 0, b, 130);
 			float weg = startScroll == null ? 0 : Math.min(1f, startScroll.getViewport().getViewPosition().y / (float) Startseite.PROFILE_Y);
 			if (weg > 0) {
@@ -934,12 +846,11 @@ public final class BambusLauncher extends JFrame {
 			g.clipRect(0, 0, b, AUSLAUF);
 			Hintergründe.zeichne(g, hintergrund, 0, 0, b, h);
 			g.setPaint(new GradientPaint(0, 0, NeonUI.alpha(NeonUI.HG, 150), 0, AUSLAUF, NeonUI.HG));
-			g.fillRect(0, 0, b, AUSLAUF + 2);   // etwas mehr, sonst bleibt vergrößert unten eine helle Linie stehen
+			g.fillRect(0, 0, b, AUSLAUF + 2);
 			g.setClip(clip);
 		}
 	}
 
-	/** Hält eine Seite in der Mitte, wenn der Scrollbereich breiter ist als sie. */
 	private static final class Mitte extends JPanel {
 		private final JComponent seite;
 
@@ -962,7 +873,6 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	/** Blätter-Guthaben oben rechts – ein Klick führt zu den Quests, der Rang steht im Tooltip. */
 	private final class BlaetterChip extends javax.swing.JComponent {
 		private boolean ueber;
 
@@ -972,7 +882,7 @@ public final class BambusLauncher extends JFrame {
 		}
 
 		BlaetterChip() {
-			setToolTipText("");   // meldet den Knopf für Tooltips an
+			setToolTipText("");
 			setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
 			addMouseListener(new MouseAdapter() {
 				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
@@ -1009,7 +919,6 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	/** Fläche hinter einem Eintrag der Leiste: zart hell, die offene Seite dazu mit feiner Kante. */
 	private static void leisteFlaeche(Graphics2D g, int b, int h, boolean offen) {
 		RoundRectangle2D form = new RoundRectangle2D.Float(0.5f, 0.5f, b - 1, h - 1, 12, 12);
 		g.setColor(new Color(255, 255, 255, offen ? 24 : 16));
@@ -1020,7 +929,6 @@ public final class BambusLauncher extends JFrame {
 		g.draw(form);
 	}
 
-	/** Symbol rechts oben, das eine Seite öffnet. */
 	private final class SymbolKnopf extends JComponent {
 		private final String id, symbol;
 		private boolean ueber;
@@ -1052,20 +960,19 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	/** Oben rechts: Microsoft-Konto (Anmeldung ist optional) mit dem Gesicht des Skins; der Punkt zeigt, ob es angemeldet ist. */
 	private final class KontoKnopf extends JComponent {
 		private BufferedImage gesicht;
 		private boolean ueber;
 
 		KontoKnopf() {
-			setToolTipText("");   // meldet den Knopf für Tooltips an
+			setToolTipText("");
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			addMouseListener(new MouseAdapter() {
 				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
 				@Override public void mouseExited(MouseEvent e) { ueber = false; repaint(); }
 				@Override public void mouseClicked(MouseEvent e) {
 					new MicrosoftDialog(BambusLauncher.this, konto, KontoKnopf.this::repaint).setVisible(true);
-					pruefeEntwickler();   // nach An-/Abmelden
+					pruefeEntwickler();
 					repaint();
 				}
 			});
@@ -1113,7 +1020,6 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	/** Eine Seite in der Leiste oben. */
 	private final class NavPunkt extends JComponent {
 		private final String id, titel;
 		private boolean ueber;
@@ -1152,7 +1058,6 @@ public final class BambusLauncher extends JFrame {
 		return NeonUI.neu ? NeonUI.normal(15) : NeonUI.mono(12);
 	}
 
-	/** Minimieren / Schließen. */
 	private static final class FensterKnopf extends NeonUI.Knopf {
 		private final Runnable aktion;
 
@@ -1172,7 +1077,6 @@ public final class BambusLauncher extends JFrame {
 			}
 			g.setColor(ueber ? NeonUI.TEXT : NeonUI.LEISE);
 			if (VOLLBILD.equals(getText())) {
-				// Vollbild: ein Rahmen – im Vollbild zwei versetzte (zurück ins Fenster)
 				g.setStroke(new BasicStroke(1.4f));
 				int cx = getWidth() / 2, cy = getHeight() / 2;
 				if (Vollbild.an()) {

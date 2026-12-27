@@ -16,11 +16,6 @@ import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Fragt einen Minecraft-Server nach seinem Status – genau wie die Mehrspieler-Liste im Spiel
- * (Server List Ping): Spieler online, Beschreibung, Version, Symbol und Ping.
- * Es wird nichts eingeloggt und nichts verändert.
- */
 final class ServerStatus {
 
 	static final class Ergebnis {
@@ -45,10 +40,9 @@ final class ServerStatus {
 				port = Integer.parseInt(host.substring(doppel + 1));
 				host = host.substring(0, doppel);
 			} catch (NumberFormatException ignoriert) {
-				// dann Standardport
 			}
 		} else {
-			String[] srv = srvEintrag(host);   // z. B. _minecraft._tcp.gommehd.net
+			String[] srv = srvEintrag(host);
 			if (srv != null) {
 				host = srv[0];
 				port = Integer.parseInt(srv[1]);
@@ -60,27 +54,24 @@ final class ServerStatus {
 			DataOutputStream aus = new DataOutputStream(s.getOutputStream());
 			DataInputStream ein = new DataInputStream(s.getInputStream());
 
-			// Handshake (Zustand 1 = Status) und Status-Anfrage
 			ByteArrayOutputStream hs = new ByteArrayOutputStream();
 			DataOutputStream h = new DataOutputStream(hs);
 			schreibeVarInt(h, 0x00);
-			schreibeVarInt(h, 774);   // Protokollnummer; für den Status egal
+			schreibeVarInt(h, 774);
 			schreibeText(h, host);
 			h.writeShort(port);
 			schreibeVarInt(h, 1);
 			paket(aus, hs.toByteArray());
 			paket(aus, new byte[]{0x00});
 
-			liesVarInt(ein);                      // Länge
+			liesVarInt(ein);
 			if (liesVarInt(ein) != 0x00) throw new IOException("Unerwartete Antwort");
 			int laenge = liesVarInt(ein);
-			// Grenze: eine Statusantwort ist ein paar KB groß – ein kaputter Server darf nicht 2 GB anfordern
 			if (laenge < 0 || laenge > 1 << 20) throw new IOException("Ungültige Antwort vom Server");
 			byte[] json = new byte[laenge];
 			ein.readFully(json);
 			auswerten(e, new String(json, StandardCharsets.UTF_8));
 
-			// Ping messen
 			long start = System.nanoTime();
 			ByteArrayOutputStream ps = new ByteArrayOutputStream();
 			DataOutputStream p = new DataOutputStream(ps);
@@ -98,7 +89,7 @@ final class ServerStatus {
 			e.fehler = "Keine Antwort";
 		} catch (Exception ex) {
 			e.fehler = e.motd.isEmpty() ? "Nicht erreichbar" : e.fehler;
-			e.online = !e.motd.isEmpty();   // Status kam an, nur der Ping nicht
+			e.online = !e.motd.isEmpty();
 		}
 		return e;
 	}
@@ -121,12 +112,10 @@ final class ServerStatus {
 				byte[] png = Base64.getMimeDecoder().decode(((String) fav).substring(22));
 				e.symbol = ImageIO.read(new ByteArrayInputStream(png));
 			} catch (Exception ignoriert) {
-				// ohne Symbol
 			}
 		}
 	}
 
-	/** Beschreibung kann Text oder ein Text-Bauteil mit "text" und "extra" sein. */
 	@SuppressWarnings("unchecked")
 	private static String text(Object o) {
 		if (o == null) return "";
@@ -158,11 +147,11 @@ final class ServerStatus {
 			javax.naming.directory.DirContext ctx = new javax.naming.directory.InitialDirContext(env);
 			javax.naming.directory.Attribute a = ctx.getAttributes("_minecraft._tcp." + host, new String[]{"SRV"}).get("SRV");
 			if (a == null) return null;
-			String[] t = a.get().toString().split(" ");   // Priorität Gewicht Port Ziel
+			String[] t = a.get().toString().split(" ");
 			String ziel = t[3].endsWith(".") ? t[3].substring(0, t[3].length() - 1) : t[3];
 			return new String[]{ziel, t[2]};
 		} catch (Throwable ex) {
-			return null;   // kein SRV-Eintrag (oder DNS-Modul fehlt) → normaler Port
+			return null;
 		}
 	}
 

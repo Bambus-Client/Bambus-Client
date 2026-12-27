@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 import java.nio.file.Path;
 
-/** Iris: ein Shaderpack aus dem normalen Minecraft-Ordner laden. Seine Einstellungen speichert Iris im Bambus-Ordner. */
 @Pseudo
 @Mixin(targets = "net.irisshaders.iris.Iris", remap = false)
 public abstract class IrisLadenMixin {

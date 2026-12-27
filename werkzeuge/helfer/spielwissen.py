@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Baut die Wissensdatei des Bambus-Helfers (Drop-Raten, Truhen, Tauschhandel, Werte …) aus den Spieldaten.
-
-Aufruf: spielwissen.py <spieldaten> <code.json> <de_de.json> <ziel.txt>
-  spieldaten  entpacktes Minecraft-Jar (Ordner mit data/ und assets/)
-  code.json   Werte aus dem Programmcode, erzeugt mit SpielwerteAusgabe.java
-Eigene Texte (Verhalten, Wirkung, Fundorte) stehen in texte.txt neben diesem Skript.
-
-Alle Wahrscheinlichkeiten werden aus den Beutetabellen exakt ausgerechnet, nicht ausgewürfelt.
-Zeilen der Zieldatei: ein Buchstabe für die Art, dann Felder mit Tabulator (siehe schreibe_…).
-"""
 import json, sys, glob, os, re
 from math import comb
 from collections import defaultdict
@@ -28,15 +18,12 @@ def zeile(art, *felder): zeilen.append('\t'.join([art] + [str(f) for f in felder
 
 
 def tag(name, art='item'):
-    """Alle Einträge einer Gruppe, auch verschachtelt."""
     aus = []
     for v in lade(f'tags/{art}/{ohne(name).lstrip("#")}.json')['values']:
         v = v if isinstance(v, str) else v['id']
         aus += tag(v, art) if v.startswith('#') else [ohne(v)]
     return aus
 
-
-# ------------------------------------------------------------------ Rechnen mit Anzahl-Verteilungen {Anzahl: Wahrscheinlichkeit}
 
 def falte(a, b):
     aus = defaultdict(F)
@@ -50,7 +37,6 @@ def binom(n, p):
     return d
 
 def zahl(z):
-    """Zahlenangabe des Spiels als Verteilung ganzer Zahlen."""
     if isinstance(z, (int, float)): return {int(z): F(1)}
     t = ohne(z.get('type', 'minecraft:uniform'))
     if t == 'constant': return {int(z['value']): F(1)}
@@ -63,7 +49,6 @@ def zahl(z):
 def bruch(x): return F(str(round(x, 9)))
 
 def stufen_zuschlag(z, stufe):
-    """Plünderung: gleichverteilte Kommazahl mal Stufe, gerundet."""
     if stufe == 0: return {0: F(1)}
     if isinstance(z, (int, float)): return {round(z * stufe): F(1)}
     a, b = bruch(z['min']) * stufe, bruch(z['max']) * stufe
@@ -75,15 +60,13 @@ def stufen_zuschlag(z, stufe):
 
 
 class Lage:
-    """Umstände, unter denen eine Beutetabelle ausgewertet wird."""
     def __init__(self, pluenderung=0, glueck=0, behutsam=False, schere=False, besonders=()):
         self.pluenderung, self.glueck, self.behutsam, self.schere = pluenderung, glueck, behutsam, schere
         self.besonders, self.offen, self.reif = set(besonders), set(), None
-        self.stapel = {}                # Gegenstand → (wenigste, meiste) Stück bei einem Fund
+        self.stapel = {}
 
 
 def merkmal(c):
-    """Kurzname für besondere Umstände (Tod durch Skelett, Blitz …)."""
     s = json.dumps(c)
     for wort, kurz in (('#minecraft:skeletons', 'skelett'), ('minecraft:fireball', 'feuerball'), ('is_lightning', 'blitz'), ('is_captain', 'hauptmann'),
                        ('frog/variant', 'frosch'), ('"minecraft:frog"', 'frosch'), ('camel_husk', 'reiter'), ('zombie_horse', 'reiter'), ('is_baby', 'reiter'),
@@ -92,7 +75,6 @@ def merkmal(c):
     return None
 
 def bedingung(c, l):
-    """Wahrscheinlichkeit, dass eine Bedingung zutrifft."""
     t = ohne(c['condition'])
     if t == 'killed_by_player': return F(1)
     if t == 'random_chance':
@@ -117,7 +99,7 @@ def bedingung(c, l):
         return F(int(not ('type' in p and p['type'] == 'double')))
     if t in ('entity_properties', 'damage_source_properties', 'location_check'):
         s = json.dumps(c)
-        if '"minecraft:slime"' in s: return F(1)          # kleinster Schleim bzw. größere Magmawürfel – nur die geben etwas
+        if '"minecraft:slime"' in s: return F(1)
         if '"sheep/color"' in s or 'sheep/color' in s: return F(int('white' in s))
         m = merkmal(c)
         if m is None: return F(0)
@@ -131,7 +113,6 @@ def bedingungen(x, l):
     return p
 
 def gegenstand(e, funktionen):
-    """Schlüssel für die Ausgabe: Id, dazu * für verzaubert bzw. =Trank."""
     n = ohne(e['name'])
     for f in funktionen:
         t = ohne(f['function'])
@@ -182,7 +163,6 @@ def begrenze(d, unten, oben):
     return dict(aus)
 
 def misch(teile):
-    """[(Wahrscheinlichkeit, {Gegenstand: Verteilung})] → eine gemeinsame Beute."""
     alle = {k for _, b in teile for k in b}
     aus = {}
     for k in alle:
@@ -213,7 +193,6 @@ def eintrag(e, l, mehr):
     raise ValueError(t)
 
 def erste(kinder, l, funktionen):
-    """„alternatives“: der erste Eintrag, dessen Bedingungen stimmen → (Wahrscheinlichkeit, dass einer gilt; Beute)."""
     rest, teile = F(1), []
     for k in kinder:
         q = bedingungen(k, l)
@@ -231,7 +210,7 @@ def beute(t, l, mehr=()):
         gilt = bedingungen(p, l)
         if gilt == 0: continue
         funktionen = p.get('functions', []) + mehr
-        wahl = []                       # (Gewicht, Beute)
+        wahl = []
         for e in p['entries']:
             if ohne(e['type']) == 'alternatives':
                 wahl.append((F(e.get('weight', 1)), erste(e['children'], l, funktionen)[1]))
@@ -265,10 +244,8 @@ def spanne(d):
 def kurz(x): return ('%.2f' % float(x)).rstrip('0').rstrip('.')
 
 
-# ------------------------------------------------------------------ Namen
-
 def name(sprache, art, id):
-    if art == 'i':                      # manche Gegenstände heißen alle gleich – dann gehört der Untertitel dazu
+    if art == 'i':
         plus = sprache.get('jukebox_song.minecraft.' + id[11:]) if id.startswith('music_disc_') else sprache.get(f'item.minecraft.{id}.desc') if id.endswith('_banner_pattern') else None
         if plus: return sprache['item.minecraft.' + id] + ' „' + plus.split(' - ')[-1] + '“'
         besatz = sprache.get('trim_pattern.minecraft.' + id[:-len('_armor_trim_smithing_template')]) if id.endswith('_armor_trim_smithing_template') else None
@@ -289,8 +266,6 @@ def schreibe_namen():
     for id in sorted(k[17:] for k in en if re.fullmatch(r'effect\.minecraft\.[a-z_]+', k)): zeile('n', 'e', id, name(de, 'e', id), name(en, 'e', id))
 
 
-# ------------------------------------------------------------------ Mobs
-
 def schreibe_mobs():
     for m, w in code['mobs'].items():
         if 'attr' not in w: continue
@@ -307,7 +282,6 @@ def schreibe_mobs():
             schreibe_beute(m, [{k: d for k, d in x.items() if k not in ergebnisse[3] or chance(ergebnisse[3][k]) == 0} for x in mit], t, b)
 
 def nur_spieler(t, ding):
-    """Fällt der Gegenstand nur, wenn ein Spieler tötet?"""
     def drin(x): return ding.split('=')[0].rstrip('*').lstrip('#') in json.dumps(x)
     pools = [p for p in t['pools'] if drin(p)]
     return bool(pools) and all('killed_by_player' in json.dumps(p.get('conditions', [])) + json.dumps([e.get('conditions', []) for e in p['entries'] if drin(e)]) for p in pools)
@@ -321,8 +295,6 @@ def schreibe_beute(m, stufen, t, besonders):
               besonders or ('spieler' if nur_spieler(t, k) else ''))
 
 
-# ------------------------------------------------------------------ Truhen, Angeln, Tauschen, Geschenke …
-
 def schreibe_tabellen(texte):
     for schluessel, art, *_ in texte:
         l = Lage(besonders=['offen'])
@@ -330,8 +302,6 @@ def schreibe_tabellen(texte):
         for k, d in sorted(ls.items(), key=lambda x: (-chance(x[1]), x[0])):
             zeile('k', schluessel, k, *l.stapel.get(k, (1, 1)), prozent(chance(d)), kurz(mittel(d)))
 
-
-# ------------------------------------------------------------------ Blöcke und Gegenstände
 
 def schreibe_bloecke():
     werkzeug = {}
@@ -374,8 +344,6 @@ def schreibe_gegenstaende():
         if werte: zeile('g', i, ' '.join(f'{k}={kurz(v)}' for k, v in werte.items()))
 
 
-# ------------------------------------------------------------------ Verzauberungen, Tränke, Rezepte, Handel, Biome
-
 def liste(x, art='item'):
     if isinstance(x, list): return [g for y in x for g in liste(y, art)]
     return tag(x, art) if x.startswith('#') else [ohne(x)]
@@ -407,7 +375,6 @@ def schreibe_rezepte():
         if m in code['mobs']: zeile('l', m, ' '.join(tag(m + '_food')[:12]))
 
 def farblos(ding):
-    """16 Farben eines Gegenstands sind ein Angebot: „white_wool“ → „~wool“."""
     m = re.fullmatch('(white|light_gray|gray|black|brown|red|orange|yellow|lime|green|cyan|light_blue|blue|purple|magenta|pink)_(wool|carpet|bed|banner|dye|terracotta|glazed_terracotta|candle)', ding)
     return '~' + m[2] if m else ding
 
@@ -430,7 +397,7 @@ def schreibe_handel():
     doerfer = sorted({t for st in code['handel'].values() for l in st.values() for o in l if o['art'] == 'TypeSpecificTrade' for t in o['trades']})
     for f, stufen in code['handel'].items():
         for s in sorted(stufen, key=int):
-            je_dorf = {}                # Dorfart → alle dort möglichen Angebote; ein Dorfbewohner bekommt je Stufe zwei davon
+            je_dorf = {}
             for t in doerfer:
                 da = [o['trades'].get(t) if o['art'] == 'TypeSpecificTrade' else o for o in stufen[s]]
                 je_dorf[t] = [((farblos(a[0]), *a[1:4], farblos(a[4]), *a[5:]), o.get('maxUses', 12)) for o in da if o for a in angebot(o)]

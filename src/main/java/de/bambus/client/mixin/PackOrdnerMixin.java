@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 
-/** Texturepacks aus dem normalen Minecraft-Ordner mit anbieten. Die eigenen kommen danach und gelten bei gleichem Namen. */
 @Mixin(FolderRepositorySource.class)
 public abstract class PackOrdnerMixin {
 
