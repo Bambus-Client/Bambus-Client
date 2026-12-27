@@ -6,7 +6,7 @@ SPIELEN startet von allein und schneller, Startfehler erkennt Bambus fast sofort
 Autofix installiert jetzt auch Mods, die einer anderen Mod fehlen
 Launcher neu: Leiste oben, Style Manager, Fenster größer ziehen, Vollbild ohne Rand
 Neuer Mod-Manager: Suche, Filter, Bilder, Kategorien, .jar einfach hineinziehen
-Neu: Bambus Turbo – mehr FPS bei schwacher Grafikkarte, zusätzlich zu Sodium
+Neu: Bambus Turbo und Turbo für Mobs – mehr FPS, zusätzlich zu Sodium
 Neu: Kosmetik-Shop im ruhigen Design – deine Figur probiert alles vorher an
 Keine weißen Fenster mehr: Meldungen, Farb- und Dateiauswahl im Bambus-Look
 Flügel und Umhänge neu als Pixel-Art – jeder Flügel mit eigener Form

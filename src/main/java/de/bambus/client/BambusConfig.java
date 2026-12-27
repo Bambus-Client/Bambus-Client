@@ -121,6 +121,8 @@ public class BambusConfig {
 	public boolean turboAuto = true; // Auflösung passend zu den Ziel-FPS, sonst fest
 	public int turboZiel = 0;        // Auswahl in Turbo.ZIELE, 0 = so viele wie der Bildschirm zeigt
 	public int turboMin = 60, turboFest = 75; // Prozent
+	/** Turbo für Mobs: weniger Arbeit bei vielen Mobs, Spielern und Items. */
+	public boolean turboMobs = true;
 
 	// Kosmetik ("aus" = nichts ausgewählt)
 	// ===== Quests und Blätter (der Launcher rechnet damit, siehe Fortschritt.java) =====

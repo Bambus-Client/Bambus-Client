@@ -43,7 +43,7 @@ Die Seiten stehen in der Leiste oben. Zu den wichtigsten gehören:
   als Karten mit dem Bild ihrer Minecraft-Version, Mod-Icons und Startknopf
 - **GARDEROBE** – dein eigener Skin als drehbare 3D-Figur, dazu Capes, Flügel und Partikelspuren –
   und das **Kosmetik-Studio** („+ Erstellen“), mit dem du eigene Capes und Flügel baust
-- **PROFILE** – **⚡ FPS-Boost** (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, Dynamic FPS),
+- **PROFILE** – **⚡ FPS-Boost** (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, BadOptimizations, More Culling, Dynamic FPS),
   **Mod Menu** (Mods-Knopf im Spiel), Mod-Profile wie in der Modrinth-App, Mods auf Modrinth und CurseForge suchen und hinzufügen (mit Icons), eigene `.jar`-Mods an/aus
 - **STYLE MANAGER** (Palette oben rechts) – Launcher mit „Leiste oben“ oder „Leiste links“ (mit Bildern), fertige Styles wählen oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern
 - **EINSTELLUNGEN** (Zahnrad oben rechts) – Arbeitsspeicher (2–16 GB), Sprache, Ordner öffnen, Updates, Zurücksetzen
@@ -85,7 +85,7 @@ Discord-Status, empfohlene Server). „HUD BEARBEITEN“ öffnet den Editor zum 
 - **HUD:** FPS, Ping, Koordinaten, Richtung, Biom, Tempo, Uhr, Arbeitsspeicher, Server-Info;
   Scoreboard/Bossbar ein-aus und Größe, Tabliste und Chat in der Größe
 - **Visuals:** eigene Tageszeit und eigenes Wetter (nur bei dir), Treffer-Partikel, Zoom, Freelook, Fullbright
-- **Leistung:** FPS-Boost (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, Dynamic FPS), Bambus Turbo (zeichnet die Welt kleiner und rechnet sie scharf hoch, passend zu den Ziel-FPS) und Low-End-Modus
+- **Leistung:** FPS-Boost (acht Mods, siehe PROFILE), Bambus Turbo (zeichnet die Welt kleiner und rechnet sie scharf hoch, passend zu den Ziel-FPS), Turbo für Mobs (weniger Arbeit bei vielen Mobs, Spielern und Items) und Low-End-Modus
 - **Oberfläche:** 7 Farbthemen inkl. RGB, Farbverläufe, Menü-Animation, 3 Einstellungs-Profile, Import/Export über die
   Zwischenablage, Tastenbelegung
 - **Extras:** Spieler-Statistik über alle Sitzungen, Freundesliste (Freunde im Target-HUD markiert), Screenshot-Manager,

@@ -579,6 +579,7 @@ final class Sprache {
 		g("Alles hell, auch in Höhlen", "Everything bright, even in caves"); g("Fadenkreuz", "Crosshair"); g("Eigene Form & Farbe", "Your own shape & color");
 		g("Treffer-Partikel", "Hit Particles"); g("Extra Funken beim Treffen", "Extra sparks when hitting"); g("Low-End-Modus", "Low-End Mode");
 		g("Bambus Turbo im Spiel: mehr FPS bei schwacher Grafikkarte – zusätzlich zu Sodium", "Bambus Turbo in game: more FPS with a weak graphics card – on top of Sodium");
+		g("Turbo für Mobs: mehr FPS bei vielen Mobs, Spielern und Items – ist schon eingeschaltet", "Turbo for mobs: more FPS with many mobs, players and items – already turned on");
 		g("Sparsame Grafik für langsame PCs", "Lightweight graphics for slow PCs"); g("Gegner-Leben als Zahl", "Enemy Health as Number");
 		g("Genaue ❤ im Target-HUD", "Exact ❤ in the Target HUD"); g("Screenshot bei jedem Spieler-Kill", "Screenshot on every player kill");
 		g("Farbverlauf", "Gradient"); g("HUD-Kästen mit Farbverlauf", "HUD boxes with a color gradient");
@@ -665,6 +666,8 @@ final class Sprache {
 		g("Schnellere Spiel-Logik: Physik, Tiere, Chunks", "Faster game logic: physics, mobs, chunks");
 		g("Braucht deutlich weniger Arbeitsspeicher", "Uses much less memory"); g("Zeichnet HUD, Text und Schilder schneller", "Draws HUD, text and signs faster");
 		g("Verdeckte Tiere und Truhen werden nicht gezeichnet", "Hidden mobs and chests are not drawn");
+		g("Rechnet Himmel, Licht und HUD nur neu, wenn sich etwas ändert", "Recalculates sky, light and HUD only when something changes");
+		g("Verdeckte Seiten von Blöcken, Bildern und Rahmen werden nicht gezeichnet", "Hidden sides of blocks, paintings and item frames are not drawn");
 		g("Spart Leistung, wenn Minecraft im Hintergrund ist", "Saves power when Minecraft is in the background");
 		g("„Mods“-Knopf im Spiel: alle Mods ansehen und einstellen", "“Mods” button in game: view and configure all mods");
 		g("MENÜ", "MENU"); g("eigene Mod", "own mod"); g("keine Datei", "no file"); g("Mod entfernen", "Remove mod"); g("DATEI", "FILE");

@@ -51,6 +51,8 @@ final class ModVerwaltung {
 			{"ferrite-core", "FerriteCore", "Braucht deutlich weniger Arbeitsspeicher", "FPS"},
 			{"immediatelyfast", "ImmediatelyFast", "Zeichnet HUD, Text und Schilder schneller", "FPS"},
 			{"entityculling", "Entity Culling", "Verdeckte Tiere und Truhen werden nicht gezeichnet", "FPS"},
+			{"badoptimizations", "BadOptimizations", "Rechnet Himmel, Licht und HUD nur neu, wenn sich etwas ändert", "FPS"},
+			{"moreculling", "More Culling", "Verdeckte Seiten von Blöcken, Bildern und Rahmen werden nicht gezeichnet", "FPS"},
 			{"dynamic-fps", "Dynamic FPS", "Spart Leistung, wenn Minecraft im Hintergrund ist", "FPS"},
 			{"modmenu", "Mod Menu", "„Mods“-Knopf im Spiel: alle Mods ansehen und einstellen", "MENÜ"},
 	};
@@ -300,12 +302,10 @@ final class ModVerwaltung {
 		Map<String, Object> an = Json.objekt(profil.get("an"));
 		Map<String, Object> extra = Json.objekt(profil.get("extra"));
 		int n = 0;
-		for (String[] m : EMPFOHLEN) {
-			Object v = an == null ? null : an.get(m[0]);
-			if (!(v instanceof Boolean) || (Boolean) v) n++;
-		}
+		for (String[] m : EMPFOHLEN) if (empfohleneAn(an, m)) n++;
 		if (extra != null) {
 			for (String k : extra.keySet()) {
+				if (istEmpfohlen(k)) continue;
 				Object v = an == null ? null : an.get(k);
 				if (!(v instanceof Boolean) || (Boolean) v) n++;
 			}
@@ -488,11 +488,23 @@ final class ModVerwaltung {
 	}
 
 	private boolean istAn(String profilId, String slug) {
-		Object v = map(profilId, "an").get(slug);
-		if (v instanceof Boolean) {
-			return (Boolean) v;
+		Map<String, Object> an = map(profilId, "an");
+		for (String[] m : EMPFOHLEN) if (m[0].equals(slug)) return empfohleneAn(an, m);
+		return Boolean.TRUE.equals(an.get(slug));
+	}
+
+	/** Empfohlene Mods sind standardmäßig an – neu dazugekommene FPS-Mods aber nicht, wenn der FPS-Boost ausgeschaltet wurde. */
+	private static boolean empfohleneAn(Map<String, Object> an, String[] mod) {
+		Object v = an == null ? null : an.get(mod[0]);
+		if (v instanceof Boolean) return (Boolean) v;
+		if (an == null || !"FPS".equals(mod[3])) return true;
+		boolean gewaehlt = false;
+		for (String[] m : fpsMods()) {
+			Object w = an.get(m[0]);
+			if (Boolean.TRUE.equals(w)) return true;
+			gewaehlt |= w != null;
 		}
-		return istEmpfohlen(slug); // empfohlene Mods sind standardmäßig an
+		return !gewaehlt;
 	}
 
 	void setzeAn(String slug, boolean an) {
@@ -537,7 +549,7 @@ final class ModVerwaltung {
 		List<Projekt> l = new ArrayList<>();
 		for (Map.Entry<String, Object> e : map(profilId, "extra").entrySet()) {
 			Map<String, Object> p = Json.objekt(e.getValue());
-			if (p != null) {
+			if (p != null && !istEmpfohlen(e.getKey())) {   // früher selbst hinzugefügt, inzwischen empfohlen
 				l.add(new Projekt(e.getKey(), str(p.get("titel"), e.getKey()), str(p.get("beschreibung"), ""), 0,
 						str(p.get("icon"), null), ""));
 			}
