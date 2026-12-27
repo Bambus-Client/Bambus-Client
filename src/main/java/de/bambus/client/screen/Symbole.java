@@ -80,8 +80,6 @@ public final class Symbole {
 		}
 	}
 
-	public static boolean gibt(String name) { return BILDER.containsKey(name); }
-
 	/** Passendes Symbol zu einem Modul (id) oder einer Funktion (Name). */
 	public static String fuer(String idOderName) {
 		if (idOderName == null) return "hud";

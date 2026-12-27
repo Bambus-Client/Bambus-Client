@@ -38,7 +38,6 @@ final class Updater {
 	static final class Release {
 		String version = "";
 		int build;
-		String commit = "";
 		String text = "";
 		String seite = "";
 		String launcherUrl, launcherSha;
@@ -81,8 +80,6 @@ final class Updater {
 	/** Bau-Nummer dieses Launchers (Anzahl der Commits auf main) – 0 bei einem Entwickler-Bau ohne Git. */
 	static int build() { return zahl(bauInfo().getProperty("build", "0")); }
 
-	static String commit() { return bauInfo().getProperty("commit", ""); }
-
 	/** „3.4.0 · Build 45“ */
 	static String versionText() {
 		return BambusLauncher.VERSION + (build() > 0 ? " · Build " + build() : "");
@@ -110,7 +107,6 @@ final class Updater {
 		Release r = new Release();
 		r.version = text(o.get("version"));
 		r.build = zahl(text(o.get("build")));
-		r.commit = text(o.get("commit"));
 		r.seite = "https://github.com/" + PROJEKT + "/commits/main";
 		List<Object> neu = Json.liste(o.get("aenderungen"));
 		if (neu != null) {

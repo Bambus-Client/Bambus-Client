@@ -65,12 +65,6 @@ public final class Modrinth {
 		return l;
 	}
 
-	/** Neueste passende Version eines Projekts (stabile bevorzugt) – oder null. */
-	static JsonObject passendeVersion(String projekt) throws IOException {
-		List<JsonObject> alle = passendeVersionen(projekt);
-		return alle.isEmpty() ? null : alle.get(0);
-	}
-
 	/** Alle passenden Versionen eines Projekts, die beste zuerst (stabile vor Vorabversionen, neu vor alt). */
 	static List<JsonObject> passendeVersionen(String projekt) throws IOException {
 		String url = API + "project/" + enc(projekt) + "/version?loaders=" + enc("[\"fabric\"]")

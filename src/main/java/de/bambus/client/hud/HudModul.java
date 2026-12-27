@@ -10,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -75,11 +74,6 @@ public abstract class HudModul implements Einstellbar {
 		Option o = new Option(schluessel, name, standard);
 		optionen.add(o);
 		return o;
-	}
-
-	/** Alle Schalter dieses Moduls, in der Reihenfolge der Anmeldung. */
-	public List<Option> optionen() {
-		return Collections.unmodifiableList(optionen);
 	}
 
 	/** Alle Schalter auf ihren Standard zurück. */

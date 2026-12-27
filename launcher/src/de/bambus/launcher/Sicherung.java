@@ -39,7 +39,6 @@ final class Sicherung {
 	/** Was in einer Sicherung steckt – zum Anzeigen vor dem Einspielen. */
 	static final class Inhalt {
 		String datum = "";
-		String version = "";
 		final List<String> dateien = new ArrayList<>();
 		int blaetter = -1;
 		int module = -1;
@@ -133,9 +132,9 @@ final class Sicherung {
 			ZipEntry e;
 			while ((e = zip.getNextEntry()) != null) {
 				if (e.isDirectory()) continue;
-				byte[] d = alles(zip);
+				byte[] d = alles(zip, HOECHSTENS - summe);
+				if (d == null) return null;
 				summe += d.length;
-				if (summe > HOECHSTENS) return null;
 				aus.put(e.getName(), d);
 			}
 		} catch (IOException e) {
@@ -146,11 +145,15 @@ final class Sicherung {
 		return aus;
 	}
 
-	private static byte[] alles(InputStream in) throws IOException {
+	/** Liest alles; null, sobald es mehr als hoechstens Bytes werden (winzige Datei, die sich riesig entpackt). */
+	private static byte[] alles(InputStream in, long hoechstens) throws IOException {
 		ByteArrayOutputStream b = new ByteArrayOutputStream();
 		byte[] puffer = new byte[16384];
 		int n;
-		while ((n = in.read(puffer)) > 0) b.write(puffer, 0, n);
+		while ((n = in.read(puffer)) > 0) {
+			if (b.size() + n > hoechstens) return null;
+			b.write(puffer, 0, n);
+		}
 		return b.toByteArray();
 	}
 
@@ -159,7 +162,6 @@ final class Sicherung {
 		Inhalt i = new Inhalt();
 		for (String z : new String(daten.get("inhalt.txt"), StandardCharsets.UTF_8).split("\n")) {
 			if (z.startsWith("datum=")) i.datum = z.substring(6).trim();
-			if (z.startsWith("launcher=")) i.version = z.substring(9).trim();
 		}
 		for (String k : daten.keySet()) if (k.startsWith("dateien/")) i.dateien.add(k.substring(8));
 		byte[] json = daten.get("dateien/config/bambus.json");

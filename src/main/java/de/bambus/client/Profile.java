@@ -66,11 +66,6 @@ public final class Profile {
 		}
 	}
 
-	/** Übernimmt Einstellungen aus JSON (Zwischenablage) – auch hier ohne Blätter und Kosmetik. */
-	public static boolean uebernehmen(String json) {
-		return EinstellungsTransfer.nurEinstellungen(Minecraft.getInstance(), json);
-	}
-
 	/**
 	 * Stellt die Ressourcenpakete des Profils ein, wenn sie sich von den jetzigen unterscheiden.
 	 * Minecraft lädt dann kurz neu.

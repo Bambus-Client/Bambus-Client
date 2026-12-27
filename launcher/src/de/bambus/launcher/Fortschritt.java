@@ -14,9 +14,6 @@ import java.util.Set;
  */
 final class Fortschritt {
 
-	static final String[][] RAENGE = Quests.RAENGE;
-	static final String[][] SHOP = Quests.SHOP;
-
 	private static final int LOGIN_GRUND = 10;      // Blätter fürs Einloggen
 	private static final int LOGIN_PRO_TAG = 3;     // dazu pro Tag Serie
 	private static final int LOGIN_MAX = 40;
@@ -24,7 +21,6 @@ final class Fortschritt {
 	private final ClientEinstellungen c;
 	/** Wird gesetzt, wenn beim Start Blätter dazugekommen sind (für die Begrüßung). */
 	int begruessungBlaetter;
-	int begruessungTag;
 
 	Fortschritt(ClientEinstellungen c) {
 		this.c = c;
@@ -71,7 +67,6 @@ final class Fortschritt {
 		gib(blaetter);
 		c.setze("letzterBonus", blaetter);
 		begruessungBlaetter = blaetter;
-		begruessungTag = serie;
 		if (serie >= 7) erfolg("woche");
 		erfolg("erstesMal");
 	}
@@ -306,16 +301,6 @@ final class Fortschritt {
 	}
 
 	static String[] shopEintrag(String id) { return Quests.finde(Quests.SHOP, id); }
-
-	/** true, wenn der Gegenstand im Shop verkauft wird und noch nicht gekauft ist. */
-	static boolean imShop(String id) { return shopEintrag(id) != null; }
-
-	boolean gesperrt(String id) { return imShop(id) && !gekauft(id); }
-
-	int preis(String id) {
-		String[] s = shopEintrag(id);
-		return s == null ? 0 : Integer.parseInt(s[3]);
-	}
 
 	/** Kauft den Gegenstand, wenn genug Blätter da sind. */
 	boolean kaufe(String id) {

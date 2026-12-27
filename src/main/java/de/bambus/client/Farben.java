@@ -9,7 +9,6 @@ public final class Farben {
 
 	// alte Namen – zeigen jetzt auf die Neon-Farben
 	public static int GRUEN = NEON;
-	public static final int GRUEN_DUNKEL = 0xFF1C7A45;
 	public static final int GRUEN_GEDRUECKT = 0xC03DFF8A;
 
 	// Flächen

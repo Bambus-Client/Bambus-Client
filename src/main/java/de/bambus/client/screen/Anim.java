@@ -40,10 +40,6 @@ public final class Anim {
 		return (float) w[0];
 	}
 
-	public static void setze(String schluessel, float wert) {
-		WERTE.put(schluessel, new double[]{wert, System.nanoTime()});
-	}
-
 	/** Weiches Abbremsen (0..1 → 0..1). */
 	public static float aus(float k) {
 		k = Math.max(0, Math.min(1, k));

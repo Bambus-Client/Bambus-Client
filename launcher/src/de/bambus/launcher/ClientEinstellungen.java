@@ -67,16 +67,6 @@ final class ClientEinstellungen {
 			{"capeAn", "Umhang anzeigen", "Deinen Umhang im Spiel zeigen", "true", ""},
 	};
 
-	/** Textur-Modul: PvP-Anpassungen wie in Texturpaketen (nur für dich sichtbar). */
-	static final String[][] TEXTUREN = {   // {id, Name, Beschreibung, Standard an}
-			{"lowFire", "Low Fire", "Flammen tiefer – du siehst mehr", "false"},
-			{"lowShield", "Low Shield", "Schild tiefer – freiere Sicht", "false"},
-			{"sideShield", "Side Shield", "Schild seitlich gedreht", "false"},
-			{"shortSword", "Short Sword", "Kürzeres Schwert in der Hand", "false"},
-			{"keinKuerbisOverlay", "Kein Kürbis-Overlay", "Kürbis auf dem Kopf stört nicht", "false"},
-			{"klaresWasser", "Klare Sicht im Wasser", "Unter Wasser klar sehen", "false"},
-	};
-
 	/** {id, Name, Farbe} – wie Kosmetik.CAPES in der Mod */
 	static final String[][] CAPES = {
 			{"bambus", "Bambus", "3DFF8A"},
@@ -87,7 +77,7 @@ final class ClientEinstellungen {
 			{"matrix", "Matrix", "39FF14"},
 			{"polarlicht", "Polarlicht", "5AFFC0"},
 			{"glut", "Glut", "FF8A3D"},
-			// Nur im Quest-Shop (siehe Fortschritt.SHOP)
+			// Nur im Quest-Shop (siehe Quests.SHOP)
 			{"gold", "Goldhalm", "FFC846"},
 			{"eis", "Eiskristall", "AEEBFF"},
 			{"prisma", "Lichtkristall", "B06BFF"},
@@ -391,12 +381,6 @@ final class ClientEinstellungen {
 		if (o instanceof Boolean) return (Boolean) o;
 		for (String[] m : MODULE) if (m[0].equals(id)) return Boolean.parseBoolean(m[5]);
 		return true;
-	}
-
-	synchronized void setzeModul(String id, boolean an) {
-		frisch(true);
-		modul(id).put("an", an);
-		speichern();
 	}
 
 	// ------------------------------------------------------------ Kosmetik

@@ -45,7 +45,7 @@ final class VersionsWahl extends JDialog {
 		DATUM.put("26.3", "Sep. 2026");
 	}
 
-	private final String titel, knopfText;
+	private final String titel;
 	private final JTextField name;
 	private final List<Karte> karten = new ArrayList<>();
 	private String gewaehlt;
@@ -54,7 +54,6 @@ final class VersionsWahl extends JDialog {
 	private VersionsWahl(BambusLauncher l, String titel, String knopfText, String vorschlagName, String vorschlagVersion) {
 		super(l, Sprache.t(titel), true);
 		this.titel = titel;
-		this.knopfText = knopfText;
 		gewaehlt = Installer.kenntVersion(vorschlagVersion) ? vorschlagVersion : Installer.MC_VERSION;
 		KARTE_Y = vorschlagName != null ? 196 : 130;
 		H = KARTE_Y + 370;

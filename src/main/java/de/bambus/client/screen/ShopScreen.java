@@ -78,7 +78,6 @@ public class ShopScreen extends Screen {
 	private final Screen eltern;
 	private final Ui.Ziele ziele = new Ui.Ziele();
 	private final long offenSeit = System.currentTimeMillis();
-	private final boolean entwickler = Blätter.istEntwickler();
 	private final List<Ware> waren = new ArrayList<>();
 	private Garderobe.Art art = letzteArt;
 	private Filter filter = Filter.ALLE;

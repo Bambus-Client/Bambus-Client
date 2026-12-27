@@ -179,8 +179,6 @@ public final class Quests {
 		return r >= RAENGE.length - 1 ? 0 : Integer.parseInt(RAENGE[r + 1][1]) - gesammelt;
 	}
 
-	public static boolean imShop(String id) { return finde(SHOP, id) != null; }
-
 	/** Gehört das Stück zum Start-Set? Dann ist es immer frei. */
 	/** Minecraft-Namen der Entwickler: Sie haben alle Kosmetik frei (ohne Blätter). */
 	public static final String[] ENTWICKLER = {"bamboocrafter7"};
@@ -208,8 +206,6 @@ public final class Quests {
 		for (String[] p : PREISE) if (p[0].equals(art)) return Integer.parseInt(p[1]);
 		return 150;
 	}
-
-	public static int preis(String id) { return preis("", id); }
 
 	// ================================================================ Saisons
 

@@ -3,7 +3,6 @@ package de.bambus.launcher;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 /** Derselbe 8 × 8-Symbol-Satz wie im Spiel (erzeugt aus werkzeuge/symbole.txt). */
@@ -69,25 +68,5 @@ final class Symbole {
 				if (((bits >>> (63 - (r * 8 + c))) & 1L) != 0) g.fillRect(x + c * px, y + r * px, px, px);
 			}
 		}
-	}
-
-	/** Passendes Symbol zu einem Modul (id) oder einer Funktion (Name). */
-	static String fuer(String idOderName) {
-		if (idOderName == null) return "hud";
-		if (BILDER.containsKey(idOderName)) return idOderName;
-		String n = idOderName.toLowerCase(Locale.ROOT);
-		String[][] regeln = {
-				{"cps", "tasten"}, {"titel", "stern"}, {"ingametag", "uhr"}, {"hand", "pvp"},
-				{"kompass", "richtung"}, {"koordinaten", "karte"}, {"spielzeit", "uhr"}, {"ping", "signal"}, {"server", "server"},
-				{"sprint", "status"}, {"schleich", "schleichen"}, {"sneak", "schleichen"}, {"zoom", "zoom"},
-				{"freelook", "auge"}, {"fullbright", "sonne"}, {"hell", "sonne"}, {"fadenkreuz", "fadenkreuz"},
-				{"partikel", "kosmetik"}, {"cape", "kosmetik"}, {"flügel", "kosmetik"}, {"low-end", "blitz"},
-				{"fps", "blitz"}, {"leben", "herz"}, {"screenshot", "kamera"}, {"discord", "person"},
-				{"freund", "person"}, {"zeit", "uhr"}, {"wetter", "sonne"}, {"scoreboard", "hud"},
-				{"bossbar", "hud"}, {"tab", "hud"}, {"chat", "hud"}, {"hauptmenü", "hud"}, {"menü", "mehr"},
-				{"verlauf", "kosmetik"}, {"benachrichtigung", "update"}, {"lade", "update"}, {"treffer", "ziel"},
-		};
-		for (String[] r : regeln) if (n.contains(r[0])) return r[1];
-		return "hud";
 	}
 }

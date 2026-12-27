@@ -94,10 +94,6 @@ final class Spielermodell {
 		schattiert.clear();
 	}
 
-	boolean hatSkin() {
-		return skin != null;
-	}
-
 	// ================================================================ Geometrie
 
 	private static final class Flaeche {

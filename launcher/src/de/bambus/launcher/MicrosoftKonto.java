@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -126,19 +127,21 @@ final class MicrosoftKonto {
 		try {
 			Files.createDirectories(datei.getParent());
 			Path tmp = datei.resolveSibling("konto.json.tmp");
-			Files.write(tmp, Json.write(daten).getBytes(StandardCharsets.UTF_8));
+			Files.deleteIfExists(tmp);
 			nurFuerMich(tmp);
+			Files.write(tmp, Json.write(daten).getBytes(StandardCharsets.UTF_8));
 			Files.move(tmp, datei, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException e) {
 			System.err.println("[Bambus] Kontodaten nicht speicherbar: " + e);
 		}
 	}
 
-	private static void nurFuerMich(Path p) {
+	/** Legt die Datei leer an, lesbar nur für dieses Benutzerkonto – noch bevor etwas Geheimes darin steht. */
+	private static void nurFuerMich(Path p) throws IOException {
 		try {
-			Files.setPosixFilePermissions(p, EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));
-		} catch (Exception windows) {
-			// unter Windows liegt die Datei ohnehin im eigenen Benutzerprofil
+			Files.createFile(p, PosixFilePermissions.asFileAttribute(EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)));
+		} catch (UnsupportedOperationException windows) {
+			Files.createFile(p);   // unter Windows liegt die Datei ohnehin im eigenen Benutzerprofil
 		}
 	}
 

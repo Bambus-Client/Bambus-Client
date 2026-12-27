@@ -10,6 +10,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
@@ -381,22 +382,32 @@ final class Installer {
 		if (versionen == null || versionen.isEmpty()) {
 			throw new IOException("Keine Fabric API für Minecraft " + version + " gefunden.");
 		}
-		List<Object> dateien = Json.liste(Json.objekt(versionen.get(0)).get("files"));
-		Map<String, Object> datei = Json.objekt(dateien.get(0));
-		for (Object o : dateien) {
-			if (Boolean.TRUE.equals(Json.objekt(o).get("primary"))) {
-				datei = Json.objekt(o);
-			}
-		}
-		String url = (String) datei.get("url");
-		String name = (String) datei.get("filename");
-
-		Path tmp = modsOrdner.resolve(name + ".download");
-		Files.write(tmp, lade(url));
-		Files.move(tmp, modsOrdner.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+		Map<String, Object> datei = ModrinthNetz.primaerDatei(Json.objekt(versionen.get(0)));
+		legeMod((String) datei.get("filename"), ModrinthNetz.lade(datei));
 		for (Path p : alte) {
 			Files.deleteIfExists(p);
 		}
+	}
+
+	/**
+	 * Datei direkt im Mods-Ordner. Der Name kommt aus dem Internet oder aus einer eingespielten Sicherung; einer, der
+	 * woanders hinzeigt („../…“), wird abgelehnt.
+	 */
+	Path modDatei(String name) throws IOException {
+		try {
+			Path ordner = modsOrdner.toAbsolutePath().normalize(), datei = ordner.resolve(name).normalize();
+			if (ordner.equals(datei.getParent()) && datei.getFileName().toString().equals(name)) return datei;
+		} catch (InvalidPathException e) {
+			// kein gültiger Dateiname
+		}
+		throw new IOException("Unerlaubter Dateiname: " + name);
+	}
+
+	/** Erst vollständig schreiben, dann einsetzen – so liegt nie eine halbe .jar im Mods-Ordner. */
+	void legeMod(String name, byte[] jar) throws IOException {
+		Path ziel = modDatei(name), tmp = modDatei(name + ".download");
+		Files.write(tmp, jar);
+		Files.move(tmp, ziel, StandardCopyOption.REPLACE_EXISTING);
 	}
 
 	void bambusMod(Path vomNutzer, Fortschritt f) throws IOException {
@@ -632,6 +643,7 @@ final class Installer {
 	static byte[] lade(String adresse, String... kopf) throws IOException {
 		String url = adresse;
 		for (int umleitung = 0; umleitung < 5; umleitung++) {
+			if (!verschluesselt(url)) throw new IOException("Unsichere Adresse (ohne https): " + url);
 			HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
 			c.setRequestProperty("User-Agent", USER_AGENT);
 			if (umleitung == 0) {   // Schlüssel nie an eine Weiterleitung auf einen anderen Server mitgeben
@@ -655,23 +667,9 @@ final class Installer {
 		throw new IOException("Zu viele Weiterleitungen: " + adresse);
 	}
 
-	/** JSON per POST senden und die Antwort lesen (Modrinth: Versionen über Prüfsummen suchen). */
-	static byte[] sende(String adresse, String json) throws IOException {
-		HttpURLConnection c = (HttpURLConnection) new URL(adresse).openConnection();
-		c.setRequestMethod("POST");
-		c.setRequestProperty("User-Agent", USER_AGENT);
-		c.setRequestProperty("Content-Type", "application/json");
-		c.setConnectTimeout(15000);
-		c.setReadTimeout(60000);
-		c.setDoOutput(true);
-		try (java.io.OutputStream out = c.getOutputStream()) {
-			out.write(json.getBytes(StandardCharsets.UTF_8));
-		}
-		int code = c.getResponseCode();
-		if (code != 200) throw new IOException("Anfrage fehlgeschlagen (" + code + "): " + adresse);
-		try (InputStream in = c.getInputStream()) {
-			return liesAlles(in);
-		}
+	/** Nur https, auch nach einer Weiterleitung – außer von diesem Rechner selbst (zum Testen). */
+	private static boolean verschluesselt(String url) {
+		return url.startsWith("https://") || url.matches("http://(localhost|127\\.0\\.0\\.1)[:/].*");
 	}
 
 	static byte[] liesAlles(InputStream in) throws IOException {
