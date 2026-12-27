@@ -50,6 +50,9 @@ RenderTypes\.entityCutout\( => RenderTypes.entityCutoutCull(
 RenderTypes\.entityCutoutNoCull\( => RenderTypes.entityCutout(
 OptionsScreen\(this, minecraft\.options\) => OptionsScreen(this, minecraft.options, minecraft.level != null)
 
+# ---- Modellflächen sind umgezogen
+client\.renderer\.block\.model\.BakedQuad => client.resources.model.geometry.BakedQuad
+
 # ---- Spielerkopf zeichnen
 \bPlayerFaceRenderer\.draw\( => PlayerFaceExtractor.extractRenderState(
 \bPlayerFaceRenderer\b => PlayerFaceExtractor

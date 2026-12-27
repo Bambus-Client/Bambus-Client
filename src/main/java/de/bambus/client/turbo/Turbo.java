@@ -163,7 +163,7 @@ public final class Turbo {
 	}
 
 	/** Shaderpacks haben eigene Bildziele in Fenstergröße – dann hält sich Turbo heraus. */
-	private static boolean shaderpackAn() {
+	static boolean shaderpackAn() {
 		if (IRIS_AN == null) return false;
 		try {
 			return (Boolean) IRIS_AN.invoke(IRIS);
