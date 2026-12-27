@@ -147,6 +147,9 @@ final class Sprache {
 		g("Fertigen Style wählen oder selbst bauen – Hintergrund und Farbe gelten auch im Spiel.", "Pick a ready-made style or build your own – background and colour also apply in game.");
 		g("Ozean", "Ocean"); g("Regenbogen", "Rainbow"); g("ANZEIGE", "DISPLAY"); g("AUSSEHEN", "LOOK"); g("UPDATES", "UPDATES");
 		g("Sprache", "Language"); g("Schriftgröße", "Text size"); g("Bambus-Symbol anlegen", "Create a Bambus icon");
+		g("MINECRAFT-ORDNER MITBENUTZEN", "ALSO USE THE MINECRAFT FOLDER"); g("Texturepacks", "Resource packs"); g("Shaderpacks", "Shader packs"); g("Welten", "Worlds");
+		g("Zeigt im Spiel zusätzlich, was in deinem normalen Minecraft-Ordner liegt. Aus = nur der Bambus-Ordner.", "Also shows what is in your normal Minecraft folder in game. Off = only the Bambus folder.");
+		g("Aus dem Ordner „resourcepacks“", "From the “resourcepacks” folder"); g("Aus „shaderpacks“, für Iris", "From “shaderpacks”, for Iris"); g("Aus „saves“ – keine Kopien", "From “saves” – not copies");
 		g("Leiste oben oder links, Styles, Hintergrund, Farben und Design", "Bar at the top or on the left, styles, background, colours and design");
 		g("Alle Profile", "All profiles"); g("Mods und Version dieses Profils einstellen", "Set up this profile's mods and version");
 		g("Rang", "Rank"); g("Einstellungen", "Settings"); g("Helfer", "Helper"); g("Neuigkeiten", "News");
@@ -579,6 +582,7 @@ final class Sprache {
 		g("Alles hell, auch in Höhlen", "Everything bright, even in caves"); g("Fadenkreuz", "Crosshair"); g("Eigene Form & Farbe", "Your own shape & color");
 		g("Treffer-Partikel", "Hit Particles"); g("Extra Funken beim Treffen", "Extra sparks when hitting"); g("Low-End-Modus", "Low-End Mode");
 		g("Bambus Turbo im Spiel: mehr FPS bei schwacher Grafikkarte – zusätzlich zu Sodium", "Bambus Turbo in game: more FPS with a weak graphics card – on top of Sodium");
+		g("Minecraft-Ordner mitbenutzen: Texturepacks, Shaderpacks und Welten einzeln einschalten (Einstellungen)", "Also use the Minecraft folder: turn on resource packs, shader packs and worlds one by one (settings)");
 		g("Turbo für Mobs: mehr FPS bei vielen Mobs, Spielern und Items – ist schon eingeschaltet", "Turbo for mobs: more FPS with many mobs, players and items – already turned on");
 		g("Sparsame Grafik für langsame PCs", "Lightweight graphics for slow PCs"); g("Gegner-Leben als Zahl", "Enemy Health as Number");
 		g("Genaue ❤ im Target-HUD", "Exact ❤ in the Target HUD"); g("Screenshot bei jedem Spieler-Kill", "Screenshot on every player kill");

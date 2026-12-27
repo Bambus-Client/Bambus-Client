@@ -46,7 +46,7 @@ Die Seiten stehen in der Leiste oben. Zu den wichtigsten gehören:
 - **PROFILE** – **⚡ FPS-Boost** (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, BadOptimizations, More Culling, Dynamic FPS),
   **Mod Menu** (Mods-Knopf im Spiel), Mod-Profile wie in der Modrinth-App, Mods auf Modrinth und CurseForge suchen und hinzufügen (mit Icons), eigene `.jar`-Mods an/aus
 - **STYLE MANAGER** (Palette oben rechts) – Launcher mit „Leiste oben“ oder „Leiste links“ (mit Bildern), fertige Styles wählen oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern
-- **EINSTELLUNGEN** (Zahnrad oben rechts) – Arbeitsspeicher (2–16 GB), Sprache, Ordner öffnen, Updates, Zurücksetzen
+- **EINSTELLUNGEN** (Zahnrad oben rechts) – Arbeitsspeicher (2–16 GB), Sprache, Ordner öffnen, Minecraft-Ordner mitbenutzen (Texturepacks, Shaderpacks, Welten), Updates, Zurücksetzen
 
 Beim Klick auf **SPIELEN** richtet der Launcher Fabric + Fabric API + Bambus Client in einem eigenen Spielordner
 (`.minecraft/bambus-client`) ein, legt das Profil **„Bambus Client“** an und öffnet den Minecraft Launcher.

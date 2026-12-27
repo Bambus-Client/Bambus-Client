@@ -1,16 +1,22 @@
 package de.bambus.launcher;
 
+import de.bambus.ordner.MinecraftOrdner;
+import de.bambus.ordner.MinecraftOrdner.Teil;
+
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -22,10 +28,17 @@ final class SeiteEinstellungen extends JPanel {
 	private static final int X = BambusLauncher.SEITE_X, B = BambusLauncher.SEITE_B;
 	/** Zwei Spalten aus Karten; {@link #RAND} ist der Abstand in einer Karte. */
 	private static final int SPALTE_B = (B - 16) / 2, RX = X + SPALTE_B + 16, RAND = 18, INNEN_B = SPALTE_B - 2 * RAND;
-	private static final int REIHE1 = 88, REIHE1_H = 148, REIHE2 = REIHE1 + REIHE1_H + 16, REIHE2_H = 196, REIHE3 = REIHE2 + REIHE2_H + 16, REIHE3_H = 72;
+	private static final int REIHE1 = 88, REIHE1_H = 148, REIHE2 = REIHE1 + REIHE1_H + 16, REIHE2_H = 196, REIHE3 = REIHE2 + REIHE2_H + 16, REIHE3_H = 128,
+			REIHE4 = REIHE3 + REIHE3_H + 16, REIHE4_H = 72, UNTEN = REIHE4 + REIHE4_H + 16;
 	private static final int[] RAM = {2, 3, 4, 6, 8, 12, 16};
 
+	/** Was aus dem normalen Minecraft-Ordner mitbenutzt wird: {Name, Erklärung} zu jedem {@link Teil}. */
+	private static final String[][] MITBENUTZEN = {
+			{"Texturepacks", "Aus dem Ordner „resourcepacks“"}, {"Shaderpacks", "Aus „shaderpacks“, für Iris"}, {"Welten", "Aus „saves“ – keine Kopien"}};
+	private static final int DRITTEL = (B - 2 * RAND) / 3;
+
 	private final BambusLauncher l;
+	private final MinecraftOrdner minecraftOrdner;
 	private final List<NeonUI.UmrissKnopf> schriftKnoepfe = new ArrayList<>();
 
 	SeiteEinstellungen(BambusLauncher l) {
@@ -44,11 +57,50 @@ final class SeiteEinstellungen extends JPanel {
 			knopf("ÖFFNEN", NeonUI.CYAN, X + SPALTE_B - RAND - 92, REIHE2 + 44 + i * 48, 92, 34).addActionListener(e -> l.oeffne(p));
 		}
 		updatesUndSymbole();
+		minecraftOrdner = MinecraftOrdner.fuer(l.installer.spielOrdner);
+		mitbenutzen();
 
-		knopf("STYLE MANAGER", NeonUI.NEON, X + B - RAND - 160, REIHE3 + 18, 160, 36).addActionListener(e -> l.zeige("stil"));
-		int unten = REIHE3 + REIHE3_H + 16;
-		knopf("WILLKOMMENS-SEITE", NeonUI.GRAU, X, unten, 170, 34).addActionListener(e -> new Willkommen(l).setVisible(true));
-		knopf("CLIENT-EINSTELLUNGEN ZURÜCKSETZEN", NeonUI.PINK, X + B - 290, unten, 290, 34).addActionListener(e -> zuruecksetzen());
+		knopf("STYLE MANAGER", NeonUI.NEON, X + B - RAND - 160, REIHE4 + 18, 160, 36).addActionListener(e -> l.zeige("stil"));
+		knopf("WILLKOMMENS-SEITE", NeonUI.GRAU, X, UNTEN, 170, 34).addActionListener(e -> new Willkommen(l).setVisible(true));
+		knopf("CLIENT-EINSTELLUNGEN ZURÜCKSETZEN", NeonUI.PINK, X + B - 290, UNTEN, 290, 34).addActionListener(e -> zuruecksetzen());
+	}
+
+	@Override
+	public Dimension getPreferredSize() {
+		return new Dimension(BambusLauncher.INHALT_B, UNTEN + 74);
+	}
+
+	private void mitbenutzen() {
+		for (int i = 0; i < MITBENUTZEN.length; i++) {
+			final Teil teil = Teil.values()[i];
+			JComponent schalter = new JComponent() {
+				@Override protected void paintComponent(Graphics graphics) {
+					Graphics2D g = NeonUI.glatt(graphics);
+					NeonUI.schalter(g, 0, 0, 40, 20, minecraftOrdner.an(teil), NeonUI.NEON);
+					g.dispose();
+				}
+			};
+			schalter.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			schalter.addMouseListener(new MouseAdapter() {
+				@Override public void mousePressed(MouseEvent e) {
+					schalteUm(teil);
+					schalter.repaint();
+				}
+			});
+			schalter.setBounds(X + RAND + i * DRITTEL, REIHE3 + 78, 40, 20);
+			add(schalter);
+		}
+		addHierarchyListener(e -> {
+			if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) minecraftOrdner.lade();   // im Spiel geändert?
+		});
+	}
+
+	private void schalteUm(Teil teil) {
+		try {
+			minecraftOrdner.setze(teil, !minecraftOrdner.an(teil));
+		} catch (IOException ex) {
+			Meldung.zeige(this, Sprache.t("Das hat nicht geklappt:\n" + ex.getMessage()), "Minecraft-Ordner", Meldung.Art.FEHLER);
+		}
 	}
 
 	private NeonUI.UmrissKnopf knopf(String text, Color farbe, int x, int y, int b, int h) {
@@ -179,12 +231,26 @@ final class SeiteEinstellungen extends JPanel {
 		g.drawString(NeonUI.passend(g, "Version " + Updater.versionText() + (l.updateStatus.isEmpty() ? "" : "  ·  " + l.updateStatus), INNEN_B), RX + RAND, REIHE2 + 56);
 		if (BambusLauncher.istWindows()) g.drawString("Bambus-Symbol anlegen", RX + RAND, REIHE2 + 132);
 
-		karte(g, "AUSSEHEN", X, REIHE3, B, REIHE3_H);
+		karte(g, "MINECRAFT-ORDNER MITBENUTZEN", X, REIHE3, B, REIHE3_H);
 		g.setFont(NeonUI.normal(12));
 		g.setColor(NeonUI.GRAU);
-		g.drawString("Leiste oben oder links, Styles, Hintergrund, Farben und Design", X + RAND, REIHE3 + 52);
+		g.drawString("Zeigt im Spiel zusätzlich, was in deinem normalen Minecraft-Ordner liegt. Aus = nur der Bambus-Ordner.", X + RAND, REIHE3 + 54);
+		for (int i = 0; i < MITBENUTZEN.length; i++) {
+			int tx = X + RAND + i * DRITTEL + 52;
+			g.setFont(NeonUI.normal(13));
+			g.setColor(NeonUI.TEXT);
+			g.drawString(MITBENUTZEN[i][0], tx, REIHE3 + 86);
+			g.setFont(NeonUI.normal(11));
+			g.setColor(NeonUI.GRAU);
+			g.drawString(NeonUI.passend(g, Sprache.t(MITBENUTZEN[i][1]), DRITTEL - 62), tx, REIHE3 + 103);
+		}
+
+		karte(g, "AUSSEHEN", X, REIHE4, B, REIHE4_H);
+		g.setFont(NeonUI.normal(12));
+		g.setColor(NeonUI.GRAU);
+		g.drawString("Leiste oben oder links, Styles, Hintergrund, Farben und Design", X + RAND, REIHE4 + 52);
 		g.setFont(NeonUI.normal(11));
-		g.drawString(Startseite.pflichthinweis(), X, REIHE3 + REIHE3_H + 70);
+		g.drawString(Startseite.pflichthinweis(), X, UNTEN + 54);
 		g.dispose();
 	}
 
