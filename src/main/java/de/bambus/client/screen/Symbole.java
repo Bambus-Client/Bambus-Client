@@ -56,7 +56,8 @@ public final class Symbole {
 			"helfer", 0x7E81A5817E302000L,
 			"blatt", 0x071F3F7E7CF84080L,
 			"textur", 0xCCCC3333CCCC3333L,
-			"mods", 0x3C42FF99998181FFL
+			"mods", 0x3C42FF99998181FFL,
+			"ordner", 0x00708F81818181FFL
 		};
 		for (int i = 0; i < daten.length; i += 2) BILDER.put((String) daten[i], (Long) daten[i + 1]);
 	}

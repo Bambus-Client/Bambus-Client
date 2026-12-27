@@ -238,7 +238,7 @@ public final class BambusLauncher extends JFrame {
 		startScroll.getViewport().addChangeListener(e -> wurzel.repaint());   // das Bild dahinter blendet beim Scrollen aus
 		inhalt.add(startScroll, "start");
 		inhalt.add(kosmetik, "kosmetik");
-		inhalt.add(einstellungen, "einstellungen");
+		inhalt.add(SeiteMods.scroll(new Mitte(einstellungen), 0, 0, INHALT_B, HOEHE - KOPF), "einstellungen");
 		inhalt.add(new SeiteStil(this), "stil");
 		wurzel.add(inhalt);
 
@@ -939,7 +939,7 @@ public final class BambusLauncher extends JFrame {
 		}
 	}
 
-	/** Hält die Startseite in der Mitte, wenn der Scrollbereich breiter ist als sie. */
+	/** Hält eine Seite in der Mitte, wenn der Scrollbereich breiter ist als sie. */
 	private static final class Mitte extends JPanel {
 		private final JComponent seite;
 

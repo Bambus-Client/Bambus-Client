@@ -17,6 +17,7 @@ import de.bambus.client.BambusClient;
 import de.bambus.client.BambusConfig;
 import de.bambus.client.Fadenkreuz;
 import de.bambus.client.Farben;
+import de.bambus.client.MinecraftDateien;
 import de.bambus.client.hud.HudModul;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -624,6 +625,9 @@ public class BambusMenuScreen extends Screen {
 		extraKarte(k, suche, c, "EXTRAS", "größe skalieren", angepasst("Tabliste & Chat",
 				"Größe: Tabliste " + c.tablisteGroesse + " % · Chat " + c.chatGroesse + " %",
 				Anzeigen::tablisteChatAngepasst, Anzeigen::tablisteChatNormal, "tablistechat", Anzeigen.TABLISTE_CHAT));
+		if (MinecraftDateien.moeglich()) extraKarte(k, suche, c, "EXTRAS", "texturepack ressourcenpaket shader welten saves ordner .minecraft", new Karte("Minecraft-Ordner",
+				"Texturepacks, Shader und Welten von dort", MinecraftDateien::etwasAn, () -> MinecraftDateien.alle(!MinecraftDateien.etwasAn()),
+				Farben.NEON_CYAN, "ordner", () -> oeffneEinstellungen(MinecraftDateien.EINSTELLUNGEN)));
 		extraKarte(k, suche, c, "EXTRAS", "startbildschirm titel", new Karte("Bambus-Hauptmenü", "Neon-Startbildschirm statt Minecraft-Menü",
 				() -> c.bambusHauptmenue, () -> c.bambusHauptmenue = !c.bambusHauptmenue, Farben.NEON_CYAN, "hauptmenue", null));
 		extraKarte(k, suche, c, "EXTRAS", "escape esc", new Karte("Bambus-Pause-Menü", "Escape-Menü mit Karten, Garderobe und HUD (neues Design)",

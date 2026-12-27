@@ -1,5 +1,7 @@
 package de.bambus.launcher;
 
+import de.bambus.ordner.MinecraftOrdner;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -51,7 +53,7 @@ final class Sicherung {
 		String[] einzeln = {
 				"config/bambus.json", MODS, STATISTIK,
 				"config/bambus-profil-1.json", "config/bambus-profil-2.json", "config/bambus-profil-3.json",
-				"config/bambus-hintergrund.png", "launcher.properties",
+				"config/bambus-hintergrund.png", "launcher.properties", MinecraftOrdner.DATEI,
 		};
 		for (String e : einzeln) if (Files.isRegularFile(spielOrdner.resolve(e))) aus.add(e);
 		Path kosmetik = spielOrdner.resolve("config").resolve("bambus-kosmetik");
@@ -212,7 +214,7 @@ final class Sicherung {
 	private static boolean erlaubt(String rel) {
 		return rel.equals("config/bambus.json") || rel.equals(MODS) || rel.equals(STATISTIK)
 				|| rel.matches("config/bambus-profil-[123]\\.json")
-				|| rel.equals("config/bambus-hintergrund.png") || rel.equals("launcher.properties")
+				|| rel.equals("config/bambus-hintergrund.png") || rel.equals("launcher.properties") || rel.equals(MinecraftOrdner.DATEI)
 				|| (rel.startsWith("config/bambus-kosmetik/") && !rel.contains(".."));
 	}
 
