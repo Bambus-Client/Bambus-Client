@@ -86,10 +86,6 @@ public final class LiveLader {
 	 * (neue Spielinhalte). Beides leer = sofort live.
 	 */
 	public record Pruefung(List<String> gruende, List<String> inhalte) {
-		public boolean live() {
-			return gruende.isEmpty() && inhalte.isEmpty();
-		}
-
 		/** Geht ohne Neustart, aber nur im Hauptmenü. */
 		public boolean imMenue() {
 			return gruende.isEmpty() && !inhalte.isEmpty();

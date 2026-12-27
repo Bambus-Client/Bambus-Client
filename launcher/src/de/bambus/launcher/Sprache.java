@@ -177,7 +177,7 @@ final class Sprache {
 		g("SHOP  –  NUR MIT BLÄTTERN", "SHOP  –  LEAVES ONLY"); g("✓ GESCHAFFT", "✓ DONE"); g("✓ FREIGESCHALTET", "✓ UNLOCKED"); g("HOLEN →", "GET →");
 		g("Shop", "Shop"); g("für", "for"); g("Blätter freischalten?", "leaves – unlock it?"); g("Dafür fehlen dir noch", "You still need");
 		g("Blätter.", "leaves."); g("ist freigeschaltet – du findest es in der GARDEROBE.", "is unlocked – you'll find it in the WARDROBE.");
-		g("Das gibt es im Quest-Shop für", "You can get this in the quest shop for"); g("Noch gesperrt", "Still locked");
+		g("Noch gesperrt", "Still locked");
 		g("Bambus Client", "Bambus Client"); g("Bambus Launcher", "Bambus Launcher"); g("Ordner", "Folder");
 		g("Update", "Update"); g("Verknüpfung", "Shortcut");
 		g("SICHERUNG", "BACKUP");
@@ -383,12 +383,8 @@ final class Sprache {
 		g("Eigene Farben mischen", "Mix your own colours");
 		g("Die Farben gelten auch im Spiel.", "The colours apply in the game too.");
 		g("Live-Status, ★ heftet oben an, Ziehen am linken Rand ändert die Reihenfolge.", "Live status, ★ pins to the top, drag the left edge to reorder.");
-		g("Mehrere Bereiche rund ums Spielen: Bilder, Spielzeit, Tasten und Hilfe bei Abstürzen", "Everything around playing: pictures, playtime, keys and crash help");
 		g("Minecraft-Version", "Minecraft version"); g("Minecraft-Version:", "Minecraft version:");
-		g("(mit Bambus Client)", "(with Bambus Client)"); g("Neues Profil", "New profile");
-		g("Nur Minecraft + Fabric + deine Mods – ohne Bambus Client.", "Just Minecraft + Fabric + your mods – without the Bambus Client.");
-		g("Welche Minecraft-Version soll dieses Profil spielen?", "Which Minecraft version should this profile play?");
-		g("Jede Version hat eigene Mods und eigene Welten.", "Every version has its own mods and its own worlds.");
+		g("Neues Profil", "New profile");
 		g("VERSION", "VERSION"); g("mit Bambus Client", "with Bambus Client"); g("ohne Bambus Client", "without Bambus Client");
 		g("Mehrere Minecraft-Versionen: jedes Mod-Profil spielt seine eigene (1.21.11 bis 26.3)", "Several Minecraft versions: every mod profile plays its own (1.21.11 to 26.3)");
 		g("Beim Anlegen eines Profils wählst du die Version gleich mit – später über VERSION änderbar", "You pick the version when you create a profile – change it later with VERSION");
@@ -463,7 +459,7 @@ final class Sprache {
 		g("Serie gerissen", "Streak lost"); g("Du warst einen Tag nicht da – die Serie ist gerissen.", "You missed a day – your streak is gone.");
 		g("Dein Rang fällt von", "Your rank drops from"); g("eine Stufe zurück.", "down one step.");
 		g("Deine freigeschaltete Kosmetik behältst du.", "You keep the cosmetics you have unlocked.");
-		g("Blätter bekommst du auf der Seite QUESTS.", "You earn leaves on the QUESTS page."); g("Freischalten", "Unlock");
+		g("Freischalten", "Unlock");
 		g("Start-Set geschenkt: Umhang, Flügel, Hut, Partikel und Pfeil-Spur gehören dir von Anfang an", "Starter set for free: cape, wings, hat, particles and arrow trail are yours from the start");
 		g("Alle weitere Kosmetik kostet Blätter – Preis steht auf jeder Kachel, Kauf auch in der Garderobe", "All other cosmetics cost leaves – the price is on every tile, and you can buy in the wardrobe too");
 		g("Saison-Sets: vier passende Stücke je Jahreszeit, zusammen deutlich günstiger als einzeln", "Season sets: four matching pieces per season, much cheaper together than one by one");
@@ -480,15 +476,15 @@ final class Sprache {
 		g("Umhang anzeigen", "Show cape"); g("Deinen Umhang im Spiel zeigen", "Show your cape in game");
 		g("Flammen tiefer – du siehst mehr", "Flames lower – you see more"); g("Schild tiefer – freiere Sicht", "Shield lower – clearer view");
 		g("Schild seitlich gedreht", "Shield turned sideways"); g("Kürzeres Schwert in der Hand", "Shorter sword in hand");
-		g("Kürbis auf dem Kopf stört nicht", "Pumpkin on your head doesn't block the view"); g("Unter Wasser klar sehen", "See clearly under water"); g("EIGENES BILD", "OWN IMAGE"); g("Hintergrundbild aussuchen", "Choose a background image"); g("Bilder (PNG, JPG)", "Images (PNG, JPG)"); g("Hintergrundbild", "Background image");
+		g("Kürbis auf dem Kopf stört nicht", "Pumpkin on your head doesn't block the view"); g("EIGENES BILD", "OWN IMAGE"); g("Hintergrundbild aussuchen", "Choose a background image"); g("Bilder (PNG, JPG)", "Images (PNG, JPG)"); g("Hintergrundbild", "Background image");
 		g("Das Bild konnte nicht gelesen werden. Probier ein anderes PNG oder JPG.", "The image could not be read. Try another PNG or JPG.");
-		g("Eigenes Bild als Hintergrund – gilt auch im Bambus-Hauptmenü im Spiel", "Your own image as the background – also used in the Bambus main menu in game"); g("Launcher im Pixel-Look wie im Spiel – mit Farbthemen, die auch im Spiel gelten", "Launcher in pixel style like in game – with color themes that also apply in game"); g("Flügel in zwei Stilen: HD oder Blockbench (eckig) – in der Garderobe umschaltbar", "Wings in two styles: HD or Blockbench (blocky) – switch it in the wardrobe"); g("STIL: HD", "STYLE: HD"); g("STIL: BLOCKBENCH", "STYLE: BLOCKBENCH"); g("HD = weich und biegsam · Blockbench = eckig mit groben Pixeln", "HD = smooth and bendy · Blockbench = blocky with chunky pixels"); g("FARBE  –  GILT AUCH IM SPIEL", "COLOR  –  ALSO USED IN GAME"); g("OZEAN", "OCEAN"); g("LILA", "PURPLE"); g("EIS", "ICE"); g("GARDEROBE", "WARDROBE"); g("MODS", "MODS");
+		g("Eigenes Bild als Hintergrund – gilt auch im Bambus-Hauptmenü im Spiel", "Your own image as the background – also used in the Bambus main menu in game"); g("Launcher im Pixel-Look wie im Spiel – mit Farbthemen, die auch im Spiel gelten", "Launcher in pixel style like in game – with color themes that also apply in game"); g("Flügel in zwei Stilen: HD oder Blockbench (eckig) – in der Garderobe umschaltbar", "Wings in two styles: HD or Blockbench (blocky) – switch it in the wardrobe"); g("STIL: HD", "STYLE: HD"); g("STIL: BLOCKBENCH", "STYLE: BLOCKBENCH"); g("FARBE  –  GILT AUCH IM SPIEL", "COLOR  –  ALSO USED IN GAME"); g("OZEAN", "OCEAN"); g("LILA", "PURPLE"); g("EIS", "ICE"); g("GARDEROBE", "WARDROBE"); g("MODS", "MODS");
 		g("SERVER", "SERVERS"); g("NEUIGKEITEN", "NEWS"); g("HELFER", "HELPER");
 		g("SENDEN  ➤", "SEND  ➤"); g("Schreib deine Frage, z. B. „Wie baue ich ein Netherportal?“", "Type your question, e.g. “How do I build a Nether portal?”");
 		g("Frag mich alles zu Minecraft und zum Client: Drop-Raten, Truhen, Mobs, Handel, Rezepte …", "Ask me anything about Minecraft and the client: drop rates, chests, mobs, trades, recipes …"); g("OFFLINE · WIKI", "OFFLINE · WIKI");
 		g("Feste Antworten und Werte aus Minecraft 1.21.11, keine KI. Was fehlt, sucht er im Minecraft Wiki – nur dann werden Suchwörter gesendet.", "Fixed answers and values from Minecraft 1.21.11, no AI. The rest is looked up in the Minecraft Wiki – only then search words are sent.");
 		g("Bambus-Helfer: Hilfe-Chat zu Client und Minecraft – ohne Internet", "Bambus Helper: help chat about the client and Minecraft – no internet"); g("EINSTELLUNGEN", "SETTINGS");
-		g("NAVIGATION", "NAVIGATION"); g("Kein offizielles Minecraft-Produkt.", "Not an official Minecraft product.");
+		g("Kein offizielles Minecraft-Produkt.", "Not an official Minecraft product.");
 		g("Nicht von Mojang oder Microsoft genehmigt", "Not approved by or associated with");
 		g("oder mit ihnen verbunden.", "Mojang or Microsoft.");
 		g("MICROSOFT · ANMELDEN", "MICROSOFT · SIGN IN");
@@ -559,9 +555,8 @@ final class Sprache {
 		teil(" ist beschädigt: ", " is damaged: "); teil("Die Datei ", "The file ");
 
 		// ---------------------------------------------------------------- Module
-		g("Karte anklicken = an/aus. Gilt ab dem nächsten Spielstart · im Spiel: RECHTS-SHIFT.", "Click a card = on/off. Applies from the next game start · in game: RIGHT SHIFT.");
 		g("HUD-ANZEIGEN", "HUD DISPLAYS"); g("FUNKTIONEN", "FEATURES"); g("HUD AN", "HUD ON"); g("HUD AUS", "HUD OFF");
-		g("Info", "Info"); g("FPS, Koordinaten und CPS", "FPS, coordinates and CPS"); g("W A S D, Maus und Leertaste", "W A S D, mouse and space bar");
+		g("Info", "Info"); g("W A S D, Maus und Leertaste", "W A S D, mouse and space bar");
 		g("Serveradresse und Ping", "Server address and ping"); g("Zeigt Toggle Sprint / Sneak", "Shows toggle sprint / sneak");
 		g("Rüstungsanzeige", "Armor Display"); g("Rüstung mit Haltbarkeit", "Armor with durability"); g("Trank-Effekte", "Potion Effects");
 		g("Aktive Tränke mit Restzeit", "Active potions with time left"); g("Name, Leben und Abstand deines Ziels", "Name, health and distance of your target");
@@ -575,7 +570,6 @@ final class Sprache {
 		g("Restzeit von gezündetem TNT", "Time left on lit TNT"); g("Kompass-Balken", "Compass Bar"); g("Himmelsrichtungen gleiten vorbei", "Directions glide past");
 		g("Koordinaten", "Coordinates"); g("Mit Nether-Umrechnung und Kopier-Taste", "With Nether conversion and copy key"); g("Spielzeit", "Playtime");
 		g("Zeit seit dem Betreten, Ingame-Tag", "Time since joining, in-game day"); g("Ping-Verlauf", "Ping History");
-		g("Signalbalken und Ping der letzten Minute", "Signal bars and ping of the last minute");
 		g("Sprint-Taste 1× = dauerhaft", "Sprint key once = stays on"); g("Schleich-Taste 1× = dauerhaft", "Sneak key once = stays on");
 		g("Zoom mit Mausrad", "Zoom with Mouse Wheel"); g("C halten · Mausrad zoomt", "Hold C · mouse wheel zooms");
 		g("Linke Alt halten · umschauen", "Hold left Alt · look around"); g("Nicht auf jedem Server erlaubt", "Not allowed on every server");
@@ -589,9 +583,8 @@ final class Sprache {
 		g("Farbverlauf", "Gradient"); g("HUD-Kästen mit Farbverlauf", "HUD boxes with a color gradient");
 
 		// ---------------------------------------------------------------- Kosmetik
-		g("Deine Figur mit der Maus drehen. Cape, Flügel und Partikel sind nur für dich sichtbar.", "Rotate your figure with the mouse. Cape, wings and particles are only visible to you.");
 		g("CAPES", "CAPES"); g("FLÜGEL", "WINGS"); g("PARTIKEL", "PARTICLES"); g("HÜTE", "HATS"); g("KILL", "KILL"); g("PFEIL", "ARROW");
-		g("3D-VORSCHAU", "3D PREVIEW"); g("ZIEHEN = DREHEN", "DRAG = ROTATE"); g("VORNE", "FRONT"); g("HINTEN", "BACK"); g("⟳ DREHEN", "⟳ ROTATE");
+		g("3D-VORSCHAU", "3D PREVIEW"); g("ZIEHEN = DREHEN", "DRAG = ROTATE"); g("VORNE", "FRONT"); g("HINTEN", "BACK");
 		g("SKIN", "SKIN"); g("LADEN", "LOAD"); g("CAPE", "CAPE"); g("SPUR", "TRAIL"); g("HUT", "HAT"); g("EIGEN", "CUSTOM"); g("STUDIO", "STUDIO");
 		g("● AKTIV", "● ACTIVE"); g("WÄHLEN", "CHOOSE"); g("RECHTSKLICK: ✕", "RIGHT-CLICK: ✕"); g("ORDNER ÖFFNEN", "OPEN FOLDER");
 		// Garderobe
@@ -607,8 +600,7 @@ final class Sprache {
 		g("Hier liegen deine eigenen Umhänge und Flügel als PNG", "Your own capes and wings are stored here as PNG"); g("Eckig mit groben Pixeln – gilt auch im Spiel", "Blocky with chunky pixels – also used in game"); g("Weich und biegsam – gilt auch im Spiel", "Smooth and bendy – also used in game"); g("von", "of");
 		g("freigeschaltet", "unlocked");
 		g("Erstellen", "Create"); g("Kein Cape", "No Cape"); g("Kein Hut", "No Hat"); g("Keine", "None"); g("Keins", "None");
-		g("Skin wird geladen …", "Loading skin …"); g("Minecraft-Name eingeben und LADEN klicken", "Enter a Minecraft name and click LOAD");
-		g("Hier liegen deine eigenen Capes und Flügel als PNG", "Your own capes and wings are stored here as PNG");
+		g("Skin wird geladen …", "Loading skin …");
 		g("Zuletzt geladen", "Last loaded"); g("Standard-Skin", "Default skin"); g("Kein Konto gefunden – Namen eingeben", "No account found – enter a name");
 		g("Aus deinem Minecraft-Konto", "From your Minecraft account"); g("Geladen", "Loaded"); g("Fehler beim Laden", "Error while loading");
 		g("Dein Skin", "Your skin"); teil("Offline – ", "Offline – "); teil("Lade ", "Loading ");
@@ -638,12 +630,10 @@ final class Sprache {
 		teil("Bild nicht lesbar: ", "Image not readable: "); teil("Speichern fehlgeschlagen:", "Saving failed:");
 
 		// ---------------------------------------------------------------- Mods
-		g("FPS-Boost, Mods-Menü und eigene Mods · wird beim nächsten SPIELEN eingerichtet.", "FPS boost, mod menu and your own mods · set up the next time you PLAY.");
 		g("⚡ FPS-BOOST", "⚡ FPS BOOST"); g("An · bis zu doppelte FPS, weniger Ruckler", "On · up to double FPS, less stutter");
 		g("Aus · Klicken für mehr FPS", "Off · click for more FPS"); g("EMPFOHLEN", "RECOMMENDED"); g("MODRINTH DURCHSUCHEN", "SEARCH MODRINTH");
-		g("DEINE MODS", "YOUR MODS"); g("Noch keine. Suche oben oder füge eine .jar hinzu.", "None yet. Search above or add a .jar.");
-		g("Tippe z. B. „minimap“, „zoom“ oder „shader“.", "Type e.g. “minimap”, “zoom” or “shader”."); g("SUCHEN", "SEARCH"); g("+ MOD-DATEI", "+ MOD FILE");
-		g("Profile mit eigenen Mods · wird beim nächsten SPIELEN eingerichtet.", "Profiles with their own mods · set up the next time you PLAY.");
+		g("DEINE MODS", "YOUR MODS");
+		g("SUCHEN", "SEARCH"); g("+ MOD-DATEI", "+ MOD FILE");
 		g("PROFILE", "PROFILES"); g("KOPIE", "COPY"); g("LÖSCHEN", "DELETE");
 		g("INSTALLIERT", "INSTALLED"); g("ENTDECKEN", "DISCOVER"); g("SCHLÜSSEL", "API KEY"); g("DATEI", "FILE");
 		g("Profil umbenennen", "Rename profile"); g("Profil mit allen Mods kopieren", "Copy profile with all its mods"); g("Profil löschen", "Delete profile");
@@ -657,7 +647,6 @@ final class Sprache {
 		teil("Fabric-Mods für ", "Fabric mods for "); teil(" · „+“ fügt die Mod zu diesem Profil hinzu", " · “+” adds the mod to this profile");
 		g("SORTIEREN", "SORT"); g("ZULETZT", "RECENT"); g("NEUESTE", "NEWEST"); g("KACHELN", "TILES"); g("LISTE", "LIST");
 		g("+ NEUES PROFIL", "+ NEW PROFILE"); g("← PROFILE", "← PROFILES"); g("AKTIVIEREN", "ACTIVATE"); g("✓ AKTIV", "✓ ACTIVE");
-		g("Wähle ein Profil, um seine Mods einzustellen. Gespielt wird das aktive Profil.", "Pick a profile to set up its mods. You play with the active profile.");
 		g("● Aktives Profil – wird beim nächsten SPIELEN eingerichtet.", "● Active profile – set up the next time you PLAY.");
 		g("○ Nicht aktiv – mit AKTIVIEREN spielst du mit diesem Profil.", "○ Not active – click ACTIVATE to play with this profile.");
 		g("Öffnen und Mods einstellen", "Open and set up mods"); g("Mit diesem Profil spielen", "Play with this profile");
@@ -681,7 +670,6 @@ final class Sprache {
 		teil("“ löschen?", "” – delete?"); teil("Löschen fehlgeschlagen: ", "Deleting failed: ");
 
 		// ---------------------------------------------------------------- Server
-		g("Deine Lieblingsserver mit Live-Status. Im Spiel findest du sie unter Mehrspieler.", "Your favorite servers with live status. In game you'll find them under Multiplayer.");
 		g("Serveradresse, z. B. play.beispiel.de", "Server address, e.g. play.example.com"); g("+ HINZUFÜGEN", "+ ADD"); g("⟳ AKTUALISIEREN", "⟳ REFRESH");
 		g("Abfrage wie in der Mehrspieler-Liste: Es wird nur der öffentliche Status gelesen, ohne Anmeldung.", "Same check as the multiplayer list: only the public status is read, no sign-in.");
 		g("Frage Status ab …", "Checking status …"); g("Online", "Online"); g("Adresse nicht gefunden", "Address not found");
@@ -733,13 +721,6 @@ final class Sprache {
 		g("Suche nach Updates …", "Checking for updates …"); g("Updates", "Updates"); g("keine Verbindung", "no connection");
 		g("LAUNCHER AKTUALISIEREN", "UPDATE LAUNCHER"); g("ALLE DETAILS", "ALL DETAILS"); g("Wird geladen …", "Loading …");
 		g("● NEUE VERSION", "● NEW VERSION"); g("WAS IST NEU", "WHAT'S NEW"); g("… mehr unter „Alle Details“", "… more under “All details”");
-		g("Neue Funktionen im Spiel kommen automatisch. Für den neuen Launcher einmal hier klicken:", "New in-game features arrive automatically. Click here once for the new launcher:");
-		g("Neue Funktionen im Spiel kommen automatisch – du musst nichts weiter tun.", "New in-game features arrive automatically – you don't need to do anything.");
-		g("Die neue Version ist geöffnet: Bambus Launcher in „Programme“ ziehen und ersetzen.", "The new version is open: drag Bambus Launcher into “Applications” and replace it.");
-		g("Es gibt noch kein veröffentlichtes Update.", "No update has been published yet.");
-		g("Für diesen Launcher ist keine Update-Quelle eingetragen.", "No update source is set for this launcher.");
-		g("Die heruntergeladene Datei ist beschädigt (Prüfsumme stimmt nicht). Bitte später noch mal versuchen.", "The downloaded file is damaged (checksum mismatch). Please try again later.");
-		g("Die heruntergeladene Datei ist keine gültige Mod.", "The downloaded file is not a valid mod.");
 		teil("Du hast schon die neueste Version (", "You already have the newest version ("); teil("Du hast die neueste Version (", "You have the newest version (");
 		teil("Client-Update ", "Client update "); teil(" ist geladen – kommt beim nächsten SPIELEN automatisch rein.", " is downloaded – it's installed automatically the next time you PLAY.");
 		teil(" ist da.", " is here."); teil("Update-Suche: ", "Update check: "); teil("Du hast ", "You have "); teil(" wird geladen …", " is downloading …");

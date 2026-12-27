@@ -153,7 +153,6 @@ final class Spielwissen {
 
 	static boolean geladen() { return !DINGE.isEmpty(); }
 
-	static int anzahl() { return DINGE.size(); }
 
 	private static Ding ding(char art, String id) { return DINGE.get(art + "/" + id); }
 

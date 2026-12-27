@@ -99,11 +99,6 @@ final class SeiteQuests extends JPanel {
 		}
 	}
 
-	/** Farbe der Blätter in dieser Jahreszeit. */
-	static Color blattFarbe() {
-		return new Color(de.bambus.quests.Quests.blattFarbe(java.time.LocalDate.now().getMonthValue()));
-	}
-
 	// ============================================================ Inhalt zum Scrollen
 
 	private final class Inhalt extends JPanel {

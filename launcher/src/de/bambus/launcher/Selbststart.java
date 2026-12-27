@@ -80,9 +80,6 @@ final class Selbststart {
 		}
 	}
 
-	/** Läuft gerade eine geladene Version statt der installierten? */
-	static boolean laeuftGeladen() { return System.getProperty(AKTIV) != null; }
-
 	private static void verwerfen(Path jar, Path versuch) {
 		try {
 			Files.move(jar, jar.resolveSibling(jar.getFileName() + ".kaputt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);

@@ -104,10 +104,6 @@ public final class Sprache {
 		return c;
 	}
 
-	public static net.minecraft.network.chat.FormattedText t(net.minecraft.network.chat.FormattedText c) {
-		return c;
-	}
-
 	// ------------------------------------------------------------------ Übersetzen
 
 	private static String uebersetze(String s) {

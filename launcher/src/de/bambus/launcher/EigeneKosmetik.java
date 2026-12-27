@@ -28,14 +28,12 @@ final class EigeneKosmetik {
 	static final class Eintrag {
 		final String id, name, farbe;   // farbe als Hex ohne #
 		final BufferedImage bild;
-		final Path datei;
 
-		Eintrag(String id, String name, String farbe, BufferedImage bild, Path datei) {
+		Eintrag(String id, String name, String farbe, BufferedImage bild) {
 			this.id = id;
 			this.name = name;
 			this.farbe = farbe;
 			this.bild = bild;
-			this.datei = datei;
 		}
 	}
 
@@ -90,21 +88,12 @@ final class EigeneKosmetik {
 						}
 					}
 				}
-				l.add(new Eintrag(PRAEFIX + stamm, name, farbe, bild, png));
+				l.add(new Eintrag(PRAEFIX + stamm, name, farbe, bild));
 			} catch (Exception e) {
 				System.err.println("[Bambus] Eigene Kosmetik nicht lesbar: " + png + " – " + e);
 			}
 		}
 		return l;
-	}
-
-	Eintrag finde(String art, String id) {
-		for (Eintrag e : liste(art)) {
-			if (e.id.equals(id)) {
-				return e;
-			}
-		}
-		return null;
 	}
 
 	/** Speichert eine neue Kosmetik und gibt ihre Kennung ("eigen:…") zurück. */

@@ -19,18 +19,16 @@ public final class Rezepte {
 		public final int anzahl;
 		public final String[] felder;      // 9 Felder (Id oder ""), Zeile für Zeile
 		public final boolean formlos;      // Form egal (shapeless)
-		public final String gruppe;        // z. B. "Holz", "Werkzeug"
 		String hinweisDe = "", hinweisEn = "";
 		final List<String> worte = new ArrayList<>();
 
-		Rezept(String id, String de, String en, int anzahl, String[] felder, boolean formlos, String gruppe) {
+		Rezept(String id, String de, String en, int anzahl, String[] felder, boolean formlos) {
 			this.id = id;
 			this.de = de;
 			this.en = en;
 			this.anzahl = anzahl;
 			this.felder = felder;
 			this.formlos = formlos;
-			this.gruppe = gruppe;
 		}
 
 		Rezept hinweis(String de, String en) {
@@ -64,8 +62,6 @@ public final class Rezepte {
 	/** Gruppen ("#planks") → Gegenstand, der als Bild gezeigt wird. */
 	private static final Map<String, String> ANZEIGE = new HashMap<>();
 
-	private static String gruppe = "";
-
 	private Rezepte() {}
 
 	// ================================================================ Abfragen
@@ -81,7 +77,7 @@ public final class Rezepte {
 	/** Kurzer Name für ein Rezept-Feld im Launcher (höchstens etwa 8 Zeichen). */
 	public static String kurz(String id, boolean en) {
 		Object[] d = DINGE.get(id);
-		if (d != null && d[2] != null) return (String) (en ? d[3] : d[2]);
+		if (d != null) return (String) (en ? d[3] : d[2]);
 		String n = name(id, en);
 		return n.length() <= 9 ? n : n.substring(0, 8) + ".";
 	}
@@ -89,8 +85,7 @@ public final class Rezepte {
 	/** Farbe des Felds im Launcher (RGB). */
 	public static int farbe(String id) {
 		Object[] d = DINGE.get(id);
-		if (d != null && d[4] != null) return (Integer) d[4];
-		return 0x8A9BB0;
+		return d != null ? (Integer) d[4] : 0x8A9BB0;
 	}
 
 	/** Minecraft-Id, deren Bild gezeigt wird (Gruppen → ein Beispiel). */
@@ -103,10 +98,6 @@ public final class Rezepte {
 
 	private static void ding(String id, String de, String en, String kurzDe, String kurzEn, int farbe) {
 		DINGE.put(id, new Object[]{de, en, kurzDe, kurzEn, farbe});
-	}
-
-	private static void ding(String id, String de, String en, int farbe) {
-		DINGE.put(id, new Object[]{de, en, null, null, farbe});
 	}
 
 	/** Rezept mit Form: Zeilen mit „|“ getrennt, Schlüssel z. B. "P=#planks,S=stick". */
@@ -128,7 +119,7 @@ public final class Rezepte {
 				if (c != ' ') felder[zi * 3 + si + links] = k.get(c);
 			}
 		}
-		Rezept x = new Rezept(id, de, en, anzahl, felder, false, gruppe);
+		Rezept x = new Rezept(id, de, en, anzahl, felder, false);
 		ALLE.add(x);
 		return x;
 	}
@@ -146,7 +137,7 @@ public final class Rezepte {
 			}
 			for (int m = 0; m < mal && i < 9; m++) felder[i++] = z;
 		}
-		Rezept x = new Rezept(id, de, en, anzahl, felder, true, gruppe);
+		Rezept x = new Rezept(id, de, en, anzahl, felder, true);
 		ALLE.add(x);
 		return x;
 	}
@@ -260,7 +251,6 @@ public final class Rezepte {
 		for (Object[] g : grund) ding((String) g[0], (String) g[1], (String) g[2], (String) g[3], (String) g[4], (Integer) g[5]);
 
 		// ---------------------------------------------------------- Grundlagen
-		gruppe = "Grundlagen";
 		r("stick", "Stock", "Stick", 4, "P|P", "P=#planks").worte("stoecke", "stab", "staebe");
 		r("crafting_table", "Werkbank", "Crafting Table", 1, "PP|PP", "P=#planks").worte("werktisch", "crafting table", "craftingtable");
 		r("chest", "Truhe", "Chest", 1, "PPP|P P|PPP", "P=#planks").worte("kiste");
@@ -315,7 +305,6 @@ public final class Rezepte {
 		s("packed_mud", "Fester Schlamm", "Packed Mud", 1, "mud wheat");
 
 		// ---------------------------------------------------------- Werkzeuge, Waffen, Rüstung
-		gruppe = "Werkzeug";
 		Object[][] stoffe = {   // {Material, Wortanfang de, en, Id-Anfang}
 				{"#planks", "Holz", "Wooden", "wooden"},
 				{"#stone_crafting", "Stein", "Stone", "stone"},
@@ -370,7 +359,6 @@ public final class Rezepte {
 		r("copper_torch", "Kupferfackel", "Copper Torch", 4, "N|C|S", "N=copper_nugget,C=#coals,S=stick");
 
 		// ---------------------------------------------------------- Arbeitsblöcke
-		gruppe = "Arbeitsblock";
 		r("enchanting_table", "Zaubertisch", "Enchanting Table", 1, " B |DOD|OOO", "B=book,D=diamond,O=obsidian")
 				.worte("verzauberungstisch", "enchantment table");
 		r("anvil", "Amboss", "Anvil", 1, "BBB| I |III", "B=iron_block,I=iron_ingot").hinweis("Damit reparierst und benennst du Sachen.", "Use it to repair and rename items.");
@@ -402,7 +390,6 @@ public final class Rezepte {
 		s("netherite_ingot", "Netheritbarren", "Netherite Ingot", 1, "4*netherite_scrap 4*gold_ingot").worte("netherit", "netherite");
 
 		// ---------------------------------------------------------- Redstone und Schienen
-		gruppe = "Redstone";
 		r("redstone_torch", "Redstone-Fackel", "Redstone Torch", 1, "R|S", "R=redstone,S=stick");
 		r("repeater", "Redstone-Verstärker", "Redstone Repeater", 1, "TRT|SSS", "T=redstone_torch,R=redstone,S=stone").worte("verstaerker", "repeater");
 		r("comparator", "Redstone-Komparator", "Redstone Comparator", 1, " T |TQT|SSS", "T=redstone_torch,Q=quartz,S=stone").worte("komparator", "vergleicher");
@@ -439,7 +426,6 @@ public final class Rezepte {
 		s("tnt_minecart", "TNT-Lore", "Minecart with TNT", 1, "tnt minecart");
 
 		// ---------------------------------------------------------- Essen
-		gruppe = "Essen";
 		r("bread", "Brot", "Bread", 1, "WWW", "W=wheat");
 		r("cake", "Kuchen", "Cake", 1, "MMM|SES|WWW", "M=milk_bucket,S=sugar,E=egg,W=wheat").worte("torte");
 		r("cookie", "Keks", "Cookie", 8, "WCW", "W=wheat,C=cocoa_beans").worte("kekse");
@@ -460,7 +446,6 @@ public final class Rezepte {
 				.hinweis("Mit 2 oder 3 Schwarzpulver fliegt sie weiter – gut für Elytra.", "With 2 or 3 gunpowder it flies further – good for elytra.");
 
 		// ---------------------------------------------------------- Rohstoff-Blöcke (9 → 1 und zurück)
-		gruppe = "Rohstoffblock";
 		Object[][] bloecke = {   // {Block, Name de, en, Teil, Teil de, en, Anzahl}
 				{"iron_block", "Eisenblock", "Block of Iron", "iron_ingot", 9},
 				{"gold_block", "Goldblock", "Block of Gold", "gold_ingot", 9},
@@ -492,7 +477,6 @@ public final class Rezepte {
 		s("copper_nugget", "Kupferklumpen", "Copper Nugget", 9, "copper_ingot").worte("kupfernugget");
 
 		// ---------------------------------------------------------- Holz (12 Holzarten)
-		gruppe = "Holz";
 		Object[][] holz = {   // {Id, Wortanfang de, Wortstamm für Suche, en, Kurz, Farbe, Stamm-Id, entrindet, Boot?, Holz-Block de}
 				{"oak", "Eichenholz", "eichen", "Oak", "Eiche", 0xB8894F, "oak_log", "stripped_oak_log", true, "Eichenholz"},
 				{"spruce", "Fichtenholz", "fichten", "Spruce", "Fichte", 0x7A5A34, "spruce_log", "stripped_spruce_log", true, "Fichtenholz"},
@@ -551,7 +535,6 @@ public final class Rezepte {
 		}
 
 		// ---------------------------------------------------------- Farben (16)
-		gruppe = "Farbe";
 		Object[][] farben = {   // {Id, Adjektiv de, en, Farbe}
 				{"white", "Weiß", "White", 0xF2F2F2}, {"orange", "Orange", "Orange", 0xF07A1A},
 				{"magenta", "Magenta", "Magenta", 0xC24AC0}, {"light_blue", "Hellblau", "Light Blue", 0x3AAFDA},
@@ -631,7 +614,6 @@ public final class Rezepte {
 		}
 
 		// ---------------------------------------------------------- Stein und Ziegel
-		gruppe = "Stein";
 		Object[][] sorten = {   // {Basis-Id, Name de, en, Treppe/Stufe/Mauer-Id-Anfang, Treppe?, Stufe?, Mauer?}
 				{"cobblestone", "Bruchstein", "Cobblestone", "cobblestone", true, true, true},
 				{"stone", "Stein", "Stone", "stone", true, true, false},

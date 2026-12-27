@@ -40,10 +40,6 @@ public final class Emotes {
 		return (float) Math.sin(t * hz * 2 * Math.PI);
 	}
 
-	private static float cos(float t, float hz) {
-		return (float) Math.cos(t * hz * 2 * Math.PI);
-	}
-
 	/** 0 → 1 → 0 im Takt (für Hüpfer). */
 	private static float hops(float t, float hz) {
 		return Math.abs(sin(t, hz));
@@ -524,10 +520,6 @@ public final class Emotes {
 	/** Vorschau in Menüs (Emote-Menü, Rad): tanzt nur das Modell im Menü. */
 	private static Emote vorschau;
 	private static long vorschauSeit;
-
-	public static Emote aktiv() {
-		return aktiv;
-	}
 
 	public static void setzeVorschau(Emote e) {
 		if (e != vorschau) {

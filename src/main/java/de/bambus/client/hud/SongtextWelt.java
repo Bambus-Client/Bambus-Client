@@ -60,10 +60,6 @@ public final class SongtextWelt {
 
 	/** Bildschirm-Lage eines Wortes: Mitte, halbe Breite/Höhe (in GUI-Pixeln). */
 	private record Kasten(float x, float y, float hb, float hh) {
-		boolean ueberlappt(Kasten k) {
-			return Math.abs(x - k.x) < hb + k.hb && Math.abs(y - k.y) < hh + k.hh;
-		}
-
 		float ueberlappung(Kasten k) {
 			float dx = hb + k.hb - Math.abs(x - k.x), dy = hh + k.hh - Math.abs(y - k.y);
 			return dx > 0 && dy > 0 ? dx * dy : 0;

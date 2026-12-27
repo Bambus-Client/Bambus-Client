@@ -23,10 +23,6 @@ public enum MenüStil {
 	/** Stil, mit dem gerade gezeichnet wird (wird pro Bild von {@link #anwenden()} gesetzt). */
 	private static MenüStil aktiv = BAMBUS;
 
-	public static MenüStil aktiv() {
-		return aktiv;
-	}
-
 	public static boolean bambus() {
 		return aktiv == BAMBUS;
 	}

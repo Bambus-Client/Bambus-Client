@@ -177,10 +177,6 @@ public class BambusConfig {
 	public int fadenkreuzZiel = 3;                // Farbe am Gegner: 0 = aus, sonst Farbe + 1
 	public int fadenkreuzLadung = 1;              // Angriffs-Abklingzeit: 0 = aus, 1 = Balken, 2 = Ring
 
-	public ModulPos modul(String id, int stdX, int stdY) {
-		return modul(id, stdX, stdY, true);
-	}
-
 	/** Neue Module können standardmäßig aus sein, damit das HUD nicht überladen wirkt. */
 	public ModulPos modul(String id, int stdX, int stdY, boolean stdAn) {
 		return module.computeIfAbsent(id, k -> {

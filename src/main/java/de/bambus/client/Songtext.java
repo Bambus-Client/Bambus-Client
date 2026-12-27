@@ -37,10 +37,6 @@ public final class Songtext {
 	private static volatile List<Zeile> zeilen = Collections.emptyList();
 	private static volatile String fuer = "";
 
-	public static List<Zeile> zeilen() {
-		return zeilen;
-	}
-
 	public static boolean vorhanden() {
 		return !zeilen.isEmpty();
 	}

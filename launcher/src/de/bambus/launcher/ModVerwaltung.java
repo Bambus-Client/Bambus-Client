@@ -349,11 +349,6 @@ final class ModVerwaltung {
 	}
 
 	/** Neues Profil; kopieVon = Id eines Profils, dessen Mods übernommen werden (oder null für ein frisches). */
-	String neuesProfil(String name, String kopieVon) {
-		return neuesProfil(name, kopieVon, Installer.MC_VERSION);
-	}
-
-	/** Neues Profil mit eigener Minecraft-Version. */
 	String neuesProfil(String name, String kopieVon, String version) {
 		Map<String, Object> profile = alleProfile();
 		String id;
@@ -708,8 +703,17 @@ final class ModVerwaltung {
 	/** Mod-Datei, die Bambus zuletzt für diese Mod geladen hat – null, solange noch keine da ist. */
 	Path dateiVon(String slug) {
 		Object name = installiertMap(versionOffen()).get(slug);
-		Path datei = name instanceof String ? installer.modsOrdner.resolve((String) name) : null;
-		return datei != null && Files.isRegularFile(datei) ? datei : null;
+		return name instanceof String ? vorhandene((String) name) : null;
+	}
+
+	/** Mod-Datei mit diesem Namen – null, wenn sie nicht im Mods-Ordner liegt. */
+	private Path vorhandene(String name) {
+		try {
+			Path datei = installer.modDatei(name);
+			return Files.isRegularFile(datei) ? datei : null;
+		} catch (IOException e) {
+			return null;
+		}
 	}
 
 	// ================================================================ Eigene .jar-Dateien
@@ -1015,16 +1019,16 @@ final class ModVerwaltung {
 		}
 		String name = str(datei.get("fileName"), "curseforge-" + nummer + ".jar");
 		String adresse = str(datei.get("downloadUrl"), "");
-		Path ziel = installer.modsOrdner.resolve(name);
-		if (!Files.isRegularFile(ziel)) {
+		if (!Files.isRegularFile(installer.modDatei(name))) {
 			if (adresse.isEmpty()) {
 				// Der Autor erlaubt keine Downloads durch andere Launcher
 				hinweise.add(titel + ": nur direkt bei curseforge.com ladbar – dort laden und mit „+ MOD-DATEI“ hinzufügen");
 				return null;
 			}
-			Path tmp = installer.modsOrdner.resolve(name + ".download");
-			Files.write(tmp, Installer.lade(adresse));
-			Files.move(tmp, ziel, StandardCopyOption.REPLACE_EXISTING);
+			byte[] jar = Installer.lade(adresse);
+			String soll = curseforgeSha1(datei);
+			if (soll != null && !soll.equalsIgnoreCase(DirektStart.sha1(jar))) throw new IOException("Download beschädigt: " + name);
+			installer.legeMod(name, jar);
 		}
 		List<Object> abh = Json.liste(datei.get("dependencies"));
 		if (abh != null) {
@@ -1038,6 +1042,17 @@ final class ModVerwaltung {
 			}
 		}
 		return name;
+	}
+
+	/** SHA-1 aus den Angaben von CurseForge (dort Verfahren 1) – null, wenn keine dabeisteht. */
+	private static String curseforgeSha1(Map<String, Object> datei) {
+		List<Object> hashes = Json.liste(datei.get("hashes"));
+		if (hashes == null) return null;
+		for (Object o : hashes) {
+			Map<String, Object> h = Json.objekt(o);
+			if (h != null && zahl(h.get("algo")) == 1) return str(h.get("value"), null);
+		}
+		return null;
 	}
 
 	/** Anzeigename einer gewählten Mod (für Hinweise). */
@@ -1166,8 +1181,7 @@ final class ModVerwaltung {
 				String slug = projekt;
 				Map<String, Object> datei = ModrinthNetz.primaerDatei(version);
 				String name = str(datei.get("filename"), projekt + ".jar");
-				Path ziel = installer.modsOrdner.resolve(name);
-				if (!vollstaendig(ziel, datei)) lege(name, ladeDatei(datei));
+				if (!vollstaendig(installer.modDatei(name), datei)) installer.legeMod(name, ladeDatei(datei));
 				neu.put(slug, name);
 				for (String id : benoetigt(version)) {
 					warteschlange.add(id);
@@ -1190,7 +1204,7 @@ final class ModVerwaltung {
 				String k = e.getKey();
 				if (neu.containsKey(k) || !(e.getValue() instanceof String) || neu.containsValue(e.getValue())) continue;
 				if (imAktivenProfil(k) && !istAn(aktiv, k)) continue;   // absichtlich abgeschaltet
-				if (Files.isRegularFile(installer.modsOrdner.resolve((String) e.getValue()))) neu.put(k, (String) e.getValue());
+				if (vorhandene((String) e.getValue()) != null) neu.put(k, (String) e.getValue());
 			}
 		}
 		// Was Bambus früher installiert hat und jetzt nicht mehr gebraucht wird: löschen
@@ -1198,7 +1212,7 @@ final class ModVerwaltung {
 			Object alt = e.getValue();
 			if (alt instanceof String && !neu.containsValue(alt)) {
 				try {
-					Files.deleteIfExists(installer.modsOrdner.resolve((String) alt));
+					Files.deleteIfExists(installer.modDatei((String) alt));
 				} catch (IOException ignoriert) {
 					// nächster Start versucht es erneut
 				}
@@ -1248,13 +1262,6 @@ final class ModVerwaltung {
 		return da != null ? da : ModrinthNetz.lade(datei);
 	}
 
-	/** Erst vollständig schreiben, dann einsetzen – so liegt nie eine halbe .jar im Mods-Ordner. */
-	private void lege(String name, byte[] jar) throws IOException {
-		Path tmp = installer.modsOrdner.resolve(name + ".download");
-		Files.write(tmp, jar);
-		Files.move(tmp, installer.modsOrdner.resolve(name), StandardCopyOption.REPLACE_EXISTING);
-	}
-
 	/**
 	 * Im Spiel (Mod-Browser) abgeschaltete Mods, die Bambus verwaltet, auch im aktiven Profil abschalten – sonst
 	 * würde sie das Einrichten wieder herunterladen. Das Spiel hat sie in „.jar.disabled“ umbenannt; die Datei
@@ -1272,7 +1279,7 @@ final class ModVerwaltung {
 					String schluessel = schluesselFuerDatei((String) n);
 					if (schluessel == null) continue;
 					if (imAktivenProfil(schluessel)) schalteAusImAktiven(schluessel);
-					Files.deleteIfExists(installer.modsOrdner.resolve(n + ".disabled"));
+					Files.deleteIfExists(installer.modDatei(n + ".disabled"));
 				}
 			}
 			Files.deleteIfExists(wunsch);
@@ -1531,7 +1538,7 @@ final class ModVerwaltung {
 					speichern();
 					vorrat.put(str(d.get("url"), ""), jar);
 				} else {
-					lege(name, jar);
+					installer.legeMod(name, jar);
 					Files.move(datei, datei.resolveSibling(jetzt + ".disabled"), StandardCopyOption.REPLACE_EXISTING);
 				}
 				return nummer;

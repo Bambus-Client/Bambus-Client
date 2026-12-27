@@ -23,7 +23,6 @@ public final class HelferWissen {
 		public String rezeptDe, rezeptEn;
 		public String ergebnis;          // Minecraft-Id des Ergebnisses
 		public int anzahl = 1;           // so viele Stück entstehen
-		public Rezepte.Rezept quelle;
 		public Tabelle tabelleDe, tabelleEn;
 		public final List<String[]> aktionen = new ArrayList<>();   // {Text de, Text en, Ziel}: Launcher-Seite, FRAGE oder Internetadresse
 
@@ -35,7 +34,6 @@ public final class HelferWissen {
 		}
 
 		Eintrag rezept(Rezepte.Rezept r) {
-			this.quelle = r;
 			this.rezeptDe = r.de;
 			this.rezeptEn = r.en;
 			this.rezept = r.felder;
