@@ -22,6 +22,7 @@ final class SeiteNeu extends JPanel {
 			{"3.4", "Serverauswahl, Einstellungs-Code & mehrere Versionen", "00E5FF", "server",
 					"Launcher im neuen Look: Leiste oben, großes Startbild und deine Profile als Kacheln",
 					"Launcher-Fenster an Rändern und Ecken größer ziehen, Vollbild ohne schwarze Ränder",
+					"Bambus Turbo im Spiel: mehr FPS bei schwacher Grafikkarte – zusätzlich zu Sodium",
 					"SPIELEN startet schneller, und fehlende Bibliotheken von Mods installiert der Autofix von selbst",
 					"Bambus-Helfer: alle Drop-Raten, Truhen, Mobs, Tränke und Händler als Tabelle, der Rest aus dem Minecraft Wiki",
 					"Style Manager: 9 fertige Styles oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern",

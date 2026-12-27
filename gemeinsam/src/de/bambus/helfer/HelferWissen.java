@@ -365,9 +365,9 @@ public final class HelferWissen {
 		e("modul,module,anschalten,ausschalten,aktivieren,modules,turn on,enable",
 				"Module schaltest du im Spiel an und aus: RECHTS-SHIFT → MOD-MENÜ, ein Klick auf die Karte genügt. Mit H blendest du das ganze HUD aus und ein.",
 				"You turn modules on and off in game: RIGHT SHIFT → MOD MENU, just click the card. Press H to hide or show the whole HUD.");
-		e("fps,ruckelt,ruckeln,lag,laggt,langsam,fps boost,performance,stutter,slow,more fps,mehr fps,fps erhoehen",
-				"Mehr FPS: 1) Auf der Seite MODS den FPS-BOOST einschalten (Sodium, Lithium & Co. – oft doppelt so viele FPS). 2) Im Spiel die Sichtweite auf 8–12 Chunks stellen. 3) Bei sehr langsamen PCs den Low-End-Modus einschalten. 4) Andere Programme schließen.",
-				"More FPS: 1) Turn on FPS BOOST on the MODS page (Sodium, Lithium & more – often double the FPS). 2) Set render distance to 8–12 chunks in game. 3) On very slow PCs turn on low-end mode. 4) Close other programs.")
+		e("fps,turbo,bambus turbo,ruckelt,ruckeln,lag,laggt,langsam,fps boost,performance,stutter,slow,more fps,mehr fps,fps erhoehen",
+				"Mehr FPS: 1) Auf der Seite MODS den FPS-BOOST einschalten (Sodium, Lithium & Co. – oft doppelt so viele FPS). 2) Im Spiel die Sichtweite auf 8–12 Chunks stellen. 3) Im Mod-Menü unter Module → Extras Bambus Turbo einschalten – hilft, wenn die Grafikkarte bremst. 4) Bei sehr langsamen PCs den Low-End-Modus einschalten. 5) Andere Programme schließen.",
+				"More FPS: 1) Turn on FPS BOOST on the MODS page (Sodium, Lithium & more – often double the FPS). 2) Set render distance to 8–12 chunks in game. 3) Turn on Bambus Turbo in the mod menu under Modules → Extras – it helps when the graphics card is the limit. 4) On very slow PCs turn on low-end mode. 5) Close other programs.")
 				.aktion("MODS öffnen", "Open MODS", "mods");
 		e("ram,arbeitsspeicher,speicher,memory,wie viel gb,how much ram",
 				"Für die meisten Computer reichen 4–6 GB. Wähle nie mehr als die Hälfte deines echten Arbeitsspeichers, sonst wird der Computer langsamer. Einstellen kannst du das unter EINSTELLUNGEN.",

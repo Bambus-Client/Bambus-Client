@@ -116,6 +116,11 @@ public class BambusConfig {
 	public boolean trefferPartikel = true;
 	public boolean lowEnd = false;
 	public int[] lowEndAlt = null; // gemerkte Grafikwerte vor dem Low-End-Modus
+	/** Bambus Turbo: Welt kleiner zeichnen und scharf hochrechnen. */
+	public boolean turbo = false;
+	public boolean turboAuto = true; // Auflösung passend zu den Ziel-FPS, sonst fest
+	public int turboZiel = 0;        // Auswahl in Turbo.ZIELE, 0 = so viele wie der Bildschirm zeigt
+	public int turboMin = 60, turboFest = 75; // Prozent
 
 	// Kosmetik ("aus" = nichts ausgewählt)
 	// ===== Quests und Blätter (der Launcher rechnet damit, siehe Fortschritt.java) =====

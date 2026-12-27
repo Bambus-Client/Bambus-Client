@@ -578,6 +578,7 @@ final class Sprache {
 		g("Linke Alt halten · umschauen", "Hold left Alt · look around"); g("Nicht auf jedem Server erlaubt", "Not allowed on every server");
 		g("Alles hell, auch in Höhlen", "Everything bright, even in caves"); g("Fadenkreuz", "Crosshair"); g("Eigene Form & Farbe", "Your own shape & color");
 		g("Treffer-Partikel", "Hit Particles"); g("Extra Funken beim Treffen", "Extra sparks when hitting"); g("Low-End-Modus", "Low-End Mode");
+		g("Bambus Turbo im Spiel: mehr FPS bei schwacher Grafikkarte – zusätzlich zu Sodium", "Bambus Turbo in game: more FPS with a weak graphics card – on top of Sodium");
 		g("Sparsame Grafik für langsame PCs", "Lightweight graphics for slow PCs"); g("Gegner-Leben als Zahl", "Enemy Health as Number");
 		g("Genaue ❤ im Target-HUD", "Exact ❤ in the Target HUD"); g("Screenshot bei jedem Spieler-Kill", "Screenshot on every player kill");
 		g("Farbverlauf", "Gradient"); g("HUD-Kästen mit Farbverlauf", "HUD boxes with a color gradient");

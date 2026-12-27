@@ -85,7 +85,7 @@ Discord-Status, empfohlene Server). „HUD BEARBEITEN“ öffnet den Editor zum 
 - **HUD:** FPS, Ping, Koordinaten, Richtung, Biom, Tempo, Uhr, Arbeitsspeicher, Server-Info;
   Scoreboard/Bossbar ein-aus und Größe, Tabliste und Chat in der Größe
 - **Visuals:** eigene Tageszeit und eigenes Wetter (nur bei dir), Treffer-Partikel, Zoom, Freelook, Fullbright
-- **Leistung:** FPS-Boost (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, Dynamic FPS) und Low-End-Modus
+- **Leistung:** FPS-Boost (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, Dynamic FPS), Bambus Turbo (zeichnet die Welt kleiner und rechnet sie scharf hoch, passend zu den Ziel-FPS) und Low-End-Modus
 - **Oberfläche:** 7 Farbthemen inkl. RGB, Farbverläufe, Menü-Animation, 3 Einstellungs-Profile, Import/Export über die
   Zwischenablage, Tastenbelegung
 - **Extras:** Spieler-Statistik über alle Sitzungen, Freundesliste (Freunde im Target-HUD markiert), Screenshot-Manager,
