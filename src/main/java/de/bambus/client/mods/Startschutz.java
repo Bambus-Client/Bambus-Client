@@ -31,6 +31,7 @@ public final class Startschutz implements PreLaunchEntrypoint {
 	private static final int SUCHE_S = 25;
 
 	private static final Pattern[] VERURSACHER = {
+			Pattern.compile("\\bnet\\.(vulkanmod)\\.vulkan\\.VRenderSystem\\.initRenderer\\b"),
 			Pattern.compile("Could not execute entrypoint stage '[^']+' due to errors, provided by '([^']+)'"),
 			Pattern.compile("Mixin apply for mod (\\S+) failed"),
 			Pattern.compile("\\.mixins?\\.json:\\S+ from mod (\\S+)"),

@@ -1635,6 +1635,7 @@ Turbo für Mobs => Turbo for Mobs
 Mehr FPS bei vielen Mobs, Spielern und Items => More FPS with many mobs, players and items
 Geht auf diesem PC leider nicht => Not available on this PC
 Pause – ein Shaderpack ist an => Paused – a shader pack is on
+Pause – VulkanMod ist an => Paused – VulkanMod is on
 Volle Auflösung – der Prozessor bremst => Full resolution – the CPU is the limit
 Welt gerade mit # % => World currently at # %
 Auflösung => Resolution

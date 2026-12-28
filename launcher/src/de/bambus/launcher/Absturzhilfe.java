@@ -50,6 +50,9 @@ final class Absturzhilfe {
 			{"no space left on device", "Die Festplatte ist voll",
 					"Auf dem Computer war kein Platz mehr, um Dateien zu schreiben.",
 					"Platz schaffen und noch einmal starten."},
+			{"vrendersystem.initrenderer", "Vulkan geht auf diesem PC nicht",
+					"Die Grafikkarte oder ihr Treiber kann kein Vulkan 1.2.",
+					"Grafiktreiber aktualisieren – oder unter PROFILE das Profil öffnen und VULKAN ausschalten."},
 			{"incompatible mod set", "Eine Mod passt nicht zur Minecraft-Version",
 					"Mindestens eine Mod im Profil ist für eine andere Minecraft-Version gebaut.",
 					"Unter PROFILE schauen, welche Version das Profil spielt, und die Mods passend dazu wählen. Der Bericht nennt die Mod meist beim Namen."},
@@ -285,6 +288,7 @@ final class Absturzhilfe {
 	}
 
 	private static final Pattern VERDAECHTIG = Pattern.compile("Suspected Mods?:\\s*([^\\r\\n]+)");
+	private static final Pattern VULKAN = Pattern.compile("\\bnet\\.(vulkanmod)\\.vulkan\\.VRenderSystem\\.initRenderer\\b");
 	private static final Pattern MIXIN_MOD = Pattern.compile("(?i)mixin apply for mod (\\S+) failed");
 	private static final Pattern EINSTIEG = Pattern.compile("(?i)provided by '([^']+)'");
 
@@ -294,7 +298,13 @@ final class Absturzhilfe {
 	}
 
 	private static void verdaechtige(Befund b, String text) {
-		Matcher m = VERDAECHTIG.matcher(text);
+		Matcher m = VULKAN.matcher(text);
+		if (m.find()) {
+			b.modId = m.group(1);
+			b.modName = "VulkanMod";
+			return;
+		}
+		m = VERDAECHTIG.matcher(text);
 		if (m.find()) {
 			Matcher id = Pattern.compile("([^,()]+?)\\s*\\(([^)]+)\\)").matcher(m.group(1));
 			while (id.find()) {

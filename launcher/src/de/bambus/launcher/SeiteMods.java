@@ -22,15 +22,18 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 final class SeiteMods extends JPanel {
 
 	private static final int X = BambusLauncher.SEITE_X, VB = BambusLauncher.SEITE_B;
-	private static final int HB = (VB - 16) / 2, RX = X + HB + 16;
+	private static final int HB = (VB - 16) / 2, RX = X + HB + 16, KB = 330, KNB = VB - 2 * KB - 2 * 14;
 
 	private final BambusLauncher l;
 	private final ModVerwaltung mods;
-	private final BoostKarte boost;
+	private final SchalterKarte boost, vulkan;
+	private final NeonUI.UmrissKnopf hinzu;
 	private final JPanel profilListe = liste();
 	private final ModListe installiert;
 	private final ModSuche entdecken;
@@ -87,14 +90,17 @@ final class SeiteMods extends JPanel {
 		knopf("KOPIE", NeonUI.GRAU, kx + 300, 104, 92, 32, this::profilKopieren).setToolTipText("Profil mit allen Mods kopieren");
 		knopf("LÖSCHEN", NeonUI.PINK, kx + 400, 104, 92, 32, this::profilLoeschen).setToolTipText("Profil löschen");
 
-		boost = new BoostKarte();
-		boost.setBounds(X, 154, HB, 58);
-		teil(boost);
-		NeonUI.UmrissKnopf hinzu = knopf("+  MODS HINZUFÜGEN", NeonUI.NEON, RX, 154, HB, 58, this::zeigeEntdecken);
+		boost = teil(new SchalterKarte("⚡ FPS-BOOST", "An · bis zu doppelte FPS, weniger Ruckler", "Aus · Klicken für mehr FPS",
+				mods::fpsBoost, mods::setzeFpsBoost));
+		vulkan = teil(new SchalterKarte("VULKAN", "An · ersetzt Sodium, Iris macht Pause", "Aus · neue Grafik-Technik testen",
+				mods::vulkan, mods::setzeVulkan));
+		vulkan.setToolTipText("Zeichnet mit Vulkan statt OpenGL (VulkanMod). Je nach Grafikkarte mehr oder weniger FPS als mit Sodium.");
+		hinzu = knopf("+  MODS HINZUFÜGEN", NeonUI.NEON, RX, 154, HB, 58, this::zeigeEntdecken);
 		hinzu.setFont(NeonUI.titel(16));
 		hinzu.setToolTipText("Mods bei Modrinth oder CurseForge suchen – mit Icons");
 		installiert = new ModListe(l, 314, () -> {
 			boost.repaint();
+			vulkan.repaint();
 			baueProfile();
 		});
 		installiert.setBounds(X, 226, VB + 14, 314);
@@ -203,8 +209,16 @@ final class SeiteMods extends JPanel {
 		mods.oeffne(id);
 		l.belohne("profil");
 		installiert.neuesProfil();
-		boost.repaint();
+		ordneSchalter();
 		zeigeAnsicht(PROFIL);
+	}
+
+	private void ordneSchalter() {
+		boolean mitVulkan = mods.vulkan() || mods.vulkanMoeglich();
+		boost.setBounds(X, 154, mitVulkan ? KB : HB, 58);
+		vulkan.setBounds(X + KB + 14, 154, mitVulkan ? KB : 0, 58);
+		hinzu.setBounds(mitVulkan ? X + 2 * KB + 28 : RX, 154, mitVulkan ? KNB : HB, 58);
+		hinzu.setText(mitVulkan ? "+  MODS" : "+  MODS HINZUFÜGEN");
 	}
 
 	private void zurListe() {
@@ -374,7 +388,7 @@ final class SeiteMods extends JPanel {
 	void aktualisiere() {
 		baueProfile();
 		installiert.aktualisiere();
-		boost.repaint();
+		ordneSchalter();
 		zeigeAnsicht(ansicht);
 	}
 
@@ -620,16 +634,22 @@ final class SeiteMods extends JPanel {
 		return en ? tage + " days ago" : "vor " + tage + " Tagen";
 	}
 
-	private final class BoostKarte extends JComponent {
+	private final class SchalterKarte extends JComponent {
+		private final String titel, textAn, textAus;
+		private final BooleanSupplier an;
 		private boolean ueber;
 
-		BoostKarte() {
+		SchalterKarte(String titel, String textAn, String textAus, BooleanSupplier an, Consumer<Boolean> setze) {
+			this.titel = titel;
+			this.textAn = textAn;
+			this.textAus = textAus;
+			this.an = an;
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			addMouseListener(new MouseAdapter() {
 				@Override public void mouseEntered(MouseEvent e) { ueber = true; repaint(); }
 				@Override public void mouseExited(MouseEvent e) { ueber = false; repaint(); }
 				@Override public void mouseClicked(MouseEvent e) {
-					mods.setzeFpsBoost(!mods.fpsBoost());
+					setze.accept(!an.getAsBoolean());
 					aktualisiere();
 				}
 			});
@@ -638,7 +658,7 @@ final class SeiteMods extends JPanel {
 		@Override
 		protected void paintComponent(Graphics graphics) {
 			Graphics2D g = NeonUI.glatt(graphics);
-			boolean an = mods.fpsBoost();
+			boolean an = this.an.getAsBoolean();
 			int b = getWidth(), h = getHeight();
 			RoundRectangle2D form = new RoundRectangle2D.Float(0.5f, 0.5f, b - 1, h - 1, 14, 14);
 			g.setColor(ueber ? NeonUI.KARTE_HOVER : NeonUI.KARTE);
@@ -651,10 +671,10 @@ final class SeiteMods extends JPanel {
 				g.draw(form);
 			}
 			g.setFont(NeonUI.titel(NeonUI.neu ? 17 : 20));
-			NeonUI.leuchtText(g, "⚡ FPS-BOOST", 16, 28, an ? NeonUI.neu ? NeonUI.TEXT : NeonUI.NEON : NeonUI.GRAU, an ? 1 : 0);
+			NeonUI.leuchtText(g, titel, 16, 28, an ? NeonUI.neu ? NeonUI.TEXT : NeonUI.NEON : NeonUI.GRAU, an ? 1 : 0);
 			g.setFont(NeonUI.normal(12));
 			g.setColor(NeonUI.GRAU);
-			g.drawString(an ? "An · bis zu doppelte FPS, weniger Ruckler" : "Aus · Klicken für mehr FPS", 16, 44);
+			g.drawString(an ? textAn : textAus, 16, 44);
 			int sb = 54, sh = 26, sx = b - sb - 20, sy = (h - sh) / 2;
 			NeonUI.schalter(g, sx, sy, sb, sh, an, NeonUI.NEON);
 			g.dispose();
