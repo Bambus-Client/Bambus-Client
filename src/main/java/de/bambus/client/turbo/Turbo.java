@@ -25,6 +25,7 @@ public final class Turbo {
 			new Einstellung.Stufe("Feste Auflösung", () -> cfg().turboFest, w -> cfg().turboFest = w, 50, 95, 5, "%d %%", () -> !cfg().turboAuto)),
 			Turbo::standard);
 
+	private static final boolean VULKAN = FabricLoader.getInstance().isModLoaded("vulkanmod");
 	private static final TurboRegler REGLER = new TurboRegler();
 	private static RenderTarget klein;
 	private static boolean aktiv;
@@ -53,6 +54,7 @@ public final class Turbo {
 
 	public static String status() {
 		if (!cfg().turbo) return "Mehr FPS, wenn die Grafikkarte bremst";
+		if (VULKAN) return "Pause – VulkanMod ist an";
 		if (gesperrt) return "Geht auf diesem PC leider nicht";
 		if (shaderpackAn()) return "Pause – ein Shaderpack ist an";
 		if (cfg().turboAuto && REGLER.prozessorBremst(System.nanoTime())) return "Volle Auflösung – der Prozessor bremst";
@@ -62,7 +64,7 @@ public final class Turbo {
 	public static void anfang() {
 		Minecraft mc = Minecraft.getInstance();
 		if (aktiv || BambusClient.config == null) return;
-		if (!cfg().turbo || gesperrt || !TurboBild.moeglich(mc) || shaderpackAn()) {
+		if (!cfg().turbo || VULKAN || gesperrt || !TurboBild.moeglich(mc) || shaderpackAn()) {
 			raeumeAuf();
 			return;
 		}

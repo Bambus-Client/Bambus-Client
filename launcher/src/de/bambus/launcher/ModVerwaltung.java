@@ -27,6 +27,7 @@ final class ModVerwaltung {
 	private static final String CF_FABRIC_API = "306612";
 	static final String MODRINTH = "modrinth", CURSEFORGE = "curseforge";
 	private static final String CF = "cf:";
+	private static final String SODIUM = "sodium", SODIUM_ID = "AANobbMI", VULKAN = "vulkanmod";
 
 	static final String[][] EMPFOHLEN = {
 			{"sodium", "Sodium", "Neue Grafik-Engine – oft doppelt so viele FPS", "FPS"},
@@ -37,6 +38,7 @@ final class ModVerwaltung {
 			{"badoptimizations", "BadOptimizations", "Rechnet Himmel, Licht und HUD nur neu, wenn sich etwas ändert", "FPS"},
 			{"moreculling", "More Culling", "Verdeckte Seiten von Blöcken, Bildern und Rahmen werden nicht gezeichnet", "FPS"},
 			{"dynamic-fps", "Dynamic FPS", "Spart Leistung, wenn Minecraft im Hintergrund ist", "FPS"},
+			{VULKAN, "VulkanMod", "Zeichnet mit Vulkan statt OpenGL – ersetzt Sodium", "VULKAN"},
 			{"modmenu", "Mod Menu", "„Mods“-Knopf im Spiel: alle Mods ansehen und einstellen", "MENÜ"},
 	};
 
@@ -286,7 +288,10 @@ final class ModVerwaltung {
 	void setzeVersion(String id, String version) {
 		Map<String, Object> p = Json.objekt(alleProfile().get(id));
 		if (p != null && Installer.kenntVersion(version)) {
-			if (!version.equals(version(p))) p.remove("versionen");
+			if (!version.equals(version(p))) {
+				p.remove("versionen");
+				map(id, "an").remove(VULKAN);
+			}
 			p.put("version", version);
 			speichern();
 			installer.nutzeVersion(versionOffen());
@@ -435,6 +440,9 @@ final class ModVerwaltung {
 	}
 
 	private static boolean empfohleneAn(Map<String, Object> an, String[] mod) {
+		boolean vulkan = an != null && Boolean.TRUE.equals(an.get(VULKAN));
+		if (VULKAN.equals(mod[0])) return vulkan;
+		if (vulkan && SODIUM.equals(mod[0])) return false;
 		Object v = an == null ? null : an.get(mod[0]);
 		if (v instanceof Boolean) return (Boolean) v;
 		if (an == null || !"FPS".equals(mod[3])) return true;
@@ -449,7 +457,30 @@ final class ModVerwaltung {
 
 	void setzeAn(String slug, boolean an) {
 		map("an").put(slug, an);
+		if (an && SODIUM.equals(slug)) map("an").remove(VULKAN);
 		speichern();
+	}
+
+	boolean vulkanMoeglich() {
+		return Installer.MC_VERSION.equals(versionOffen());
+	}
+
+	boolean vulkan() {
+		return istAn(VULKAN);
+	}
+
+	void setzeVulkan(boolean an) {
+		setzeAn(VULKAN, an);
+	}
+
+	boolean nurEinzeln(String slug) {
+		return VULKAN.equals(slug) || SODIUM.equals(slug) && vulkan();
+	}
+
+	List<String[]> empfohlene() {
+		List<String[]> l = new ArrayList<>();
+		for (String[] m : EMPFOHLEN) if (!VULKAN.equals(m[0]) || vulkan() || vulkanMoeglich()) l.add(m);
+		return l;
 	}
 
 	boolean fpsBoost() {
@@ -964,11 +995,13 @@ final class ModVerwaltung {
 	private final class Vorarbeit {
 		final String minecraft;
 		final Path ordner;
+		final boolean vulkan;
 		final Map<String, String> feste = new HashMap<>();
 		final Set<String> gesehen = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
 		Vorarbeit(String profilId, boolean mitDateien) {
 			minecraft = versionDesProfils(profilId);
+			vulkan = istAn(profilId, VULKAN);
 			ordner = mitDateien ? installer.startOrdner(minecraft).resolve("mods") : null;
 			for (String projekt : map(profilId, "versionen").keySet()) {
 				String[] fest = festeVersion(profilId, projekt);
@@ -983,8 +1016,10 @@ final class ModVerwaltung {
 				ModrinthNetz.voraus(fest != null ? "version/" + enc(fest) : versionenPfad(projekt, minecraft)).thenAccept(antwort -> {
 					Map<String, Object> version = fest != null ? Json.objekt(antwort) : ModrinthNetz.beste(Json.liste(antwort));
 					if (version == null) return;
+					List<String> braucht = benoetigt(version);
+					if (vulkan && braucht.contains(SODIUM_ID)) return;
 					if (ordner != null) ladeFehlendes(version);
-					frage(benoetigt(version));
+					frage(braucht);
 				});
 			}
 		}
@@ -1025,6 +1060,8 @@ final class ModVerwaltung {
 		Set<String> gesehen = new LinkedHashSet<>();
 		Set<String> projekte = new LinkedHashSet<>();
 		List<String> warteschlange = eingeschaltete(aktiv);
+		boolean vulkan = istAn(aktiv, VULKAN);
+		Set<String> pausiert = new LinkedHashSet<>();
 		herkunft.clear();
 		boolean unvollstaendig = false;
 		int nr = 0;
@@ -1049,12 +1086,18 @@ final class ModVerwaltung {
 				String nummer = str(version.get("project_id"), projekt);
 				if (!projekte.add(nummer)) continue;
 				if (fest == null && (fest = festeVersion(aktiv, nummer)) != null) version = modrinthVersion(fest[0]);
+				List<String> braucht = benoetigt(version);
+				if (vulkan && braucht.contains(SODIUM_ID)) {
+					pausiert.add(projekt);
+					hinweise.add(titel(projekt) + " braucht Sodium und macht Pause, solange Vulkan an ist");
+					continue;
+				}
 				String slug = projekt;
 				Map<String, Object> datei = ModrinthNetz.primaerDatei(version);
 				String name = str(datei.get("filename"), projekt + ".jar");
 				if (!vollstaendig(installer.modDatei(name), datei)) installer.legeMod(name, ladeDatei(datei));
 				neu.put(slug, name);
-				for (String id : benoetigt(version)) {
+				for (String id : braucht) {
 					warteschlange.add(id);
 					merkeHerkunft(id, projekt);
 				}
@@ -1071,7 +1114,7 @@ final class ModVerwaltung {
 			for (Map.Entry<String, Object> e : installiert.entrySet()) {
 				String k = e.getKey();
 				if (neu.containsKey(k) || !(e.getValue() instanceof String) || neu.containsValue(e.getValue())) continue;
-				if (imAktivenProfil(k) && !istAn(aktiv, k)) continue;
+				if (pausiert.contains(k) || imAktivenProfil(k) && !istAn(aktiv, k)) continue;
 				if (vorhandene((String) e.getValue()) != null) neu.put(k, (String) e.getValue());
 			}
 		}

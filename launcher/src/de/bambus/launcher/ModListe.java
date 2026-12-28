@@ -137,9 +137,8 @@ final class ModListe extends JPanel {
 			m.entfernbar = true;
 			l.add(m);
 		}
-		for (String[] e : ModVerwaltung.EMPFOHLEN) {
-			boolean fps = "FPS".equals(e[3]);
-			Mod m = mod(e[1], e[2], fps ? "FPS" : "MENÜ", fps ? NeonUI.NEON : NeonUI.CYAN, mods.istAn(e[0]));
+		for (String[] e : mods.empfohlene()) {
+			Mod m = mod(e[1], e[2], e[3], "FPS".equals(e[3]) ? NeonUI.NEON : NeonUI.CYAN, mods.istAn(e[0]));
 			m.slug = e[0];
 			m.datei = mods.dateiVon(e[0]);
 			l.add(m);
@@ -215,7 +214,7 @@ final class ModListe extends JPanel {
 
 	private void schalteAlle(boolean an) {
 		List<Mod> welche = sichtbar();
-		welche.removeIf(m -> m.an == an);
+		welche.removeIf(m -> m.an == an || an && mods.nurEinzeln(m.slug));
 		if (welche.isEmpty()) return;
 		if (!an && !Meldung.frage(l, Sprache.t("Alle angezeigten Mods ausschalten?") + " (" + welche.size() + ")", Sprache.t("Mods ausschalten"),
 				"AUSSCHALTEN", "ABBRECHEN")) return;
