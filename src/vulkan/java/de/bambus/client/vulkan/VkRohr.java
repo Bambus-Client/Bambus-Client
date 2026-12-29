@@ -30,22 +30,31 @@ import org.lwjgl.vulkan.VkVertexInputBindingDescription;
 
 import java.nio.ByteBuffer;
 import java.nio.LongBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 final class VkRohr implements CompiledRenderPipeline {
-
-	private static final int FORMATE = 4;
 
 	final VkGeraet geraet;
 	final RenderPipeline info;
 	final VkShader.Bindung[] bindungen;
 	final int[] texelFormate;
 	final boolean braucheLeer;
-	private final boolean jeAbschnitt;
+	private final boolean jeAbschnitt, knapp;
 	final long aufbau;
 	private final List<VkShader.Eingang> eingaenge;
 	private final long vertex, fragment;
-	private final long[] fertig = new long[FORMATE * 2];
+	private final Map<List<Integer>, Long> fertig = new HashMap<>();
+	private long letztes;
+	private int[] letzteFarben;
+	private boolean letzteTiefe;
+	private final Mischung mischung;
+
+	record Mischung(BlendFunction[] arten, int ausgaben, boolean beideSeiten) {
+	}
 
 	VkRohr(VkGeraet geraet, RenderPipeline info) {
 		this.geraet = geraet;
@@ -53,11 +62,17 @@ final class VkRohr implements CompiledRenderPipeline {
 		bindungen = null;
 		texelFormate = null;
 		eingaenge = List.of();
-		braucheLeer = jeAbschnitt = false;
+		braucheLeer = jeAbschnitt = knapp = false;
 		aufbau = vertex = fragment = 0;
+		mischung = null;
 	}
 
 	VkRohr(VkGeraet geraet, RenderPipeline info, VkShader.Paar paar, long vertex, long fragment) {
+		this(geraet, info, paar, vertex, fragment, null);
+	}
+
+	VkRohr(VkGeraet geraet, RenderPipeline info, VkShader.Paar paar, long vertex, long fragment, Mischung mischung) {
+		this.mischung = mischung;
 		this.geraet = geraet;
 		this.info = info;
 		this.vertex = vertex;
@@ -70,9 +85,10 @@ final class VkRohr implements CompiledRenderPipeline {
 		}
 		eingaenge = paar.eingaenge();
 		boolean leer = false;
-		for (VkShader.Eingang e : eingaenge) leer |= element(e.name()) == null && !e.jeAbschnitt();
+		for (VkShader.Eingang e : eingaenge) leer |= element(e.name()) == null && !e.jeAbschnitt() && !e.knapp();
 		braucheLeer = leer;
 		jeAbschnitt = eingaenge.stream().anyMatch(VkShader.Eingang::jeAbschnitt);
+		knapp = eingaenge.stream().anyMatch(VkShader.Eingang::knapp);
 		aufbau = geraet.aufbau(bindungen);
 	}
 
@@ -92,18 +108,19 @@ final class VkRohr implements CompiledRenderPipeline {
 		return vertex != 0;
 	}
 
-	long fuer(int farbe, boolean tiefe) {
-		int platz = switch (farbe) {
-			case VK10.VK_FORMAT_R8G8B8A8_UNORM -> 0;
-			case VK10.VK_FORMAT_R8_UNORM -> 1;
-			case VK10.VK_FORMAT_R8_SINT -> 2;
-			default -> 3;
-		} * 2 + (tiefe ? 1 : 0);
-		if (fertig[platz] == 0) fertig[platz] = baue(farbe, tiefe);
-		return fertig[platz];
+	long fuer(int[] farben, boolean tiefe) {
+		if (letztes != 0 && tiefe == letzteTiefe && Arrays.equals(farben, letzteFarben)) return letztes;
+		List<Integer> schluessel = new ArrayList<>();
+		for (int f : farben) schluessel.add(f);
+		schluessel.add(tiefe ? 1 : 0);
+		Long da = fertig.get(schluessel);
+		if (da == null) fertig.put(schluessel, da = baue(farben, tiefe));
+		letzteFarben = farben;
+		letzteTiefe = tiefe;
+		return letztes = da;
 	}
 
-	private long baue(int farbe, boolean tiefe) {
+	private long baue(int[] farben, boolean tiefe) {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			ByteBuffer main = stack.UTF8("main");
 			VkPipelineShaderStageCreateInfo.Buffer stufen = VkPipelineShaderStageCreateInfo.calloc(2, stack);
@@ -112,7 +129,7 @@ final class VkRohr implements CompiledRenderPipeline {
 
 			VkPipelineRasterizationStateCreateInfo raster = VkPipelineRasterizationStateCreateInfo.calloc(stack).sType$Default()
 					.polygonMode(info.getPolygonMode() == PolygonMode.WIREFRAME && geraet.kannLinien ? VK10.VK_POLYGON_MODE_LINE : VK10.VK_POLYGON_MODE_FILL)
-					.cullMode(info.isCull() ? VK10.VK_CULL_MODE_BACK_BIT : VK10.VK_CULL_MODE_NONE)
+					.cullMode(info.isCull() && (mischung == null || !mischung.beideSeiten) ? VK10.VK_CULL_MODE_BACK_BIT : VK10.VK_CULL_MODE_NONE)
 					.frontFace(VK10.VK_FRONT_FACE_CLOCKWISE).lineWidth(1);
 			if (info.getDepthBiasConstant() != 0 || info.getDepthBiasScaleFactor() != 0) {
 				raster.depthBiasEnable(true).depthBiasConstantFactor(info.getDepthBiasConstant()).depthBiasSlopeFactor(info.getDepthBiasScaleFactor());
@@ -122,22 +139,19 @@ final class VkRohr implements CompiledRenderPipeline {
 			VkPipelineDepthStencilStateCreateInfo tiefenteil = VkPipelineDepthStencilStateCreateInfo.calloc(stack).sType$Default()
 					.depthTestEnable(pruefen).depthWriteEnable(pruefen && info.isWriteDepth()).depthCompareOp(vergleich(info.getDepthTestFunction()));
 
-			VkPipelineColorBlendAttachmentState.Buffer mischung = VkPipelineColorBlendAttachmentState.calloc(1, stack);
-			mischung.colorWriteMask((info.isWriteColor() ? VK10.VK_COLOR_COMPONENT_R_BIT | VK10.VK_COLOR_COMPONENT_G_BIT | VK10.VK_COLOR_COMPONENT_B_BIT : 0)
-					| (info.isWriteAlpha() ? VK10.VK_COLOR_COMPONENT_A_BIT : 0));
 			boolean logik = info.getColorLogic() == LogicOp.OR_REVERSE && geraet.kannLogik;
-			if (info.getBlendFunction().isPresent() && !logik) {
-				BlendFunction b = info.getBlendFunction().get();
-				mischung.blendEnable(true).srcColorBlendFactor(faktor(b.sourceColor())).dstColorBlendFactor(faktor(b.destColor()))
-						.srcAlphaBlendFactor(faktor(b.sourceAlpha())).dstAlphaBlendFactor(faktor(b.destAlpha()))
-						.colorBlendOp(VK10.VK_BLEND_OP_ADD).alphaBlendOp(VK10.VK_BLEND_OP_ADD);
+			VkPipelineColorBlendAttachmentState.Buffer teile = VkPipelineColorBlendAttachmentState.calloc(farben.length, stack);
+			for (int i = 0; i < farben.length; i++) {
+				if (mischung != null && i >= mischung.ausgaben) continue;
+				BlendFunction art = mischung == null ? info.getBlendFunction().orElse(null) : mischung.arten[i];
+				mische(teile.get(i), logik || !geraet.kannMischen(farben[i]) ? null : art);
 			}
 			VkPipelineColorBlendStateCreateInfo farbteil = VkPipelineColorBlendStateCreateInfo.calloc(stack).sType$Default()
-					.logicOpEnable(logik).logicOp(VK10.VK_LOGIC_OP_OR_REVERSE).pAttachments(mischung);
+					.logicOpEnable(logik).logicOp(VK10.VK_LOGIC_OP_OR_REVERSE).pAttachments(teile);
 
 			VkPipelineRenderingCreateInfoKHR ziel = VkPipelineRenderingCreateInfoKHR.calloc(stack)
 					.sType(KHRDynamicRendering.VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR)
-					.colorAttachmentCount(1).pColorAttachmentFormats(stack.ints(farbe))
+					.colorAttachmentCount(farben.length).pColorAttachmentFormats(stack.ints(farben))
 					.depthAttachmentFormat(tiefe ? VK10.VK_FORMAT_D32_SFLOAT : VK10.VK_FORMAT_UNDEFINED);
 
 			VkGraphicsPipelineCreateInfo.Buffer p = VkGraphicsPipelineCreateInfo.calloc(1, stack).sType$Default().pNext(ziel.address())
@@ -156,22 +170,31 @@ final class VkRohr implements CompiledRenderPipeline {
 		}
 	}
 
+	private void mische(VkPipelineColorBlendAttachmentState ziel, BlendFunction b) {
+		ziel.colorWriteMask((info.isWriteColor() ? VK10.VK_COLOR_COMPONENT_R_BIT | VK10.VK_COLOR_COMPONENT_G_BIT | VK10.VK_COLOR_COMPONENT_B_BIT : 0)
+				| (info.isWriteAlpha() ? VK10.VK_COLOR_COMPONENT_A_BIT : 0));
+		if (b == null) return;
+		ziel.blendEnable(true).srcColorBlendFactor(faktor(b.sourceColor())).dstColorBlendFactor(faktor(b.destColor()))
+				.srcAlphaBlendFactor(faktor(b.sourceAlpha())).dstAlphaBlendFactor(faktor(b.destAlpha()))
+				.colorBlendOp(VK10.VK_BLEND_OP_ADD).alphaBlendOp(VK10.VK_BLEND_OP_ADD);
+	}
+
 	private VkPipelineVertexInputStateCreateInfo ecken(MemoryStack stack) {
 		VertexFormat f = info.getVertexFormat();
 		VkPipelineVertexInputStateCreateInfo aus = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default();
 		if (eingaenge.isEmpty()) return aus;
 		VkVertexInputBindingDescription.Buffer puffer = VkVertexInputBindingDescription.calloc(3, stack);
-		puffer.get(0).binding(0).stride(f.getVertexSize()).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX);
+		puffer.get(0).binding(0).stride(knapp ? VkSeiten.KNAPP : f.getVertexSize()).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX);
 		int n = 1;
 		if (braucheLeer) puffer.get(n++).binding(1).stride(0).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX);
-		if (jeAbschnitt) puffer.get(n++).binding(2).stride(16).inputRate(VK10.VK_VERTEX_INPUT_RATE_INSTANCE);
+		if (jeAbschnitt) puffer.get(n++).binding(2).stride(VkGelaende.ABSCHNITT).inputRate(VK10.VK_VERTEX_INPUT_RATE_INSTANCE);
 		puffer.limit(n);
 		VkVertexInputAttributeDescription.Buffer teile = VkVertexInputAttributeDescription.calloc(eingaenge.size(), stack);
 		for (int i = 0; i < eingaenge.size(); i++) {
 			VkShader.Eingang e = eingaenge.get(i);
 			VertexFormatElement el = element(e.name());
-			teile.get(i).location(e.ort()).binding(e.jeAbschnitt() ? 2 : el == null ? 1 : 0).offset(el == null ? 0 : f.getOffset(el) + 4 * Math.max(0, e.teil()))
-					.format(e.teil() >= 0 ? VK10.VK_FORMAT_R8G8B8A8_UINT : el == null ? e.ganz() ? VK10.VK_FORMAT_R32G32B32A32_SINT : VK10.VK_FORMAT_R32G32B32A32_SFLOAT : format(el));
+			teile.get(i).location(e.ort()).binding(e.jeAbschnitt() ? 2 : el == null && !e.knapp() ? 1 : 0).offset(el == null ? 0 : f.getOffset(el) + 4 * Math.max(0, e.teil()))
+					.format(e.knapp() ? VK10.VK_FORMAT_R32G32B32A32_UINT : e.teil() >= 0 ? VK10.VK_FORMAT_R8G8B8A8_UINT : el == null ? e.ganz() ? VK10.VK_FORMAT_R32G32B32A32_SINT : VK10.VK_FORMAT_R32G32B32A32_SFLOAT : format(el));
 		}
 		return aus.pVertexBindingDescriptions(puffer).pVertexAttributeDescriptions(teile);
 	}
@@ -251,7 +274,7 @@ final class VkRohr implements CompiledRenderPipeline {
 	void schliesse() {
 		if (vertex == 0) return;
 		geraet.spaeter(() -> {
-			for (long p : fertig) if (p != 0) VK10.vkDestroyPipeline(geraet.vk, p, null);
+			for (long p : fertig.values()) VK10.vkDestroyPipeline(geraet.vk, p, null);
 			VK10.vkDestroyShaderModule(geraet.vk, vertex, null);
 			VK10.vkDestroyShaderModule(geraet.vk, fragment, null);
 		});

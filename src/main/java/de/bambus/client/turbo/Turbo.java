@@ -5,6 +5,7 @@ import de.bambus.client.BambusClient;
 import de.bambus.client.BambusConfig;
 import de.bambus.client.Einstellbar;
 import de.bambus.client.Einstellung;
+import de.bambus.client.Shaderpacks;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
@@ -149,6 +150,7 @@ public final class Turbo {
 	}
 
 	static boolean shaderpackAn() {
+		if (Shaderpacks.an()) return true;
 		if (IRIS_AN == null) return false;
 		try {
 			return (Boolean) IRIS_AN.invoke(IRIS);

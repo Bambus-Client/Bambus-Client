@@ -9,6 +9,7 @@ import de.bambus.client.Profile;
 import de.bambus.client.Statistik;
 import de.bambus.client.Einstellbar;
 import de.bambus.client.Einstellung;
+import de.bambus.client.Shaderpacks;
 import de.bambus.client.Texturen;
 import de.bambus.client.Visuals;
 import de.bambus.client.turbo.MobTurbo;
@@ -577,6 +578,9 @@ public class BambusMenuScreen extends Screen {
 				() -> c.turboMobs, MobTurbo::umschalten, Farben.NEON, "turbo", null));
 		extraKarte(k, suche, c, "EXTRAS", "fps leistung performance", new Karte("Low-End-Modus", "Sparsame Grafik für langsame PCs",
 				() -> c.lowEnd, () -> Visuals.lowEnd(minecraft, !c.lowEnd), Farben.NEON, "low-end", null));
+		Shaderpacks.Quelle shader = Shaderpacks.quelle();
+		if (shader != null) extraKarte(k, suche, c, "EXTRAS", "shader shaderpack iris bsl complementary schatten licht vulkan", new Karte("Shaderpacks", shader.status(),
+				shader::an, shader::schalte, Farben.NEON_CYAN, "shaderpacks", () -> minecraft.setScreen(shader.bildschirm(this))));
 		String zeit = Visuals.ZEITEN[Math.floorMod(c.zeitModus, Visuals.ZEITEN.length)], wetter = Visuals.WETTER[Math.floorMod(c.wetterModus, Visuals.WETTER.length)];
 		extraKarte(k, suche, c, "EXTRAS", "time weather tag nacht mittag regen klar", angepasst("Zeit & Wetter",
 				Visuals.zeitWetterAngepasst() ? Sprache.t(zeit) + " · " + Sprache.t(wetter) : "Tageszeit und Wetter nur für dich",

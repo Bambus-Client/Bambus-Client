@@ -30,8 +30,12 @@ final class VkDurchgang implements RenderPass {
 	private VertexFormat.IndexType zeigerArt = VertexFormat.IndexType.INT;
 	private boolean ausschnitt, zu;
 	private int ax, ay, ab, ah, gruppen;
+	private final VkPaket paket;
+	private VkProgramm programm;
+	private long gebunden;
 
-	VkDurchgang(VkGeraet geraet, VkBefehle befehle) {
+	VkDurchgang(VkGeraet geraet, VkBefehle befehle, VkPaket paket) {
+		this.paket = paket;
 		this.geraet = geraet;
 		this.befehle = befehle;
 	}
@@ -123,13 +127,15 @@ final class VkDurchgang implements RenderPass {
 		if (!rohr.isValid() || ausschnitt && !schnitt()) return false;
 		if (!rohr.info.getVertexFormat().getElements().isEmpty() && (ecken == null || ecken.isClosed())) return false;
 		if (mitZeiger && (zeiger == null || zeiger.isClosed())) return false;
-		ruesteAus();
+		if (!ruesteAus(ecken == null || ecken.isClosed() ? 0 : ecken.vk, ecken == null ? 0 : ecken.versatz)) return false;
 		if (ecken != null && !ecken.isClosed()) befehle.bindeEcken(ecken);
 		if (mitZeiger) befehle.bindeZeiger(zeiger, zeigerArt);
 		return true;
 	}
 
-	private void ruesteAus() {
+	private boolean ruesteAus(long eckenPuffer, long versatz) {
+		if (paket != null) return ruesteAusPaket(eckenPuffer, versatz);
+		befehle.setzeSatz(null);
 		if (schmutz != 0) geraet.bindungen.lesbar(rohr, schmutz, bilder);
 		befehle.beginne();
 		befehle.bindeRohr(rohr);
@@ -138,6 +144,29 @@ final class VkDurchgang implements RenderPass {
 			schmutz = 0;
 		}
 		if (!ausschnitt) befehle.setzeAusschnitt(0, 0, befehle.zielBreite(), befehle.zielHoehe());
+		return true;
+	}
+
+	private boolean ruesteAusPaket(long eckenPuffer, long versatz) {
+		VkProgramm p = paket.programm(rohr);
+		if (p == null) return false;
+		if (p != programm || p.ziehtEcken && gebunden != eckenPuffer) schmutz = -1;
+		programm = p;
+		gebunden = eckenPuffer;
+		befehle.setzeSatz(p.satz);
+		if (schmutz != 0) {
+			if (p.bau == null) geraet.bindungen.lesbar(p.rohr, -1, bilder);
+			else paket.lesbar(p, bilder);
+		}
+		befehle.beginne();
+		befehle.bindeRohr(p.rohr);
+		if (schmutz != 0) {
+			if (p.bau == null) geraet.bindungen.schreibe(p.rohr, -1, uniforms, bilder);
+			else paket.schreibe(p, uniforms, bilder, eckenPuffer, versatz);
+			schmutz = 0;
+		}
+		if (!ausschnitt) befehle.setzeAusschnitt(0, 0, befehle.zielBreite(), befehle.zielHoehe());
+		return true;
 	}
 
 	private boolean schnitt() {
@@ -154,18 +183,18 @@ final class VkDurchgang implements RenderPass {
 		if (bereit(true)) VK10.vkCmdDrawIndexed(befehle.cb(), anzahl, mal, ersterZeiger, ersteEcke, 0);
 	}
 
-	void zeichneViele(VkRohr r, long eckenPuffer, long zeigerPuffer, VertexFormat.IndexType art, VkRahmen.Stelle abschnitte, VkRahmen.Stelle was, int anzahl) {
+	void zeichneViele(VkRohr r, long eckenPuffer, long zeigerPuffer, VertexFormat.IndexType art, VkRahmen.Stelle abschnitte, long was, long wasVersatz, int anzahl) {
 		offen();
 		if (rohr != r) {
 			rohr = r;
 			schmutz = -1;
 		}
-		ruesteAus();
+		if (!ruesteAus(eckenPuffer, 0)) return;
 		befehle.bindeEcken(eckenPuffer, 0);
 		befehle.bindeZeiger(zeigerPuffer, 0, art);
 		befehle.binde(2, abschnitte.puffer(), abschnitte.versatz());
 		for (int i = 0; i < anzahl; i += geraet.maxViele) {
-			VK10.vkCmdDrawIndexedIndirect(befehle.cb(), was.puffer(), was.versatz() + (long) i * VkGelaende.BEFEHL, Math.min(geraet.maxViele, anzahl - i), VkGelaende.BEFEHL);
+			VK10.vkCmdDrawIndexedIndirect(befehle.cb(), was, wasVersatz + (long) i * VkGelaende.BEFEHL, Math.min(geraet.maxViele, anzahl - i), VkGelaende.BEFEHL);
 		}
 	}
 

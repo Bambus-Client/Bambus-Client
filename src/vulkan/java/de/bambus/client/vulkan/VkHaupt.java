@@ -4,6 +4,7 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.shaders.ShaderSource;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.bambus.client.Shaderpacks;
 import net.fabricmc.loader.api.FabricLoader;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -119,6 +120,7 @@ public final class VkHaupt {
 
 	public static GpuDevice starte(long fenster, ShaderSource quelle) {
 		geraet.starte(fenster, quelle);
+		Shaderpacks.setze(geraet.shaderwahl);
 		return geraet;
 	}
 
@@ -131,8 +133,23 @@ public final class VkHaupt {
 		return geraet == null ? null : geraet.gelaende;
 	}
 
+	public static VkShaderwahl shader() {
+		return geraet == null ? null : geraet.shaderwahl;
+	}
+
+	public static void merkeNebel(float von, float bis, float sichtVon, float sichtBis) {
+		VkPaketWerte.NEBEL[0] = von;
+		VkPaketWerte.NEBEL[1] = bis;
+		VkPaketWerte.NEBEL[2] = sichtVon;
+		VkPaketWerte.NEBEL[3] = sichtBis;
+	}
+
 	public static void abschnittLaedt(boolean ja) {
 		if (geraet != null) geraet.abschnittLaedt = ja && geraet.kannViele;
+	}
+
+	public static boolean knapp() {
+		return geraet != null && geraet.knapp && shader().arten() == null;
 	}
 
 	public static void merkeSeiten(GpuBuffer ecken, VkSeiten seiten) {

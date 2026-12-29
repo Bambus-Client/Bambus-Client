@@ -19,6 +19,7 @@ import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkDeviceCreateInfo;
 import org.lwjgl.vulkan.VkDeviceQueueCreateInfo;
 import org.lwjgl.vulkan.VkExtensionProperties;
+import org.lwjgl.vulkan.VkFormatProperties;
 import org.lwjgl.vulkan.VkInstance;
 import org.lwjgl.vulkan.VkInstanceCreateInfo;
 import org.lwjgl.vulkan.VkPhysicalDevice;
@@ -44,7 +45,7 @@ final class VkKarte {
 	VkDevice geraet;
 	int familie, zeitBits, maxBild, uniformStufe, maxUniform, maxViele, art;
 	float zeitTakt, anisotropie;
-	boolean kannLinien, kannLogik, kannViele;
+	boolean kannLinien, kannLogik, kannViele, kannMehrere;
 	String name, hersteller, treiber;
 
 	VkKarte(boolean pruefen, boolean auchProzessor) {
@@ -181,6 +182,7 @@ final class VkKarte {
 			VK10.vkGetPhysicalDeviceFeatures(d, kann);
 			kannLinien = kann.fillModeNonSolid();
 			kannLogik = kann.logicOp();
+			kannMehrere = kann.independentBlend() && e.limits().maxColorAttachments() >= 8;
 			kannViele = kann.multiDrawIndirect() && kann.drawIndirectFirstInstance();
 			maxViele = e.limits().maxDrawIndirectCount() < 0 ? Integer.MAX_VALUE : e.limits().maxDrawIndirectCount();
 			anisotropie = kann.samplerAnisotropy() ? e.limits().maxSamplerAnisotropy() : 1;
@@ -192,7 +194,8 @@ final class VkKarte {
 					.sType(KHRDynamicRendering.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES_KHR).pNext(f12.address()).dynamicRendering(true);
 			VkPhysicalDeviceFeatures an = VkPhysicalDeviceFeatures.calloc(stack).fillModeNonSolid(kannLinien).logicOp(kannLogik)
 					.multiDrawIndirect(kannViele).drawIndirectFirstInstance(kannViele)
-					.samplerAnisotropy(kann.samplerAnisotropy()).largePoints(kann.largePoints());
+					.samplerAnisotropy(kann.samplerAnisotropy()).largePoints(kann.largePoints())
+					.independentBlend(kannMehrere).shaderImageGatherExtended(kann.shaderImageGatherExtended());
 			VkDeviceQueueCreateInfo.Buffer q = VkDeviceQueueCreateInfo.calloc(1, stack).sType$Default().queueFamilyIndex(familie).pQueuePriorities(stack.floats(1));
 			VkDeviceCreateInfo info = VkDeviceCreateInfo.calloc(stack).sType$Default().pNext(dyn.address())
 					.pQueueCreateInfos(q).ppEnabledExtensionNames(namen.flip()).pEnabledFeatures(an);
@@ -211,6 +214,14 @@ final class VkKarte {
 			case 0x10005 -> "Mesa";
 			default -> "0x" + Integer.toHexString(id);
 		};
+	}
+
+	int merkmale(int format) {
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			VkFormatProperties p = VkFormatProperties.malloc(stack);
+			VK10.vkGetPhysicalDeviceFormatProperties(geraet.getPhysicalDevice(), format, p);
+			return p.optimalTilingFeatures();
+		}
 	}
 
 	void schliesse() {

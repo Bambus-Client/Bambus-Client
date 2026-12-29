@@ -84,7 +84,7 @@ public final class Symbole {
 				{"kompass", "richtung"}, {"koordinaten", "karte"}, {"spielzeit", "uhr"}, {"ping", "signal"}, {"server", "server"},
 				{"sprint", "status"}, {"schleich", "schleichen"}, {"sneak", "schleichen"}, {"zoom", "zoom"},
 				{"freelook", "auge"}, {"fullbright", "sonne"}, {"hell", "sonne"}, {"fadenkreuz", "fadenkreuz"},
-				{"partikel", "kosmetik"}, {"cape", "kosmetik"}, {"flügel", "kosmetik"}, {"low-end", "blitz"}, {"turbo", "tempo"},
+				{"partikel", "kosmetik"}, {"cape", "kosmetik"}, {"flügel", "kosmetik"}, {"low-end", "blitz"}, {"turbo", "tempo"}, {"shaderpack", "sonne"},
 				{"fps", "blitz"}, {"leben", "herz"}, {"screenshot", "kamera"}, {"discord", "person"},
 				{"freund", "person"}, {"wegpunkt", "karte"}, {"zeit", "uhr"}, {"wetter", "sonne"}, {"scoreboard", "hud"},
 				{"bossbar", "hud"}, {"tab", "hud"}, {"chat", "hud"}, {"hauptmenü", "hud"}, {"menü", "mehr"}, {"hauptmenue", "hud"}, {"menue", "mehr"},

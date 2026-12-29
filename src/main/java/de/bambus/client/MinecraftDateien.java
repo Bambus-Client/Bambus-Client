@@ -65,6 +65,10 @@ public final class MinecraftDateien {
 		return eigene.toAbsolutePath().normalize().equals(bambus.toAbsolutePath().normalize()) ? ordner(Teil.TEXTUREPACKS) : null;
 	}
 
+	public static Path shaderpacks() {
+		return ordner(Teil.SHADER);
+	}
+
 	public static List<String> mitShaderpacks(List<String> eigene) {
 		Path fremd = ordner(Teil.SHADER);
 		if (fremd == null) return eigene;
