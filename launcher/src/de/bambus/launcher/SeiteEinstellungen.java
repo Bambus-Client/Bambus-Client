@@ -31,7 +31,7 @@ final class SeiteEinstellungen extends JPanel {
 	private static final int[] RAM = {2, 3, 4, 6, 8, 12, 16};
 
 	private static final String[][] MITBENUTZEN = {
-			{"Texturepacks", "Aus dem Ordner „resourcepacks“"}, {"Shaderpacks", "Aus „shaderpacks“, für Iris"}, {"Welten", "Aus „saves“ – keine Kopien"}};
+			{"Texturepacks", "Aus dem Ordner „resourcepacks“"}, {"Shaderpacks", "Für Iris und Bambus-Vulkan"}, {"Welten", "Aus „saves“ – keine Kopien"}};
 	private static final int DRITTEL = (B - 2 * RAND) / 3;
 
 	private final BambusLauncher l;

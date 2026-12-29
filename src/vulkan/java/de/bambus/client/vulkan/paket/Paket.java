@@ -21,6 +21,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
 
 public final class Paket {
@@ -59,7 +60,11 @@ public final class Paket {
 	public static Paket lies(Path ort, Map<String, String> umgebung, Map<String, String> gewaehlt) throws IOException {
 		Paket p = new Paket(ort.getFileName().toString(), umgebung);
 		if (Files.isDirectory(ort)) p.ausOrdner(ort);
-		else p.ausZip(ort);
+		else try {
+			p.ausZip(ort);
+		} catch (ZipException e) {
+			throw new IOException("Die Datei ist kein ZIP oder beschädigt", e);
+		}
 		if (p.dateien.isEmpty()) throw new IOException("Kein Shaderpack: Der Ordner „shaders“ fehlt");
 		p.sucheOptionen();
 		p.gewaehlt.putAll(gewaehlt);

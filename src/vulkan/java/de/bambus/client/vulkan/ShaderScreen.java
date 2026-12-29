@@ -200,7 +200,8 @@ final class ShaderScreen extends Screen {
 		float hv = Ui.weich(s, Neon.ueber(mx, my, px, Math.max(y, oben), sb, REIHE) && my < oben + hoehe), da = Ui.weich(s + ":an", an);
 		Ui.rund(g, px + 5, y + 1, sb - 10, REIHE - 2, 4, Farben.alpha(0xFFFFFFFF, Math.round(Math.max(26 * da, 12 * hv))));
 		int farbe = Ui.mische(Ui.leise(), Ui.text(), Math.max(da, hv));
-		Ui.icon(g, p == null ? "x" : an ? "haken" : "welt", px + 10, y + 5, 10, an && p != null ? GRUEN_HELL : farbe);
+		boolean laeuft = an && p != null && wahl.fehler() == null;
+		Ui.icon(g, p == null ? "x" : laeuft ? "haken" : "welt", px + 10, y + 5, 10, laeuft ? GRUEN_HELL : farbe);
 		Ui.text(g, font, Ui.kuerzen(font, name, 0.8f, sb - 34), px + 25, y + 7, 0.8f, farbe);
 		int von = Math.max(y, oben), bis = Math.min(y + REIHE, oben + hoehe);
 		ziele.add(s, px, von, sb, bis - von, () -> waehle(p));

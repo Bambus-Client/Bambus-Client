@@ -92,9 +92,9 @@ final class SeiteMods extends JPanel {
 
 		boost = teil(new SchalterKarte("⚡ FPS-BOOST", "An · bis zu doppelte FPS, weniger Ruckler", "Aus · Klicken für mehr FPS",
 				mods::fpsBoost, mods::setzeFpsBoost));
-		vulkan = teil(new SchalterKarte("VULKAN", "An · ersetzt Sodium, Iris macht Pause", "Aus · Bambus-Vulkan testen",
+		vulkan = teil(new SchalterKarte("VULKAN", "An · mit Shaderpacks, ersetzt Sodium", "Aus · Bambus-Vulkan testen",
 				mods::vulkan, mods::setzeVulkan));
-		vulkan.setToolTipText("Bambus zeichnet mit eigenem Vulkan statt OpenGL. Noch neu – geht es auf deinem PC nicht, nimmt Minecraft wieder OpenGL. Für viele FPS ist Sodium die sichere Wahl.");
+		vulkan.setToolTipText("Bambus zeichnet mit eigenem Vulkan statt OpenGL: viele FPS auch ohne Sodium, dazu Shaderpacks ohne Iris. Noch neu – geht es auf deinem PC nicht, nimmt Minecraft wieder OpenGL.");
 		hinzu = knopf("+  MODS HINZUFÜGEN", NeonUI.NEON, RX, 154, HB, 58, this::zeigeEntdecken);
 		hinzu.setFont(NeonUI.titel(16));
 		hinzu.setToolTipText("Mods bei Modrinth oder CurseForge suchen – mit Icons");

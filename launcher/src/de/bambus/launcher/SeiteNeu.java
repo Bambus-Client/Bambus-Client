@@ -21,7 +21,7 @@ final class SeiteNeu extends JPanel {
 					"Launcher im neuen Look: Leiste oben, großes Startbild und deine Profile als Kacheln",
 					"Launcher-Fenster an Rändern und Ecken größer ziehen, Vollbild ohne schwarze Ränder",
 					"Minecraft-Ordner mitbenutzen: Texturepacks, Shaderpacks und Welten einzeln einschalten (Einstellungen)",
-					"Bambus’ eigenes Vulkan für Minecraft 1.21.11 zum Ausprobieren: Schalter im Profil, ersetzt Sodium",
+					"Bambus’ eigenes Vulkan für Minecraft 1.21.11: schneller und jetzt mit Shaderpacks, ganz ohne Iris",
 					"Bambus Turbo im Spiel: mehr FPS bei schwacher Grafikkarte – zusätzlich zu Sodium",
 					"Turbo für Mobs: mehr FPS bei vielen Mobs, Spielern und Items – ist schon eingeschaltet",
 					"SPIELEN startet schneller, und fehlende Bibliotheken von Mods installiert der Autofix von selbst",

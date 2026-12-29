@@ -59,6 +59,7 @@ final class VkPlan {
 	final boolean schattenFarbe, fragtMitte;
 	private final Map<String, String> feste = new HashMap<>();
 	private final Map<String, Object> fertig = new ConcurrentHashMap<>();
+	private final Set<String> kaputt = ConcurrentHashMap.newKeySet();
 	private final VkShader shader;
 	final VkArten arten;
 
@@ -205,7 +206,7 @@ final class VkPlan {
 			MemoryUtil.memFree(shader.uebersetze(p.fragment(), VkShader.Stufe.FRAGMENT, w.programm + ".fsh"));
 			return new Fertig(e, p);
 		} catch (RuntimeException e) {
-			VkGeraet.LOG.error("[Bambus Vulkan] {}: Programm {} geht nicht: {}", paket.name, w.programm, e.getMessage());
+			if (kaputt.add(w.programm)) VkGeraet.LOG.error("[Bambus Vulkan] {}: Programm {} geht nicht: {}", paket.name, w.programm, e.getMessage());
 			return e;
 		}
 	}
@@ -235,10 +236,16 @@ final class VkPlan {
 		}
 		for (List<String> l : List.of(vorher, mitte, nachher)) for (String n : l) pruefe(n);
 		pruefe("final");
+		String gelaende = vorhanden("gbuffers_terrain");
+		if (gelaende != null && kaputt.contains(gelaende)) throw nichtUebersetzt(gelaende);
+	}
+
+	private static IllegalArgumentException nichtUebersetzt(String name) {
+		return new IllegalArgumentException("Programm " + name + " lässt sich nicht übersetzen");
 	}
 
 	private void pruefe(String name) {
-		if (baueBild(name) == null) throw new IllegalArgumentException("Programm " + name + " lässt sich nicht übersetzen");
+		if (baueBild(name) == null) throw nichtUebersetzt(name);
 	}
 
 	Fertig baueBild(String name) {

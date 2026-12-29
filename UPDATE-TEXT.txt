@@ -1,7 +1,7 @@
 # Das steht im Update-Fenster des Launchers (eine Zeile = ein Punkt, Zeilen mit # werden ignoriert).
 # Das Fenster zeigt etwa 10 Zeilen – jeder Punkt sollte in eine Zeile passen.
 # Ohne diese Datei zeigt das Fenster die letzten Commit-Titel.
-Bambus’ eigenes Vulkan für 1.21.11 bringt jetzt mehr FPS (Profile → Vulkan)
+Neu: Shaderpacks ohne Iris – mit Bambus’ eigenem Vulkan, jetzt noch schneller (1.21.11)
 Bambus-Helfer kennt jetzt alle Drop-Raten, Truhen, Mobs, Tränke und Händler
 Sicherer: Downloads und eingespielte Sicherungen werden strenger geprüft
 SPIELEN startet schneller, und Autofix installiert auch fehlende Zusatz-Mods

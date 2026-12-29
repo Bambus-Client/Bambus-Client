@@ -98,6 +98,7 @@ der Client ist eine Fabric-Mod, der Launcher richtet Fabric, Fabric API und die 
 | LWJGL 3.3.3 (Vulkan, VMA, shaderc) | BSD-3-Clause | nur bei eingeschaltetem Vulkan direkt von Maven Central bzw. libraries.minecraft.net heruntergeladen, nicht mitgeliefert |
 | Vulkan Memory Allocator (in LWJGL) | MIT | wie LWJGL |
 | shaderc (in LWJGL) | Apache-2.0 | wie LWJGL |
+| Shaderpacks (BSL, Complementary, …) | Lizenz der jeweiligen Autoren | nicht mitgeliefert; Bambus lädt nur Packs, die du selbst in den Ordner „shaderpacks“ legst |
 | Mods aus dem MODS-Tab (Sodium, VulkanMod, Lithium, Mod Menu, …) | Lizenz der jeweiligen Autoren | nur auf Wunsch direkt von modrinth.com heruntergeladen, nicht mitgeliefert |
 
 ## Links
