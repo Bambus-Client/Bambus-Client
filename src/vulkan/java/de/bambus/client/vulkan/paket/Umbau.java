@@ -45,13 +45,13 @@ public final class Umbau {
 			Map.entry("gl_FragColor", "bambus_ziel0"));
 
 	private final Ecken ecken;
-	private final boolean schatten;
+	private final boolean hand;
 	private final Map<String, String[]> uniformen = new TreeMap<>();
 	private final Map<String, String> abtaster = new LinkedHashMap<>();
 
-	private Umbau(Ecken ecken, boolean schatten) {
+	private Umbau(Ecken ecken, boolean hand) {
 		this.ecken = ecken;
-		this.schatten = schatten;
+		this.hand = hand;
 	}
 
 	public static int[] ziele(Paket.Quelle q) {
@@ -71,8 +71,8 @@ public final class Umbau {
 		return aus;
 	}
 
-	public static Ergebnis baue(Paket.Quelle vertex, Paket.Quelle fragment, Ecken ecken, boolean schatten, String alphaTest, java.util.Set<String> felder) {
-		return new Umbau(ecken, schatten).baue(vertex, fragment, alphaTest, felder);
+	public static Ergebnis baue(Paket.Quelle vertex, Paket.Quelle fragment, Ecken ecken, boolean hand, String alphaTest, java.util.Set<String> felder) {
+		return new Umbau(ecken, hand).baue(vertex, fragment, alphaTest, felder);
 	}
 
 	private Ergebnis baue(Paket.Quelle vertex, Paket.Quelle fragment, String alphaTest, java.util.Set<String> felder) {
@@ -120,6 +120,9 @@ public final class Umbau {
 		}
 
 		String vv = vorneV(v, eingaben, felder, mitUeberzug), vf = vorneF(f);
+		String alles = v + f + vv + vf;
+		abtaster.keySet().removeIf(name -> !hat(alles, name));
+		uniformen.keySet().removeIf(name -> !hat(alles, name));
 		Map<String, Wert> werte = new LinkedHashMap<>();
 		StringBuilder block = new StringBuilder();
 		int groesse = lege(werte, block);
@@ -127,7 +130,7 @@ public final class Umbau {
 		abtaster.forEach((name, typ) -> textur.append("uniform ").append(typ).append(' ').append(name).append(";\n"));
 
 		String kopf = "#version 450\n" + block + textur;
-		v = kopf + vv + uebergabe + (ueberzug ? "#define entityColor bambus_ueberzug\n" : "") + MAIN.matcher(v).replaceAll("void bambus_paket()") + "\nvoid main() {\n" + leer + "\tbambus_paket();\n}\n";
+		v = kopf + "invariant gl_Position;\n" + vv + uebergabe + (ueberzug ? "#define entityColor bambus_ueberzug\n" : "") + MAIN.matcher(v).replaceAll("void bambus_paket()") + "\nvoid main() {\n" + leer + "\tbambus_paket();\n}\n";
 		String probe = alphaTest == null || erstes == null ? "" : "\tif (!(" + erstes + ".a " + alphaTest + ")) discard;\n";
 		f = kopf + vf + ankunft + ziele + MAIN.matcher(f).replaceAll("void bambus_paket()") + "\nvoid main() {\n\tbambus_paket();\n" + probe + "}\n";
 		return new Ergebnis(v, f, werte, groesse, n, null);
@@ -256,7 +259,9 @@ public final class Umbau {
 			aus.append("const mat4 bambus_ModelViewMatrix = mat4(1.0);\n"
 					+ "const mat4 bambus_ProjectionMatrix = mat4(2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, -1.0, 0.0, 1.0);\n");
 		} else {
-			if (p) aus.append("layout(std140) uniform Projection { mat4 bambus_ProjectionMatrix; };\n");
+			if (p && hand) aus.append("layout(std140) uniform Projection { mat4 bambus_Handsicht; };\n"
+					+ "mat4 bambus_ProjectionMatrix = mat4(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.125, 0.0, 0.0, 0.0, 0.0, 1.0) * bambus_Handsicht;\n");
+			else if (p) aus.append("layout(std140) uniform Projection { mat4 bambus_ProjectionMatrix; };\n");
 			if (mv || tm || hat(s, "bambus_Vertex") || hat(s, "bambus_Color") || hat(s, "vaPosition")) aus.append(ecken == Ecken.GELAENDE
 					? "" : "layout(std140) uniform DynamicTransforms { mat4 bambus_ModelViewMatrix; vec4 ColorModulator; vec3 ModelOffset; mat4 TextureMat; };\n");
 		}

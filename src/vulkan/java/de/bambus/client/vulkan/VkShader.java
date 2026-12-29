@@ -35,6 +35,7 @@ final class VkShader {
 			"(?m)^(\\s*#.*)$|\\b(sampler|sample|patch|buffer|shared|coherent|restrict|readonly|writeonly|subroutine|resource|precise)\\b");
 	private static final Pattern SPEICHER_ORT = Pattern.compile("\\bbambus_speicher_(\\d+)\\s+(\\w+)\\s*\\{");
 	private static final Pattern GELAENDE = Pattern.compile("\\buniform\\s+ChunkSection\\s*\\{[^}]*\\}\\s*;");
+	private static final Pattern LICHT = Pattern.compile("(?m)^\\s*in\\s+ivec2\\s+UV2\\s*;[^\\n]*$");
 	private static final String ABSCHNITT = "bambus_abschnitt", TEIL = "bambus_teil";
 	private static final String KOPF = "#version 450\n#define gl_VertexID gl_VertexIndex\n#define gl_InstanceID gl_InstanceIndex\n";
 
@@ -52,7 +53,7 @@ final class VkShader {
 		}
 	}
 
-	record Bindung(String name, Art art, boolean wuerfel) {
+	record Bindung(String name, Art art, boolean wuerfel, boolean vergleich) {
 	}
 
 	record Eingang(String name, int ort, boolean ganz, int teil) {
@@ -81,6 +82,10 @@ final class VkShader {
 	}
 
 	static Paar bereite(String vertex, String fragment, Map<String, Feld> format) {
+		return bereite(vertex, fragment, format, 1);
+	}
+
+	static Paar bereite(String vertex, String fragment, Map<String, Feld> format, float tiefe) {
 		String v = KOMMENTAR.matcher(vertex).replaceAll(" "), f = KOMMENTAR.matcher(fragment).replaceAll(" ");
 		Map<String, Bindung> bindungen = new LinkedHashMap<>();
 		sammle(v, bindungen);
@@ -98,7 +103,7 @@ final class VkShader {
 		f = VARIABLE.matcher(f).replaceAll(m -> Matcher.quoteReplacement(m.group(3).equals("in")
 				? verbinde(m, orte, naechster) : m.group(1) + "layout(location = " + farbe[0]++ + ") " + m.group().strip()));
 		v = MAIN.matcher(v).replaceFirst("void bambus_main()")
-				+ "\nvoid main() {\n\tbambus_main();\n\tgl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;\n}\n";
+				+ "\nvoid main() {\n\tbambus_main();\n\tgl_Position.z = (gl_Position.z * " + tiefe + " + gl_Position.w) * 0.5;\n}\n";
 		return new Paar(kopf(v), kopf(f), liste, eingaenge);
 	}
 
@@ -107,7 +112,14 @@ final class VkShader {
 		if (!GELAENDE.matcher(v).find()) throw new IllegalArgumentException("Shader ohne ChunkSection");
 		v = MAIN.matcher(jeAbschnitt(v, "in ivec4 " + ABSCHNITT + ";\nflat out ivec4 " + TEIL + ";", ABSCHNITT)).replaceFirst("void bambus_gelaende()")
 				+ "\nvoid main() {\n\tbambus_gelaende();\n\t" + TEIL + " = " + ABSCHNITT + ";\n}\n";
+		v = LICHT.matcher(v).replaceFirst("$0\n#define UV2 ivec2(UV2.x & 255, UV2.y & 255)");
 		return bereite(v, jeAbschnitt(f, "flat in ivec4 " + TEIL + ";", TEIL), format);
+	}
+
+	static Paar bereitePaket(String vertex, String fragment, Map<String, Feld> format) {
+		String v = KOMMENTAR.matcher(vertex).replaceAll(" "), f = KOMMENTAR.matcher(fragment).replaceAll(" ");
+		if (!GELAENDE.matcher(v).find()) return bereite(v, f, format);
+		return bereite(jeAbschnitt(v, "in ivec4 " + ABSCHNITT + ";", ABSCHNITT), f, format);
 	}
 
 	private static String jeAbschnitt(String s, String variablen, String quelle) {
@@ -122,13 +134,13 @@ final class VkShader {
 
 	private static void sammle(String s, Map<String, Bindung> ziel) {
 		Matcher m = BLOCK.matcher(s);
-		while (m.find()) ziel.putIfAbsent(m.group(1), new Bindung(m.group(1), Art.BLOCK, false));
+		while (m.find()) ziel.putIfAbsent(m.group(1), new Bindung(m.group(1), Art.BLOCK, false, false));
 		m = SPEICHER.matcher(s);
-		while (m.find()) ziel.putIfAbsent(m.group(1), new Bindung(m.group(1), Art.SPEICHER, false));
+		while (m.find()) ziel.putIfAbsent(m.group(1), new Bindung(m.group(1), Art.SPEICHER, false, false));
 		m = ABTASTER.matcher(s);
 		while (m.find()) {
 			String typ = m.group(1);
-			ziel.putIfAbsent(m.group(2), new Bindung(m.group(2), typ.endsWith("Buffer") ? Art.TEXEL : Art.TEXTUR, typ.contains("Cube")));
+			ziel.putIfAbsent(m.group(2), new Bindung(m.group(2), typ.endsWith("Buffer") ? Art.TEXEL : Art.TEXTUR, typ.contains("Cube"), typ.endsWith("Shadow")));
 		}
 	}
 
@@ -205,6 +217,11 @@ final class VkShader {
 		Path datei = ordner.resolve(pruefsumme(stufe.kurz + FASSUNG + quelle) + ".spv");
 		ByteBuffer fertig = lies(datei);
 		if (fertig != null) return fertig;
+		oeffne();
+		return uebersetzeNeu(quelle, stufe, name, datei);
+	}
+
+	private synchronized void oeffne() {
 		if (uebersetzer == 0) {
 			uebersetzer = Shaderc.shaderc_compiler_initialize();
 			optionen = Shaderc.shaderc_compile_options_initialize();
@@ -213,6 +230,9 @@ final class VkShader {
 			Shaderc.shaderc_compile_options_set_auto_map_locations(optionen, true);
 			Shaderc.shaderc_compile_options_set_suppress_warnings(optionen);
 		}
+	}
+
+	private ByteBuffer uebersetzeNeu(String quelle, Stufe stufe, String name, Path datei) {
 		ByteBuffer text = MemoryUtil.memUTF8(quelle, false), wer = MemoryUtil.memUTF8(name), start = MemoryUtil.memUTF8("main");
 		long r = Shaderc.shaderc_compile_into_spv(uebersetzer, text, stufe.art, wer, start, optionen);
 		MemoryUtil.memFree(text);
@@ -247,7 +267,7 @@ final class VkShader {
 		try {
 			byte[] b = new byte[daten.remaining()];
 			daten.get(0, b);
-			Path neu = datei.resolveSibling(datei.getFileName() + ".neu");
+			Path neu = datei.resolveSibling(datei.getFileName() + "." + Thread.currentThread().threadId() + ".neu");
 			Files.write(neu, b);
 			Files.move(neu, datei, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException ignoriert) {

@@ -19,6 +19,10 @@ final class VkBild {
 	private final long speicher;
 
 	VkBild(VkGeraet geraet, int format, int breite, int hoehe, int stufen, int nutzung) {
+		this(geraet, format, breite, hoehe, stufen, nutzung, false);
+	}
+
+	VkBild(VkGeraet geraet, int format, int breite, int hoehe, int stufen, int nutzung, boolean deckend) {
 		this.geraet = geraet;
 		this.format = format;
 		this.breite = breite;
@@ -35,14 +39,15 @@ final class VkBild {
 			vk = b.get(0);
 			speicher = s.get(0);
 		}
-		ganz = sicht(0, stufen);
-		for (int i = 0; i < stufen; i++) this.stufen[i] = sicht(i, 1);
+		ganz = sicht(0, stufen, deckend);
+		for (int i = 0; i < stufen; i++) this.stufen[i] = sicht(i, 1, false);
 	}
 
-	private long sicht(int stufe, int zahl) {
+	private long sicht(int stufe, int zahl, boolean deckend) {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			VkImageViewCreateInfo info = VkImageViewCreateInfo.calloc(stack).sType$Default().image(vk).format(format).viewType(VK10.VK_IMAGE_VIEW_TYPE_2D);
 			info.subresourceRange().set(VK10.VK_IMAGE_ASPECT_COLOR_BIT, stufe, zahl, 0, 1);
+			if (deckend) info.components().a(VK10.VK_COMPONENT_SWIZZLE_ONE);
 			LongBuffer p = stack.mallocLong(1);
 			VkFehler.pruefe(VK10.vkCreateImageView(geraet.vk, info, null, p), "Bild-Sicht");
 			return p.get(0);
@@ -50,7 +55,10 @@ final class VkBild {
 	}
 
 	void lege(VkCommandBuffer cb, int neu) {
-		if (lage == neu) return;
+		if (lage != neu) legeNeu(cb, neu);
+	}
+
+	void legeNeu(VkCommandBuffer cb, int neu) {
 		VkBefehle.bildSchranke(cb, vk, VK10.VK_IMAGE_ASPECT_COLOR_BIT, lage, neu, VkBefehle.stufe(lage), VkBefehle.zugriff(lage), VkBefehle.stufe(neu), VkBefehle.zugriff(neu));
 		lage = neu;
 	}

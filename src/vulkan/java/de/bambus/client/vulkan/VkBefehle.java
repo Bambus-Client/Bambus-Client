@@ -52,6 +52,8 @@ final class VkBefehle implements CommandEncoder {
 	private OptionalInt loescheFarbe = OptionalInt.empty();
 	private OptionalDouble loescheTiefe = OptionalDouble.empty();
 	private boolean laeuft;
+	private VkSatz satz;
+	private int[] einzeln = {-1};
 
 	private long rohr, ecken, eckenVersatz, zeiger, zeigerVersatz;
 	private int zeigerArt = -1, sx = -1, sy, sb, sh, bildB = -1, bildH = -1;
@@ -150,9 +152,31 @@ final class VkBefehle implements CommandEncoder {
 		return w.float32(0, (argb >> 16 & 255) / 255f).float32(1, (argb >> 8 & 255) / 255f).float32(2, (argb & 255) / 255f).float32(3, (argb >>> 24) / 255f);
 	}
 
+	void setzeSatz(VkSatz s) {
+		if (s == null ? satz == null : s.gleich(satz)) return;
+		beende();
+		satz = s;
+	}
+
+	void lesbar(VkBild b) {
+		if (b.lage == VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) return;
+		beende();
+		b.lege(cb, VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+	}
+
+	private void beginneSatz() {
+		for (VkBild b : satz.farben()) b.legeNeu(cb, VK10.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+		if (satz.tiefe() != null) ziellage(satz.tiefe(), VK10.VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, loescheTiefe.isPresent());
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			VkRenderingAttachmentInfo.Buffer f = VkRenderingAttachmentInfo.calloc(satz.farben().length, stack);
+			for (int i = 0; i < satz.farben().length; i++) anhang(f.get(i), satz.farben()[i].stufen[0], VK10.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, false);
+			male(stack, f, satz.tiefe(), satz.tiefe() == null ? 0 : satz.tiefe().ziel(), satz.breite(), satz.hoehe());
+		}
+	}
+
 	void lesbar(VkTextur t) {
 		t.genutzt = rahmen.id;
-		boolean ziel = t == farbe || t == tiefe;
+		boolean ziel = satz == null ? t == farbe || t == tiefe : t == satz.tiefe();
 		int soll = ziel ? VK10.VK_IMAGE_LAYOUT_GENERAL : VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 		if (t.lage == soll) return;
 		if (ziel) beginne();
@@ -181,31 +205,42 @@ final class VkBefehle implements CommandEncoder {
 	void beginne() {
 		if (laeuft) return;
 		laeuft = true;
+		if (satz != null) {
+			beginneSatz();
+			return;
+		}
 		ziellage(farbe, VK10.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, loescheFarbe.isPresent());
 		if (tiefe != null) ziellage(tiefe, VK10.VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, loescheTiefe.isPresent());
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			VkRenderingAttachmentInfo.Buffer f = VkRenderingAttachmentInfo.calloc(1, stack);
 			anhang(f.get(0), farbSicht, farbe.lage, loescheFarbe.isPresent());
 			if (loescheFarbe.isPresent()) farbwert(f.get(0).clearValue().color(), loescheFarbe.getAsInt());
-			VkRenderingInfo info = VkRenderingInfo.calloc(stack).sType(KHRDynamicRendering.VK_STRUCTURE_TYPE_RENDERING_INFO_KHR)
-					.layerCount(1).pColorAttachments(f);
-			info.renderArea().extent().set(breite, hoehe);
-			if (tiefe != null) {
-				VkRenderingAttachmentInfo t = VkRenderingAttachmentInfo.calloc(stack);
-				anhang(t, tiefSicht, tiefe.lage, loescheTiefe.isPresent());
-				if (loescheTiefe.isPresent()) t.clearValue().depthStencil().depth((float) loescheTiefe.getAsDouble());
-				info.pDepthAttachment(t);
-			}
-			KHRDynamicRendering.vkCmdBeginRenderingKHR(cb, info);
-			if (bildB != breite || bildH != hoehe) {
-				bildB = breite;
-				bildH = hoehe;
-				VkViewport.Buffer v = VkViewport.calloc(1, stack).width(breite).height(hoehe).minDepth(0).maxDepth(1);
-				VK10.vkCmdSetViewport(cb, 0, v);
-			}
+			male(stack, f, tiefe, tiefSicht, breite, hoehe);
 		}
+	}
+
+	private void male(MemoryStack stack, VkRenderingAttachmentInfo.Buffer farben, VkTextur tief, long sicht, int b, int h) {
+		VkRenderingInfo info = VkRenderingInfo.calloc(stack).sType(KHRDynamicRendering.VK_STRUCTURE_TYPE_RENDERING_INFO_KHR)
+				.layerCount(1).pColorAttachments(farben);
+		info.renderArea().extent().set(b, h);
+		if (tief != null) {
+			VkRenderingAttachmentInfo t = VkRenderingAttachmentInfo.calloc(stack);
+			anhang(t, sicht, tief.lage, loescheTiefe.isPresent());
+			if (loescheTiefe.isPresent()) t.clearValue().depthStencil().depth((float) loescheTiefe.getAsDouble());
+			info.pDepthAttachment(t);
+		}
+		KHRDynamicRendering.vkCmdBeginRenderingKHR(cb, info);
+		if (bildB != b || bildH != h) setzeSicht(b, h);
 		loescheFarbe = OptionalInt.empty();
 		loescheTiefe = OptionalDouble.empty();
+	}
+
+	void setzeSicht(int b, int h) {
+		bildB = b;
+		bildH = h;
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			VK10.vkCmdSetViewport(cb, 0, VkViewport.calloc(1, stack).width(b).height(h).minDepth(0).maxDepth(1));
+		}
 	}
 
 	private static void anhang(VkRenderingAttachmentInfo a, long sicht, int lage, boolean loeschen) {
@@ -222,6 +257,7 @@ final class VkBefehle implements CommandEncoder {
 
 	void vergissZiel() {
 		beende();
+		satz = null;
 		farbe = tiefe = null;
 		farbSicht = tiefSicht = 0;
 	}
@@ -233,15 +269,16 @@ final class VkBefehle implements CommandEncoder {
 	}
 
 	int zielBreite() {
-		return breite;
+		return satz == null ? breite : satz.breite();
 	}
 
 	int zielHoehe() {
-		return hoehe;
+		return satz == null ? hoehe : satz.hoehe();
 	}
 
 	void bindeRohr(VkRohr r) {
-		long vk = r.fuer(farbe.format, tiefe != null);
+		if (satz == null && einzeln[0] != farbe.format) einzeln = new int[]{farbe.format};
+		long vk = satz == null ? r.fuer(einzeln, tiefe != null) : r.fuer(satz.formate(), satz.tiefe() != null);
 		if (vk != rohr) {
 			rohr = vk;
 			VK10.vkCmdBindPipeline(cb, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, vk);
@@ -298,6 +335,34 @@ final class VkBefehle implements CommandEncoder {
 		VK10.vkCmdBindIndexBuffer(cb, puffer, versatz, art);
 	}
 
+	void kopiere(VkTextur von, VkTextur nach) {
+		copyTextureToTexture(von, nach, 0, 0, 0, 0, 0, von.getWidth(0), von.getHeight(0));
+	}
+
+	void kopiereTiefe(VkTextur von, int x, int y, VkPuffer nach) {
+		VkCommandBuffer c = frei();
+		von.genutzt = nach.geschrieben = nach.gelesen = rahmen.id;
+		lege(c, von, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false);
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			VkBufferImageCopy.Buffer k = VkBufferImageCopy.calloc(1, stack).bufferOffset(nach.versatz);
+			k.imageSubresource().set(VK10.VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1);
+			k.imageOffset().set(x, y, 0);
+			k.imageExtent().set(1, 1, 1);
+			VK10.vkCmdCopyImageToBuffer(c, von.vk, von.lage, nach.vk, k);
+		}
+		nachher(c, nach);
+	}
+
+	void fuelle(VkBild b, float rot, float gruen, float blau, float alpha) {
+		VkCommandBuffer c = frei();
+		b.legeNeu(c, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			VkClearColorValue w = VkClearColorValue.calloc(stack).float32(0, rot).float32(1, gruen).float32(2, blau).float32(3, alpha);
+			VkImageSubresourceRange bereich = VkImageSubresourceRange.calloc(stack).set(VK10.VK_IMAGE_ASPECT_COLOR_BIT, 0, VK10.VK_REMAINING_MIP_LEVELS, 0, 1);
+			VK10.vkCmdClearColorImage(c, b.vk, b.lage, w, bereich);
+		}
+	}
+
 	VkCommandBuffer cb() {
 		return cb;
 	}
@@ -334,11 +399,13 @@ final class VkBefehle implements CommandEncoder {
 		if (durchgang != null) throw new IllegalStateException("Erst den offenen Render-Durchgang schließen");
 		VkTextur ft = ziel(f, "Farbtextur"), tt = t == null ? null : ziel(t, "Tiefentextur");
 		setzeZiel(ft, ((VkAnsicht) f).ziel(), tt, tt == null ? 0 : ((VkAnsicht) t).ziel(), f.getWidth(0), f.getHeight(0), lf, tt == null ? OptionalDouble.empty() : lt);
-		durchgang = new VkDurchgang(geraet, this);
+		VkPaket paket = geraet.paket != null && geraet.paket.zeichnet(ft) ? geraet.paket : null;
+		if (paket == null) setzeSatz(null);
+		durchgang = new VkDurchgang(geraet, this, paket);
 		return durchgang;
 	}
 
-	private void loesche(VkTextur t, int argb, double wert) {
+	void loesche(VkTextur t, int argb, double wert) {
 		VkCommandBuffer c = frei();
 		t.genutzt = rahmen.id;
 		lege(c, t, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, t.getMipLevels() == 1);
@@ -365,6 +432,7 @@ final class VkBefehle implements CommandEncoder {
 			throw new IllegalArgumentException("Bereich liegt außerhalb der Textur");
 		}
 		frei();
+		satz = null;
 		setzeZiel(ft, ft.ziel(), tt, tt.ziel(), f.getWidth(0), f.getHeight(0), OptionalInt.empty(), OptionalDouble.empty());
 		beginne();
 		try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -381,6 +449,7 @@ final class VkBefehle implements CommandEncoder {
 
 	@Override
 	public void clearDepthTexture(GpuTexture t, double wert) {
+		if (geraet.paket != null && geraet.paket.behaeltTiefe(t)) return;
 		loesche(tiefziel(t), 0, wert);
 	}
 

@@ -17,7 +17,7 @@ import java.util.List;
 
 final class VkRahmen {
 
-	private static final int BLOCK = 4 << 20, AUSRICHTUNG = 256, NUTZUNG = GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_INDEX;
+	private static final int BLOCK = 4 << 20, AUSRICHTUNG = 256, NUTZUNG = GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_INDEX | GpuBuffer.USAGE_UNIFORM;
 	private static final int MAX_FREI = 16;
 	private static final Deque<VkPuffer> FREI = new ArrayDeque<>();
 

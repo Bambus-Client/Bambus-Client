@@ -1,6 +1,7 @@
 package de.bambus.client.vulkan.paket;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.DoubleBinaryOperator;
@@ -88,13 +89,16 @@ public abstract class Ausdruck {
 				a = wortOderZahl();
 			}
 			while (nimm('.')) {
-				int teil = "xyzwrgbastpq".indexOf(text.charAt(ort++)) % 4;
+				if (ort >= text.length()) throw new IllegalArgumentException("Unvollständig: " + text);
+				char stelle = text.charAt(ort++);
+				int teil = Character.isDigit(stelle) ? stelle - '0' : "xyzwrgbastpq".indexOf(stelle) % 4;
+				if (teil < 0) throw new IllegalArgumentException("Unerwartet: " + text.substring(ort - 1));
 				Ausdruck ganz = a;
 				a = new Ausdruck() {
 					@Override
 					public double[] werte(Umgebung u) {
 						double[] w = ganz.werte(u);
-						return new double[]{teil < w.length ? w[teil] : 0};
+						return w.length == 16 && teil < 4 ? Arrays.copyOfRange(w, teil * 4, teil * 4 + 4) : new double[]{teil < w.length ? w[teil] : 0};
 					}
 				};
 			}

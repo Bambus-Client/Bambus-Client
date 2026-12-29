@@ -69,7 +69,7 @@ final class VkGeraet implements GpuDevice {
 	final VkDevice vk;
 	final VkQueue schlange;
 	final int familie, maxUniform, maxViele;
-	final boolean kannLinien, kannLogik, kannViele;
+	final boolean kannLinien, kannLogik, kannViele, kannMehrere;
 	final VkSpeicher speicher;
 	final VkUhr uhr;
 	final VkBefehle befehle;
@@ -78,12 +78,15 @@ final class VkGeraet implements GpuDevice {
 	final VkPuffer leer;
 	final VkAnsicht leeresBild, leererWuerfel;
 	final VkAbtaster leererAbtaster;
-	final VkGelaende gelaende = new VkGelaende(this);
+	final VkGelaende gelaende = new VkGelaende(this, false);
 	boolean abschnittLaedt;
 	VkFenster fenster;
 
 	private final Path ordner;
-	private final VkShader shader;
+	final VkShader shader;
+	private final Map<Integer, Integer> merkmale = new HashMap<>();
+	final VkShaderwahl shaderwahl;
+	VkPaket paket;
 	private final long zaehler;
 	private final Deque<VkRahmen> unterwegs = new ArrayDeque<>(), frei = new ArrayDeque<>();
 	private final Deque<Long> gezeigt = new ArrayDeque<>();
@@ -104,6 +107,7 @@ final class VkGeraet implements GpuDevice {
 		kannLinien = karte.kannLinien;
 		kannLogik = karte.kannLogik;
 		kannViele = karte.kannViele;
+		kannMehrere = karte.kannMehrere;
 		maxViele = karte.maxViele;
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			PointerBuffer p = stack.mallocPointer(1);
@@ -116,6 +120,7 @@ final class VkGeraet implements GpuDevice {
 		}
 		speicher = new VkSpeicher(karte.instanz, vk);
 		shader = new VkShader(ordner.resolve("shader"));
+		shaderwahl = new VkShaderwahl(this, ordner);
 		zwischenspeicher = ladeZwischenspeicher();
 		uhr = new VkUhr(this, karte.zeitTakt, karte.zeitBits);
 		bindungen = new VkBindungen(this);
@@ -251,23 +256,35 @@ final class VkGeraet implements GpuDevice {
 		}
 	}
 
+	boolean kann(int format, int merkmal) {
+		return (merkmale.computeIfAbsent(format, karte::merkmale) & merkmal) == merkmal;
+	}
+
+	boolean kannMischen(int format) {
+		return kann(format, VK10.VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT);
+	}
+
 	VkRohr rohr(RenderPipeline p) {
 		VkRohr r = rohre.get(p);
-		if (r == null) rohre.put(p, r = baue(p, quelle, false));
+		if (r == null) rohre.put(p, r = baue(p, quelle, false, 1));
 		return r;
+	}
+
+	VkRohr rohrFuerHand(RenderPipeline p) {
+		return baue(p, quelle, false, VkPaket.HANDTIEFE);
 	}
 
 	VkRohr gelaendeRohr(RenderPipeline p) {
 		VkRohr r = gelaendeRohre.get(p);
-		if (r == null) gelaendeRohre.put(p, r = baue(p, quelle, true));
+		if (r == null) gelaendeRohre.put(p, r = baue(p, quelle, true, 1));
 		return r;
 	}
 
-	private VkRohr baue(RenderPipeline p, ShaderSource q, boolean fuerGelaende) {
+	private VkRohr baue(RenderPipeline p, ShaderSource q, boolean fuerGelaende, float tiefe) {
 		long[] teile = new long[2];
 		try {
 			String v = quelltext(p, q, p.getVertexShader(), ShaderType.VERTEX), f = quelltext(p, q, p.getFragmentShader(), ShaderType.FRAGMENT);
-			VkShader.Paar paar = fuerGelaende ? VkShader.bereiteGelaende(v, f, felder(p.getVertexFormat())) : VkShader.bereite(v, f, felder(p.getVertexFormat()));
+			VkShader.Paar paar = fuerGelaende ? VkShader.bereiteGelaende(v, f, felder(p.getVertexFormat())) : VkShader.bereite(v, f, felder(p.getVertexFormat()), tiefe);
 			teile[0] = modul(paar.vertex(), VkShader.Stufe.VERTEX, p.getVertexShader().toString());
 			teile[1] = modul(paar.fragment(), VkShader.Stufe.FRAGMENT, p.getFragmentShader().toString());
 			return new VkRohr(this, p, paar, teile[0], teile[1]);
@@ -289,7 +306,7 @@ final class VkGeraet implements GpuDevice {
 		return s;
 	}
 
-	private static Map<String, VkShader.Feld> felder(VertexFormat f) {
+	static Map<String, VkShader.Feld> felder(VertexFormat f) {
 		Map<String, VkShader.Feld> m = new HashMap<>();
 		List<VertexFormatElement> teile = f.getElements();
 		for (int i = 0; i < teile.size(); i++) m.put(f.getElementAttributeNames().get(i), VkRohr.feld(f, teile.get(i)));
@@ -455,12 +472,13 @@ final class VkGeraet implements GpuDevice {
 	@Override
 	public CompiledRenderPipeline precompilePipeline(RenderPipeline p, ShaderSource q) {
 		VkRohr r = rohre.get(p);
-		if (r == null) rohre.put(p, r = baue(p, q == null ? quelle : q, false));
+		if (r == null) rohre.put(p, r = baue(p, q == null ? quelle : q, false, 1));
 		return r;
 	}
 
 	@Override
 	public void clearPipelineCache() {
+		if (paket != null) paket.vergissRohre();
 		for (VkRohr r : rohre.values()) r.schliesse();
 		rohre.clear();
 		for (VkRohr r : gelaendeRohre.values()) r.schliesse();
@@ -481,6 +499,8 @@ final class VkGeraet implements GpuDevice {
 	@Override
 	public void close() {
 		if (zu) return;
+		if (paket != null) paket.schliesse();
+		paket = null;
 		clearPipelineCache();
 		reicheEin();
 		VK10.vkDeviceWaitIdle(vk);

@@ -72,8 +72,9 @@ public final class VkGelaende {
 	private VkVerdeckung verdeckung;
 	private boolean ausgewaehlt, ohneAuswahl;
 
-	VkGelaende(VkGeraet geraet) {
+	VkGelaende(VkGeraet geraet, boolean ohneAuswahl) {
 		this.geraet = geraet;
+		this.ohneAuswahl = ohneAuswahl;
 		for (int i = 0; i < EBENEN.length; i++) listen.add(new ArrayList<>());
 	}
 

@@ -131,6 +131,17 @@ public final class VkHaupt {
 		return geraet == null ? null : geraet.gelaende;
 	}
 
+	public static VkShaderwahl shader() {
+		return geraet == null ? null : geraet.shaderwahl;
+	}
+
+	public static void merkeNebel(float von, float bis, float sichtVon, float sichtBis) {
+		VkPaketWerte.NEBEL[0] = von;
+		VkPaketWerte.NEBEL[1] = bis;
+		VkPaketWerte.NEBEL[2] = sichtVon;
+		VkPaketWerte.NEBEL[3] = sichtBis;
+	}
+
 	public static void abschnittLaedt(boolean ja) {
 		if (geraet != null) geraet.abschnittLaedt = ja && geraet.kannViele;
 	}
