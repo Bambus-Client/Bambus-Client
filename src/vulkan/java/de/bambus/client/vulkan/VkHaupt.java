@@ -4,6 +4,7 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.shaders.ShaderSource;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.bambus.client.Shaderpacks;
 import net.fabricmc.loader.api.FabricLoader;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -119,6 +120,7 @@ public final class VkHaupt {
 
 	public static GpuDevice starte(long fenster, ShaderSource quelle) {
 		geraet.starte(fenster, quelle);
+		Shaderpacks.setze(geraet.shaderwahl);
 		return geraet;
 	}
 

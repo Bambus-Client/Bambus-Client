@@ -23,7 +23,7 @@ public final class VkArten {
 		long bambus$letzteEcke();
 	}
 
-	private static final int LICHT = 24;
+	private static final int LICHT = 24, NORMALE = 28;
 
 	public static final ThreadLocal<Schreiber> LAUFEND = new ThreadLocal<>();
 	private final Map<BlockState, Integer> bloecke = new IdentityHashMap<>();
@@ -122,13 +122,32 @@ public final class VkArten {
 			int ecken = z.bambus$ecken(), neu = ecken - bisher.getOrDefault(ziel, 0);
 			if (neu <= 0) return;
 			bisher.put(ziel, ecken);
+			long letzte = z.bambus$letzteEcke();
+			for (int i = 3; i < neu; i += 4) richte(letzte - (long) i * VkSeiten.ECKE);
 			int n = nummer + 1 & 0xffff;
 			if (n == 0) return;
-			long letzte = z.bambus$letzteEcke();
 			for (int i = 0; i < neu; i++) {
 				long licht = letzte - (long) i * VkSeiten.ECKE + LICHT;
 				MemoryUtil.memPutByte(licht + 1, (byte) n);
 				MemoryUtil.memPutByte(licht + 3, (byte) (n >> 8));
+			}
+		}
+
+		private static float strecke(long viereck, int von, int bis, int achse) {
+			return MemoryUtil.memGetFloat(viereck + (long) bis * VkSeiten.ECKE + achse * 4L) - MemoryUtil.memGetFloat(viereck + (long) von * VkSeiten.ECKE + achse * 4L);
+		}
+
+		private static void richte(long viereck) {
+			float ax = strecke(viereck, 0, 2, 0), ay = strecke(viereck, 0, 2, 1), az = strecke(viereck, 0, 2, 2);
+			float bx = strecke(viereck, 1, 3, 0), by = strecke(viereck, 1, 3, 1), bz = strecke(viereck, 1, 3, 2);
+			float x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, laenge = (float) Math.sqrt(x * x + y * y + z * z);
+			if (laenge < 1e-6f) return;
+			float mal = 127 / laenge;
+			for (int i = 0; i < 4; i++) {
+				long normale = viereck + (long) i * VkSeiten.ECKE + NORMALE;
+				MemoryUtil.memPutByte(normale, (byte) Math.round(x * mal));
+				MemoryUtil.memPutByte(normale + 1, (byte) Math.round(y * mal));
+				MemoryUtil.memPutByte(normale + 2, (byte) Math.round(z * mal));
 			}
 		}
 	}

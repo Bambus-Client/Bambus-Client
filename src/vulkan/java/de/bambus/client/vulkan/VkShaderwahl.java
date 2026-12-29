@@ -1,8 +1,12 @@
 package de.bambus.client.vulkan;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import de.bambus.client.Farben;
+import de.bambus.client.Hinweise;
+import de.bambus.client.Shaderpacks;
 import de.bambus.client.vulkan.paket.Paket;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.state.SkyRenderState;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4fc;
@@ -19,10 +23,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
-public final class VkShaderwahl {
+public final class VkShaderwahl implements Shaderpacks.Quelle {
 
 	private static final String[] ABSCHNITTE = {"NONE", "SKY", "SUNSET", "SUN", "MOON", "STARS", "VOID", "TERRAIN_SOLID", "TERRAIN_CUTOUT_MIPPED", "TERRAIN_CUTOUT", "ENTITIES",
 			"BLOCK_ENTITIES", "DESTROY", "OUTLINE", "DEBUG", "HAND_SOLID", "TERRAIN_TRANSLUCENT", "TRIPWIRE", "PARTICLES", "CLOUDS", "RAIN_SNOW", "WORLD_BORDER", "HAND_TRANSLUCENT"};
@@ -30,26 +34,28 @@ public final class VkShaderwahl {
 	private record Wunsch(Path ort, String welt) {
 	}
 
+	private final Map<Wunsch, VkPlan> plaene = new ConcurrentHashMap<>();
 	private final VkGeraet geraet;
 	private final Path datei;
 	private volatile Path gewaehlt;
+	private Path letztes;
 	private volatile String fehler;
 	private volatile VkPlan geladen;
 	private volatile Wunsch geladenFuer;
 	private Wunsch wunsch;
 	private VkArten arten;
+	private boolean gemeldet;
 	private boolean ohneSchattierung;
 	private volatile int laeufe;
-	private Consumer<String> melder = s -> {
-	};
 
 	VkShaderwahl(VkGeraet geraet, Path ordner) {
 		this.geraet = geraet;
 		datei = ordner.resolve("shader.txt");
 		try {
 			if (Files.isRegularFile(datei)) {
-				String s = Files.readString(datei).strip();
-				if (!s.isEmpty()) gewaehlt = Path.of(s);
+				String[] s = Files.readString(datei).strip().split("\\R");
+				if (!s[0].isEmpty()) letztes = Path.of(s[0]);
+				if (s.length == 1) gewaehlt = letztes;
 			}
 		} catch (IOException | IllegalArgumentException e) {
 			VkGeraet.LOG.warn("[Bambus Vulkan] {}", e.toString());
@@ -68,8 +74,27 @@ public final class VkShaderwahl {
 		return wunsch != null && geraet.paket == null && fehler == null;
 	}
 
-	public void melde(Consumer<String> m) {
-		melder = m;
+	@Override
+	public String status() {
+		if (fehler != null) return "Geht nicht: " + fehler;
+		if (gewaehlt == null) return letztes == null ? "Licht, Schatten und Wasser wie im Film" : "Aus · zuletzt " + name(letztes);
+		return laedt() ? "Wird vorbereitet …" : an() ? "An: " + name(gewaehlt) : "Startet in der Welt";
+	}
+
+	@Override
+	public void schalte() {
+		if (gewaehlt != null) waehle(null);
+		else if (letztes != null) waehle(letztes);
+		else Minecraft.getInstance().setScreen(bildschirm(Minecraft.getInstance().screen));
+	}
+
+	@Override
+	public Screen bildschirm(Screen eltern) {
+		return new ShaderScreen(eltern, this);
+	}
+
+	private static String name(Path p) {
+		return p.getFileName().toString().replaceFirst("(?i)\\.zip$", "");
 	}
 
 	public VkArten arten() {
@@ -84,9 +109,13 @@ public final class VkShaderwahl {
 		gewaehlt = ort;
 		fehler = null;
 		wunsch = null;
+		geladen = null;
+		laeufe++;
+		plaene.clear();
+		gemeldet = false;
 		try {
-			if (ort == null) Files.deleteIfExists(datei);
-			else Files.writeString(datei, ort.toString());
+			if (ort != null) letztes = ort;
+			if (letztes != null) Files.writeString(datei, ort != null ? ort.toString() : letztes + "\naus");
 		} catch (IOException e) {
 			VkGeraet.LOG.warn("[Bambus Vulkan] {}", e.toString());
 		}
@@ -141,7 +170,9 @@ public final class VkShaderwahl {
 			wunsch = neu;
 			fehler = null;
 			raeume(false);
-			lade(neu, ++laeufe);
+			VkPlan da = plaene.get(neu);
+			if (da != null) setzeEin(da);
+			else lade(neu, ++laeufe);
 		}
 		if (geladen != null && Objects.equals(geladenFuer, wunsch)) {
 			VkPlan p = geladen;
@@ -163,6 +194,7 @@ public final class VkShaderwahl {
 				plan.bereite();
 				VkGeraet.LOG.info("[Bambus Vulkan] {} übersetzt in {} ms", p.name, (System.nanoTime() - start) / 1_000_000);
 				if (lauf != laeufe) return;
+				plaene.put(w, plan);
 				geladen = plan;
 				geladenFuer = w;
 			} catch (IOException | RuntimeException | LinkageError e) {
@@ -185,6 +217,8 @@ public final class VkShaderwahl {
 			ohneSchattierung = !"true".equals(p.eigenschaft("oldLighting"));
 			Minecraft.getInstance().levelRenderer.allChanged();
 			VkGeraet.LOG.info("[Bambus Vulkan] Shaderpack {} ist an", p.paket.name);
+			if (!gemeldet) Hinweise.zeige("stern", "Shaderpack ist an", name(gewaehlt), Farben.NEON);
+			gemeldet = true;
 		} catch (RuntimeException e) {
 			scheitere(e);
 		}
@@ -203,7 +237,7 @@ public final class VkShaderwahl {
 	void scheitere(Throwable e) {
 		fehler = e.getMessage() == null ? e.toString() : e.getMessage();
 		VkGeraet.LOG.error("[Bambus Vulkan] Shaderpack aus: {}", fehler, e);
-		melder.accept(fehler);
+		Hinweise.zeige("stern", "Shaderpack ist aus", fehler, 0xFFFBBF24);
 	}
 
 	private void versuche(BiConsumer<VkPaket, VkShaderwahl> was) {
@@ -218,6 +252,7 @@ public final class VkShaderwahl {
 		}
 	}
 
+	@Override
 	public boolean an() {
 		return geraet.paket != null;
 	}

@@ -10,10 +10,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,6 +30,7 @@ public final class Paket {
 	private static final Pattern SCHALTER = Pattern.compile("^(\\s*)(//+\\s*)?#define[ \\t]+(\\w+)[ \\t]*(?://(.*))?$");
 	private static final Pattern WERT = Pattern.compile("^(\\s*#define[ \\t]+(\\w+)[ \\t]+)([^\\s/]+)([ \\t]*//[^\\[]*\\[([^\\]]*)\\].*)$");
 	private static final Pattern FEST = Pattern.compile("^(\\s*const\\s+(?:int|float|bool)\\s+(\\w+)\\s*=\\s*)([^\\s;]+)(\\s*;[ \\t]*(?://[^\\[]*(?:\\[([^\\]]*)\\])?.*)?)$");
+	private static final Set<String> GEHT_NICHT = Set.of("COLORED_LIGHTING", "WORLD_SPACE_REFLECTIONS");
 	private static final Pattern FRAGE = Pattern.compile("#\\s*(?:ifdef|ifndef|if|elif)\\b(.*)");
 
 	public record Option(String name, String vorgabe, List<String> auswahl) {
@@ -108,6 +111,11 @@ public final class Paket {
 		return dateien.keySet().stream().anyMatch(d -> d.startsWith(ordner + "/"));
 	}
 
+	public String suche(String pfad) {
+		for (String d : dateien.keySet()) if (d.equalsIgnoreCase(pfad)) return text(d);
+		return null;
+	}
+
 	public String text(String pfad) {
 		String fertig = texte.get(pfad);
 		if (fertig != null) return fertig;
@@ -127,7 +135,7 @@ public final class Paket {
 			Matcher m = FRAGE.matcher(text(d));
 			while (m.find()) fragen.append(m.group(1)).append(' ');
 		}
-		java.util.Set<String> gefragt = new java.util.HashSet<>(Arrays.asList(fragen.toString().split("\\W+")));
+		Set<String> gefragt = new HashSet<>(Arrays.asList(fragen.toString().split("\\W+")));
 		for (String d : pfade) {
 			for (String z : text(d).split("\\r?\\n")) {
 				if (!z.contains("#define") && !z.contains("const ")) continue;
@@ -141,6 +149,7 @@ public final class Paket {
 				}
 			}
 		}
+		optionen.keySet().removeAll(GEHT_NICHT);
 	}
 
 	private void merke(String name, String wert, String auswahl) {
