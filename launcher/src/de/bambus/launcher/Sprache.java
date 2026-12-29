@@ -554,7 +554,7 @@ final class Sprache {
 		g("Treffer-Partikel", "Hit Particles"); g("Extra Funken beim Treffen", "Extra sparks when hitting"); g("Low-End-Modus", "Low-End Mode");
 		g("Bambus Turbo im Spiel: mehr FPS bei schwacher Grafikkarte – zusätzlich zu Sodium", "Bambus Turbo in game: more FPS with a weak graphics card – on top of Sodium");
 		g("Minecraft-Ordner mitbenutzen: Texturepacks, Shaderpacks und Welten einzeln einschalten (Einstellungen)", "Also use the Minecraft folder: turn on resource packs, shader packs and worlds one by one (settings)");
-		g("Vulkan für Minecraft 1.21.11 zum Ausprobieren: Schalter im Profil, ersetzt Sodium", "Vulkan for Minecraft 1.21.11 to try out: switch in the profile, replaces Sodium");
+		g("Bambus’ eigenes Vulkan für Minecraft 1.21.11 zum Ausprobieren: Schalter im Profil, ersetzt Sodium", "Bambus’s own Vulkan for Minecraft 1.21.11 to try out: switch in the profile, replaces Sodium");
 		g("Turbo für Mobs: mehr FPS bei vielen Mobs, Spielern und Items – ist schon eingeschaltet", "Turbo for mobs: more FPS with many mobs, players and items – already turned on");
 		g("Sparsame Grafik für langsame PCs", "Lightweight graphics for slow PCs"); g("Gegner-Leben als Zahl", "Enemy Health as Number");
 		g("Genaue ❤ im Target-HUD", "Exact ❤ in the Target HUD"); g("Screenshot bei jedem Spieler-Kill", "Screenshot on every player kill");
@@ -604,9 +604,12 @@ final class Sprache {
 		teil("Bild nicht lesbar: ", "Image not readable: "); teil("Speichern fehlgeschlagen:", "Saving failed:");
 
 		g("⚡ FPS-BOOST", "⚡ FPS BOOST"); g("An · bis zu doppelte FPS, weniger Ruckler", "On · up to double FPS, less stutter");
-		g("An · ersetzt Sodium, Iris macht Pause", "On · replaces Sodium, Iris is paused"); g("Aus · neue Grafik-Technik testen", "Off · try new graphics tech");
+		g("An · ersetzt Sodium, Iris macht Pause", "On · replaces Sodium, Iris is paused"); g("Aus · Bambus-Vulkan testen", "Off · try Bambus Vulkan");
 		g("Zeichnet mit Vulkan statt OpenGL – ersetzt Sodium", "Renders with Vulkan instead of OpenGL – replaces Sodium");
-		g("Zeichnet mit Vulkan statt OpenGL (VulkanMod). Je nach Grafikkarte mehr oder weniger FPS als mit Sodium.", "Renders with Vulkan instead of OpenGL (VulkanMod). More or fewer FPS than with Sodium, depending on your graphics card.");
+		g("Bambus zeichnet mit eigenem Vulkan statt OpenGL. Noch neu – geht es auf deinem PC nicht, nimmt Minecraft wieder OpenGL. Für viele FPS ist Sodium die sichere Wahl.", "Bambus renders with its own Vulkan instead of OpenGL. Still new – if it does not work on your PC, Minecraft goes back to OpenGL. For high FPS, Sodium is the safe choice.");
+		g("Vulkan ging auf diesem PC nicht – Minecraft zeichnet wieder mit OpenGL", "Vulkan did not work on this PC – Minecraft renders with OpenGL again");
+		g("Vulkan ist abgestürzt", "Vulkan crashed"); g("Unter PROFILE das Profil öffnen und VULKAN ausschalten.", "Open the profile under PROFILES and turn VULKAN off.");
+		g("Der Fehler kam aus dem eigenen Vulkan von Bambus. Es ist noch neu und läuft nicht auf jedem PC.", "The error came from Bambus's own Vulkan. It is still new and does not run on every PC.");
 		g("+  MODS", "+  MODS"); g("VULKAN", "VULKAN"); g("Vulkan geht auf diesem PC nicht", "Vulkan does not work on this PC");
 		g("Die Grafikkarte oder ihr Treiber kann kein Vulkan 1.2.", "The graphics card or its driver does not support Vulkan 1.2.");
 		g("Grafiktreiber aktualisieren – oder unter PROFILE das Profil öffnen und VULKAN ausschalten.", "Update the graphics driver – or open the profile under PROFILES and turn VULKAN off.");

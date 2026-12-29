@@ -43,7 +43,7 @@ Die Seiten stehen in der Leiste oben. Zu den wichtigsten gehören:
   als Karten mit dem Bild ihrer Minecraft-Version, Mod-Icons und Startknopf
 - **GARDEROBE** – dein eigener Skin als drehbare 3D-Figur, dazu Capes, Flügel und Partikelspuren –
   und das **Kosmetik-Studio** („+ Erstellen“), mit dem du eigene Capes und Flügel baust
-- **PROFILE** – **⚡ FPS-Boost** (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, BadOptimizations, More Culling, Dynamic FPS), **Vulkan** für 1.21.11 (VulkanMod statt Sodium),
+- **PROFILE** – **⚡ FPS-Boost** (Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, BadOptimizations, More Culling, Dynamic FPS), **Vulkan** für 1.21.11 (Bambus’ eigenes statt Sodium, zum Ausprobieren),
   **Mod Menu** (Mods-Knopf im Spiel), Mod-Profile wie in der Modrinth-App, Mods auf Modrinth und CurseForge suchen und hinzufügen (mit Icons), eigene `.jar`-Mods an/aus
 - **STYLE MANAGER** (Palette oben rechts) – Launcher mit „Leiste oben“ oder „Leiste links“ (mit Bildern), fertige Styles wählen oder eigene aus Hintergrund, Farbe, Play-Button und Ecken speichern
 - **EINSTELLUNGEN** (Zahnrad oben rechts) – Arbeitsspeicher (2–16 GB), Sprache, Ordner öffnen, Minecraft-Ordner mitbenutzen (Texturepacks, Shaderpacks, Welten), Updates, Zurücksetzen

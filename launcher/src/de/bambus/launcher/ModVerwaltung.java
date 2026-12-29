@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,7 +28,7 @@ final class ModVerwaltung {
 	private static final String CF_FABRIC_API = "306612";
 	static final String MODRINTH = "modrinth", CURSEFORGE = "curseforge";
 	private static final String CF = "cf:";
-	private static final String SODIUM = "sodium", SODIUM_ID = "AANobbMI", VULKAN = "vulkanmod";
+	private static final String SODIUM = "sodium", SODIUM_ID = "AANobbMI", VULKANMOD = "vulkanmod", VULKAN = "vulkan";
 
 	static final String[][] EMPFOHLEN = {
 			{"sodium", "Sodium", "Neue Grafik-Engine – oft doppelt so viele FPS", "FPS"},
@@ -38,7 +39,7 @@ final class ModVerwaltung {
 			{"badoptimizations", "BadOptimizations", "Rechnet Himmel, Licht und HUD nur neu, wenn sich etwas ändert", "FPS"},
 			{"moreculling", "More Culling", "Verdeckte Seiten von Blöcken, Bildern und Rahmen werden nicht gezeichnet", "FPS"},
 			{"dynamic-fps", "Dynamic FPS", "Spart Leistung, wenn Minecraft im Hintergrund ist", "FPS"},
-			{VULKAN, "VulkanMod", "Zeichnet mit Vulkan statt OpenGL – ersetzt Sodium", "VULKAN"},
+			{VULKANMOD, "VulkanMod", "Zeichnet mit Vulkan statt OpenGL – ersetzt Sodium", "VULKAN"},
 			{"modmenu", "Mod Menu", "„Mods“-Knopf im Spiel: alle Mods ansehen und einstellen", "MENÜ"},
 	};
 
@@ -261,7 +262,8 @@ final class ModVerwaltung {
 		Map<String, Object> an = Json.objekt(profil.get("an"));
 		Map<String, Object> extra = Json.objekt(profil.get("extra"));
 		int n = 0;
-		for (String[] m : EMPFOHLEN) if (empfohleneAn(an, m)) n++;
+		boolean vulkan = Boolean.TRUE.equals(profil.get(VULKAN));
+		for (String[] m : EMPFOHLEN) if (empfohleneAn(an, m) && !(vulkan && SODIUM.equals(m[0]))) n++;
 		if (extra != null) {
 			for (String k : extra.keySet()) {
 				if (istEmpfohlen(k)) continue;
@@ -290,7 +292,8 @@ final class ModVerwaltung {
 		if (p != null && Installer.kenntVersion(version)) {
 			if (!version.equals(version(p))) {
 				p.remove("versionen");
-				map(id, "an").remove(VULKAN);
+				map(id, "an").remove(VULKANMOD);
+				p.remove(VULKAN);
 			}
 			p.put("version", version);
 			speichern();
@@ -435,14 +438,15 @@ final class ModVerwaltung {
 
 	private boolean istAn(String profilId, String slug) {
 		Map<String, Object> an = map(profilId, "an");
+		if (SODIUM.equals(slug) && vulkan(profilId)) return false;
 		for (String[] m : EMPFOHLEN) if (m[0].equals(slug)) return empfohleneAn(an, m);
 		return Boolean.TRUE.equals(an.get(slug));
 	}
 
 	private static boolean empfohleneAn(Map<String, Object> an, String[] mod) {
-		boolean vulkan = an != null && Boolean.TRUE.equals(an.get(VULKAN));
-		if (VULKAN.equals(mod[0])) return vulkan;
-		if (vulkan && SODIUM.equals(mod[0])) return false;
+		boolean vulkanMod = an != null && Boolean.TRUE.equals(an.get(VULKANMOD));
+		if (VULKANMOD.equals(mod[0])) return vulkanMod;
+		if (vulkanMod && SODIUM.equals(mod[0])) return false;
 		Object v = an == null ? null : an.get(mod[0]);
 		if (v instanceof Boolean) return (Boolean) v;
 		if (an == null || !"FPS".equals(mod[3])) return true;
@@ -457,29 +461,81 @@ final class ModVerwaltung {
 
 	void setzeAn(String slug, boolean an) {
 		map("an").put(slug, an);
-		if (an && SODIUM.equals(slug)) map("an").remove(VULKAN);
+		if (an && SODIUM.equals(slug)) map("an").remove(VULKANMOD);
+		if (an && (SODIUM.equals(slug) || VULKANMOD.equals(slug))) Json.objekt(alleProfile().get(offenesProfil())).remove(VULKAN);
 		speichern();
 	}
 
-	boolean vulkanMoeglich() {
+	private boolean vulkanModMoeglich() {
 		return Installer.MC_VERSION.equals(versionOffen());
 	}
 
+	boolean vulkanMoeglich() {
+		return vulkanModMoeglich() && !System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("mac");
+	}
+
 	boolean vulkan() {
-		return istAn(VULKAN);
+		return vulkan(offenesProfil());
+	}
+
+	private boolean vulkan(String profilId) {
+		Map<String, Object> p = Json.objekt(alleProfile().get(profilId));
+		return p != null && Boolean.TRUE.equals(p.get(VULKAN));
+	}
+
+	private boolean ohneSodium(String profilId) {
+		return vulkan(profilId) || istAn(profilId, VULKANMOD);
 	}
 
 	void setzeVulkan(boolean an) {
-		setzeAn(VULKAN, an);
+		Map<String, Object> p = Json.objekt(alleProfile().get(offenesProfil()));
+		if (p == null) return;
+		p.put(VULKAN, an);
+		if (an) {
+			map("an").remove(VULKANMOD);
+			vulkanLoesche("fehler.txt");
+			vulkanLoesche("versuch.txt");
+		}
+		speichern();
+	}
+
+	private Path vulkanDatei(String name) {
+		return installer.startOrdner(Installer.MC_VERSION).resolve("config").resolve("bambus").resolve("vulkan").resolve(name);
+	}
+
+	private void vulkanLoesche(String name) {
+		try {
+			Files.deleteIfExists(vulkanDatei(name));
+		} catch (IOException ignoriert) {
+		}
+	}
+
+	private void richteVulkanEin(String profilId, List<String> hinweise) {
+		if (!Installer.MC_VERSION.equals(versionDesProfils(profilId))) return;
+		if (vulkan(profilId) && Files.exists(vulkanDatei("fehler.txt"))) {
+			Json.objekt(alleProfile().get(profilId)).put(VULKAN, false);
+			speichern();
+			hinweise.add("Vulkan ging auf diesem PC nicht – Minecraft zeichnet wieder mit OpenGL");
+		}
+		if (!vulkan(profilId)) {
+			vulkanLoesche("an.txt");
+			return;
+		}
+		try {
+			Files.createDirectories(vulkanDatei("an.txt").getParent());
+			Files.write(vulkanDatei("an.txt"), new byte[0]);
+		} catch (IOException e) {
+			hinweise.add("Vulkan: " + e.getMessage());
+		}
 	}
 
 	boolean nurEinzeln(String slug) {
-		return VULKAN.equals(slug) || SODIUM.equals(slug) && vulkan();
+		return VULKANMOD.equals(slug) || SODIUM.equals(slug) && ohneSodium(offenesProfil());
 	}
 
 	List<String[]> empfohlene() {
 		List<String[]> l = new ArrayList<>();
-		for (String[] m : EMPFOHLEN) if (!VULKAN.equals(m[0]) || vulkan() || vulkanMoeglich()) l.add(m);
+		for (String[] m : EMPFOHLEN) if (!VULKANMOD.equals(m[0]) || istAn(VULKANMOD) || vulkanModMoeglich()) l.add(m);
 		return l;
 	}
 
@@ -995,13 +1051,13 @@ final class ModVerwaltung {
 	private final class Vorarbeit {
 		final String minecraft;
 		final Path ordner;
-		final boolean vulkan;
+		final boolean ohneSodium;
 		final Map<String, String> feste = new HashMap<>();
 		final Set<String> gesehen = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
 		Vorarbeit(String profilId, boolean mitDateien) {
 			minecraft = versionDesProfils(profilId);
-			vulkan = istAn(profilId, VULKAN);
+			ohneSodium = ohneSodium(profilId);
 			ordner = mitDateien ? installer.startOrdner(minecraft).resolve("mods") : null;
 			for (String projekt : map(profilId, "versionen").keySet()) {
 				String[] fest = festeVersion(profilId, projekt);
@@ -1017,7 +1073,7 @@ final class ModVerwaltung {
 					Map<String, Object> version = fest != null ? Json.objekt(antwort) : ModrinthNetz.beste(Json.liste(antwort));
 					if (version == null) return;
 					List<String> braucht = benoetigt(version);
-					if (vulkan && braucht.contains(SODIUM_ID)) return;
+					if (ohneSodium && braucht.contains(SODIUM_ID)) return;
 					if (ordner != null) ladeFehlendes(version);
 					frage(braucht);
 				});
@@ -1059,8 +1115,9 @@ final class ModVerwaltung {
 		Map<String, String> neu = new LinkedHashMap<>();
 		Set<String> gesehen = new LinkedHashSet<>();
 		Set<String> projekte = new LinkedHashSet<>();
+		richteVulkanEin(aktiv, hinweise);
 		List<String> warteschlange = eingeschaltete(aktiv);
-		boolean vulkan = istAn(aktiv, VULKAN);
+		boolean ohneSodium = ohneSodium(aktiv);
 		Set<String> pausiert = new LinkedHashSet<>();
 		herkunft.clear();
 		boolean unvollstaendig = false;
@@ -1087,7 +1144,7 @@ final class ModVerwaltung {
 				if (!projekte.add(nummer)) continue;
 				if (fest == null && (fest = festeVersion(aktiv, nummer)) != null) version = modrinthVersion(fest[0]);
 				List<String> braucht = benoetigt(version);
-				if (vulkan && braucht.contains(SODIUM_ID)) {
+				if (ohneSodium && braucht.contains(SODIUM_ID)) {
 					pausiert.add(projekt);
 					hinweise.add(titel(projekt) + " braucht Sodium und macht Pause, solange Vulkan an ist");
 					continue;

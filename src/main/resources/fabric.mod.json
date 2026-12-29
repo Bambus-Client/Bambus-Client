@@ -29,6 +29,7 @@
 		"sodium": "*"
 	},
 	"mixins": [
-		"bambus.mixins.json"
+		"bambus.mixins.json",
+		"bambus-vulkan.mixins.json"
 	]
 }

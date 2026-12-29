@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "de.bambus.client.vulkan.mixin",
+	"plugin": "de.bambus.client.vulkan.VkMixinWahl",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"RenderSystemMixin",
+		"VertexFormatMixin",
+		"WindowMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

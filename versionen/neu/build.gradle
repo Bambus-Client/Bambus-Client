@@ -90,6 +90,7 @@ processResources {
 	inputs.properties werte
 	filesMatching('fabric.mod.json') {
 		expand werte
+		filter { String z -> z.contains('bambus-vulkan.mixins.json') ? null : z.replace('"bambus.mixins.json",', '"bambus.mixins.json"') }
 	}
 	if (vergleiche(mc, '26.2') >= 0) filesMatching('bambus.mixins.json') {
 		filter { String z -> z.replace('"ScreenEffectRendererMixin",', '"ScreenEffectRendererMixin", "SkyRendererMixin",') }
