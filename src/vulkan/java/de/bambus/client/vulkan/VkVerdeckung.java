@@ -8,7 +8,7 @@ import org.lwjgl.vulkan.VkCommandBuffer;
 
 final class VkVerdeckung {
 
-	private static final int GRUPPE = 64, GESEHEN = 1 << 17, SCHREIBEN = VK10.VK_ACCESS_SHADER_WRITE_BIT,
+	private static final int GRUPPE = 64, GESEHEN = 1 << 20, SCHREIBEN = VK10.VK_ACCESS_SHADER_WRITE_BIT,
 			LESEN = VK10.VK_ACCESS_SHADER_READ_BIT, RECHNEN = VK10.VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
 			BEFEHLE = VK10.VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;
 
@@ -72,13 +72,13 @@ final class VkVerdeckung {
 				uint i = gl_GlobalInvocationID.x;
 				if (i >= uint(anzahl)) return;
 				uint von = i * 5u, nach = (i + (schritt == 0 ? 0u : uint(anzahl))) * 5u, nummer = befehl[von + 4u];
-				ivec3 ort = abschnitt[nummer * 2u].xyz, s = ort >> 4;
-				uint platz = uint(s.x & 127) | uint(s.z & 127) << 7 | uint(s.y & 63) << 14, bit = 1u << (platz & 31u);
+				uvec3 kasten = uvec3(abschnitt[nummer * 2u + 1u].xyz);
+				uint platz = kasten.z & 8388607u, bit = 1u << (platz & 31u);
 				uint mal;
 				if (schritt == 0) {
 					mal = i < uint(fest) && (gesehen[platz >> 5] & bit) != 0u ? 1u : 0u;
 				} else {
-					bool da = sichtbar(ort, uvec2(abschnitt[nummer * 2u + 1u].xy));
+					bool da = sichtbar(abschnitt[nummer * 2u].xyz, kasten.xy);
 					if (da) atomicOr(gesehen[platz >> 5], bit);
 					else atomicAnd(gesehen[platz >> 5], ~bit);
 					mal = da && ziel[von + 1u] == 0u ? 1u : 0u;

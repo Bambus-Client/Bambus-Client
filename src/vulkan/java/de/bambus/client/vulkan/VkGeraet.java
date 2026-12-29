@@ -79,7 +79,10 @@ final class VkGeraet implements GpuDevice {
 	final VkAnsicht leeresBild, leererWuerfel;
 	final VkAbtaster leererAbtaster;
 	final VkGelaende gelaende = new VkGelaende(this, false);
+	private enum Netz { FREI, GELAENDE, KNAPP }
+
 	boolean abschnittLaedt;
+	volatile boolean knapp;
 	VkFenster fenster;
 
 	private final Path ordner;
@@ -92,7 +95,7 @@ final class VkGeraet implements GpuDevice {
 	private final Deque<Long> gezeigt = new ArrayDeque<>();
 	private final Map<String, Long> aufbauten = new HashMap<>();
 	private final List<Long> setAufbauten = new ArrayList<>();
-	private final Map<RenderPipeline, VkRohr> rohre = new IdentityHashMap<>(), gelaendeRohre = new IdentityHashMap<>();
+	private final Map<RenderPipeline, VkRohr> rohre = new IdentityHashMap<>(), gelaendeRohre = new IdentityHashMap<>(), knappeRohre = new IdentityHashMap<>();
 	private final Map<Quelltext, String> quelltexte = new HashMap<>();
 	private ShaderSource quelle;
 	private long naechste = 1, erledigt;
@@ -266,31 +269,33 @@ final class VkGeraet implements GpuDevice {
 
 	VkRohr rohr(RenderPipeline p) {
 		VkRohr r = rohre.get(p);
-		if (r == null) rohre.put(p, r = baue(p, quelle, false, 1));
+		if (r == null) rohre.put(p, r = baue(p, quelle, Netz.FREI, 1));
 		return r;
 	}
 
 	VkRohr rohrFuerHand(RenderPipeline p) {
-		return baue(p, quelle, false, VkPaket.HANDTIEFE);
+		return baue(p, quelle, Netz.FREI, VkPaket.HANDTIEFE);
 	}
 
-	VkRohr gelaendeRohr(RenderPipeline p) {
-		VkRohr r = gelaendeRohre.get(p);
-		if (r == null) gelaendeRohre.put(p, r = baue(p, quelle, true, 1));
+	VkRohr gelaendeRohr(RenderPipeline p, boolean knapp) {
+		Map<RenderPipeline, VkRohr> alle = knapp ? knappeRohre : gelaendeRohre;
+		VkRohr r = alle.get(p);
+		if (r == null) alle.put(p, r = baue(p, quelle, knapp ? Netz.KNAPP : Netz.GELAENDE, 1));
 		return r;
 	}
 
-	private VkRohr baue(RenderPipeline p, ShaderSource q, boolean fuerGelaende, float tiefe) {
+	private VkRohr baue(RenderPipeline p, ShaderSource q, Netz netz, float tiefe) {
 		long[] teile = new long[2];
 		try {
 			String v = quelltext(p, q, p.getVertexShader(), ShaderType.VERTEX), f = quelltext(p, q, p.getFragmentShader(), ShaderType.FRAGMENT);
-			VkShader.Paar paar = fuerGelaende ? VkShader.bereiteGelaende(v, f, felder(p.getVertexFormat())) : VkShader.bereite(v, f, felder(p.getVertexFormat()), tiefe);
+			VkShader.Paar paar = netz != Netz.FREI ? VkShader.bereiteGelaende(v, f, felder(p.getVertexFormat()), netz == Netz.KNAPP) : VkShader.bereite(v, f, felder(p.getVertexFormat()), tiefe);
 			teile[0] = modul(paar.vertex(), VkShader.Stufe.VERTEX, p.getVertexShader().toString());
 			teile[1] = modul(paar.fragment(), VkShader.Stufe.FRAGMENT, p.getFragmentShader().toString());
 			return new VkRohr(this, p, paar, teile[0], teile[1]);
 		} catch (IllegalArgumentException e) {
 			for (long m : teile) if (m != 0) VK10.vkDestroyShaderModule(vk, m, null);
-			LOG.error("[Bambus Vulkan] Pipeline {} geht nicht: {}", p.getLocation(), e.getMessage());
+			if (netz == Netz.KNAPP) LOG.info("[Bambus Vulkan] {} zeichnet mit vollen Eckpunkten: {}", p.getLocation(), e.getMessage());
+			else LOG.error("[Bambus Vulkan] Pipeline {} geht nicht: {}", p.getLocation(), e.getMessage());
 			return new VkRohr(this, p);
 		}
 	}
@@ -472,7 +477,7 @@ final class VkGeraet implements GpuDevice {
 	@Override
 	public CompiledRenderPipeline precompilePipeline(RenderPipeline p, ShaderSource q) {
 		VkRohr r = rohre.get(p);
-		if (r == null) rohre.put(p, r = baue(p, q == null ? quelle : q, false, 1));
+		if (r == null) rohre.put(p, r = baue(p, q == null ? quelle : q, Netz.FREI, 1));
 		return r;
 	}
 
@@ -483,6 +488,9 @@ final class VkGeraet implements GpuDevice {
 		rohre.clear();
 		for (VkRohr r : gelaendeRohre.values()) r.schliesse();
 		gelaendeRohre.clear();
+		for (VkRohr r : knappeRohre.values()) r.schliesse();
+		knappeRohre.clear();
+		knapp = false;
 		quelltexte.clear();
 	}
 

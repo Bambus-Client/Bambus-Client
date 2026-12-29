@@ -2,6 +2,7 @@ package de.bambus.client.vulkan;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -9,8 +10,10 @@ import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.DynamicUniforms;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
@@ -42,6 +45,7 @@ public final class VkGelaende {
 		private long ecken, zeiger, befehle;
 		private VertexFormat.IndexType art;
 		private int anzahl, platz, start;
+		private boolean knapp;
 
 		private void dazu(int zeigerZahl, int ersterZeiger, int ersteEcke, int abschnitt) {
 			if (anzahl == platz) {
@@ -62,8 +66,11 @@ public final class VkGelaende {
 	private final List<Liste> frei = new ArrayList<>();
 	private final List<VkPuffer> benutzt = new ArrayList<>();
 	private final List<SectionBuffers> durchsichtig = new ArrayList<>();
-	private final VkRohr[] rohre = new VkRohr[EBENEN.length];
-	private final int[] bereiche = new int[16];
+	private final VkRohr[] rohre = new VkRohr[EBENEN.length], knappe = new VkRohr[EBENEN.length];
+	private final VkSeiten.Ziel zeichner = this::zeichne;
+	private Liste laufend;
+	private int laufendeEcke, ortX, ortY, ortZ, kennung;
+	private float sicht;
 	private int[] durchsichtigVon = new int[256];
 	private long abschnitte, rahmen;
 	private int abschnittPlatz, anzahl, meisteZeiger, befehlZahl;
@@ -79,11 +86,16 @@ public final class VkGelaende {
 	}
 
 	private boolean moeglich() {
-		if (!geraet.kannViele || !VkSeiten.moeglich() || Minecraft.getInstance().wireframe) return false;
+		if (!geraet.kannViele || !VkSeiten.moeglich()) return false;
+		boolean netz = SharedConstants.DEBUG_HOTKEYS && Minecraft.getInstance().wireframe, knapp = true;
 		for (int i = 0; i < EBENEN.length; i++) {
-			rohre[i] = geraet.gelaendeRohr(EBENEN[i].pipeline());
+			RenderPipeline p = netz ? RenderPipelines.WIREFRAME : EBENEN[i].pipeline();
+			rohre[i] = geraet.gelaendeRohr(p, false);
+			knappe[i] = geraet.gelaendeRohr(p, true);
 			if (!rohre[i].isValid()) return false;
+			knapp &= knappe[i].isValid();
 		}
+		geraet.knapp = knapp;
 		return true;
 	}
 
@@ -120,80 +132,69 @@ public final class VkGelaende {
 	private void nimm(SectionRenderDispatcher.RenderSection a, long jetzt, double x, double y, double z) {
 		SectionMesh netz = a.getSectionMesh();
 		if (!netz.hasRenderableLayers()) return;
-		BlockPos ort = a.getRenderOrigin();
-		int nummer = -1, von = 0, bis = 0;
-		boolean kasten = true;
+		BlockPos o = a.getRenderOrigin();
+		ortX = o.getX();
+		ortY = o.getY();
+		ortZ = o.getZ();
+		sicht = a.getVisibility(jetzt);
+		kennung = (ortX >> 4 & 127 | (ortZ >> 4 & 127) << 7 | (ortY >> 4 & 63) << 14) << 3;
 		for (ChunkSectionLayer ebene : EBENEN) {
 			SectionBuffers s = netz.getBuffers(ebene);
-			if (s == null || s.getVertexBuffer().isClosed()) continue;
-			if (nummer < 0) nummer = merke(ort, a.getVisibility(jetzt));
-			VkSeiten seiten = ((VkPuffer) s.getVertexBuffer()).seiten;
-			if (seiten == null || seiten.bis == 0) {
-				kasten = false;
-			} else if (bis == 0) {
-				von = seiten.von;
-				bis = seiten.bis;
-			} else {
-				von = kleinste(von, seiten.von);
-				bis = groesste(bis, seiten.bis);
-			}
+			if (s == null || s.getVertexBuffer().isClosed() || !zeichenbar((VkPuffer) s.getVertexBuffer())) continue;
 			if (s.getIndexBuffer() == null) {
-				nimmFlaechen(ebene, s, nummer, (float) (x - ort.getX()), (float) (y - ort.getY()), (float) (z - ort.getZ()));
+				nimmFlaechen(ebene, s, (float) (x - ortX), (float) (y - ortY), (float) (z - ortZ));
 			} else if (!s.getIndexBuffer().isClosed()) {
+				VkSeiten seiten = ((VkPuffer) s.getVertexBuffer()).seiten;
 				if (durchsichtig.size() == durchsichtigVon.length) durchsichtigVon = Arrays.copyOf(durchsichtigVon, durchsichtigVon.length * 2);
-				durchsichtigVon[durchsichtig.size()] = nummer;
+				durchsichtigVon[durchsichtig.size()] = seiten == null ? merke(0, 0) : merke(seiten.von(), seiten.bis());
 				durchsichtig.add(s);
 			}
 		}
-		if (nummer < 0) return;
-		long k = abschnitte + (long) nummer * ABSCHNITT + 16;
-		MemoryUtil.memPutInt(k, kasten ? von : 0);
-		MemoryUtil.memPutInt(k + 4, kasten ? bis : 0);
 	}
 
-	private static int kleinste(int a, int b) {
-		return Math.min(a & 255, b & 255) | Math.min(a >> 8 & 255, b >> 8 & 255) << 8 | Math.min(a >> 16 & 255, b >> 16 & 255) << 16;
+	private boolean zeichenbar(VkPuffer p) {
+		return p.seiten == null || !p.seiten.knapp || geraet.knapp && geraet.paket == null;
 	}
 
-	private static int groesste(int a, int b) {
-		return Math.max(a & 255, b & 255) | Math.max(a >> 8 & 255, b >> 8 & 255) << 8 | Math.max(a >> 16 & 255, b >> 16 & 255) << 16;
-	}
-
-	private int merke(BlockPos ort, float sichtbar) {
+	private int merke(int von, int bis) {
 		if (anzahl == abschnittPlatz) {
 			abschnittPlatz = Math.max(1024, abschnittPlatz * 2);
 			abschnitte = MemoryUtil.nmemReallocChecked(abschnitte, (long) abschnittPlatz * ABSCHNITT);
 		}
 		long a = abschnitte + (long) anzahl * ABSCHNITT;
-		MemoryUtil.memPutInt(a, ort.getX());
-		MemoryUtil.memPutInt(a + 4, ort.getY());
-		MemoryUtil.memPutInt(a + 8, ort.getZ());
-		MemoryUtil.memPutFloat(a + 12, sichtbar);
+		MemoryUtil.memPutInt(a, ortX);
+		MemoryUtil.memPutInt(a + 4, ortY);
+		MemoryUtil.memPutInt(a + 8, ortZ);
+		MemoryUtil.memPutFloat(a + 12, sicht);
+		MemoryUtil.memPutInt(a + 16, von);
+		MemoryUtil.memPutInt(a + 20, bis);
+		MemoryUtil.memPutInt(a + 24, kennung++);
 		return anzahl++;
 	}
 
-	private void nimmFlaechen(ChunkSectionLayer ebene, SectionBuffers s, int nummer, float x, float y, float z) {
+	private void nimmFlaechen(ChunkSectionLayer ebene, SectionBuffers s, float x, float y, float z) {
 		VkPuffer p = benutze(s.getVertexBuffer());
-		int ecke = (int) (p.versatz / VkSeiten.ECKE), alle = s.getIndexCount() / 6;
-		Liste l = liste(ebene, p.vk, 0, null);
-		if (p.seiten == null || p.seiten.flaechen() != alle || !ebene.pipeline().isCull()) {
-			zeichne(l, 0, alle, ecke, nummer);
-			return;
-		}
-		int n = p.seiten.bereiche(x, y, z, bereiche);
-		for (int i = 0; i < n; i += 2) zeichne(l, bereiche[i], bereiche[i + 1], ecke, nummer);
+		laufendeEcke = (int) (p.versatz / ecke(p));
+		laufend = liste(ebene, p, 0, null);
+		int alle = s.getIndexCount() / 6;
+		if (p.seiten == null || p.seiten.flaechen() != alle) zeichne(0, alle, 0, 0);
+		else p.seiten.sammle(x, y, z, !ebene.pipeline().isCull(), zeichner);
 	}
 
-	private void zeichne(Liste l, int von, int bis, int ecke, int nummer) {
-		int n = (bis - von) * 6;
+	private void zeichne(int ab, int ende, int von, int bis) {
+		int n = (ende - ab) * 6;
 		meisteZeiger = Math.max(meisteZeiger, n);
-		l.dazu(n, 0, ecke + von * 4, nummer);
+		laufend.dazu(n, 0, laufendeEcke + ab * 4, merke(von, bis));
 	}
 
 	private void nimmDurchsichtige(SectionBuffers s, int nummer) {
 		VkPuffer p = benutze(s.getVertexBuffer()), z = benutze(s.getIndexBuffer());
-		liste(ChunkSectionLayer.TRANSLUCENT, p.vk, z.vk, s.getIndexType())
-				.dazu(s.getIndexCount(), (int) (z.versatz / s.getIndexType().bytes), (int) (p.versatz / VkSeiten.ECKE), nummer);
+		liste(ChunkSectionLayer.TRANSLUCENT, p, z.vk, s.getIndexType())
+				.dazu(s.getIndexCount(), (int) (z.versatz / s.getIndexType().bytes), (int) (p.versatz / ecke(p)), nummer);
+	}
+
+	private static int ecke(VkPuffer p) {
+		return p.seiten == null ? VkSeiten.ECKE : p.seiten.ecke();
 	}
 
 	private VkPuffer benutze(GpuBuffer b) {
@@ -203,15 +204,17 @@ public final class VkGelaende {
 		return p;
 	}
 
-	private Liste liste(ChunkSectionLayer ebene, long ecken, long zeiger, VertexFormat.IndexType art) {
+	private Liste liste(ChunkSectionLayer ebene, VkPuffer ecken, long zeiger, VertexFormat.IndexType art) {
+		boolean knapp = ecke(ecken) == VkSeiten.KNAPP;
 		List<Liste> alle = listen.get(ebene.ordinal());
 		int bis = zeiger == 0 ? 0 : Math.max(0, alle.size() - 1);
 		for (int i = alle.size() - 1; i >= bis; i--) {
 			Liste l = alle.get(i);
-			if (l.ecken == ecken && l.zeiger == zeiger && l.art == art) return l;
+			if (l.ecken == ecken.vk && l.knapp == knapp && l.zeiger == zeiger && l.art == art) return l;
 		}
 		Liste l = frei.isEmpty() ? new Liste() : frei.removeLast();
-		l.ecken = ecken;
+		l.ecken = ecken.vk;
+		l.knapp = knapp;
 		l.zeiger = zeiger;
 		l.art = art;
 		alle.add(l);
@@ -301,8 +304,9 @@ public final class VkGelaende {
 				for (Liste l : listen.get(e.ordinal())) {
 					if (l.anzahl == 0) continue;
 					long ab = versatz + (long) l.start * BEFEHL;
-					if (l.zeiger == 0) d.zeichneViele(rohre[e.ordinal()], l.ecken, zeiger.vk, flaechen.type(), orte, befehle, ab, l.anzahl);
-					else d.zeichneViele(rohre[e.ordinal()], l.ecken, l.zeiger, l.art, orte, befehle, ab, l.anzahl);
+					VkRohr rohr = (l.knapp ? knappe : rohre)[e.ordinal()];
+					if (l.zeiger == 0) d.zeichneViele(rohr, l.ecken, zeiger.vk, flaechen.type(), orte, befehle, ab, l.anzahl);
+					else d.zeichneViele(rohr, l.ecken, l.zeiger, l.art, orte, befehle, ab, l.anzahl);
 				}
 			}
 		}

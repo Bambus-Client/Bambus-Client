@@ -19,6 +19,7 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -29,9 +30,13 @@ import java.util.Set;
 @Mixin(SectionCompiler.class)
 public abstract class SectionCompilerMixin {
 
+	@Unique
+	private static final ThreadLocal<Boolean> bambus$knapp = ThreadLocal.withInitial(() -> false);
+
 	@Inject(method = "compile", at = @At("HEAD"))
 	private void bambus$beginne(SectionPos ort, RenderSectionRegion bereich, VertexSorting reihenfolge, SectionBufferBuilderPack puffer, CallbackInfoReturnable<SectionCompiler.Results> cir) {
 		VkArten arten = VkHaupt.shader() == null ? null : VkHaupt.shader().arten();
+		bambus$knapp.set(arten == null && VkHaupt.knapp());
 		if (arten == null) VkArten.LAUFEND.remove();
 		else VkArten.LAUFEND.set(arten.schreiber());
 	}
@@ -68,6 +73,6 @@ public abstract class SectionCompilerMixin {
 	@Inject(method = "compile", at = @At("RETURN"))
 	private void bambus$ordneSeiten(SectionPos ort, RenderSectionRegion bereich, VertexSorting reihenfolge, SectionBufferBuilderPack puffer, CallbackInfoReturnable<SectionCompiler.Results> cir) {
 		if (!VkHaupt.aktiv()) return;
-		cir.getReturnValue().renderedLayers.forEach((ebene, netz) -> VkSeiten.ordne(netz, !ebene.sortOnUpload()));
+		cir.getReturnValue().renderedLayers.forEach((ebene, netz) -> VkSeiten.ordne(netz, !ebene.sortOnUpload(), bambus$knapp.get()));
 	}
 }

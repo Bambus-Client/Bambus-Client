@@ -148,6 +148,10 @@ public final class VkHaupt {
 		if (geraet != null) geraet.abschnittLaedt = ja && geraet.kannViele;
 	}
 
+	public static boolean knapp() {
+		return geraet != null && geraet.knapp && shader().arten() == null;
+	}
+
 	public static void merkeSeiten(GpuBuffer ecken, VkSeiten seiten) {
 		if (ecken instanceof VkPuffer p) p.seiten = seiten;
 	}
