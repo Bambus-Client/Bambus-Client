@@ -42,9 +42,9 @@ final class VkKarte {
 	final VkInstance instanz;
 	private final long melder;
 	VkDevice geraet;
-	int familie, zeitBits, maxBild, uniformStufe, maxUniform, art;
+	int familie, zeitBits, maxBild, uniformStufe, maxUniform, maxViele, art;
 	float zeitTakt, anisotropie;
-	boolean kannLinien, kannLogik;
+	boolean kannLinien, kannLogik, kannViele;
 	String name, hersteller, treiber;
 
 	VkKarte(boolean pruefen, boolean auchProzessor) {
@@ -181,6 +181,8 @@ final class VkKarte {
 			VK10.vkGetPhysicalDeviceFeatures(d, kann);
 			kannLinien = kann.fillModeNonSolid();
 			kannLogik = kann.logicOp();
+			kannViele = kann.multiDrawIndirect() && kann.drawIndirectFirstInstance();
+			maxViele = e.limits().maxDrawIndirectCount() < 0 ? Integer.MAX_VALUE : e.limits().maxDrawIndirectCount();
 			anisotropie = kann.samplerAnisotropy() ? e.limits().maxSamplerAnisotropy() : 1;
 
 			PointerBuffer namen = stack.mallocPointer(NOETIG.size());
@@ -189,6 +191,7 @@ final class VkKarte {
 			VkPhysicalDeviceDynamicRenderingFeaturesKHR dyn = VkPhysicalDeviceDynamicRenderingFeaturesKHR.calloc(stack)
 					.sType(KHRDynamicRendering.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES_KHR).pNext(f12.address()).dynamicRendering(true);
 			VkPhysicalDeviceFeatures an = VkPhysicalDeviceFeatures.calloc(stack).fillModeNonSolid(kannLinien).logicOp(kannLogik)
+					.multiDrawIndirect(kannViele).drawIndirectFirstInstance(kannViele)
 					.samplerAnisotropy(kann.samplerAnisotropy()).largePoints(kann.largePoints());
 			VkDeviceQueueCreateInfo.Buffer q = VkDeviceQueueCreateInfo.calloc(1, stack).sType$Default().queueFamilyIndex(familie).pQueuePriorities(stack.floats(1));
 			VkDeviceCreateInfo info = VkDeviceCreateInfo.calloc(stack).sType$Default().pNext(dyn.address())

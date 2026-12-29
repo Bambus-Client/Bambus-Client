@@ -41,6 +41,7 @@ final class VkRohr implements CompiledRenderPipeline {
 	final VkShader.Bindung[] bindungen;
 	final int[] texelFormate;
 	final boolean braucheLeer;
+	private final boolean jeAbschnitt;
 	final long aufbau;
 	private final List<VkShader.Eingang> eingaenge;
 	private final long vertex, fragment;
@@ -52,7 +53,7 @@ final class VkRohr implements CompiledRenderPipeline {
 		bindungen = null;
 		texelFormate = null;
 		eingaenge = List.of();
-		braucheLeer = false;
+		braucheLeer = jeAbschnitt = false;
 		aufbau = vertex = fragment = 0;
 	}
 
@@ -69,8 +70,9 @@ final class VkRohr implements CompiledRenderPipeline {
 		}
 		eingaenge = paar.eingaenge();
 		boolean leer = false;
-		for (VkShader.Eingang e : eingaenge) leer |= element(e.name()) == null;
+		for (VkShader.Eingang e : eingaenge) leer |= element(e.name()) == null && !e.jeAbschnitt();
 		braucheLeer = leer;
+		jeAbschnitt = eingaenge.stream().anyMatch(VkShader.Eingang::jeAbschnitt);
 		aufbau = geraet.aufbau(bindungen);
 	}
 
@@ -158,14 +160,17 @@ final class VkRohr implements CompiledRenderPipeline {
 		VertexFormat f = info.getVertexFormat();
 		VkPipelineVertexInputStateCreateInfo aus = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default();
 		if (eingaenge.isEmpty()) return aus;
-		VkVertexInputBindingDescription.Buffer puffer = VkVertexInputBindingDescription.calloc(braucheLeer ? 2 : 1, stack);
+		VkVertexInputBindingDescription.Buffer puffer = VkVertexInputBindingDescription.calloc(3, stack);
 		puffer.get(0).binding(0).stride(f.getVertexSize()).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX);
-		if (braucheLeer) puffer.get(1).binding(1).stride(0).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX);
+		int n = 1;
+		if (braucheLeer) puffer.get(n++).binding(1).stride(0).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX);
+		if (jeAbschnitt) puffer.get(n++).binding(2).stride(16).inputRate(VK10.VK_VERTEX_INPUT_RATE_INSTANCE);
+		puffer.limit(n);
 		VkVertexInputAttributeDescription.Buffer teile = VkVertexInputAttributeDescription.calloc(eingaenge.size(), stack);
 		for (int i = 0; i < eingaenge.size(); i++) {
 			VkShader.Eingang e = eingaenge.get(i);
 			VertexFormatElement el = element(e.name());
-			teile.get(i).location(e.ort()).binding(el == null ? 1 : 0).offset(el == null ? 0 : f.getOffset(el) + 4 * Math.max(0, e.teil()))
+			teile.get(i).location(e.ort()).binding(e.jeAbschnitt() ? 2 : el == null ? 1 : 0).offset(el == null ? 0 : f.getOffset(el) + 4 * Math.max(0, e.teil()))
 					.format(e.teil() >= 0 ? VK10.VK_FORMAT_R8G8B8A8_UINT : el == null ? e.ganz() ? VK10.VK_FORMAT_R32G32B32A32_SINT : VK10.VK_FORMAT_R32G32B32A32_SFLOAT : format(el));
 		}
 		return aus.pVertexBindingDescriptions(puffer).pVertexAttributeDescriptions(teile);

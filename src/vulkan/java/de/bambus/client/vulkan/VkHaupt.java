@@ -127,6 +127,18 @@ public final class VkHaupt {
 		if (bilder < SICHER_NACH_BILDERN && ++bilder == SICHER_NACH_BILDERN) loesche(versuch());
 	}
 
+	public static VkGelaende gelaende() {
+		return geraet == null ? null : geraet.gelaende;
+	}
+
+	public static void abschnittLaedt(boolean ja) {
+		if (geraet != null) geraet.abschnittLaedt = ja && geraet.kannViele;
+	}
+
+	public static void merkeSeiten(GpuBuffer ecken, VkSeiten seiten) {
+		if (ecken instanceof VkPuffer p) p.seiten = seiten;
+	}
+
 	public static void setzeVsync(boolean vsync) {
 		geraet.setzeVsync(vsync);
 	}

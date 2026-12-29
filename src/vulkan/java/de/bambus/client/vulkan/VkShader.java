@@ -32,6 +32,8 @@ final class VkShader {
 	private static final Pattern MAIN = Pattern.compile("\\bvoid\\s+main\\s*\\(\\s*(?:void)?\\s*\\)");
 	private static final Pattern VERGEBEN = Pattern.compile(
 			"(?m)^(\\s*#.*)$|\\b(sampler|sample|patch|buffer|shared|coherent|restrict|readonly|writeonly|subroutine|resource|precise)\\b");
+	private static final Pattern GELAENDE = Pattern.compile("\\buniform\\s+ChunkSection\\s*\\{[^}]*\\}\\s*;");
+	private static final String ABSCHNITT = "bambus_abschnitt", TEIL = "bambus_teil";
 	private static final String KOPF = "#version 450\n#define gl_VertexID gl_VertexIndex\n#define gl_InstanceID gl_InstanceIndex\n";
 
 	enum Art { BLOCK, TEXEL, TEXTUR }
@@ -40,6 +42,10 @@ final class VkShader {
 	}
 
 	record Eingang(String name, int ort, boolean ganz, int teil) {
+
+		boolean jeAbschnitt() {
+			return name.equals(ABSCHNITT);
+		}
 	}
 
 	record Feld(boolean ganz, int schief) {
@@ -80,6 +86,19 @@ final class VkShader {
 		v = MAIN.matcher(v).replaceFirst("void bambus_main()")
 				+ "\nvoid main() {\n\tbambus_main();\n\tgl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;\n}\n";
 		return new Paar(kopf(v), kopf(f), liste, eingaenge);
+	}
+
+	static Paar bereiteGelaende(String vertex, String fragment, Map<String, Feld> format) {
+		String v = KOMMENTAR.matcher(vertex).replaceAll(" "), f = KOMMENTAR.matcher(fragment).replaceAll(" ");
+		if (!GELAENDE.matcher(v).find()) throw new IllegalArgumentException("Shader ohne ChunkSection");
+		v = MAIN.matcher(jeAbschnitt(v, "in ivec4 " + ABSCHNITT + ";\nflat out ivec4 " + TEIL + ";", ABSCHNITT)).replaceFirst("void bambus_gelaende()")
+				+ "\nvoid main() {\n\tbambus_gelaende();\n\t" + TEIL + " = " + ABSCHNITT + ";\n}\n";
+		return bereite(v, jeAbschnitt(f, "flat in ivec4 " + TEIL + ";", TEIL), format);
+	}
+
+	private static String jeAbschnitt(String s, String variablen, String quelle) {
+		return GELAENDE.matcher(s).replaceFirst(m -> Matcher.quoteReplacement(m.group().replaceAll("\\b(ChunkPosition|ChunkVisibility)\\b", "bambus_$1")
+				+ "\n" + variablen + "\n#define ChunkPosition " + quelle + ".xyz\n#define ChunkVisibility intBitsToFloat(" + quelle + ".w)\n"));
 	}
 
 	private static String kopf(String s) {

@@ -41,6 +41,11 @@ RenderTypes\.entityCutout\( => RenderTypes.entityCutoutCull(
 RenderTypes\.entityCutoutNoCull\( => RenderTypes.entityCutout(
 OptionsScreen\(this, minecraft\.options\) => OptionsScreen(this, minecraft.options, minecraft.level != null)
 
+client\.gui\.render\.state\. => client.renderer.state.gui.
+net/minecraft/client/gui/render/state/ => net/minecraft/client/renderer/state/gui/
+"submitBlit" => "innerBlit*"
+;submitGuiElement\( => ;addGuiElement(
+
 client\.renderer\.block\.model\.BakedQuad => client.resources.model.geometry.BakedQuad
 
 \bPlayerFaceRenderer\.draw\( => PlayerFaceExtractor.extractRenderState(

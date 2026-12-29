@@ -17,12 +17,16 @@ import org.lwjgl.vulkan.VkImageCreateInfo;
 import org.lwjgl.vulkan.VkInstance;
 
 import java.nio.LongBuffer;
+import java.util.ArrayList;
+import java.util.List;
 
 final class VkSpeicher {
 
 	private static final int PUFFER_NUTZUNG = VK10.VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK10.VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+	private static final long ECKEN_BECKEN = 64L << 20, ZEIGER_BECKEN = 16L << 20;
 
 	private final long vma;
+	private final List<VkBecken> ecken = new ArrayList<>(), zeiger = new ArrayList<>();
 
 	VkSpeicher(VkInstance instanz, VkDevice geraet) {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -39,7 +43,7 @@ final class VkSpeicher {
 
 	private static int nutzung(int usage) {
 		int n = PUFFER_NUTZUNG;
-		if ((usage & GpuBuffer.USAGE_VERTEX) != 0) n |= VK10.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+		if ((usage & GpuBuffer.USAGE_VERTEX) != 0) n |= VK10.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK10.VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
 		if ((usage & GpuBuffer.USAGE_INDEX) != 0) n |= VK10.VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
 		if ((usage & GpuBuffer.USAGE_UNIFORM) != 0) n |= VK10.VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
 		if ((usage & GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER) != 0) n |= VK10.VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT;
@@ -65,6 +69,29 @@ final class VkSpeicher {
 			VkFehler.pruefe(r, "Puffer");
 			return new VkPuffer(g, usage, groesse, b.get(0), s.get(0), lesen || schreiben ? da.pMappedData() : 0, false);
 		}
+	}
+
+	VkPuffer teil(VkGeraet g, int usage, long groesse) {
+		boolean fuerEcken = (usage & GpuBuffer.USAGE_VERTEX) != 0;
+		List<VkBecken> alle = fuerEcken ? ecken : zeiger;
+		int stufe = fuerEcken ? VkSeiten.ECKE : 4;
+		for (VkBecken b : alle) {
+			VkPuffer p = b.teile(usage, groesse, stufe);
+			if (p != null) return p;
+		}
+		VkBecken neu = new VkBecken(puffer(g, usage, Math.max(groesse + stufe, fuerEcken ? ECKEN_BECKEN : ZEIGER_BECKEN)));
+		alle.add(neu);
+		return neu.teile(usage, groesse, stufe);
+	}
+
+	void gibTeilFrei(VkBecken b, long teil) {
+		b.gibFrei(teil);
+		if (!b.leer()) return;
+		List<VkBecken> alle = ecken.contains(b) ? ecken : zeiger;
+		if (alle.size() == 1) return;
+		alle.remove(b);
+		b.schliesse();
+		gibFrei(b.ganz.vk, b.ganz.speicher);
 	}
 
 	void bild(VkImageCreateInfo info, LongBuffer bild, PointerBuffer speicher) {

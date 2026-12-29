@@ -125,6 +125,10 @@ public final class Ui {
 		Muster m = muster(R, art, art == FUELLEN ? 1 : W);
 		Identifier id = m.id();
 		int n = m.groesse();
+		if (Form.zeichne(g, id, X, Y, B, H, R, n, m.innen() > 0, c)) {
+			g.pose().popMatrix();
+			return;
+		}
 		int mb = B - 2 * R, mh = H - 2 * R;
 		var p = RenderPipelines.GUI_TEXTURED;
 		g.blit(p, id, X, Y, 0f, 0f, R, R, R, R, n, n, c);

@@ -5,3 +5,5 @@ InputConstants\.Type\.KEYSYM => InputConstants.Type.KEYBOARD
 Util\.getPlatform\(\)\.openPath\( => com.mojang.blaze3d.Blaze3D.openPath(
 
 \.mulPose\(Axis\.(\w+)\.rotationDegrees\(([^()]*)\)\) => .rotateDegrees(Axis.$1, $2)
+
+com\.mojang\.blaze3d\.pipeline\.RenderPipeline\b => com.mojang.renderpearl.api.pipeline.RenderPipeline

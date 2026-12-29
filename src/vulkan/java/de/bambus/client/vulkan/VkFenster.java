@@ -1,5 +1,7 @@
 package de.bambus.client.vulkan;
 
+import com.mojang.blaze3d.platform.Window;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWVulkan;
 import org.lwjgl.system.MemoryStack;
@@ -106,7 +108,7 @@ final class VkFenster {
 				h = Math.clamp(ph.get(0), kann.minImageExtent().height(), Math.max(1, kann.maxImageExtent().height()));
 			}
 			if (b == 0 || h == 0) return false;
-			int anzahl = Math.max(BILDER, kann.minImageCount());
+			int anzahl = Math.max(BILDER, kann.minImageCount() + 1);
 			if (kann.maxImageCount() > 0) anzahl = Math.min(anzahl, kann.maxImageCount());
 			int deckt = (kann.supportedCompositeAlpha() & KHRSurface.VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) != 0
 					? KHRSurface.VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR : Integer.lowestOneBit(kann.supportedCompositeAlpha());
@@ -150,6 +152,8 @@ final class VkFenster {
 	}
 
 	private boolean groesseAnders() {
+		Window w = Minecraft.getInstance().getWindow();
+		if (w != null && w.getWidth() == breite && w.getHeight() == hoehe) return false;
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			IntBuffer b = stack.mallocInt(1), h = stack.mallocInt(1);
 			GLFW.glfwGetFramebufferSize(fenster, b, h);
