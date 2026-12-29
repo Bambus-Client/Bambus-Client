@@ -248,10 +248,12 @@ final class VkPlan {
 	Wahl wahl(RenderPipeline p, VkPaket.Phase phase) {
 		VertexFormat f = p.getVertexFormat();
 		VertexFormat.Mode art = p.getVertexFormatMode();
-		if (art == VertexFormat.Mode.LINES || art == VertexFormat.Mode.POINTS || !f.getElementAttributeNames().contains("Position")) return null;
+		if (art == VertexFormat.Mode.LINES || art == VertexFormat.Mode.POINTS) return null;
 		String ort = p.getLocation().getPath(), n = ort.substring(ort.lastIndexOf('/') + 1);
+		if (n.endsWith("clouds")) return phase != VkPaket.Phase.WELT || vorhanden("gbuffers_clouds") == null ? null : new Wahl(vorhanden("gbuffers_clouds"), Umbau.Ecken.WOLKEN, null, false);
+		if (!f.getElementAttributeNames().contains("Position")) return null;
 		if (n.startsWith("gui") || n.startsWith("debug") || n.startsWith("water_mask") || n.startsWith("end_portal") || n.startsWith("end_gateway") || n.startsWith("wireframe")
-				|| n.startsWith("text_intensity") || n.startsWith("dragon") || n.startsWith("outline") || n.startsWith("entity_shadow") || n.startsWith("clouds")) return null;
+				|| n.startsWith("text_intensity") || n.startsWith("dragon") || n.startsWith("outline") || n.startsWith("entity_shadow")) return null;
 		boolean gelaende = n.endsWith("_terrain"), durchsichtig = p.getBlendFunction().isPresent();
 		String programm = programm(n, f, durchsichtig);
 		if (programm == null) return null;

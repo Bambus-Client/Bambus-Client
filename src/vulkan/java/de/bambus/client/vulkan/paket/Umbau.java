@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 public final class Umbau {
 
-	public enum Ecken { GELAENDE, DING, BILD }
+	public enum Ecken { GELAENDE, DING, WOLKEN, BILD }
 
 	public record Wert(String typ, int feld, int ort) {
 	}
@@ -43,6 +43,28 @@ public final class Umbau {
 			Map.entry("texelFetch2D", "texelFetch"), Map.entry("texelFetch3D", "texelFetch"), Map.entry("shadow2D", "bambus_shadow2D"),
 			Map.entry("shadow2DLod", "bambus_shadow2DLod"), Map.entry("shadow2DProj", "bambus_shadow2DProj"), Map.entry("shadow2DEXT", "bambus_shadow2D"),
 			Map.entry("gl_FragColor", "bambus_ziel0"));
+
+	private static final String WOLKE = """
+			layout(std140) uniform CloudInfo { vec4 CloudColor; vec3 CloudOffset; vec3 CellSize; };
+			uniform isamplerBuffer CloudFaces;
+			int bambus_platz = gl_VertexIndex / 4 * 3, bambus_art = texelFetch(CloudFaces, bambus_platz + 2).r, bambus_seite = bambus_art & 7;
+			int bambus_eck = (bambus_art & 16) != 0 ? 3 - (gl_VertexIndex & 3) : gl_VertexIndex & 3;
+			vec3 bambus_wolke() {
+				float hoch = bambus_eck == 1 || bambus_eck == 2 ? 1.0 : 0.0, quer = bambus_eck >= 2 ? 1.0 : 0.0, wand = float(bambus_seite & 1);
+				if (bambus_seite == 0 || bambus_seite == 3 || bambus_seite == 4) quer = 1.0 - quer;
+				vec3 ecke = bambus_seite < 2 ? vec3(quer, wand, hoch) : bambus_seite < 4 ? vec3(quer, hoch, wand) : vec3(wand, hoch, quer);
+				vec2 feld = vec2(texelFetch(CloudFaces, bambus_platz).r << 1 | bambus_art >> 7 & 1, texelFetch(CloudFaces, bambus_platz + 1).r << 1 | bambus_art >> 6 & 1);
+				return (ecke + vec3(feld.x, 0.0, feld.y)) * CellSize + CloudOffset;
+			}
+			vec3 bambus_wolkenseite() {
+				float s = float(bambus_seite & 1) * 2.0 - 1.0;
+				return bambus_seite < 2 ? vec3(0.0, s, 0.0) : bambus_seite < 4 ? vec3(0.0, 0.0, s) : vec3(s, 0.0, 0.0);
+			}
+			vec4 bambus_wolkenfarbe() {
+				float hell = (bambus_art & 32) != 0 || bambus_seite == 1 ? 1.0 : bambus_seite == 0 ? 0.7 : bambus_seite < 4 ? 0.8 : 0.9;
+				return vec4(CloudColor.rgb * hell, CloudColor.a);
+			}
+			""";
 
 	private final Ecken ecken;
 	private final boolean hand;
@@ -303,7 +325,8 @@ public final class Umbau {
 	private String vorneV(String s, Map<String, String> eingaben, java.util.Set<String> felder, boolean ueberzug) {
 		StringBuilder aus = new StringBuilder();
 		hilfen(s, aus);
-		boolean gelaende = ecken == Ecken.GELAENDE, bild = ecken == Ecken.BILD;
+		boolean gelaende = ecken == Ecken.GELAENDE, bild = ecken == Ecken.BILD, wolken = ecken == Ecken.WOLKEN;
+		if (wolken) aus.append(WOLKE);
 		if (gelaende) aus.append("layout(std140) uniform Globals { ivec3 CameraBlockPos; vec3 CameraOffset; };\n"
 				+ "layout(std140) uniform ChunkSection { mat4 bambus_ModelViewMatrix; float ChunkVisibility; ivec2 TextureSize; ivec3 ChunkPosition; };\n");
 		matrizen(s, aus);
@@ -319,10 +342,10 @@ public final class Umbau {
 			if (uv2) aus.append("in ivec2 UV2;\n");
 			if (normale) aus.append("in vec3 Normal;\n");
 		}
-		String ort = bild ? "vec3(bambus_ecke, 0.0)" : gelaende ? "Position + vec3(ChunkPosition - CameraBlockPos) + CameraOffset" : "Position + ModelOffset";
+		String ort = bild ? "vec3(bambus_ecke, 0.0)" : gelaende ? "Position + vec3(ChunkPosition - CameraBlockPos) + CameraOffset" : wolken ? "bambus_wolke()" : "Position + ModelOffset";
 		String licht = !uv2 || bild ? "vec2(240.0)" : gelaende ? "vec2(UV2 & 255)" : "vec2(UV2)";
-		String bunt = bild ? "vec4(1.0)" : (farbe ? "Color" : "vec4(1.0)") + (gelaende ? "" : " * ColorModulator");
-		String bildOrt = bild ? "bambus_ecke" : uv0 ? "UV0" : "vec2(0.0)", nrm = normale && !bild ? "Normal" : "vec3(0.0, 1.0, 0.0)";
+		String bunt = bild ? "vec4(1.0)" : wolken ? "bambus_wolkenfarbe()" : (farbe ? "Color" : "vec4(1.0)") + (gelaende ? "" : " * ColorModulator");
+		String bildOrt = bild ? "bambus_ecke" : uv0 ? "UV0" : "vec2(0.0)", nrm = wolken ? "bambus_wolkenseite()" : normale && !bild ? "Normal" : "vec3(0.0, 1.0, 0.0)";
 		aus.append("vec4 bambus_Vertex = vec4(").append(ort).append(", 1.0);\n");
 		if (hat(s, "ftransform")) aus.append("vec4 ftransform() { return bambus_ProjectionMatrix * (bambus_ModelViewMatrix * bambus_Vertex); }\n");
 		aus.append("vec4 bambus_Color = ").append(bunt).append(";\nvec3 bambus_Normal = ").append(nrm).append(";\n");

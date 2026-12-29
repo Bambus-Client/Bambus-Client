@@ -250,7 +250,7 @@ final class VkPaket {
 					else geraet.bindungen.block(i, bloecke.get(b.name()));
 				}
 				case SPEICHER -> geraet.bindungen.puffer(i, VK10.VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, ecken, versatz, VK10.VK_WHOLE_SIZE);
-				case TEXEL -> throw new IllegalStateException(b.name());
+				case TEXEL -> geraet.bindungen.texel(i, bloecke.get(b.name()), p.rohr.texelFormate[i]);
 			}
 		}
 		geraet.bindungen.sende(p.rohr);
@@ -423,6 +423,10 @@ final class VkPaket {
 		zeichneSchluss();
 		geraet.befehle.loesche(tiefe, 0, 1);
 		return true;
+	}
+
+	void horizont() {
+		if (phase == Phase.WELT) szene.horizont(werte.nebel);
 	}
 
 	void brichAb() {

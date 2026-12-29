@@ -1,6 +1,10 @@
 package de.bambus.client.vulkan;
 
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuSampler;
@@ -8,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.CachedPerspectiveProjectionMatrixBuffer;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
@@ -19,9 +24,14 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
+import org.lwjgl.system.MemoryStack;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 
 public final class VkSzene {
 
@@ -40,11 +50,12 @@ public final class VkSzene {
 	}
 
 	private static final float WEIT = 1e6f, HALB = 14;
-	private static final int NEUE_JE_BILD = 8, TIEFE = 256;
+	private static final int NEUE_JE_BILD = 8, TIEFE = 256, RING = 10;
 
 	private final VkPaket paket;
 	private final List<SectionRenderDispatcher.RenderSection> abschnitte = new ArrayList<>();
 	private CachedPerspectiveProjectionMatrixBuffer handSicht;
+	private GpuBuffer horizont;
 	private Welt welt;
 	private float teil;
 
@@ -112,6 +123,32 @@ public final class VkSzene {
 		mc.renderBuffers().bufferSource().endBatch();
 	}
 
+	void horizont(Vector4f farbe) {
+		if (horizont == null) horizont = trichter();
+		GpuBufferSlice lage = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrix(), farbe, new Vector3f(), new Matrix4f());
+		RenderTarget ziel = Minecraft.getInstance().getMainRenderTarget();
+		try (RenderPass d = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Bambus Horizont", ziel.getColorTextureView(), OptionalInt.empty(),
+				ziel.getDepthTextureView(), OptionalDouble.empty())) {
+			d.setPipeline(RenderPipelines.SKY);
+			RenderSystem.bindDefaultUniforms(d);
+			d.setUniform("DynamicTransforms", lage);
+			d.setVertexBuffer(0, horizont);
+			d.draw(0, RING);
+		}
+	}
+
+	private static GpuBuffer trichter() {
+		try (MemoryStack s = MemoryStack.stackPush()) {
+			ByteBuffer b = s.malloc(RING * 12);
+			b.putFloat(0).putFloat(-64).putFloat(0);
+			for (int i = 0; i < RING - 1; i++) {
+				double w = Math.toRadians(45 * i - 180);
+				b.putFloat((float) (-512 * Math.cos(w))).putFloat(16).putFloat((float) (512 * Math.sin(w)));
+			}
+			return RenderSystem.getDevice().createBuffer(() -> "Bambus Horizont", GpuBuffer.USAGE_VERTEX, b.flip());
+		}
+	}
+
 	void hand() {
 		Minecraft mc = Minecraft.getInstance();
 		Hand hand = (Hand) mc.gameRenderer;
@@ -132,5 +169,6 @@ public final class VkSzene {
 
 	void schliesse() {
 		if (handSicht != null) handSicht.close();
+		if (horizont != null) horizont.close();
 	}
 }

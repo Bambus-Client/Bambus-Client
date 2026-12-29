@@ -20,6 +20,12 @@ public abstract class SkyRendererMixin {
 		return shader != null && shader.aus(was);
 	}
 
+	@Inject(method = "renderSkyDisc", at = @At("HEAD"))
+	private void bambus$horizont(int farbe, CallbackInfo ci) {
+		VkShaderwahl shader = VkHaupt.shader();
+		if (shader != null) shader.horizont();
+	}
+
 	@Inject(method = "renderSunMoonAndStars", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", ordinal = 1))
 	private void bambus$bahn(PoseStack lage, float sonne, float mond, float sterne, MoonPhase phase, float regen, float hell, CallbackInfo ci) {
 		VkShaderwahl shader = VkHaupt.shader();

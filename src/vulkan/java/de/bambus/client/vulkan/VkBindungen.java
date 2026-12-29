@@ -61,14 +61,7 @@ final class VkBindungen {
 				}
 				case BLOCK -> block(i, uniforms.get(b.name()));
 				case SPEICHER -> throw new IllegalStateException(b.name());
-				case TEXEL -> {
-					GpuBufferSlice s = uniforms.get(b.name());
-					VkPuffer p = s == null || s.buffer().isClosed() ? geraet.leer : (VkPuffer) s.buffer();
-					p.gelesen = geraet.befehle.rahmen().id;
-					texel.put(n, p.texelSicht(rohr.texelFormate[i] == 0 ? VK10.VK_FORMAT_R8_SINT : rohr.texelFormate[i]));
-					VkWriteDescriptorSet.npTexelBufferView(naechste(i, VK10.VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER), texel.slice(n, 1));
-					n++;
-				}
+				case TEXEL -> texel(i, uniforms.get(b.name()), rohr.texelFormate[i]);
 			}
 		}
 		sende(rohr);
@@ -93,6 +86,14 @@ final class VkBindungen {
 		p.gelesen = geraet.befehle.rahmen().id;
 		if (p == geraet.leer) puffer(platz, VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, p.vk, 0, p.size());
 		else puffer(platz, VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, p.vk, p.versatz + s.offset(), Math.min(s.length(), geraet.maxUniform));
+	}
+
+	void texel(int platz, GpuBufferSlice s, int format) {
+		VkPuffer p = s == null || s.buffer().isClosed() ? geraet.leer : (VkPuffer) s.buffer();
+		p.gelesen = geraet.befehle.rahmen().id;
+		texel.put(n, p.texelSicht(format == 0 ? VK10.VK_FORMAT_R8_SINT : format));
+		VkWriteDescriptorSet.npTexelBufferView(naechste(platz, VK10.VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER), texel.slice(n, 1));
+		n++;
 	}
 
 	void puffer(int platz, int art, long vk, long versatz, long laenge) {

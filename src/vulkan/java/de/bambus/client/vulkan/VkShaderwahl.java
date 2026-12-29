@@ -230,6 +230,10 @@ public final class VkShaderwahl {
 		versuche((p, w) -> p.vorWasser());
 	}
 
+	public void horizont() {
+		versuche((p, w) -> p.horizont());
+	}
+
 	public boolean beendeWelt() {
 		boolean[] fertig = new boolean[1];
 		versuche((p, w) -> fertig[0] = p.beendeWelt());

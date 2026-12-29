@@ -36,6 +36,7 @@ import java.util.Map;
 
 final class VkPaketWerte implements Ausdruck.Umgebung {
 
+	Vector4f nebel;
 	private static final double[] NULL = new double[4];
 	private static final float ABSTAND = 100;
 	private static final double UMBRUCH = 30000;
@@ -145,6 +146,7 @@ final class VkPaketWerte implements Ausdruck.Umgebung {
 		setze("atlasSize", atlas.getWidth(0), atlas.getHeight(0));
 
 		kamera(mc, blick, sicht, teil);
+		nebel = new Vector4f(nebelfarbe);
 		himmel(mc.level, blick, himmel, nebelfarbe, teil);
 		spieler(mc, teil);
 		for (Formel f : formeln.values()) {
