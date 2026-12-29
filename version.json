@@ -1,0 +1,44 @@
+{
+  "version": "3.4.0",
+  "build": 252,
+  "commit": "a86d586e8c88df8711e67135e7ec59724fc01e12",
+  "aenderungen": [
+    "Neu: Shaderpacks ohne Iris – mit Bambus’ eigenem Vulkan, jetzt noch schneller (1.21.11)",
+    "Bambus-Helfer kennt jetzt alle Drop-Raten, Truhen, Mobs, Tränke und Händler",
+    "Sicherer: Downloads und eingespielte Sicherungen werden strenger geprüft",
+    "SPIELEN startet schneller, und Autofix installiert auch fehlende Zusatz-Mods",
+    "Launcher neu: Leiste oben, Style Manager, Fenster größer ziehen, Vollbild ohne Rand",
+    "Neuer Mod-Manager: Suche, Filter, Bilder, Kategorien, .jar einfach hineinziehen",
+    "Neu: Bambus Turbo und Turbo für Mobs – mehr FPS, zusätzlich zu Sodium",
+    "Neu: Texturepacks, Shader und Welten aus deinem Minecraft-Ordner mitbenutzen",
+    "Keine weißen Fenster mehr: Meldungen, Farb- und Dateiauswahl im Bambus-Look",
+    "Flügel und Umhänge neu als Pixel-Art, Emotes mit Rad und knickenden Armen"
+  ],
+  "launcher": {
+    "datei": "BambusLauncher.jar",
+    "sha256": "4f829837e2cdc9aaa59ea6bbbb103236819d4a89a61310e09c87b3bad936c6d8",
+    "groesse": 19181064
+  },
+  "mod": {
+    "datei": "bambus-client.jar",
+    "sha256": "baba7bf4701d0be38272a50f75cb0156f5181a9abb0f2f84bcdf5d88affecea8",
+    "groesse": 16584469
+  },
+  "mods": {
+    "26.1": {
+      "datei": "bambus-client-26.1.jar",
+      "sha256": "869ad470e5129c703249ff46e243317ae4114683436148476c83a7edd47c1656",
+      "groesse": 16248585
+    },
+    "26.2": {
+      "datei": "bambus-client-26.2.jar",
+      "sha256": "120dc52a33d9aaa27bc8e49e4df50ca4ebaaac35cbcc79770faef6b861754bfa",
+      "groesse": 16250650
+    },
+    "26.3": {
+      "datei": "bambus-client-26.3.jar",
+      "sha256": "ab537cd90166eff437b8bf087a16c945e3360760f1945908b9fdde9f835c5ead",
+      "groesse": 16249734
+    }
+  }
+}
