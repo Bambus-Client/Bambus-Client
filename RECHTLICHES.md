@@ -95,6 +95,9 @@ der Client ist eine Fabric-Mod, der Launcher richtet Fabric, Fabric API und die 
 | Fabric Loom (nur zum Bauen) | MIT | Gradle-Plugin |
 | Schrift „Monocraft“ von Idrees Hassan | SIL Open Font License 1.1 | Pixelschrift im Launcher, unverändert mitgeliefert (`launcher/resources/Monocraft.ttf`, Lizenztext `OFL-Monocraft.txt`) |
 | Eclipse Temurin / OpenJDK | GPLv2 mit Classpath Exception | im Mac-/Windows-Installer eingebaut |
+| LWJGL 3.3.3 (Vulkan, VMA, shaderc) | BSD-3-Clause | nur bei eingeschaltetem Vulkan direkt von Maven Central bzw. libraries.minecraft.net heruntergeladen, nicht mitgeliefert |
+| Vulkan Memory Allocator (in LWJGL) | MIT | wie LWJGL |
+| shaderc (in LWJGL) | Apache-2.0 | wie LWJGL |
 | Mods aus dem MODS-Tab (Sodium, VulkanMod, Lithium, Mod Menu, …) | Lizenz der jeweiligen Autoren | nur auf Wunsch direkt von modrinth.com heruntergeladen, nicht mitgeliefert |
 
 ## Links

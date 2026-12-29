@@ -19,7 +19,8 @@ import java.util.Map;
 
 final class VkBibliothek {
 
-	private static final String QUELLE = "https://repo1.maven.org/maven2/org/lwjgl/", FASSUNG = "3.3.3";
+	private static final String[] QUELLEN = {"https://repo1.maven.org/maven2/org/lwjgl/", "https://libraries.minecraft.net/org/lwjgl/"};
+	private static final String FASSUNG = "3.3.3";
 	private static final int WARTEN_MS = 15_000;
 
 	private static final Map<String, String> PRUEFSUMMEN = Map.of(
@@ -60,13 +61,26 @@ final class VkBibliothek {
 		String soll = PRUEFSUMMEN.get(teil + zusatz), name = teil + "-" + FASSUNG + zusatz + ".jar";
 		Path ziel = ordner.resolve(name);
 		if (Files.isRegularFile(ziel) && soll.equals(pruefsumme(Files.newInputStream(ziel), null))) return ziel;
-		Path neu = ordner.resolve(name + ".neu");
-		HttpURLConnection c = (HttpURLConnection) URI.create(QUELLE + teil + "/" + FASSUNG + "/" + name).toURL().openConnection();
+		IOException fehler = null;
+		for (String quelle : QUELLEN) {
+			try {
+				return ladeVon(quelle + teil + "/" + FASSUNG + "/" + name, soll, ziel);
+			} catch (IOException e) {
+				if (fehler == null) fehler = e;
+				else fehler.addSuppressed(e);
+			}
+		}
+		throw fehler;
+	}
+
+	private static Path ladeVon(String adresse, String soll, Path ziel) throws IOException {
+		Path neu = ziel.resolveSibling(ziel.getFileName() + ".neu");
+		HttpURLConnection c = (HttpURLConnection) URI.create(adresse).toURL().openConnection();
 		c.setConnectTimeout(WARTEN_MS);
 		c.setReadTimeout(WARTEN_MS);
 		try {
-			if (c.getResponseCode() != 200) throw new IOException(name + ": HTTP " + c.getResponseCode());
-			if (!soll.equals(pruefsumme(c.getInputStream(), neu))) throw new IOException(name + ": Prüfsumme stimmt nicht");
+			if (c.getResponseCode() != 200) throw new IOException(adresse + ": HTTP " + c.getResponseCode());
+			if (!soll.equals(pruefsumme(c.getInputStream(), neu))) throw new IOException(adresse + ": Prüfsumme stimmt nicht");
 			Files.move(neu, ziel, StandardCopyOption.REPLACE_EXISTING);
 			return ziel;
 		} finally {

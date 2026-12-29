@@ -14,11 +14,13 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 public final class VkHaupt {
 
 	private static final Logger LOG = LoggerFactory.getLogger("Bambus Vulkan");
 	private static final int SICHER_NACH_BILDERN = 300;
+	private static final String GRUND = "bambus.vulkan.grund", ABGESTUERZT = "Der letzte Start ist abgestürzt";
 
 	private static Boolean an;
 	private static VkGeraet geraet;
@@ -50,23 +52,46 @@ public final class VkHaupt {
 
 	private static boolean pruefe() {
 		try {
-			if (!Files.exists(schalter()) || Files.exists(fehler())) return false;
-			for (String mod : new String[]{"sodium", "iris", "vulkanmod"}) {
-				if (FabricLoader.getInstance().isModLoaded(mod)) return nein("geht nicht zusammen mit " + mod);
+			if (!Files.exists(schalter())) return false;
+			if (Files.exists(fehler())) return nein(Files.readString(fehler()).strip());
+			for (String mod : new String[]{"Sodium", "Iris", "VulkanMod"}) {
+				if (FabricLoader.getInstance().isModLoaded(mod.toLowerCase(Locale.ROOT))) return nein("Geht nicht zusammen mit " + mod);
 			}
 			if (Files.exists(versuch())) {
-				Files.writeString(fehler(), "Der letzte Start mit Vulkan ist abgestürzt.");
+				Files.writeString(fehler(), ABGESTUERZT);
 				Files.delete(versuch());
-				return nein("der letzte Start ist abgestürzt");
+				return nein(ABGESTUERZT);
 			}
+			return ladeBibliothek();
+		} catch (IOException | RuntimeException | LinkageError e) {
+			return nein(text(e));
+		}
+	}
+
+	private static boolean ladeBibliothek() {
+		try {
 			VkBibliothek.lade(ordner().resolve("lib"));
 			return true;
-		} catch (IOException | RuntimeException | LinkageError e) {
-			return nein(e.toString());
+		} catch (IOException e) {
+			LOG.warn("[Bambus Vulkan] {}", e.toString());
+			return nein(VkBibliothek.system() == null ? "Dieses Betriebssystem kann es nicht" : "Dateien ließen sich nicht laden – Internet prüfen");
+		}
+	}
+
+	private static String text(Throwable e) {
+		return e.getMessage() == null ? e.toString() : e.getMessage();
+	}
+
+	static void scheitere(Throwable e) {
+		try {
+			Files.writeString(fehler(), text(e));
+		} catch (IOException io) {
+			LOG.warn("[Bambus Vulkan] {}", io.toString());
 		}
 	}
 
 	private static boolean nein(String grund) {
+		System.setProperty(GRUND, grund);
 		LOG.warn("[Bambus Vulkan] Bleibt aus, Minecraft zeichnet mit OpenGL: {}", grund);
 		return false;
 	}
@@ -80,7 +105,8 @@ public final class VkHaupt {
 			LOG.info("[Bambus Vulkan] {}", geraet.getImplementationInformation());
 		} catch (IOException | RuntimeException | LinkageError e) {
 			geraet = null;
-			an = nein(e.toString());
+			scheitere(e);
+			an = nein(text(e));
 			loesche(versuch());
 		} finally {
 			GLFW.glfwSetErrorCallback(alt);

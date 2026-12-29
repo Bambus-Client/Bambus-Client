@@ -53,6 +53,11 @@ public final class Hinweise {
 		}
 	}
 
+	public static void vulkanPruefen() {
+		String grund = System.getProperty("bambus.vulkan.grund");
+		if (grund != null) zeige("fps", "Vulkan ist aus", grund, 0xFFFBBF24);
+	}
+
 	public static void versionPruefen() {
 		BambusConfig c = BambusClient.config;
 		if (c.letzteVersion == null || c.letzteVersion.isEmpty()) {

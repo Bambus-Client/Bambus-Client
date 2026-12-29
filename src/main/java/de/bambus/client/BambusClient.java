@@ -168,6 +168,7 @@ public class BambusClient implements ClientModInitializer {
 			EigeneKosmetik.neuLaden();
 			de.bambus.client.emote.EigeneEmotes.neuLaden();
 			Hinweise.versionPruefen();
+			Hinweise.vulkanPruefen();
 			serverFavoritenEintragen(mc);
 		});
 
