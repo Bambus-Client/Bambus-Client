@@ -268,8 +268,8 @@ final class VkGeraet implements GpuDevice {
 		try {
 			String v = quelltext(p, q, p.getVertexShader(), ShaderType.VERTEX), f = quelltext(p, q, p.getFragmentShader(), ShaderType.FRAGMENT);
 			VkShader.Paar paar = fuerGelaende ? VkShader.bereiteGelaende(v, f, felder(p.getVertexFormat())) : VkShader.bereite(v, f, felder(p.getVertexFormat()));
-			teile[0] = modul(paar.vertex(), true, p.getVertexShader());
-			teile[1] = modul(paar.fragment(), false, p.getFragmentShader());
+			teile[0] = modul(paar.vertex(), VkShader.Stufe.VERTEX, p.getVertexShader().toString());
+			teile[1] = modul(paar.fragment(), VkShader.Stufe.FRAGMENT, p.getFragmentShader().toString());
 			return new VkRohr(this, p, paar, teile[0], teile[1]);
 		} catch (IllegalArgumentException e) {
 			for (long m : teile) if (m != 0) VK10.vkDestroyShaderModule(vk, m, null);
@@ -296,11 +296,11 @@ final class VkGeraet implements GpuDevice {
 		return m;
 	}
 
-	private long modul(String quelltext, boolean vertex, Identifier id) {
-		ByteBuffer code = shader.uebersetze(quelltext, vertex, id.toString());
+	long modul(String quelltext, VkShader.Stufe stufe, String name) {
+		ByteBuffer code = shader.uebersetze(quelltext, stufe, name);
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			LongBuffer p = stack.mallocLong(1);
-			VkFehler.pruefe(VK10.vkCreateShaderModule(vk, VkShaderModuleCreateInfo.calloc(stack).sType$Default().pCode(code), null, p), "Shader " + id);
+			VkFehler.pruefe(VK10.vkCreateShaderModule(vk, VkShaderModuleCreateInfo.calloc(stack).sType$Default().pCode(code), null, p), "Shader " + name);
 			return p.get(0);
 		} finally {
 			MemoryUtil.memFree(code);

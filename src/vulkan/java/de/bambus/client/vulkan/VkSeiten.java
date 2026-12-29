@@ -21,8 +21,9 @@ public final class VkSeiten {
 	private static final float RAND = 1;
 	private static final int[] REIHE = {0, 4, 3, SCHRAEG, 2, 1, 5}, PLATZ = {0, 5, 4, 2, 1, 6, 3};
 
-	private final int[] grenzen = new int[REIHE.length + 1];
-	private final float[] ebenen = new float[SCHRAEG];
+	private int[] grenzen;
+	private float[] ebenen;
+	int von, bis;
 
 	private VkSeiten() {
 	}
@@ -31,16 +32,39 @@ public final class VkSeiten {
 		return DefaultVertexFormat.BLOCK.getVertexSize() == ECKE && DefaultVertexFormat.BLOCK.getElementAttributeNames().indexOf("Position") == 0;
 	}
 
-	public static void ordne(MeshData m) {
+	public static void ordne(MeshData m, boolean sortieren) {
 		MeshData.DrawState z = m.drawState();
 		int n = z.vertexCount() / 4;
-		if (n < MINDESTENS || z.mode() != VertexFormat.Mode.QUADS || z.format() != DefaultVertexFormat.BLOCK || !moeglich() || m.indexBuffer() != null) return;
+		if (n == 0 || z.mode() != VertexFormat.Mode.QUADS || z.format() != DefaultVertexFormat.BLOCK || !moeglich()) return;
 		ByteBuffer daten = m.vertexBuffer();
 		if (daten.remaining() != n * FLAECHE) return;
-		((Halter) (Object) m).bambus$seiten(new VkSeiten().sortiere(MemoryUtil.memAddress(daten), n));
+		VkSeiten s = new VkSeiten();
+		s.messe(MemoryUtil.memAddress(daten), n * 4);
+		if (sortieren && n >= MINDESTENS && m.indexBuffer() == null) s.sortiere(MemoryUtil.memAddress(daten), n);
+		((Halter) (Object) m).bambus$seiten(s);
 	}
 
-	private VkSeiten sortiere(long adresse, int n) {
+	private void messe(long adresse, int ecken) {
+		int a = 0, b = 0;
+		for (int achse = 0; achse < 3; achse++) {
+			float klein = Float.MAX_VALUE, gross = -Float.MAX_VALUE;
+			for (int i = 0; i < ecken; i++) {
+				float w = MemoryUtil.memGetFloat(adresse + (long) i * ECKE + achse * 4L);
+				klein = Math.min(klein, w);
+				gross = Math.max(gross, w);
+			}
+			int k = (int) Math.floor((klein + 8) * 8), g = (int) Math.ceil((gross + 8) * 8);
+			if (k < 0 || g > 255) return;
+			a |= k << achse * 8;
+			b |= Math.max(g, 1) << achse * 8;
+		}
+		von = a;
+		bis = b;
+	}
+
+	private void sortiere(long adresse, int n) {
+		grenzen = new int[REIHE.length + 1];
+		ebenen = new float[SCHRAEG];
 		byte[] seite = new byte[n];
 		for (int i = 0; i < SCHRAEG; i++) ebenen[i] = i % 2 == 0 ? Float.NEGATIVE_INFINITY : Float.POSITIVE_INFINITY;
 		for (int i = 0; i < n; i++) {
@@ -59,7 +83,6 @@ public final class VkSeiten {
 		MemoryUtil.memCopy(adresse, kopie, (long) n * FLAECHE);
 		for (int i = 0; i < n; i++) MemoryUtil.memCopy(kopie + (long) i * FLAECHE, adresse + (long) ziel[PLATZ[seite[i]]]++ * FLAECHE, FLAECHE);
 		MemoryUtil.nmemFree(kopie);
-		return this;
 	}
 
 	private static float wert(long q, int ecke, int achse) {
@@ -85,7 +108,7 @@ public final class VkSeiten {
 	}
 
 	int flaechen() {
-		return grenzen[REIHE.length];
+		return grenzen == null ? 0 : grenzen[REIHE.length];
 	}
 
 	private boolean sichtbar(int seite, float x, float y, float z) {

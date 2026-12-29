@@ -25,6 +25,7 @@ final class VkShader {
 	private static final Pattern KOMMENTAR = Pattern.compile("//[^\\n]*|/\\*.*?\\*/", Pattern.DOTALL);
 	private static final Pattern VERSION = Pattern.compile("(?m)^\\s*#version[^\\n]*$");
 	private static final Pattern BLOCK = Pattern.compile("(?:layout\\s*\\([^)]*\\)\\s*)?\\buniform\\s+(\\w+)\\s*\\{");
+	private static final Pattern SPEICHER = Pattern.compile("\\bbambus_speicher\\s+(\\w+)\\s*\\{");
 	private static final Pattern ABTASTER = Pattern.compile("\\buniform\\s+(?:(?:lowp|mediump|highp)\\s+)?([iu]?sampler\\w+)\\s+(\\w+)\\s*;");
 	private static final Pattern EINZELN = Pattern.compile("(?m)^(\\s*)uniform\\s+(\\w+\\s+\\w+(?:\\s*\\[[^\\]]*\\])?\\s*(?:=[^;]*)?;)");
 	private static final Pattern VARIABLE = Pattern.compile(
@@ -32,11 +33,24 @@ final class VkShader {
 	private static final Pattern MAIN = Pattern.compile("\\bvoid\\s+main\\s*\\(\\s*(?:void)?\\s*\\)");
 	private static final Pattern VERGEBEN = Pattern.compile(
 			"(?m)^(\\s*#.*)$|\\b(sampler|sample|patch|buffer|shared|coherent|restrict|readonly|writeonly|subroutine|resource|precise)\\b");
+	private static final Pattern SPEICHER_ORT = Pattern.compile("\\bbambus_speicher_(\\d+)\\s+(\\w+)\\s*\\{");
 	private static final Pattern GELAENDE = Pattern.compile("\\buniform\\s+ChunkSection\\s*\\{[^}]*\\}\\s*;");
 	private static final String ABSCHNITT = "bambus_abschnitt", TEIL = "bambus_teil";
 	private static final String KOPF = "#version 450\n#define gl_VertexID gl_VertexIndex\n#define gl_InstanceID gl_InstanceIndex\n";
 
-	enum Art { BLOCK, TEXEL, TEXTUR }
+	enum Art { BLOCK, TEXEL, TEXTUR, SPEICHER }
+
+	enum Stufe {
+		VERTEX("v", Shaderc.shaderc_glsl_vertex_shader), FRAGMENT("f", Shaderc.shaderc_glsl_fragment_shader), RECHNEN("c", Shaderc.shaderc_glsl_compute_shader);
+
+		private final String kurz;
+		private final int art;
+
+		Stufe(String kurz, int art) {
+			this.kurz = kurz;
+			this.art = art;
+		}
+	}
 
 	record Bindung(String name, Art art, boolean wuerfel) {
 	}
@@ -102,12 +116,15 @@ final class VkShader {
 	}
 
 	private static String kopf(String s) {
-		return KOPF + VERGEBEN.matcher(VERSION.matcher(s).replaceAll("")).replaceAll(m -> m.group(1) != null ? Matcher.quoteReplacement(m.group()) : "bambus_" + m.group(2));
+		String t = VERGEBEN.matcher(VERSION.matcher(s).replaceAll("")).replaceAll(m -> m.group(1) != null ? Matcher.quoteReplacement(m.group()) : "bambus_" + m.group(2));
+		return KOPF + SPEICHER_ORT.matcher(t).replaceAll("layout(std430, set = 0, binding = $1) readonly buffer $2 {");
 	}
 
 	private static void sammle(String s, Map<String, Bindung> ziel) {
 		Matcher m = BLOCK.matcher(s);
 		while (m.find()) ziel.putIfAbsent(m.group(1), new Bindung(m.group(1), Art.BLOCK, false));
+		m = SPEICHER.matcher(s);
+		while (m.find()) ziel.putIfAbsent(m.group(1), new Bindung(m.group(1), Art.SPEICHER, false));
 		m = ABTASTER.matcher(s);
 		while (m.find()) {
 			String typ = m.group(1);
@@ -122,6 +139,7 @@ final class VkShader {
 
 	private static String binde(String s, List<Bindung> liste) {
 		s = BLOCK.matcher(s).replaceAll(m -> "layout(std140, set = 0, binding = " + nummer(liste, m.group(1)) + ") uniform " + m.group(1) + " {");
+		s = SPEICHER.matcher(s).replaceAll(m -> "bambus_speicher_" + nummer(liste, m.group(1)) + " " + m.group(1) + " {");
 		s = ABTASTER.matcher(s).replaceAll(m -> "layout(set = 0, binding = " + nummer(liste, m.group(2)) + ") uniform " + m.group(1) + " " + m.group(2) + ";");
 		return EINZELN.matcher(s).replaceAll("$1$2");
 	}
@@ -183,8 +201,8 @@ final class VkShader {
 		return zahl.matches("\\d+") ? n * Integer.parseInt(zahl) : n * 4;
 	}
 
-	ByteBuffer uebersetze(String quelle, boolean vertex, String name) {
-		Path datei = ordner.resolve(pruefsumme((vertex ? "v" : "f") + FASSUNG + quelle) + ".spv");
+	ByteBuffer uebersetze(String quelle, Stufe stufe, String name) {
+		Path datei = ordner.resolve(pruefsumme(stufe.kurz + FASSUNG + quelle) + ".spv");
 		ByteBuffer fertig = lies(datei);
 		if (fertig != null) return fertig;
 		if (uebersetzer == 0) {
@@ -195,8 +213,11 @@ final class VkShader {
 			Shaderc.shaderc_compile_options_set_auto_map_locations(optionen, true);
 			Shaderc.shaderc_compile_options_set_suppress_warnings(optionen);
 		}
-		long r = Shaderc.shaderc_compile_into_spv(uebersetzer, quelle,
-				vertex ? Shaderc.shaderc_glsl_vertex_shader : Shaderc.shaderc_glsl_fragment_shader, name, "main", optionen);
+		ByteBuffer text = MemoryUtil.memUTF8(quelle, false), wer = MemoryUtil.memUTF8(name), start = MemoryUtil.memUTF8("main");
+		long r = Shaderc.shaderc_compile_into_spv(uebersetzer, text, stufe.art, wer, start, optionen);
+		MemoryUtil.memFree(text);
+		MemoryUtil.memFree(wer);
+		MemoryUtil.memFree(start);
 		try {
 			if (Shaderc.shaderc_result_get_compilation_status(r) != Shaderc.shaderc_compilation_status_success) {
 				throw new IllegalArgumentException(Shaderc.shaderc_result_get_error_message(r));

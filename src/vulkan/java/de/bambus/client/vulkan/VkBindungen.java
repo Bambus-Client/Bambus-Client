@@ -28,6 +28,7 @@ final class VkBindungen {
 
 	static int art(VkShader.Bindung b) {
 		return switch (b.art()) {
+			case SPEICHER -> VK10.VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
 			case BLOCK -> VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 			case TEXEL -> VK10.VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;
 			case TEXTUR -> VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;

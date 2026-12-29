@@ -154,7 +154,7 @@ final class VkDurchgang implements RenderPass {
 		if (bereit(true)) VK10.vkCmdDrawIndexed(befehle.cb(), anzahl, mal, ersterZeiger, ersteEcke, 0);
 	}
 
-	void zeichneViele(VkRohr r, long eckenPuffer, long zeigerPuffer, VertexFormat.IndexType art, VkRahmen.Stelle abschnitte, VkRahmen.Stelle was, int anzahl) {
+	void zeichneViele(VkRohr r, long eckenPuffer, long zeigerPuffer, VertexFormat.IndexType art, VkRahmen.Stelle abschnitte, long was, long wasVersatz, int anzahl) {
 		offen();
 		if (rohr != r) {
 			rohr = r;
@@ -165,7 +165,7 @@ final class VkDurchgang implements RenderPass {
 		befehle.bindeZeiger(zeigerPuffer, 0, art);
 		befehle.binde(2, abschnitte.puffer(), abschnitte.versatz());
 		for (int i = 0; i < anzahl; i += geraet.maxViele) {
-			VK10.vkCmdDrawIndexedIndirect(befehle.cb(), was.puffer(), was.versatz() + (long) i * VkGelaende.BEFEHL, Math.min(geraet.maxViele, anzahl - i), VkGelaende.BEFEHL);
+			VK10.vkCmdDrawIndexedIndirect(befehle.cb(), was, wasVersatz + (long) i * VkGelaende.BEFEHL, Math.min(geraet.maxViele, anzahl - i), VkGelaende.BEFEHL);
 		}
 	}
 

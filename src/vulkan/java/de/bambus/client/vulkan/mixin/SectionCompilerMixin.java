@@ -18,8 +18,6 @@ public abstract class SectionCompilerMixin {
 	@Inject(method = "compile", at = @At("RETURN"))
 	private void bambus$ordneSeiten(SectionPos ort, RenderSectionRegion bereich, VertexSorting reihenfolge, SectionBufferBuilderPack puffer, CallbackInfoReturnable<SectionCompiler.Results> cir) {
 		if (!VkHaupt.aktiv()) return;
-		cir.getReturnValue().renderedLayers.forEach((ebene, netz) -> {
-			if (!ebene.sortOnUpload()) VkSeiten.ordne(netz);
-		});
+		cir.getReturnValue().renderedLayers.forEach((ebene, netz) -> VkSeiten.ordne(netz, !ebene.sortOnUpload()));
 	}
 }

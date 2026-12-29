@@ -34,13 +34,14 @@ import java.util.OptionalInt;
 public final class VkGelaende {
 
 	static final int BEFEHL = 20;
-	private static final int ABSCHNITT = 16;
+	static final int ABSCHNITT = 32;
+	private static final int GENUG_ZUM_AUSWAEHLEN = 64;
 	private static final ChunkSectionLayer[] EBENEN = ChunkSectionLayer.values();
 
 	private static final class Liste {
 		private long ecken, zeiger, befehle;
 		private VertexFormat.IndexType art;
-		private int anzahl, platz;
+		private int anzahl, platz, start;
 
 		private void dazu(int zeigerZahl, int ersterZeiger, int ersteEcke, int abschnitt) {
 			if (anzahl == platz) {
@@ -65,9 +66,11 @@ public final class VkGelaende {
 	private final int[] bereiche = new int[16];
 	private int[] durchsichtigVon = new int[256];
 	private long abschnitte, rahmen;
-	private int abschnittPlatz, anzahl, meisteZeiger;
+	private int abschnittPlatz, anzahl, meisteZeiger, befehlZahl;
 	private ChunkSectionsToRender stand;
 	private GpuBufferSlice gemeinsam;
+	private VkVerdeckung verdeckung;
+	private boolean ausgewaehlt, ohneAuswahl;
 
 	VkGelaende(VkGeraet geraet) {
 		this.geraet = geraet;
@@ -110,17 +113,29 @@ public final class VkGelaende {
 		benutzt.clear();
 		anzahl = 0;
 		meisteZeiger = 0;
+		ausgewaehlt = false;
 	}
 
 	private void nimm(SectionRenderDispatcher.RenderSection a, long jetzt, double x, double y, double z) {
 		SectionMesh netz = a.getSectionMesh();
 		if (!netz.hasRenderableLayers()) return;
 		BlockPos ort = a.getRenderOrigin();
-		int nummer = -1;
+		int nummer = -1, von = 0, bis = 0;
+		boolean kasten = true;
 		for (ChunkSectionLayer ebene : EBENEN) {
 			SectionBuffers s = netz.getBuffers(ebene);
 			if (s == null || s.getVertexBuffer().isClosed()) continue;
 			if (nummer < 0) nummer = merke(ort, a.getVisibility(jetzt));
+			VkSeiten seiten = ((VkPuffer) s.getVertexBuffer()).seiten;
+			if (seiten == null || seiten.bis == 0) {
+				kasten = false;
+			} else if (bis == 0) {
+				von = seiten.von;
+				bis = seiten.bis;
+			} else {
+				von = kleinste(von, seiten.von);
+				bis = groesste(bis, seiten.bis);
+			}
 			if (s.getIndexBuffer() == null) {
 				nimmFlaechen(ebene, s, nummer, (float) (x - ort.getX()), (float) (y - ort.getY()), (float) (z - ort.getZ()));
 			} else if (!s.getIndexBuffer().isClosed()) {
@@ -129,6 +144,18 @@ public final class VkGelaende {
 				durchsichtig.add(s);
 			}
 		}
+		if (nummer < 0) return;
+		long k = abschnitte + (long) nummer * ABSCHNITT + 16;
+		MemoryUtil.memPutInt(k, kasten ? von : 0);
+		MemoryUtil.memPutInt(k + 4, kasten ? bis : 0);
+	}
+
+	private static int kleinste(int a, int b) {
+		return Math.min(a & 255, b & 255) | Math.min(a >> 8 & 255, b >> 8 & 255) << 8 | Math.min(a >> 16 & 255, b >> 16 & 255) << 16;
+	}
+
+	private static int groesste(int a, int b) {
+		return Math.max(a & 255, b & 255) | Math.max(a >> 8 & 255, b >> 8 & 255) << 8 | Math.max(a >> 16 & 255, b >> 16 & 255) << 16;
 	}
 
 	private int merke(BlockPos ort, float sichtbar) {
@@ -192,16 +219,78 @@ public final class VkGelaende {
 
 	public boolean zeichne(ChunkSectionsToRender was, ChunkSectionLayerGroup gruppe, GpuSampler abtaster) {
 		if (was != stand) return false;
-		boolean etwas = false;
-		for (ChunkSectionLayer e : gruppe.layers()) etwas |= !listen.get(e.ordinal()).isEmpty();
-		if (!etwas) return true;
+		if (leer(gruppe)) return true;
 		long id = geraet.befehle.rahmen().id;
 		if (id != rahmen) for (VkPuffer p : benutzt) p.gelesen = id;
 
+		VkRahmen.Stelle orte = kopiere(abschnitte, (long) anzahl * ABSCHNITT);
+		if (gruppe != ChunkSectionLayerGroup.OPAQUE) {
+			if (ausgewaehlt) zeichne(was, gruppe, abtaster, orte, verdeckung.ziel(), (long) befehlZahl * BEFEHL);
+			else zeichneAlle(was, gruppe, abtaster, orte);
+			return true;
+		}
+		int fest = reihe();
+		if (befehlZahl < GENUG_ZUM_AUSWAEHLEN || !kannAuswaehlen()) {
+			zeichneAlle(was, gruppe, abtaster, orte);
+			return true;
+		}
+		VkRahmen.Stelle alle = sammle();
+		verdeckung.vorne(alle, befehlZahl, fest, orte, (long) anzahl * ABSCHNITT, gemeinsam);
+		zeichne(was, gruppe, abtaster, orte, verdeckung.ziel(), 0);
+		verdeckung.hinten((VkTextur) gruppe.outputTarget().getDepthTexture());
+		zeichne(was, gruppe, abtaster, orte, verdeckung.ziel(), (long) befehlZahl * BEFEHL);
+		ausgewaehlt = true;
+		return true;
+	}
+
+	private boolean kannAuswaehlen() {
+		if (verdeckung != null || ohneAuswahl) return verdeckung != null;
+		try {
+			verdeckung = new VkVerdeckung(geraet);
+		} catch (RuntimeException e) {
+			ohneAuswahl = true;
+			VkGeraet.LOG.warn("[Bambus Vulkan] Verdecktes wird mitgezeichnet: {}", e.getMessage());
+		}
+		return verdeckung != null;
+	}
+
+	private boolean leer(ChunkSectionLayerGroup gruppe) {
+		for (ChunkSectionLayer e : gruppe.layers()) if (!listen.get(e.ordinal()).isEmpty()) return false;
+		return true;
+	}
+
+	private int reihe() {
+		befehlZahl = 0;
+		for (ChunkSectionLayer e : ChunkSectionLayerGroup.OPAQUE.layers()) reihe(e);
+		int fest = befehlZahl;
+		for (ChunkSectionLayer e : ChunkSectionLayerGroup.TRANSLUCENT.layers()) reihe(e);
+		for (ChunkSectionLayer e : ChunkSectionLayerGroup.TRIPWIRE.layers()) reihe(e);
+		return fest;
+	}
+
+	private void reihe(ChunkSectionLayer ebene) {
+		for (Liste l : listen.get(ebene.ordinal())) {
+			l.start = befehlZahl;
+			befehlZahl += l.anzahl;
+		}
+	}
+
+	private VkRahmen.Stelle sammle() {
+		VkRahmen.Stelle s = geraet.befehle.rahmen().leihe((long) befehlZahl * BEFEHL);
+		for (List<Liste> alle : listen) for (Liste l : alle) MemoryUtil.memCopy(l.befehle, s.adresse() + (long) l.start * BEFEHL, (long) l.anzahl * BEFEHL);
+		return s;
+	}
+
+	private void zeichneAlle(ChunkSectionsToRender was, ChunkSectionLayerGroup gruppe, GpuSampler abtaster, VkRahmen.Stelle orte) {
+		reihe();
+		VkRahmen.Stelle alle = sammle();
+		zeichne(was, gruppe, abtaster, orte, alle.puffer(), alle.versatz());
+	}
+
+	private void zeichne(ChunkSectionsToRender was, ChunkSectionLayerGroup gruppe, GpuSampler abtaster, VkRahmen.Stelle orte, long befehle, long versatz) {
 		RenderSystem.AutoStorageIndexBuffer flaechen = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
 		VkPuffer zeiger = meisteZeiger == 0 ? null : (VkPuffer) flaechen.getBuffer(meisteZeiger);
 		RenderTarget ziel = gruppe.outputTarget();
-		VkRahmen.Stelle orte = kopiere(abschnitte, (long) anzahl * ABSCHNITT);
 		try (VkDurchgang d = (VkDurchgang) geraet.befehle.createRenderPass(null, ziel.getColorTextureView(), OptionalInt.empty(), ziel.getDepthTextureView(), OptionalDouble.empty())) {
 			RenderSystem.bindDefaultUniforms(d);
 			d.bindTexture("Sampler2", Minecraft.getInstance().gameRenderer.lightTexture().getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
@@ -210,14 +299,13 @@ public final class VkGelaende {
 			for (ChunkSectionLayer e : gruppe.layers()) {
 				for (Liste l : listen.get(e.ordinal())) {
 					if (l.anzahl == 0) continue;
-					VkRahmen.Stelle befehle = kopiere(l.befehle, (long) l.anzahl * BEFEHL);
-					if (l.zeiger == 0) d.zeichneViele(rohre[e.ordinal()], l.ecken, zeiger.vk, flaechen.type(), orte, befehle, l.anzahl);
-					else d.zeichneViele(rohre[e.ordinal()], l.ecken, l.zeiger, l.art, orte, befehle, l.anzahl);
+					long ab = versatz + (long) l.start * BEFEHL;
+					if (l.zeiger == 0) d.zeichneViele(rohre[e.ordinal()], l.ecken, zeiger.vk, flaechen.type(), orte, befehle, ab, l.anzahl);
+					else d.zeichneViele(rohre[e.ordinal()], l.ecken, l.zeiger, l.art, orte, befehle, ab, l.anzahl);
 				}
 			}
 		}
-		if (zeiger != null) zeiger.gelesen = id;
-		return true;
+		if (zeiger != null) zeiger.gelesen = geraet.befehle.rahmen().id;
 	}
 
 	private VkRahmen.Stelle kopiere(long von, long n) {
@@ -230,6 +318,7 @@ public final class VkGelaende {
 		leere();
 		for (Liste l : frei) MemoryUtil.nmemFree(l.befehle);
 		frei.clear();
+		if (verdeckung != null) verdeckung.schliesse();
 		MemoryUtil.nmemFree(abschnitte);
 		abschnitte = 0;
 		abschnittPlatz = 0;

@@ -164,7 +164,7 @@ final class VkRohr implements CompiledRenderPipeline {
 		puffer.get(0).binding(0).stride(f.getVertexSize()).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX);
 		int n = 1;
 		if (braucheLeer) puffer.get(n++).binding(1).stride(0).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX);
-		if (jeAbschnitt) puffer.get(n++).binding(2).stride(16).inputRate(VK10.VK_VERTEX_INPUT_RATE_INSTANCE);
+		if (jeAbschnitt) puffer.get(n++).binding(2).stride(VkGelaende.ABSCHNITT).inputRate(VK10.VK_VERTEX_INPUT_RATE_INSTANCE);
 		puffer.limit(n);
 		VkVertexInputAttributeDescription.Buffer teile = VkVertexInputAttributeDescription.calloc(eingaenge.size(), stack);
 		for (int i = 0; i < eingaenge.size(); i++) {
