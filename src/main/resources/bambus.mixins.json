@@ -12,6 +12,7 @@
 		"CameraMixin",
 		"EntityMixin",
 		"FramerateLimitTrackerMixin",
+		"GuiGraphicsMixin",
 		"GuiMixin",
 		"IrisLadenMixin",
 		"IrisListeMixin",

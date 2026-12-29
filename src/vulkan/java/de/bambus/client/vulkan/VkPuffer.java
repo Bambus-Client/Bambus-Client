@@ -18,6 +18,8 @@ final class VkPuffer extends GpuBuffer {
 	private long sicht;
 	private int sichtFormat;
 	private boolean zu;
+	private VkBecken becken;
+	VkSeiten seiten;
 
 	VkPuffer(VkGeraet geraet, int usage, long groesse, long vk, long speicher, long abgebildet, boolean strom) {
 		super(usage, groesse);
@@ -26,6 +28,12 @@ final class VkPuffer extends GpuBuffer {
 		this.speicher = speicher;
 		this.abgebildet = abgebildet;
 		this.strom = strom;
+	}
+
+	VkPuffer(VkGeraet geraet, int usage, long groesse, VkBecken becken, long teil, long versatz) {
+		this(geraet, usage, groesse, becken.ganz.vk, teil, 0, false);
+		this.becken = becken;
+		this.versatz = versatz;
 	}
 
 	void stroeme(ByteBuffer daten) {
@@ -67,8 +75,10 @@ final class VkPuffer extends GpuBuffer {
 		zu = true;
 		gibSichtFrei();
 		if (strom) return;
-		long b = vk, s = speicher;
-		geraet.spaeter(() -> geraet.speicher.gibFrei(b, s));
+		geraet.spaeter(() -> {
+			if (becken == null) geraet.speicher.gibFrei(vk, speicher);
+			else geraet.speicher.gibTeilFrei(becken, speicher);
+		});
 	}
 
 	record Abbild(ByteBuffer data) implements MappedView {

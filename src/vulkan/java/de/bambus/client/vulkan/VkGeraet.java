@@ -68,8 +68,8 @@ final class VkGeraet implements GpuDevice {
 	private final VkKarte karte;
 	final VkDevice vk;
 	final VkQueue schlange;
-	final int familie, maxUniform;
-	final boolean kannLinien, kannLogik;
+	final int familie, maxUniform, maxViele;
+	final boolean kannLinien, kannLogik, kannViele;
 	final VkSpeicher speicher;
 	final VkUhr uhr;
 	final VkBefehle befehle;
@@ -78,6 +78,8 @@ final class VkGeraet implements GpuDevice {
 	final VkPuffer leer;
 	final VkAnsicht leeresBild, leererWuerfel;
 	final VkAbtaster leererAbtaster;
+	final VkGelaende gelaende = new VkGelaende(this);
+	boolean abschnittLaedt;
 	VkFenster fenster;
 
 	private final Path ordner;
@@ -87,7 +89,7 @@ final class VkGeraet implements GpuDevice {
 	private final Deque<Long> gezeigt = new ArrayDeque<>();
 	private final Map<String, Long> aufbauten = new HashMap<>();
 	private final List<Long> setAufbauten = new ArrayList<>();
-	private final Map<RenderPipeline, VkRohr> rohre = new IdentityHashMap<>();
+	private final Map<RenderPipeline, VkRohr> rohre = new IdentityHashMap<>(), gelaendeRohre = new IdentityHashMap<>();
 	private final Map<Quelltext, String> quelltexte = new HashMap<>();
 	private ShaderSource quelle;
 	private long naechste = 1, erledigt;
@@ -101,6 +103,8 @@ final class VkGeraet implements GpuDevice {
 		maxUniform = karte.maxUniform;
 		kannLinien = karte.kannLinien;
 		kannLogik = karte.kannLogik;
+		kannViele = karte.kannViele;
+		maxViele = karte.maxViele;
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			PointerBuffer p = stack.mallocPointer(1);
 			VK10.vkGetDeviceQueue(vk, familie, 0, p);
@@ -249,14 +253,21 @@ final class VkGeraet implements GpuDevice {
 
 	VkRohr rohr(RenderPipeline p) {
 		VkRohr r = rohre.get(p);
-		if (r == null) rohre.put(p, r = baue(p, quelle));
+		if (r == null) rohre.put(p, r = baue(p, quelle, false));
 		return r;
 	}
 
-	private VkRohr baue(RenderPipeline p, ShaderSource q) {
+	VkRohr gelaendeRohr(RenderPipeline p) {
+		VkRohr r = gelaendeRohre.get(p);
+		if (r == null) gelaendeRohre.put(p, r = baue(p, quelle, true));
+		return r;
+	}
+
+	private VkRohr baue(RenderPipeline p, ShaderSource q, boolean fuerGelaende) {
 		long[] teile = new long[2];
 		try {
-			VkShader.Paar paar = VkShader.bereite(quelltext(p, q, p.getVertexShader(), ShaderType.VERTEX), quelltext(p, q, p.getFragmentShader(), ShaderType.FRAGMENT), felder(p.getVertexFormat()));
+			String v = quelltext(p, q, p.getVertexShader(), ShaderType.VERTEX), f = quelltext(p, q, p.getFragmentShader(), ShaderType.FRAGMENT);
+			VkShader.Paar paar = fuerGelaende ? VkShader.bereiteGelaende(v, f, felder(p.getVertexFormat())) : VkShader.bereite(v, f, felder(p.getVertexFormat()));
 			teile[0] = modul(paar.vertex(), true, p.getVertexShader());
 			teile[1] = modul(paar.fragment(), false, p.getFragmentShader());
 			return new VkRohr(this, p, paar, teile[0], teile[1]);
@@ -390,7 +401,7 @@ final class VkGeraet implements GpuDevice {
 	@Override
 	public GpuBuffer createBuffer(Supplier<String> name, int nutzung, ByteBuffer daten) {
 		if (!daten.hasRemaining()) throw new IllegalArgumentException("Puffer ohne Daten");
-		VkPuffer p = speicher.puffer(this, nutzung, daten.remaining());
+		VkPuffer p = abschnittLaedt ? speicher.teil(this, nutzung, daten.remaining()) : speicher.puffer(this, nutzung, daten.remaining());
 		if (p.abgebildet != 0) MemoryUtil.memCopy(MemoryUtil.memAddress(daten), p.abgebildet, daten.remaining());
 		else befehle.schreibe(p, 0, daten);
 		return p;
@@ -444,7 +455,7 @@ final class VkGeraet implements GpuDevice {
 	@Override
 	public CompiledRenderPipeline precompilePipeline(RenderPipeline p, ShaderSource q) {
 		VkRohr r = rohre.get(p);
-		if (r == null) rohre.put(p, r = baue(p, q == null ? quelle : q));
+		if (r == null) rohre.put(p, r = baue(p, q == null ? quelle : q, false));
 		return r;
 	}
 
@@ -452,6 +463,8 @@ final class VkGeraet implements GpuDevice {
 	public void clearPipelineCache() {
 		for (VkRohr r : rohre.values()) r.schliesse();
 		rohre.clear();
+		for (VkRohr r : gelaendeRohre.values()) r.schliesse();
+		gelaendeRohre.clear();
 		quelltexte.clear();
 	}
 
@@ -488,6 +501,7 @@ final class VkGeraet implements GpuDevice {
 		for (long l : setAufbauten) VK10.vkDestroyDescriptorSetLayout(vk, l, null);
 		uhr.schliesse();
 		bindungen.schliesse();
+		gelaende.schliesse();
 		shader.schliesse();
 		VK10.vkDestroyPipelineCache(vk, zwischenspeicher, null);
 		VK10.vkDestroySemaphore(vk, zaehler, null);

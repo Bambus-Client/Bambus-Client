@@ -11,6 +11,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.TextureFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.KHRDynamicRendering;
@@ -247,9 +248,7 @@ final class VkBefehle implements CommandEncoder {
 		}
 		if (r.braucheLeer && !leerGebunden) {
 			leerGebunden = true;
-			try (MemoryStack stack = MemoryStack.stackPush()) {
-				VK10.vkCmdBindVertexBuffers(cb, 1, stack.longs(geraet.leer.vk), stack.longs(0));
-			}
+			binde(1, geraet.leer.vk, 0);
 		}
 	}
 
@@ -269,21 +268,34 @@ final class VkBefehle implements CommandEncoder {
 
 	void bindeEcken(VkPuffer p) {
 		p.gelesen = rahmen.id;
-		if (ecken == p.vk && eckenVersatz == p.versatz) return;
-		ecken = p.vk;
-		eckenVersatz = p.versatz;
+		bindeEcken(p.vk, p.versatz);
+	}
+
+	void bindeEcken(long puffer, long versatz) {
+		if (ecken == puffer && eckenVersatz == versatz) return;
+		ecken = puffer;
+		eckenVersatz = versatz;
+		binde(0, puffer, versatz);
+	}
+
+	void binde(int platz, long puffer, long versatz) {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
-			VK10.vkCmdBindVertexBuffers(cb, 0, stack.longs(p.vk), stack.longs(p.versatz));
+			VK10.vkCmdBindVertexBuffers(cb, platz, stack.longs(puffer), stack.longs(versatz));
 		}
 	}
 
-	void bindeZeiger(VkPuffer p, int art) {
+	void bindeZeiger(VkPuffer p, VertexFormat.IndexType art) {
 		p.gelesen = rahmen.id;
-		if (zeiger == p.vk && zeigerVersatz == p.versatz && zeigerArt == art) return;
-		zeiger = p.vk;
-		zeigerVersatz = p.versatz;
+		bindeZeiger(p.vk, p.versatz, art);
+	}
+
+	void bindeZeiger(long puffer, long versatz, VertexFormat.IndexType typ) {
+		int art = typ == VertexFormat.IndexType.SHORT ? VK10.VK_INDEX_TYPE_UINT16 : VK10.VK_INDEX_TYPE_UINT32;
+		if (zeiger == puffer && zeigerVersatz == versatz && zeigerArt == art) return;
+		zeiger = puffer;
+		zeigerVersatz = versatz;
 		zeigerArt = art;
-		VK10.vkCmdBindIndexBuffer(cb, p.vk, p.versatz, art);
+		VK10.vkCmdBindIndexBuffer(cb, puffer, versatz, art);
 	}
 
 	VkCommandBuffer cb() {
@@ -413,7 +425,7 @@ final class VkBefehle implements CommandEncoder {
 				p.schreibVon = Math.min(p.schreibVon, versatz);
 				p.schreibBis = Math.max(p.schreibBis, versatz + n);
 			}
-			kopie(hoch, q.puffer(), q.versatz(), p.vk, versatz, n);
+			kopie(hoch, q.puffer(), q.versatz(), p.vk, p.versatz + versatz, n);
 		}
 		entlaste();
 	}

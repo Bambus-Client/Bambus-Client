@@ -5,7 +5,12 @@
 	"plugin": "de.bambus.client.vulkan.VkMixinWahl",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"ChunkSectionsToRenderMixin",
+		"CompiledSectionMeshMixin",
+		"LevelRendererMixin",
+		"MeshDataMixin",
 		"RenderSystemMixin",
+		"SectionCompilerMixin",
 		"VertexFormatMixin",
 		"WindowMixin"
 	],
